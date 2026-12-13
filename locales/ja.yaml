@@ -31,6 +31,8 @@ changelog:
     v0_0_6:
       animatedGifDownload: X のアニメーションを GIF または MP4 として保存でき、設定で既定の形式を選べます。
       downloadButtonPosition: ダウンロードアイコンの位置を、ポストのアクションバーか右上の「⋯」の隣から選べます。変更はすぐに反映されます。
+    v0_0_7:
+      publicPostVideoDetection: X の公開ポストやプロフィールを開くと、動画や GIF を検出できます。1 件のポストに含まれる複数の動画や、引用ポストの動画にも対応しています。
   title: 更新履歴
   view: 更新履歴を見る
 common:

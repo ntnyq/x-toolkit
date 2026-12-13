@@ -31,6 +31,8 @@ changelog:
     v0_0_6:
       animatedGifDownload: Download animations from X as GIF files or save them as MP4, and choose the default format in Settings.
       downloadButtonPosition: Choose whether the download icon appears in the post action row or next to the More button. Changes apply immediately.
+    v0_0_7:
+      publicPostVideoDetection: Detect videos and GIFs as public X posts and profiles load, including multiple videos in one post and videos in quoted posts.
   title: Changelog
   view: View changelog
 common:

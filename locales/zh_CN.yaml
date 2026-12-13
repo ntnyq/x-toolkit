@@ -31,6 +31,8 @@ changelog:
     v0_0_6:
       animatedGifDownload: 支持将 X 动图下载为 GIF 或保存为 MP4，并可在设置中选择默认格式。
       downloadButtonPosition: 可将下载图标放在帖子操作栏或右上角的「⋯」旁，切换后立即生效。
+    v0_0_7:
+      publicPostVideoDetection: 打开 X 公开帖子或个人主页时即可检测视频和动图，支持识别同一帖子中的多个视频和引用帖中的视频。
   title: 更新日志
   view: 查看更新日志
 common:

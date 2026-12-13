@@ -6,6 +6,16 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-13',
+    version: '0.0.7',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_7.publicPostVideoDetection',
+        type: 'changelog.feature',
+      },
+    ],
+  },
+  {
     date: '2026-12-08',
     version: '0.0.6',
     changes: [

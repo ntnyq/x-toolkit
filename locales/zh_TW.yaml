@@ -31,6 +31,8 @@ changelog:
     v0_0_6:
       animatedGifDownload: 支援將 X 動圖下載為 GIF 或儲存為 MP4，並可在設定中選擇預設格式。
       downloadButtonPosition: 可將下載圖示放在貼文操作列或右上角的「⋯」旁，切換後立即生效。
+    v0_0_7:
+      publicPostVideoDetection: 開啟 X 公開貼文或個人檔案頁面時即可偵測影片和動圖，支援辨識同一則貼文中的多部影片及引用貼文中的影片。
   title: 更新日誌
   view: 查看更新日誌
 common:
