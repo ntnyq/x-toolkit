@@ -1,0 +1,117 @@
+import { expect, test, vi } from 'vitest'
+import {
+  extractEmbeddedPosts,
+  observeEmbeddedPosts,
+} from '../../entrypoints/content/embeddedPosts'
+
+const post = {
+  rest_id: '123',
+  details: { full_text: 'A "quoted" title with a newline\n' },
+  media_entities2: [
+    {
+      type: 'video',
+      id_str: '456',
+      video_info: {
+        variants: [
+          {
+            url: 'https://video.twimg.com/amplify_video/456/vid/320x426/sample.mp4',
+          },
+        ],
+      },
+    },
+  ],
+}
+
+function result(data: unknown) {
+  return `result:$R[36]={kind:0,value:${JSON.stringify(JSON.stringify({ data }))}}`
+}
+
+test('decodes public post and subsequent timeline results without evaluating scripts', () => {
+  for (const root of [
+    'tweet_result_by_rest_id',
+    'threaded_conversation_with_injections_v2',
+    'user_result_by_screen_name',
+  ]) {
+    const data = result({ [root]: { result: post } })
+    const script = `($R=>$R[38].next({kind:1,${data}}))($R);throw Error()`
+
+    expect(extractEmbeddedPosts(script)).toMatchObject([
+      { id: '123', text: post.details.full_text, media: [{ id: '456' }] },
+    ])
+  }
+})
+
+test('skips unrelated and malformed data while reading subsequent public results', () => {
+  const other = result({ direct_messages: { result: post } })
+  const data = result({
+    tweet_result_by_rest_id: { result: post },
+    unrelated: { ...post, rest_id: '789' },
+  })
+  const malformed = 'result:$R[2]={kind:0,value:"{bad json}"}'
+
+  expect(extractEmbeddedPosts(other)).toEqual([])
+  expect(extractEmbeddedPosts(JSON.stringify(post))).toEqual([])
+  expect(
+    extractEmbeddedPosts(
+      `(self.$R=self.$R||{});[${other},${malformed},${data}]`,
+    ).map(item => item.id),
+  ).toEqual(['123'])
+})
+
+test('captures a transient script once and stops observing at DOM readiness or invalidation', () => {
+  const document = Object.assign(new EventTarget(), { readyState: 'loading' })
+  const observe = vi.fn()
+  const disconnect = vi.fn()
+  const onPost = vi.fn()
+
+  class Script {
+    src = ''
+    textContent = result({ tweet_result_by_rest_id: { result: post } })
+  }
+
+  const script = new Script()
+  const mutations = [
+    { target: document, addedNodes: [script] },
+    { target: script, addedNodes: [] },
+  ]
+  let deliver = () => {}
+
+  vi.stubGlobal('document', document)
+  vi.stubGlobal('HTMLScriptElement', Script)
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      constructor(callback: (records: typeof mutations) => void) {
+        deliver = () => callback(mutations)
+      }
+      observe = observe
+      disconnect = disconnect
+    },
+  )
+
+  for (const pathname of ['/messages', '/i/chat/456', '/messages/123']) {
+    vi.stubGlobal('location', { pathname })
+    observeEmbeddedPosts(new AbortController().signal, onPost)
+  }
+
+  expect(observe).not.toHaveBeenCalled()
+  const controller = new AbortController()
+
+  vi.stubGlobal('location', { pathname: '/example/status/123/video/1' })
+  observeEmbeddedPosts(controller.signal, onPost)
+  expect(observe).toHaveBeenCalledOnce()
+  deliver()
+  expect(onPost).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: '123' }),
+  )
+  document.dispatchEvent(new Event('DOMContentLoaded'))
+  controller.abort()
+  expect(disconnect).toHaveBeenCalledOnce()
+
+  vi.stubGlobal('location', { pathname: '/example' })
+  const next = new AbortController()
+
+  observeEmbeddedPosts(next.signal, onPost)
+  next.abort()
+  expect(disconnect).toHaveBeenCalledTimes(2)
+})

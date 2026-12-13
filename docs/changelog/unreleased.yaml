@@ -1,2 +1,16 @@
 baseTag: v0.0.6
-changes: []
+changes:
+  - id: public-post-video-detection
+    type: changelog.feature
+    messages:
+      en: Detect videos and GIFs as public X posts and profiles load, including multiple videos in one post and videos in quoted posts.
+      zh_CN: 打开 X 公开帖子或个人主页时即可检测视频和动图，支持识别同一帖子中的多个视频和引用帖中的视频。
+      zh_TW: 開啟 X 公開貼文或個人檔案頁面時即可偵測影片和動圖，支援辨識同一則貼文中的多部影片及引用貼文中的影片。
+      ja: X の公開ポストやプロフィールを開くと、動画や GIF を検出できます。1 件のポストに含まれる複数の動画や、引用ポストの動画にも対応しています。
+      ko: X 공개 게시물이나 프로필을 열면 동영상과 GIF를 감지합니다. 한 게시물에 포함된 여러 동영상과 인용 게시물의 동영상도 감지합니다.
+    paths:
+      - entrypoints/capture.content.ts
+      - entrypoints/content/embeddedPosts.ts
+      - entrypoints/content/pageVideos.ts
+      - utils/video/posts.ts
+    commits: []

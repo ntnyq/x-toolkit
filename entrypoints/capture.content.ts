@@ -66,7 +66,9 @@ export default defineContentScript({
           isXUrl(url.href)
           && (/^\/(?:i\/api|1\.1|2)\//.test(path)
             || (url.hostname === 'api.x.com'
-              && /^\/graphql\/[^/]+\/BroadcastQuery$/.test(path)))
+              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetResultByRestId|tweetMediaViewerQuery)$/.test(
+                path,
+              )))
           && !/direct[_-]?messages|\/dm(?:\/|$)|\/graphql\/[^/]+\/dm/i.test(
             path,
           )

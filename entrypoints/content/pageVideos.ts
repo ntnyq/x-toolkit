@@ -14,6 +14,7 @@ import {
 } from '~/utils/video/identity'
 import { normalizePost } from '~/utils/video/posts'
 import { isXGifPreview, normalizeVariants } from '~/utils/video/variants'
+import { observeEmbeddedPosts } from './embeddedPosts'
 import type { ContentScriptContext } from '#imports'
 import type { PageVideos, VideoPost } from '~/types/video'
 import type { BroadcastReplay } from '~/utils/replay/broadcast'
@@ -353,6 +354,11 @@ export function createPageVideos(ctx: ContentScriptContext) {
     )
     scheduleScan()
   }
+
+  observeEmbeddedPosts(ctx.signal, post => {
+    remember(post)
+    scheduleScan()
+  })
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
     if (

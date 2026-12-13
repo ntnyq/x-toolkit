@@ -151,6 +151,41 @@ export function normalizePostMetadata(value: Record<string, unknown>): {
 }
 
 /**
+ * Reads the media fields shared by public and legacy post responses.
+ */
+function getVideoMedia(items: unknown) {
+  if (!isArray(items)) {
+    return []
+  }
+
+  return items
+    .slice(0, MAX_POST_MEDIA)
+    .filter(isRecord)
+    .flatMap(item => {
+      if (!isVideoMediaKind(item['type'])) {
+        return []
+      }
+
+      const info = item['video_info']
+      const variants = isRecord(info) ? info['variants'] : undefined
+
+      return [
+        {
+          id: item['id_str'] ?? item['media_key'],
+          kind: item['type'],
+          variants,
+          hasHls:
+            isArray(variants)
+            && variants.some(
+              variant =>
+                isRecord(variant) && normalizeMediaUrl(variant['url'], 'm3u8'),
+            ),
+        },
+      ]
+    })
+}
+
+/**
  * Traverses a response payload while bounding work and avoiding cyclic objects.
  * Quoted and retweeted videos remain attached to their own string post identifiers.
  *
@@ -161,6 +196,7 @@ export function extractVideoPosts(payload: unknown): VideoPost[] {
   const posts = new Map<string, VideoPost>()
   const pending = [payload]
   const visited = new WeakSet<object>()
+  const legacyCopies = new WeakSet<object>()
   let budget = MAX_RESPONSE_NODES
 
   while (pending.length && budget-- > 0) {
@@ -172,58 +208,54 @@ export function extractVideoPosts(payload: unknown): VideoPost[] {
 
     visited.add(node)
 
-    if (isRecord(node)) {
+    if (isRecord(node) && !legacyCopies.has(node)) {
       const legacy = isRecord(node['legacy']) ? node['legacy'] : node
       const entities = isRecord(legacy['extended_entities'])
         ? legacy['extended_entities']
         : legacy['entities']
       const items = isRecord(entities) ? entities['media'] : undefined
+      const publicItems = node['media_entities2']
       const relatedBroadcastId = getCardBroadcastId(
         node['card'] ?? legacy['card'],
       )
 
-      if (isArray(items) || relatedBroadcastId) {
+      if (isArray(publicItems) || isArray(items) || relatedBroadcastId) {
+        const details = isRecord(node['details']) ? node['details'] : undefined
+        const timestamp = details?.['created_at_ms']
+        const date =
+          typeof timestamp === 'number' ? new Date(timestamp) : undefined
         const core = node['core']
         const userResults = isRecord(core) ? core['user_results'] : undefined
         const user = isRecord(userResults) ? userResults['result'] : undefined
         const userLegacy = isRecord(user) ? user['legacy'] : undefined
         const userCore = isRecord(user) ? user['core'] : undefined
-        const post = normalizePost({
+        const metadata = {
           author:
             (isRecord(userCore) ? userCore['screen_name'] : undefined)
             ?? (isRecord(userLegacy) ? userLegacy['screen_name'] : undefined),
-          createdAt: legacy['created_at'],
+          createdAt:
+            date && Number.isFinite(date.getTime())
+              ? date.toISOString()
+              : legacy['created_at'],
           id: legacy['id_str'] ?? node['rest_id'],
           relatedBroadcastId,
-          text: legacy['full_text'] ?? legacy['text'],
-          media: (isArray(items) ? items : [])
-            .filter(isRecord)
-            .flatMap(item => {
-              if (!isVideoMediaKind(item['type'])) {
-                return []
-              }
+          text: details?.['full_text'] ?? legacy['full_text'] ?? legacy['text'],
+        }
+        // Public posts can carry only permalinks in legacy.entities.media.
+        let post = isArray(publicItems)
+          ? normalizePost({ ...metadata, media: getVideoMedia(publicItems) })
+          : undefined
 
-              const info = item['video_info']
-              const variants = isRecord(info) ? info['variants'] : undefined
-
-              return [
-                {
-                  id: item['id_str'] ?? item['media_key'],
-                  kind: item['type'],
-                  variants,
-                  hasHls:
-                    isArray(variants)
-                    && variants.some(
-                      variant =>
-                        isRecord(variant)
-                        && normalizeMediaUrl(variant['url'], 'm3u8'),
-                    ),
-                },
-              ]
-            }),
-        })
+        if (!post?.media.length) {
+          post = normalizePost({ ...metadata, media: getVideoMedia(items) })
+        }
 
         if (post) {
+          // Traverse nested quotes, but don't parse this same post again as legacy.
+          if (legacy !== node) {
+            legacyCopies.add(legacy)
+          }
+
           const previous = posts.get(post.id)
 
           posts.set(post.id, {

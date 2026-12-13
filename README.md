@@ -100,7 +100,7 @@ Read the [privacy policy](docs/PRIVACY.md) for details.
 | `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN      |
 | `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect videos and add download controls on X / Twitter               |
 
-The capture script observes fetch / XHR responses already initiated by X and extracts video variants. It does not call X's private APIs or read or forward authentication tokens. Direct MP4 URLs exposed by the page's video player can also be used.
+The extension extracts video variants from fetch and XHR responses requested by X and from public post data embedded in post and profile pages as they load. It does not call X's private APIs or read or forward authentication tokens. Direct MP4 URLs exposed by the page's video player can also be used.
 
 The isolated content script validates captured records and mounts the Vue interface inside a Shadow DOM. The background script validates the sender, post ID, and download URL again before using the browser's downloads API.
 

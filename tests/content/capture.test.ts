@@ -473,3 +473,57 @@ test('send inside the synchronous open event uses the new request eligibility', 
   expect(harness.messages.length, 'the excluded response is ignored').toBe(2)
   harness.expectObserversReleased(xhr)
 })
+
+test('captures the public post query on api.x.com without opening unrelated GraphQL operations', async () => {
+  const result = {
+    rest_id: payload.rest_id,
+    media_entities2: payload.legacy.extended_entities.media,
+  }
+  const response = Response.json({
+    data: { tweet_result_by_rest_id: { result } },
+  })
+  const harness = createHarness(response)
+  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const clone = vi.spyOn(response, 'clone')
+
+  for (const path of [
+    'DmAllSearchSlice',
+    'UserSportsProfile',
+    'TweetResultByRestIdExtra',
+  ]) {
+    await fetch(`https://api.x.com/graphql/hash/${path}`)
+  }
+
+  expect(clone).not.toHaveBeenCalled()
+  await fetch('https://api.x.com/graphql/hash/TweetResultByRestId')
+  expect(clone).toHaveBeenCalledOnce()
+  await vi.waitFor(() => {
+    expect(harness.messages).toContainEqual(
+      expect.objectContaining({
+        type: 'post',
+        post: expect.objectContaining({ id: payload.rest_id }),
+      }),
+    )
+  })
+})
+
+test('only publishes successful media viewer responses with supported post data', () => {
+  const harness = createHarness(Response.json({}))
+  const url = 'https://api.x.com/graphql/hash/tweetMediaViewerQuery'
+  const xhr = new harness.MockXhr()
+
+  xhr.status = 404
+  xhr.open('GET', url)
+  xhr.send()
+  expect(harness.messages).toHaveLength(1)
+
+  xhr.status = 200
+  xhr.open('GET', url)
+  xhr.send()
+  expect(harness.messages).toContainEqual(
+    expect.objectContaining({
+      type: 'post',
+      post: expect.objectContaining({ id: payload.rest_id }),
+    }),
+  )
+})

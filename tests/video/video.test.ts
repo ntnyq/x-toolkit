@@ -293,3 +293,82 @@ test('accepts only this extension popup or an X content script', () => {
     ),
   ).toBe(false)
 })
+
+test('reads public post media, details and quoted GIFs without merging their owners', () => {
+  const video = tweet('123').legacy.extended_entities.media[0]
+  const post = {
+    rest_id: '2132001560066724260',
+    details: { full_text: 'Public post', created_at_ms: 1797143757000 },
+    legacy: {
+      entities: {
+        media: [{ expanded_url: 'https://x.com/a/status/123/video/1' }],
+      },
+    },
+    media_entities2: [
+      { type: 'photo' },
+      video,
+      { ...video, id_str: '222' },
+      {
+        type: 'video',
+        video_info: { variants: [{ url: 'https://example.org/bad.mp4' }] },
+      },
+    ],
+    quoted_status_results: {
+      result: {
+        rest_id: '2131645224367562964',
+        media_entities2: tweet('456', 'animated_gif').legacy.extended_entities
+          .media,
+      },
+    },
+  }
+  const posts = extractVideoPosts({
+    data: { tweet_result_by_rest_id: { result: post } },
+  })
+
+  expect(posts).toHaveLength(2)
+  expect(posts[0]).toMatchObject({
+    id: post.rest_id,
+    text: 'Public post',
+    createdAt: '2026-12-13T06:35:57.000Z',
+    media: [
+      { id: '111', kind: 'video', hasHls: true },
+      { id: '222', kind: 'video' },
+    ],
+  })
+  expect(posts[1]).toMatchObject({
+    id: '2131645224367562964',
+    media: [{ kind: 'animated_gif' }],
+  })
+})
+
+test('keeps legacy media when the public list is empty or malformed and avoids duplicates', () => {
+  const post = tweet('123')
+
+  for (const media of [
+    [],
+    null,
+    [null, { type: 'video' }],
+    post.legacy.extended_entities.media,
+  ]) {
+    const posts = extractVideoPosts({
+      ...post,
+      media_entities2: media,
+      details: { created_at_ms: 1e30 },
+    })
+
+    expect(posts).toEqual(extractVideoPosts(post))
+  }
+})
+
+test('does not let a nested legacy copy replace more complete public media', () => {
+  const post = tweet('123')
+  const [media] = post.legacy.extended_entities.media
+  const [captured] = extractVideoPosts({
+    ...post,
+    details: { full_text: 'Public title' },
+    media_entities2: [media, { ...media, id_str: '222' }],
+  })
+
+  expect(captured?.media.map(item => item.id)).toEqual(['111', '222'])
+  expect(captured?.text).toBe('Public title')
+})

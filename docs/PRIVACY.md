@@ -1,7 +1,7 @@
 # Privacy Policy / 隐私政策
 
 X Video Downloader / X 视频下载器  
-Last updated / 最后更新：2026-11-25
+Last updated / 最后更新：2026-12-13
 
 ## English
 
@@ -13,7 +13,7 @@ X Video Downloader is an independent browser extension maintained by ntnyq. It h
 
 The extension processes information from the current X / Twitter page to find videos and provide download controls. This includes the page or post URL, post ID, post text, the author's username, the post's creation date when available, media identifiers, MP4 URLs, resolutions, bitrates, and the presence of HLS variants. Author usernames may identify individuals. The extension does not use them to identify or profile the person who installed the extension.
 
-A script observes eligible responses to requests that the X page already makes. It does not make its own requests to X's private API. It extracts video-related post data and excludes direct-message API paths. A direct MP4 URL exposed by a page video player may also be used. Replay detection reads the broadcast ID, media identifier, and HLS playlist URL exposed by the page. The extension does not extract or store passwords, authentication cookies, or login tokens.
+A script observes eligible responses to requests that the X page already makes. It does not make its own requests to X's private API. It extracts video-related post data and excludes direct-message API paths. The extension also reads public post data embedded in post and profile pages as they load. A direct MP4 URL exposed by a page video player may also be used. Replay detection reads the broadcast ID, media identifier, and HLS playlist URL exposed by the page. The extension does not extract or store passwords, authentication cookies, or login tokens.
 
 Detected posts are held in page memory, with a cache of up to 250 posts. The extension does not create a general history of websites you visit.
 
@@ -59,7 +59,7 @@ X 视频下载器是由 ntnyq 维护的独立浏览器扩展，用于将你有�
 
 扩展读取当前 X / Twitter 页面中的视频相关信息，以检测视频并提供下载入口，包括页面或帖子链接、帖子 ID、帖子文字、作者用户名、可用的发帖日期、媒体 ID、MP4 地址、分辨率、码率和是否存在 HLS 版本。作者用户名可能识别个人；扩展不会据此识别安装者或建立安装者画像。
 
-捕获脚本观察 X 页面本身已发起请求的符合条件的响应，不自行请求 X 私有 API，只提取视频相关帖子信息，并排除直接消息 API 路径。页面播放器暴露的直接 MP4 地址也可能作为补充来源。回放检测读取页面已经获取的直播 ID、媒体标识和 HLS 播放列表地址。扩展不提取或保存密码、认证 Cookie 或登录令牌。
+捕获脚本观察 X 页面本身已发起请求的符合条件的响应，不自行请求 X 私有 API，只提取视频相关帖子信息，并排除直接消息 API 路径。加载帖子和个人主页时，扩展也会读取页面内嵌的公开帖子数据。页面播放器提供的 MP4 直链也可作为补充来源。回放检测读取页面已经获取的直播 ID、媒体标识和 HLS 播放列表地址。扩展不提取或保存密码、认证 Cookie 或登录令牌。
 
 已检测帖子保存在当前页面内存中，最多缓存 250 条，不建立全站浏览历史。
 
