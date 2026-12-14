@@ -25,3 +25,17 @@ changes:
       - tests/content/contentLifecycle.test.ts
       - tests/ui/inlineDownloadButton.test.ts
     commits: []
+  - id: x-toolkit-branding
+    type: changelog.improvement
+    messages:
+      en: The extension is now called X Toolkit. Look for the new X-shaped wrench icon in your browser toolbar.
+      zh_CN: 扩展已更名为「X 工具箱」，浏览器工具栏中的新图标将字母 X 与扳手结合。
+      zh_TW: 擴充功能已更名為「X 工具箱」，瀏覽器工具列中的新圖示結合了字母 X 與扳手。
+      ja: 拡張機能の名称が「X ツールキット」に変わりました。ブラウザーのツールバーでは、X とスパナを組み合わせた新しいアイコンが目印です。
+      ko: 확장 프로그램 이름이 ‘X 도구 모음’으로 변경되었습니다. 브라우저 도구 모음에서 X와 렌치를 조합한 새 아이콘을 찾으세요.
+    paths:
+      - assets/images/toolkit.svg
+      - components/shared/SurfaceHeader.vue
+      - locales/en.yaml
+      - wxt.config.ts
+    commits: []

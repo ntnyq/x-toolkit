@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="./assets/images/downloader.svg" width="80" height="80" alt="X Video Downloader icon" />
+  <img src="./assets/images/toolkit.svg" width="80" height="80" alt="X Toolkit icon" />
 </p>
 
-<h1 align="center">X Video Downloader</h1>
+<h1 align="center">X Toolkit</h1>
 
 <p align="center">
   English | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/x-video-downloader/jpialchpmmppdegagfhibhmpfaocjiep"><img src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep?label=Chrome%20Web%20Store" alt="Chrome Web Store version" /></a>
-  <a href="https://github.com/ntnyq/x-video-downloader/releases"><img src="https://img.shields.io/github/v/release/ntnyq/x-video-downloader" alt="GitHub Release" /></a>
-  <a href="https://github.com/ntnyq/x-video-downloader/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/x-video-downloader/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/ntnyq/x-video-downloader" alt="MIT license" /></a>
+  <a href="https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep"><img src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep?label=Chrome%20Web%20Store" alt="Chrome Web Store version" /></a>
+  <a href="https://github.com/ntnyq/x-toolkit/releases"><img src="https://img.shields.io/github/v/release/ntnyq/x-toolkit" alt="GitHub Release" /></a>
+  <a href="https://github.com/ntnyq/x-toolkit/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/x-toolkit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/ntnyq/x-toolkit" alt="MIT license" /></a>
 </p>
 
 <p align="center">
-  Save videos from X / Twitter as MP4 files, with quality selection, batch downloads, and a persistent queue.
+  Save videos, GIFs, and live replays from X / Twitter. Choose video quality, download in batches, and manage your queue.
 </p>
 
 ## 📦 Install
@@ -31,7 +31,7 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 
 - **Download where you browse** — use the button below a video post, the floating panel, or the toolbar popup. Press `Alt + O` to toggle the page panel.
 - **Save live replays** — use **Download replay** on a broadcast page or timeline card to save a supported replay as MP4.
-- **Choose your quality** — download the best available MP4, prefer 1080p or 720p, save space, or choose a quality for each video. GIFs stored as video are saved as MP4.
+- **Choose your quality** — download the best available MP4, prefer 1080p or 720p, save space, or choose a quality for each video. Save animations as GIF or MP4.
 - **Download in batches** — select videos across posts, with up to 100 videos per batch.
 - **Manage your queue** — run 1–6 transfers at once (default: 3), follow progress, and pause, resume, cancel, or retry downloads.
 - **Find past downloads** — search by filename, post ID, or author, filter by author, and get a reminder before downloading completed videos again.
@@ -188,7 +188,7 @@ Translations live in `locales/`: `en`, `zh_CN`, `zh_TW`, `ja`, and `ko`. The ext
 
 To add a language, copy `locales/en.yaml`, keeping all keys and placeholders such as `$1`. Do not translate filename template variables. Tests check translation keys, placeholders, document language declarations, and error message completeness. Browser error codes are preserved for troubleshooting.
 
-`assets/images/downloader.svg` is the icon source; WXT generates the required PNG sizes. General utilities use `@ntnyq/utils`, while domain-specific functions handle video source and download request validation.
+`assets/images/toolkit.svg` is the icon source; WXT generates the required PNG sizes. General utilities use `@ntnyq/utils`, while domain-specific functions handle video source and download request validation.
 
 </details>
 
@@ -223,4 +223,4 @@ The changelog is packaged with the extension and makes no release-note network r
 
 [MIT](./LICENSE) License © 2026 to PRESENT [ntnyq](https://github.com/ntnyq)
 
-[chrome-store]: https://chromewebstore.google.com/detail/x-video-downloader/jpialchpmmppdegagfhibhmpfaocjiep
+[chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep

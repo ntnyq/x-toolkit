@@ -1,11 +1,11 @@
 ---
 name: prepare-changelog
-description: Prepare X Video Downloader's five-language bundled changelog before AI-assisted commits, when preparing a release, or when generating release notes from Git history. Use for requests such as 提交代码、准备更新日志、根据历史提交生成更新日志 in this repository.
+description: Prepare X Toolkit's five-language bundled changelog before AI-assisted commits, when preparing a release, or when generating release notes from Git history. Use for requests such as 提交代码、准备更新日志、根据历史提交生成更新日志 in this repository.
 ---
 
 # Prepare Changelog
 
-Apply this workflow to the repository whose package name is `x-video-downloader`.
+Apply this workflow to the repository whose package name is `x-toolkit`.
 Read the current `constants/changelog.ts`, `types/changelog.ts`, the five
 `locales/*.yaml` files, `package.json`, `tests/release/changelog.test.ts`, and
 `tests/release/i18n.test.ts` before editing.

@@ -1,13 +1,14 @@
 # Privacy Policy / 隐私政策
 
-X Video Downloader / X 视频下载器  
-Last updated / 最后更新：2026-12-13
+X Toolkit / X 工具箱
+
+Last updated / 最后更新：2026-12-14
 
 ## English
 
 ### What the extension does
 
-X Video Downloader is an independent browser extension maintained by ntnyq. It helps you save videos and supported live replays from X / Twitter as MP4 files. It does not bypass login or access restrictions.
+X Toolkit is an independent browser extension maintained by ntnyq. It helps you save videos, GIFs, and supported live replays from X / Twitter. It does not bypass login or access restrictions.
 
 ### Information processed on your device
 
@@ -53,7 +54,7 @@ This policy may be updated when the extension's behavior changes. The revision d
 
 ### 扩展用途
 
-X 视频下载器是由 ntnyq 维护的独立浏览器扩展，用于将你有权访问的 X / Twitter 视频和受支持的直播回放保存为 MP4 文件，不绕过登录或访问限制。
+X 工具箱是由 ntnyq 维护的独立浏览器扩展，用于保存你有权访问的 X / Twitter 视频、动图和受支持的直播回放，不绕过登录或访问限制。
 
 ### 在设备上处理的信息
 

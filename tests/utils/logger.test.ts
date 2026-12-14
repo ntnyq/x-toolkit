@@ -22,9 +22,7 @@ test('scoped diagnostics retain original errors and suppress production debug ou
   scoped.error('Could not restore download state', error)
 
   expect(logs.map(entry => entry.type)).toStrictEqual(['warn', 'error'])
-  expect(
-    logs.every(entry => entry.tag === 'x-video-downloader:downloads'),
-  ).toBe(true)
+  expect(logs.every(entry => entry.tag === 'x-toolkit:downloads')).toBe(true)
   expect(logs[0]?.args[1]).toBe(error)
   expect(logs[1]?.args[1]).toBe(error)
 })

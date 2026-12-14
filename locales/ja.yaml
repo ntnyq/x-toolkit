@@ -106,9 +106,9 @@ errors:
   resumeUnavailable: 現在の状態では再開できません。
   retryUnavailable: 失敗、キャンセル、または削除されたダウンロードのみ再試行できます。
 extension:
-  description: X の動画をお好みの画質で MP4 として保存できます。
+  description: X の動画、GIF、ライブ配信のアーカイブを保存できます。画質の選択、一括ダウンロード、ダウンロードキューの管理に対応しています。
   language: ja
-  name: X 動画ダウンローダー
+  name: X ツールキット
 filename:
   empty: ファイル名のテンプレートを入力してください。
   extension: .mp4 または .gif を自動追加
@@ -185,7 +185,7 @@ panel:
   toggle: 動画ダウンロードパネルを開く／閉じる
   views: ダウンロードの表示切り替え
 popup:
-  tagline: 画質を選んで、手元に保存。
+  tagline: 動画、GIF、ライブ配信のアーカイブ
 quality:
   highest: 最高画質
   highestSuffix: （最高画質）
@@ -288,7 +288,7 @@ video:
   number: 動画 $1
   post: ポスト
 welcome:
-  description: X 動画ダウンローダーをインストールしました。開いている X のページを再読み込みして始めましょう。
+  description: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。
   example: ダウンロード例
   installed: インストール済み
-  title: 動画を、手元に。
+  title: X のメディアを保存

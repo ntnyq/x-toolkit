@@ -14,7 +14,7 @@ export default defineConfig({
   outDir: 'dist',
 
   autoIcons: {
-    baseIconPath: 'assets/images/downloader.svg',
+    baseIconPath: 'assets/images/toolkit.svg',
   },
 
   imports: {
@@ -59,7 +59,7 @@ export default defineConfig({
         : { minimum_chrome_version: '111' }),
       default_locale: 'en',
       description: '__MSG_extension_description__',
-      homepage_url: 'https://github.com/ntnyq/x-video-downloader',
+      homepage_url: 'https://github.com/ntnyq/x-toolkit',
       host_permissions: [],
       name: '__MSG_extension_name__',
       optional_host_permissions: REPLAY_HOST_PERMISSIONS,

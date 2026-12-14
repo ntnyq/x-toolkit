@@ -2,12 +2,12 @@
 
 ## Project Structure & Module Organization
 
-This WXT extension uses Vue 3, TypeScript, and Tailwind CSS + shadcn-vue to download X/Twitter videos.
+X Toolkit is a WXT extension for saving videos, GIFs, and live replays from X/Twitter. It uses Vue 3, TypeScript, and Tailwind CSS + shadcn-vue.
 
 - `entrypoints/`: capture/content scripts, background download management, and popup, options, and welcome pages.
 - `components/video/`: shared UI; `composables/`: reactive download and selection logic.
 - `utils/`, `types/`, `constants/`: validation, preferences, shared types, and constants.
-- `locales/`: five YAML translations; `assets/images/downloader.svg`: source icon.
+- `locales/`: five YAML translations; `assets/images/toolkit.svg`: source icon.
 - `tests/<category>/` contains automated tests. Shared test helpers live in `tests/helpers/`.
 - `docs/screenshots/` contains UI previews.
 - `dist/` and `.wxt/`: generated output; do not edit or commit.

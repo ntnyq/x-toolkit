@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import icon from '~/assets/images/downloader.svg?inline'
+import icon from '~/assets/images/toolkit.svg?inline'
 </script>
 
 <template>

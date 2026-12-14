@@ -106,9 +106,9 @@ errors:
   resumeUnavailable: 目前狀態無法繼續此下載。
   retryUnavailable: 只能重試失敗、取消或已移除的下載工作。
 extension:
-  description: 在 X 影片旁顯示下載按鈕，選擇畫質並儲存 MP4。
+  description: 儲存 X 上的影片、動圖和直播回放，支援選擇畫質、批次下載和管理下載佇列。
   language: zh-TW
-  name: X 影片下載器
+  name: X 工具箱
 filename:
   empty: 請輸入檔名範本。
   extension: 自動新增 .mp4 或 .gif
@@ -185,7 +185,7 @@ panel:
   toggle: 開啟或關閉影片下載面板
   views: 下載檢視
 popup:
-  tagline: 選好畫質，儲存到本機。
+  tagline: 影片、動圖和直播回放
 quality:
   highest: 最高畫質
   highestSuffix: （最高畫質）
@@ -288,7 +288,7 @@ video:
   number: 影片 $1
   post: 貼文
 welcome:
-  description: X 影片下載器已安裝。重新整理已開啟的 X 頁面，即可開始。
+  description: X 工具箱已安裝。重新整理已開啟的 X 頁面，即可開始。
   example: 下載示意
   installed: 已安裝
-  title: 影片，留在本機。
+  title: 儲存 X 上的媒體

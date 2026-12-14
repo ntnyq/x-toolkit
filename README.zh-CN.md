@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="./assets/images/downloader.svg" width="80" height="80" alt="X 视频下载器图标" />
+  <img src="./assets/images/toolkit.svg" width="80" height="80" alt="X 工具箱图标" />
 </p>
 
-<h1 align="center">X 视频下载器</h1>
+<h1 align="center">X 工具箱</h1>
 
 <p align="center">
   <a href="./README.md">English</a> | 简体中文
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/x-video-downloader/jpialchpmmppdegagfhibhmpfaocjiep"><img src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep?label=Chrome%20Web%20Store" alt="Chrome 应用商店版本" /></a>
-  <a href="https://github.com/ntnyq/x-video-downloader/releases"><img src="https://img.shields.io/github/v/release/ntnyq/x-video-downloader" alt="GitHub 发布版本" /></a>
-  <a href="https://github.com/ntnyq/x-video-downloader/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/x-video-downloader/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/github/license/ntnyq/x-video-downloader" alt="MIT 许可证" /></a>
+  <a href="https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep"><img src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep?label=Chrome%20Web%20Store" alt="Chrome 应用商店版本" /></a>
+  <a href="https://github.com/ntnyq/x-toolkit/releases"><img src="https://img.shields.io/github/v/release/ntnyq/x-toolkit" alt="GitHub 发布版本" /></a>
+  <a href="https://github.com/ntnyq/x-toolkit/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/x-toolkit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/ntnyq/x-toolkit" alt="MIT 许可证" /></a>
 </p>
 
 <p align="center">
-  将 X / Twitter 视频保存为 MP4，支持选择画质、批量下载和持久化下载队列。
+  保存 X / Twitter 上的视频、动图和直播回放，支持选择画质、批量下载和管理下载队列。
 </p>
 
 ## 📦 安装
@@ -31,7 +31,7 @@
 
 - **随手下载**。使用视频帖子下方的下载按钮、悬浮面板或工具栏弹窗。按 `Alt + O` 打开或关闭页面面板。
 - **保存直播回放**。在直播页面或时间线卡片点击 **下载回放**，将受支持的回放保存为 MP4。
-- **选择画质**。可选最高画质、优先 1080p 或 720p、节省空间，或逐个选择。以视频形式提供的 GIF 会保存为 MP4。
+- **选择画质**。可选最高画质、优先 1080p 或 720p、节省空间，或逐个选择。动图可保存为 GIF 或 MP4。
 - **批量下载**。跨帖子选择视频，每批最多 100 个。
 - **管理下载队列**。支持同时下载 1–6 个视频，默认 3 个。可查看进度、暂停、继续、取消和重试。
 - **查找下载记录**。按文件名、帖子 ID 或作者搜索，按作者筛选，重复下载已完成的视频时会收到提醒。
@@ -188,7 +188,7 @@ pnpm build:firefox
 
 添加语言时，请复制 `locales/en.yaml`，保留所有键和 `$1` 等占位符，并原样保留文件名模板变量。测试会检查翻译键、占位符、页面语言声明和错误消息的完整性。浏览器错误代码会保留，便于排查问题。
 
-图标源文件是 `assets/images/downloader.svg`，WXT 会生成不同尺寸的 PNG。通用工具使用 `@ntnyq/utils`，视频来源和下载请求由项目自己的校验函数处理。
+图标源文件是 `assets/images/toolkit.svg`，WXT 会生成不同尺寸的 PNG。通用工具使用 `@ntnyq/utils`，视频来源和下载请求由项目自己的校验函数处理。
 
 </details>
 
@@ -215,4 +215,4 @@ AI 辅助提交按 `AGENTS.md` 的要求使用项目内的 [prepare-changelog �
 
 [MIT](./LICENSE) © 2026 至今 [ntnyq](https://github.com/ntnyq)
 
-[chrome-store]: https://chromewebstore.google.com/detail/x-video-downloader/jpialchpmmppdegagfhibhmpfaocjiep
+[chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep

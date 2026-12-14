@@ -1,10 +1,10 @@
 {
-  "name": "x-video-downloader",
+  "name": "x-toolkit",
   "type": "module",
   "version": "0.0.7",
   "private": true,
   "packageManager": "pnpm@12.29.0",
-  "description": "Download videos from X with quality selection",
+  "description": "Save videos, GIFs, and live replays from X. Choose video quality, download in batches, and manage your queue.",
   "keywords": [
     "wxt"
   ],

@@ -106,9 +106,9 @@ errors:
   resumeUnavailable: 当前状态无法继续此下载。
   retryUnavailable: 只能重试失败、取消或已移除的任务。
 extension:
-  description: 在 X 视频旁显示下载按钮，选择画质并保存 MP4。
+  description: 保存 X 上的视频、动图和直播回放，支持选择画质、批量下载和管理下载队列。
   language: zh-CN
-  name: X 视频下载器
+  name: X 工具箱
 filename:
   empty: 请输入文件名模板。
   extension: 自动添加 .mp4 或 .gif
@@ -185,7 +185,7 @@ panel:
   toggle: 打开或关闭视频下载面板
   views: 下载视图
 popup:
-  tagline: 选好画质，保存到本地。
+  tagline: 视频、动图和直播回放
 quality:
   highest: 最高画质
   highestSuffix: （最高画质）
@@ -288,7 +288,7 @@ video:
   number: 视频 $1
   post: 帖子
 welcome:
-  description: X 视频下载器已安装。刷新已打开的 X 页面，即可开始。
+  description: X 工具箱已安装。刷新已打开的 X 页面，即可开始。
   example: 下载示意
   installed: 已安装
-  title: 视频，留在本地。
+  title: 保存 X 上的媒体

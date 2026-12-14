@@ -106,9 +106,9 @@ errors:
   resumeUnavailable: 현재 상태에서는 재개할 수 없습니다.
   retryUnavailable: 실패했거나 취소 또는 삭제된 다운로드만 다시 시도할 수 있습니다.
 extension:
-  description: X 동영상을 원하는 화질의 MP4로 저장하세요.
+  description: X의 동영상, GIF, 라이브 방송 다시보기를 저장하세요. 화질을 선택하고 여러 동영상을 한 번에 다운로드하거나 다운로드 대기열을 관리할 수 있습니다.
   language: ko
-  name: X 동영상 다운로더
+  name: X 도구 모음
 filename:
   empty: 파일 이름 템플릿을 입력하세요.
   extension: .mp4 또는 .gif 자동 추가
@@ -185,7 +185,7 @@ panel:
   toggle: 동영상 다운로드 패널 열기 또는 닫기
   views: 다운로드 보기
 popup:
-  tagline: 화질을 고르고 내 기기에 저장하세요.
+  tagline: 동영상, GIF, 라이브 방송 다시보기
 quality:
   highest: 최고 화질
   highestSuffix: (최고 화질)
@@ -288,7 +288,7 @@ video:
   number: 동영상 $1
   post: 게시물
 welcome:
-  description: X 동영상 다운로더가 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.
+  description: X 도구 모음이 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.
   example: 다운로드 예시
   installed: 설치됨
-  title: 동영상을 내 기기에.
+  title: X 미디어 저장

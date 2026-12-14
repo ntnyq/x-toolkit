@@ -106,9 +106,9 @@ errors:
   resumeUnavailable: This download cannot be resumed in its current state.
   retryUnavailable: 'Only failed, cancelled or removed downloads can be retried.'
 extension:
-  description: Save videos from X with your preferred MP4 quality.
+  description: Save videos, GIFs, and live replays from X. Choose video quality, download in batches, and manage your queue.
   language: en
-  name: X Video Downloader
+  name: X Toolkit
 filename:
   empty: Enter a filename template.
   extension: Adds .mp4 or .gif automatically
@@ -185,7 +185,7 @@ panel:
   toggle: Open or close the video download panel
   views: Download views
 popup:
-  tagline: Choose the quality. Keep it locally.
+  tagline: Videos, GIFs, and live replays
 quality:
   highest: Best quality
   highestSuffix: (best quality)
@@ -288,7 +288,7 @@ video:
   number: Video $1
   post: Post
 welcome:
-  description: X Video Downloader is installed. Reload any open X pages to get started.
+  description: X Toolkit is installed. Reload any open X pages to get started.
   example: Download preview
   installed: Installed
-  title: Your videos. Saved locally.
+  title: Save media from X

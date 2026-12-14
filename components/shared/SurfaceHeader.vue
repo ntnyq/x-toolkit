@@ -18,10 +18,7 @@ defineSlots<{
     class="flex shrink-0 items-center justify-between gap-3 bg-background px-4 py-3"
   >
     <div class="min-w-0 flex items-center gap-3">
-      <UiIcon
-        name="download"
-        class="size-5"
-      />
+      <AppIcon class="size-6" />
       <h1 class="min-w-0 text-sm font-semibold">{{ title }}</h1>
     </div>
     <div class="flex shrink-0 items-center gap-1"><slot /></div>
