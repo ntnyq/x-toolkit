@@ -1,2 +1,14 @@
 baseTag: v0.0.7
-changes: []
+changes:
+  - id: shared-gif-detection
+    type: changelog.fix
+    messages:
+      en: Fixed an issue where the extension missed some GIFs when the player linked to the original post.
+      zh_CN: 修复播放器中带有原帖链接时，部分动图无法识别的问题。
+      zh_TW: 修正播放器中有原始貼文連結時，部分動圖無法辨識的問題。
+      ja: プレーヤーに元のポストへのリンクがあると、一部の GIF を検出できない問題を修正しました。
+      ko: 플레이어에 원본 게시물 링크가 있을 때 일부 GIF를 감지하지 못하는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/pageVideos.ts
+      - tests/content/contentLifecycle.test.ts
+    commits: []

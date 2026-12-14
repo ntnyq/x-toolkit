@@ -1,4 +1,4 @@
-import { filterFalsy, isUndefined, noop, unique } from '@ntnyq/utils'
+import { filterFalsy, isUndefined, noop } from '@ntnyq/utils'
 import { shallowRef } from 'vue'
 import { MAX_CACHED_POSTS, VIDEO_CHANNEL } from '~/constants/video'
 import { isRecord } from '~/utils/isRecord'
@@ -221,6 +221,8 @@ export function createPageVideos(ctx: ContentScriptContext) {
 
       // Include quoted posts with explicit permalinks without assigning their
       // media to the outer post.
+      const otherPostLinks: HTMLAnchorElement[] = []
+
       for (const link of article.querySelectorAll<HTMLAnchorElement>(
         'a[href*="/status/"]',
       )) {
@@ -229,30 +231,21 @@ export function createPageVideos(ctx: ContentScriptContext) {
         if (linkedId && cache.has(linkedId)) {
           visibleIds.add(linkedId)
         }
+
+        if (linkedId && linkedId !== postId) {
+          otherPostLinks.push(link)
+        }
       }
 
       if (
         !postId
+        || otherPostLinks.length > 1
         || cache.get(postId)?.media.some(media => !media.id.startsWith('dom-'))
       ) {
         continue
       }
 
-      // A direct source is a fallback only when the article has one post ID.
-      const linkedIds = unique(
-        filterFalsy(
-          [
-            ...article.querySelectorAll<HTMLAnchorElement>(
-              'a[href*="/status/"]',
-            ),
-          ].map(link => extractPostIdFromUrl(link.href)),
-        ),
-      )
-
-      if (linkedIds.length > 1) {
-        continue
-      }
-
+      const [otherPostLink] = otherPostLinks
       const media = [...article.querySelectorAll('video')].flatMap(
         (video, index) => {
           if (video.closest('[data-testid="quoteTweet"], [role="link"]')) {
@@ -281,7 +274,29 @@ export function createPageVideos(ctx: ContentScriptContext) {
             ? 'animated_gif'
             : undefined
 
-          return [{ id: `dom-${index}`, variants, hasHls: false, kind }]
+          // X can credit the original post inside a shared GIF's player.
+          if (otherPostLink) {
+            const player =
+              video.closest('[data-testid="videoPlayer"]')
+              ?? video.parentElement
+
+            if (
+              !kind
+              || player === article
+              || !player?.contains(otherPostLink)
+            ) {
+              return []
+            }
+          }
+
+          return [
+            {
+              id: `dom-${index}`,
+              variants,
+              hasHls: false,
+              kind,
+            },
+          ]
         },
       )
 

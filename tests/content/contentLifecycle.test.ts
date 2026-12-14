@@ -208,6 +208,65 @@ function createPageHarness(
   }
 }
 
+test('recognizes a GIF with a source credit only inside its own player', () => {
+  const permalink = { href: 'https://x.com/author/status/123' }
+  const credit = { href: 'https://x.com/source/status/456' }
+  const player = { contains: (link: unknown) => link === credit }
+  const video = {
+    src: 'https://video.twimg.com/tweet_video/sample.mp4',
+    poster: 'https://pbs.twimg.com/tweet_video_thumb/sample?format=jpg',
+    parentElement: player,
+    closest: vi.fn<() => object | null>(() => null),
+    querySelectorAll: () => [],
+  }
+  const article = {
+    querySelector: () => null,
+    querySelectorAll(selector: string) {
+      switch (selector) {
+        case 'time':
+          return [
+            {
+              closest: (key: string) => (key === 'a[href]' ? permalink : null),
+            },
+          ]
+        case 'a[href*="/status/"]':
+          return [credit, permalink]
+        case 'video':
+          return [video]
+        default:
+          return []
+      }
+    },
+  }
+
+  function scan() {
+    const { videos } = createPageHarness(permalink.href)
+
+    vi.spyOn(document, 'querySelectorAll').mockReturnValue([
+      article,
+    ] as unknown as NodeListOf<Element>)
+    videos.scan()
+
+    return videos.snapshot.value.posts
+  }
+
+  expect(scan()).toMatchObject([
+    {
+      id: '123',
+      media: [{ kind: 'animated_gif', variants: [{ url: video.src }] }],
+    },
+  ])
+
+  video.closest.mockReturnValue({})
+  expect(scan()).toEqual([])
+  video.closest.mockReturnValue(null)
+  video.parentElement = { contains: () => false }
+  expect(scan()).toEqual([])
+  video.parentElement = player
+  video.poster = 'https://pbs.twimg.com/tweet_video_thumb/other.jpg'
+  expect(scan()).toEqual([])
+})
+
 test('shows and opens a standalone broadcast replay from the page metadata before playback', () => {
   const id = '2ZBKOYylEAJRgV'
   const playlist =
