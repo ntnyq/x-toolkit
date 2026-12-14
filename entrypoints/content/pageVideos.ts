@@ -138,7 +138,10 @@ export function createPageVideos(ctx: ContentScriptContext) {
   const replays = new Map<string, BroadcastReplay>()
   const cache = new Map<string, VideoPost>()
   const snapshot = shallowRef<PageVideos>({ posts: [], captureReady: false })
+  const visibleIds = new Set<string>()
+  let pageReplay: BroadcastReplay | undefined
   let scanTimer: number | undefined
+  let scanFrame: number | undefined
   /**
    * Provides a no-op scan observer until a consumer subscribes.
    */
@@ -150,6 +153,11 @@ export function createPageVideos(ctx: ContentScriptContext) {
   function cancelScan() {
     window.clearTimeout(scanTimer)
     scanTimer = undefined
+
+    if (!isUndefined(scanFrame)) {
+      window.cancelAnimationFrame(scanFrame)
+      scanFrame = undefined
+    }
   }
 
   ctx.onInvalidated(cancelScan)
@@ -183,6 +191,20 @@ export function createPageVideos(ctx: ContentScriptContext) {
   }
 
   /**
+   * Update existing buttons without waiting for another DOM scan. A batched scan
+   * still discovers newly inserted articles and buttons that need mounting.
+   */
+  function capturePost(post: VideoPost) {
+    remember(post)
+
+    if (visibleIds.has(post.id) && post.media.length) {
+      updateSnapshot(snapshot.value.currentPostId)
+    }
+
+    scheduleScan()
+  }
+
+  /**
    * Rebuilds the visible-post snapshot from captured data and safe direct-video fallbacks.
    * Pending scans are cancelled and invalidated contexts perform no further DOM work.
    *
@@ -195,14 +217,13 @@ export function createPageVideos(ctx: ContentScriptContext) {
       return
     }
 
-    const visibleIds = new Set<string>()
+    visibleIds.clear()
     const broadcastId = extractBroadcastIdFromUrl(location.href)
     const currentPostId = broadcastId
       ? `broadcast-${broadcastId}`
       : extractPostIdFromUrl(location.href)
-    const pageReplay = broadcastId
-      ? getPageBroadcastReplay(broadcastId)
-      : undefined
+
+    pageReplay = broadcastId ? getPageBroadcastReplay(broadcastId) : undefined
 
     if (currentPostId) {
       visibleIds.add(currentPostId)
@@ -323,6 +344,14 @@ export function createPageVideos(ctx: ContentScriptContext) {
       }
     }
 
+    updateSnapshot(currentPostId)
+    onScan()
+
+    return pageReplay
+  }
+
+  /** Preserve timeline order even when captures arrive out of order. */
+  function updateSnapshot(currentPostId: string | undefined) {
     const posts = [...visibleIds].flatMap(id => {
       const post =
         replays.get(id)?.post
@@ -330,28 +359,37 @@ export function createPageVideos(ctx: ContentScriptContext) {
 
       return post && (post.media.length || post.broadcastId) ? [post] : []
     })
-    const next = {
-      posts,
-      currentPostId,
-      captureReady: snapshot.value.captureReady,
+    const previous = snapshot.value
+
+    if (
+      currentPostId !== previous.currentPostId
+      || posts.length !== previous.posts.length
+      || posts.some((post, index) => {
+        const old = previous.posts[index]
+
+        return post !== old && JSON.stringify(post) !== JSON.stringify(old)
+      })
+    ) {
+      snapshot.value = { ...previous, currentPostId, posts }
     }
-
-    if (JSON.stringify(next) !== JSON.stringify(snapshot.value)) {
-      snapshot.value = next
-    }
-
-    onScan()
-
-    return pageReplay
   }
 
   /**
-   * Schedules one debounced DOM scan while the content-script context remains valid.
+   * Batch ordinary mutations. Scan video changes before the next paint, keeping
+   * the timer as a fallback for tabs where animation frames are suspended.
    */
-  function scheduleScan() {
-    if (isUndefined(scanTimer) && ctx.isValid) {
+  function scheduleScan(videoChanged = false) {
+    if (ctx.isInvalid) {
+      return
+    }
+
+    if (isUndefined(scanTimer)) {
       // One page-lifetime cleanup replaces WXT's per-timeout registrations.
       scanTimer = window.setTimeout(scan, 120)
+    }
+
+    if (videoChanged && isUndefined(scanFrame)) {
+      scanFrame = window.requestAnimationFrame(scan)
     }
   }
 
@@ -370,10 +408,7 @@ export function createPageVideos(ctx: ContentScriptContext) {
     scheduleScan()
   }
 
-  observeEmbeddedPosts(ctx.signal, post => {
-    remember(post)
-    scheduleScan()
-  })
+  observeEmbeddedPosts(ctx.signal, capturePost)
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
     if (
@@ -394,8 +429,7 @@ export function createPageVideos(ctx: ContentScriptContext) {
       const post = normalizePost(event.data['post'])
 
       if (post && !post.broadcastId) {
-        remember(post)
-        scheduleScan()
+        capturePost(post)
       }
     } else if (event.data['type'] === 'broadcast-replay') {
       const replay = normalizeBroadcastReplay(event.data['replay'])
@@ -415,7 +449,7 @@ export function createPageVideos(ctx: ContentScriptContext) {
     }
   })
   ctx.addEventListener(window, 'wxt:locationchange', requestReplay)
-  ctx.addEventListener(document, 'loadedmetadata', scheduleScan, {
+  ctx.addEventListener(document, 'loadedmetadata', () => scheduleScan(true), {
     capture: true,
   })
   requestReplay()
@@ -428,7 +462,14 @@ export function createPageVideos(ctx: ContentScriptContext) {
    */
   function observe(callback: () => void) {
     onScan = callback
-    const observer = new MutationObserver(scheduleScan)
+    const observer = new MutationObserver(records => {
+      scheduleScan(
+        records.some(
+          ({ target }) =>
+            target.nodeName === 'VIDEO' || target.nodeName === 'SOURCE',
+        ),
+      )
+    })
 
     observer.observe(document.body, {
       childList: true,

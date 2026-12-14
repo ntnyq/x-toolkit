@@ -12,3 +12,16 @@ changes:
       - entrypoints/content/pageVideos.ts
       - tests/content/contentLifecycle.test.ts
     commits: []
+  - id: faster-timeline-download-button
+    type: changelog.improvement
+    messages:
+      en: The download button on a post updates sooner when a video becomes available as you scroll.
+      zh_CN: 滚动浏览时间线时，视频帖子上的按钮会更快切换为“下载”。
+      zh_TW: 捲動瀏覽時間軸時，影片貼文上的按鈕會更快切換為「下載」。
+      ja: タイムラインをスクロール中に動画がダウンロード可能になると、ポストのボタンがより早く「ダウンロード」に切り替わります。
+      ko: 타임라인을 스크롤할 때 동영상을 다운로드할 수 있게 되면 게시물의 버튼이 더 빨리 ‘다운로드’로 바뀝니다.
+    paths:
+      - entrypoints/content/pageVideos.ts
+      - tests/content/contentLifecycle.test.ts
+      - tests/ui/inlineDownloadButton.test.ts
+    commits: []

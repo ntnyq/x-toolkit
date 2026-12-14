@@ -2,6 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
 import InlineDownloadButton from '../../components/video/InlineDownloadButton.vue'
 import { useVideoDownload } from '../../composables/useVideoDownload'
+import { VIDEO_CHANNEL } from '../../constants/video'
+import { createPageVideos } from '../../entrypoints/content/pageVideos'
 import { normalizePreferences } from '../../utils/download/preferences'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
@@ -52,6 +54,7 @@ beforeEach(() => {
 })
 
 interface InlineButtonState {
+  quickLabel: vue.ComputedRef<string>
   handleQuick: (event: MouseEvent) => Promise<void>
   confirmDuplicate: (event: MouseEvent) => Promise<void>
 }
@@ -89,9 +92,11 @@ const trustedClick = click as MouseEvent
 /**
  * Runs the actual inline component setup with controlled download responses.
  *
- * @param value - Initial captured post supplied to the component fixture.
+ * @param value - Captured post or reactive lookup supplied to the component fixture.
  */
-function createButton(value: VideoPost | undefined = post) {
+function createButton(
+  value: vue.MaybeRefOrGetter<VideoPost | undefined> = post,
+) {
   const calls: { request: DownloadRequest; force?: boolean }[] = []
   const events: string[] = []
   const duplicateRequest = vue.shallowRef<DownloadRequest>()
@@ -112,7 +117,11 @@ function createButton(value: VideoPost | undefined = post) {
   const state = scope.run(() =>
     setupComponent<{ post?: VideoPost }, InlineButtonState>(
       InlineDownloadButton,
-      { post: value },
+      {
+        get post() {
+          return vue.toValue(value)
+        },
+      },
       event => events.push(event),
     ),
   )
@@ -128,6 +137,70 @@ function createButton(value: VideoPost | undefined = post) {
     isPending,
   }
 }
+
+test('a visible post offers download as soon as its MP4 is captured', async ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  let receive: (event: Partial<MessageEvent<unknown>>) => void = () => {}
+  const queryArticles = vi.fn(() =>
+    [post.id, '456'].map(id => ({
+      querySelector() {
+        return {
+          href: `https://x.com/author/status/${id}/analytics`,
+        }
+      },
+      querySelectorAll: () => [],
+    })),
+  )
+
+  stubGlobals({
+    location: new URL('https://x.com/home'),
+    window: { postMessage() {}, setTimeout, clearTimeout },
+    document: { querySelectorAll: queryArticles },
+  })
+  const videos = createPageVideos({
+    isInvalid: false,
+    onInvalidated() {},
+    addEventListener(_target: unknown, type: string, listener: typeof receive) {
+      if (type === 'message') {
+        receive = listener
+      }
+    },
+  } as unknown as Parameters<typeof createPageVideos>[0])
+
+  function capture(id: string) {
+    receive({
+      origin: location.origin,
+      source: window,
+      data: { channel: VIDEO_CHANNEL, type: 'post', post: { ...post, id } },
+    })
+  }
+
+  videos.scan()
+  const button = createButton(() =>
+    videos.snapshot.value.posts.find(item => item.id === post.id),
+  )
+
+  onTestFinished(() => button.scope.stop())
+  capture('789')
+  expect(videos.snapshot.value.posts).toEqual([])
+  capture('456')
+  expect(button.state.quickLabel.value).toBe('page.detect')
+  capture(post.id)
+  await vue.nextTick()
+  expect(button.state.quickLabel.value).toBe('download.label')
+  expect(videos.snapshot.value.posts.map(item => item.id)).toEqual([
+    post.id,
+    '456',
+  ])
+  expect(queryArticles).toHaveBeenCalledTimes(1)
+  await button.state.handleQuick(trustedClick)
+  expect(button.calls[0]?.request.url).toBe(post.media[0]?.variants[0]?.url)
+})
 
 test('a successful quick download queues the video without opening the panel', async ({
   onTestFinished,

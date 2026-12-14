@@ -141,10 +141,13 @@ function createPageHarness(
   metadata = new Map<string, string>(),
 ) {
   const harness = createContext()
+
+  type Mutation = { target: { nodeName: string } }
+
   /**
    * Provides an inert mutation callback until the observer fixture is constructed.
    */
-  let mutationCallback = () => {}
+  let mutationCallback = (_records: Mutation[]) => {}
   let disconnected = false
   const location = { href, origin: 'https://x.com' }
 
@@ -156,6 +159,8 @@ function createPageHarness(
       postMessage() {},
       setTimeout,
       clearTimeout,
+      requestAnimationFrame: (callback: () => void) => setTimeout(callback, 16),
+      cancelAnimationFrame: clearTimeout,
     },
     document: {
       body: {},
@@ -180,7 +185,7 @@ function createPageHarness(
        *
        * @param callback - Scan scheduler registered by the page-video controller.
        */
-      constructor(callback: () => void) {
+      constructor(callback: (records: Mutation[]) => void) {
         mutationCallback = callback
       }
       /**
@@ -203,7 +208,7 @@ function createPageHarness(
     ...harness,
     location,
     videos,
-    mutate: () => mutationCallback(),
+    mutate: (nodeName = 'DIV') => mutationCallback([{ target: { nodeName } }]),
     isDisconnected: () => disconnected,
   }
 }
@@ -313,6 +318,46 @@ test('shows and opens a standalone broadcast replay from the page metadata befor
   location.href = 'https://x.com/i/broadcasts/DifferentBroadcast'
   expect(videos.getReplay(id)).toBeUndefined()
   expect(videos.snapshot.value.posts.length).toBe(0)
+})
+
+test('video source changes share one frame and take priority over a pending scan', () => {
+  const harness = createPageHarness()
+  const scan = vi.fn()
+  const video = {
+    src: '',
+    closest: () => null,
+    querySelectorAll: () => [],
+  }
+  const article = {
+    querySelector() {
+      return {
+        href: 'https://x.com/author/status/123/analytics',
+      }
+    },
+    querySelectorAll(selector: string) {
+      return selector === 'video' ? [video] : []
+    },
+  }
+
+  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
+    article,
+  ] as unknown as NodeListOf<Element>)
+  harness.videos.observe(scan)
+  expect(harness.videos.snapshot.value.posts).toEqual([])
+  harness.mutate()
+  video.src = 'https://video.twimg.com/sample.mp4'
+  harness.mutate('VIDEO')
+  harness.mutate('SOURCE')
+  vi.advanceTimersByTime(16)
+  expect(
+    harness.videos.snapshot.value.posts[0]?.media[0]?.variants[0]?.url,
+  ).toBe(video.src)
+  vi.runAllTimers()
+  expect(scan).toHaveBeenCalledTimes(2)
+
+  harness.mutate('VIDEO')
+  harness.invalidate()
+  expect(vi.getTimerCount()).toBe(0)
 })
 
 test('repeated scans keep cleanup bounded and cancel pending work on invalidation', () => {
