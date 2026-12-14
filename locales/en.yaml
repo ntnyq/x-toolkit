@@ -33,6 +33,10 @@ changelog:
       downloadButtonPosition: Choose whether the download icon appears in the post action row or next to the More button. Changes apply immediately.
     v0_0_7:
       publicPostVideoDetection: Detect videos and GIFs as public X posts and profiles load, including multiple videos in one post and videos in quoted posts.
+    v0_0_8:
+      fasterTimelineDownloadButton: The download button on a post updates sooner when a video becomes available as you scroll.
+      sharedGifDetection: Fixed an issue where the extension missed some GIFs when the player linked to the original post.
+      xToolkitBranding: The extension is now called X Toolkit. Look for the new X-shaped wrench icon in your browser toolbar.
   title: Changelog
   view: View changelog
 common:

@@ -33,6 +33,10 @@ changelog:
       downloadButtonPosition: 可將下載圖示放在貼文操作列或右上角的「⋯」旁，切換後立即生效。
     v0_0_7:
       publicPostVideoDetection: 開啟 X 公開貼文或個人檔案頁面時即可偵測影片和動圖，支援辨識同一則貼文中的多部影片及引用貼文中的影片。
+    v0_0_8:
+      fasterTimelineDownloadButton: 捲動瀏覽時間軸時，影片貼文上的按鈕會更快切換為「下載」。
+      sharedGifDetection: 修正播放器中有原始貼文連結時，部分動圖無法辨識的問題。
+      xToolkitBranding: 擴充功能已更名為「X 工具箱」，瀏覽器工具列中的新圖示結合了字母 X 與扳手。
   title: 更新日誌
   view: 查看更新日誌
 common:

@@ -33,6 +33,10 @@ changelog:
       downloadButtonPosition: 可将下载图标放在帖子操作栏或右上角的「⋯」旁，切换后立即生效。
     v0_0_7:
       publicPostVideoDetection: 打开 X 公开帖子或个人主页时即可检测视频和动图，支持识别同一帖子中的多个视频和引用帖中的视频。
+    v0_0_8:
+      fasterTimelineDownloadButton: 滚动浏览时间线时，视频帖子上的按钮会更快切换为“下载”。
+      sharedGifDetection: 修复播放器中带有原帖链接时，部分动图无法识别的问题。
+      xToolkitBranding: 扩展已更名为「X 工具箱」，浏览器工具栏中的新图标将字母 X 与扳手结合。
   title: 更新日志
   view: 查看更新日志
 common:
