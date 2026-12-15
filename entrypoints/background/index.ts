@@ -1,4 +1,4 @@
-import { isUndefined } from '@ntnyq/utils'
+import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
 import { downloadRecords } from '~/features/downloads/downloadRecords'
@@ -20,7 +20,6 @@ import {
   FileJobSchema,
   FileTaskMessageSchema,
   GetFileJobRequestSchema,
-  matchesFileJobPage,
 } from '~/schemas/fileJob/request'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import {
@@ -41,14 +40,10 @@ import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
 import { isBroadcastId, isXUrl, normalizeMediaId } from '~/utils/video/identity'
 import { normalizeVideoUrl } from '~/utils/video/variants'
-import { dispatchDownloads } from './dispatchDownloads'
 import { createDownloadManager } from './downloadManager'
+import { accessPageUrl, fileTasks, gifPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
-import type {
-  DownloadRecord,
-  DownloadRequest,
-} from '~/features/downloads/types'
-import type { DownloadPreferences } from '~/features/preferences/types'
+import type { DownloadRecord } from '~/features/downloads/types'
 import type { HlsVideoIdentity } from '~/schemas/replay/video'
 
 /**
@@ -80,10 +75,12 @@ const popupAndContentSchemas = {
 function isPopupOrContentRequestType(
   type: unknown,
 ): type is keyof typeof popupAndContentSchemas {
-  return typeof type === 'string' && Object.hasOwn(popupAndContentSchemas, type)
+  return isString(type) && hasOwn(popupAndContentSchemas, type)
 }
 
-/** Rebuild a closed file task only from the same post, position and media kind. */
+/**
+ * Rebuild a closed file task only from the same post, position and media kind.
+ */
 function resolveFileRetry(
   source: Extract<DownloadRecord['request'], { type: 'file-task' }>,
   result: unknown,
@@ -94,7 +91,7 @@ function resolveFileRetry(
     : undefined
   const media = post?.media[source.mediaIndex - 1]
 
-  if (!post || !media || media.unavailableReason !== undefined) {
+  if (!post || !media || !isUndefined(media.unavailableReason)) {
     return
   }
 
@@ -122,26 +119,22 @@ function resolveFileRetry(
  */
 export default defineBackground(() => {
   async function resumeDownload(id: number) {
-    let onChanged:
-      | Parameters<typeof browser.downloads.onChanged.addListener>[0]
-      | undefined
-    const started = new Promise<void>(resolve => {
-      onChanged = delta => {
-        if (delta.id === id && delta.state?.current === 'in_progress') {
-          resolve()
-        }
+    const started = createDeferred<void>()
+    const onChanged: Parameters<
+      typeof browser.downloads.onChanged.addListener
+    >[0] = delta => {
+      if (delta.id === id && delta.state?.current === 'in_progress') {
+        started.resolve()
       }
+    }
 
-      browser.downloads.onChanged.addListener(onChanged)
-    })
+    browser.downloads.onChanged.addListener(onChanged)
 
     try {
       // Firefox may keep the resume promise pending until the transfer finishes.
-      await Promise.race([started, browser.downloads.resume(id)])
+      await Promise.race([started.promise, browser.downloads.resume(id)])
     } finally {
-      if (onChanged) {
-        browser.downloads.onChanged.removeListener(onChanged)
-      }
+      browser.downloads.onChanged.removeListener(onChanged)
     }
   }
 
@@ -149,19 +142,7 @@ export default defineBackground(() => {
     `${browser.runtime.getURL('/replay.html')}#queue/${id}`
 
   const manager = createDownloadManager({
-    async fileAction(id, action) {
-      const response: unknown = await browser.runtime
-        .sendMessage({ type: 'file-task-action', id, action })
-        .catch(() => undefined)
-
-      return v.is(v.object({ ok: v.literal(true) }), response)
-    },
-    async ownsFileTab(tabId, image) {
-      return (
-        (await browser.tabs.get(tabId).catch(() => undefined))?.url
-        === browser.runtime.getURL(image ? '/image.html' : '/gif.html')
-      )
-    },
+    files: fileTasks,
     async openHls(id, sourceTabId, request) {
       if (
         !(await readCapturedVideo(sourceTabId, request).catch(() => undefined))
@@ -177,7 +158,7 @@ export default defineBackground(() => {
         active: !granted,
       })
 
-      if (tab.id === undefined) {
+      if (isUndefined(tab.id)) {
         throw new Error('actionFailed')
       }
 
@@ -263,70 +244,15 @@ export default defineBackground(() => {
 
   const popupUrl = browser.runtime.getURL('/popup.html')
   const replayPageUrl = browser.runtime.getURL('/replay.html')
-  const gifPageUrl = browser.runtime.getURL('/gif.html')
-  const imagePageUrl = browser.runtime.getURL('/image.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
     manager
       .releaseTab(tabId)
       .catch(error => log.warn('Could not release tab tasks', error))
-    browser.storage.session
-      .remove([`gifJob:${tabId}`, `imageJob:${tabId}`])
-      .catch(error => {
-        log.warn('Could not remove media task', error)
-      })
-  })
-
-  /**
-   * Transfers each group of images or GIFs to its own reloadable task page.
-   *
-   * @param requests - Validated requests for a single task type.
-   * @param preferences - Filename and save-dialog preferences captured for this job.
-   */
-  async function openFileJob(
-    requests: DownloadRequest[],
-    preferences: DownloadPreferences,
-  ) {
-    // Reserve a tab ID so the job is already available when the converter loads.
-    const { id } = await browser.tabs.create({
-      url: 'about:blank',
-      active: false,
+    browser.storage.session.remove(`gifJob:${tabId}`).catch(error => {
+      log.warn('Could not remove media task', error)
     })
-
-    if (isUndefined(id)) {
-      throw new Error('actionFailed')
-    }
-
-    const isImageJob = requests[0]?.type === 'download-image'
-    const key = isImageJob ? `imageJob:${id}` : `gifJob:${id}`
-
-    try {
-      await browser.storage.session.set({
-        [key]: {
-          requests,
-          queueIds: await manager.trackFiles(
-            id,
-            requests,
-            preferences.filenameTemplate,
-          ),
-          filenameTemplate: preferences.filenameTemplate,
-          saveAs: preferences.saveAs,
-        },
-      })
-      await browser.tabs.update(id, {
-        url: isImageJob ? imagePageUrl : gifPageUrl,
-        active: true,
-      })
-    } catch (error) {
-      await Promise.allSettled([
-        manager.releaseTab(id),
-        browser.storage.session.remove(key),
-        browser.tabs.remove(id),
-      ])
-
-      throw error
-    }
-  }
+  })
 
   async function readCapturedVideo(
     tabId: number,
@@ -371,6 +297,31 @@ export default defineBackground(() => {
       const type = message['type']
 
       if (!isPopupOrContentRequestType(type)) {
+        if (type === 'image-access-granted') {
+          const tabId = sender.tab?.id
+
+          if (
+            sender.id !== browser.runtime.id
+            || sender.url !== accessPageUrl()
+            || isUndefined(tabId)
+            || !v.is(
+              v.strictObject({ type: v.literal('image-access-granted') }),
+              message,
+            )
+          ) {
+            sendResponse({ ok: false, error: 'invalidSender' })
+
+            return
+          }
+
+          manager
+            .allowImages(tabId)
+            .then(ok => sendResponse({ ok }))
+            .catch(() => sendResponse({ ok: false }))
+
+          return true
+        }
+
         const file = v.safeParse(FileTaskMessageSchema, message)
 
         if (file.success) {
@@ -378,30 +329,22 @@ export default defineBackground(() => {
 
           if (
             sender.id !== browser.runtime.id
-            || tabId === undefined
-            || (sender.url !== gifPageUrl && sender.url !== imagePageUrl)
+            || isUndefined(tabId)
+            || sender.url !== gifPageUrl()
           ) {
             sendResponse({ ok: false, error: 'invalidSender' })
 
             return
           }
 
-          const { id, update, retry } = file.output
+          const task = file.output
+          const result =
+            task.type === 'ready-file-task'
+              ? manager.readyGif(tabId, task.id, task.retry)
+              : manager.updateTask(tabId, task.id, task.update, 'gif')
 
-          manager
-            .updateTask(
-              tabId,
-              id,
-              update,
-              sender.url === gifPageUrl ? 'gif' : 'image',
-              retry,
-            )
-            .then(result =>
-              sendResponse({
-                ok: result === true,
-                waiting: result === 'waiting',
-              }),
-            )
+          result
+            .then(ok => sendResponse({ ok }))
             .catch(() => sendResponse({ ok: false }))
 
           return true
@@ -415,7 +358,7 @@ export default defineBackground(() => {
 
           if (
             sender.id !== browser.runtime.id
-            || tabId === undefined
+            || isUndefined(tabId)
             || !Number.isSafeInteger(id)
             || id >= 0
             || sender.url !== queueUrl(id)
@@ -491,7 +434,7 @@ export default defineBackground(() => {
             sender.id !== browser.runtime.id
             || url !== replayPageUrl
             || !tabId
-            || extra !== undefined
+            || !isUndefined(extra)
             || !identity.success
           ) {
             sendResponse({ ok: false, error: 'invalidSender' })
@@ -538,11 +481,10 @@ export default defineBackground(() => {
         }
 
         const tabId = sender.tab?.id
-        const isImageJob = type === 'get-image-job'
 
         if (
           sender.id !== browser.runtime.id
-          || sender.url !== (isImageJob ? imagePageUrl : gifPageUrl)
+          || sender.url !== gifPageUrl()
           || isUndefined(tabId)
         ) {
           sendResponse({ ok: false, error: 'invalidSender' })
@@ -550,14 +492,14 @@ export default defineBackground(() => {
           return
         }
 
-        const key = isImageJob ? `imageJob:${tabId}` : `gifJob:${tabId}`
+        const key = `gifJob:${tabId}`
 
         browser.storage.session
           .get(key)
           .then(items => {
             const job = v.safeParse(FileJobSchema, items[key])
 
-            if (!job.success || !matchesFileJobPage(job.output, isImageJob)) {
+            if (!job.success) {
               sendResponse({ ok: false })
 
               return
@@ -614,10 +556,9 @@ export default defineBackground(() => {
 
         if (request.type === 'get-hls-choices') {
           const tabId = await getSourceTabId()
-          const video =
-            tabId === undefined
-              ? undefined
-              : await readCapturedVideo(tabId, request)
+          const video = isUndefined(tabId)
+            ? undefined
+            : await readCapturedVideo(tabId, request)
 
           return video ? inspectHlsChoices(video.playlist) : []
         }
@@ -636,7 +577,7 @@ export default defineBackground(() => {
         ) {
           const tabId = await getSourceTabId()
 
-          if (tabId === undefined) {
+          if (isUndefined(tabId)) {
             return {
               ok: false,
               error: 'invalidRequest',
@@ -678,7 +619,10 @@ export default defineBackground(() => {
         if (request.type === 'clear-downloads') {
           return {
             ok: true,
-            removed: await manager.clearHistory(request.ids),
+            removed: await manager.clearHistory(
+              request.ids,
+              request.includeLegacy,
+            ),
           }
         }
 
@@ -689,16 +633,15 @@ export default defineBackground(() => {
             const tabId = await getSourceTabId()
 
             if (source.type === 'file-task') {
-              const result =
-                tabId === undefined
-                  ? undefined
-                  : await browser.tabs
-                      .sendMessage(
-                        tabId,
-                        { type: 'get-page-videos' },
-                        { frameId: 0 },
-                      )
-                      .catch(() => undefined)
+              const result = isUndefined(tabId)
+                ? undefined
+                : await browser.tabs
+                    .sendMessage(
+                      tabId,
+                      { type: 'get-page-videos' },
+                      { frameId: 0 },
+                    )
+                    .catch(() => undefined)
               const original = resolveFileRetry(source, result)
 
               if (!original) {
@@ -708,15 +651,11 @@ export default defineBackground(() => {
                 }
               }
 
-              await openFileJob([original], await readDownloadPreferences())
-
-              return {
-                ok: true,
-              }
+              return manager.retryFile(request.downloadId, original)
             }
 
             if (
-              tabId !== undefined
+              !isUndefined(tabId)
               && (await readCapturedVideo(tabId, source).catch(() => undefined))
             ) {
               return manager.performAction(
@@ -740,15 +679,18 @@ export default defineBackground(() => {
             : submission.type === 'download-hls'
         const sourceTabId = needsTab ? await getSourceTabId() : undefined
 
-        return dispatchDownloads(
-          submission.type === 'download-videos'
-            ? submission.requests
-            : submission,
-          force === true,
-          manager,
-          openFileJob,
-          sourceTabId,
-        )
+        if (submission.type === 'download-videos') {
+          return {
+            ok: true,
+            results: await manager.enqueueBatch(
+              submission.requests,
+              force,
+              sourceTabId,
+            ),
+          }
+        }
+
+        return manager.enqueueDownload(submission, force, sourceTabId)
       }
 
       handleMessage()

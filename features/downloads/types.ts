@@ -31,10 +31,9 @@ export type VideoDownloadRequest = InferOutput<
 >
 
 export type HlsDownloadRequest = InferOutput<typeof HlsDownloadRequestSchema>
-export type QueuedVideoRequest = HlsDownloadRequest | VideoDownloadRequest
 
 /**
- * Photos and posters are fetched and saved as local files in a task tab.
+ * Photos and posters are fetched and saved as local files in the background.
  */
 export type ImageDownloadRequest = InferOutput<
   typeof ImageDownloadRequestSchema

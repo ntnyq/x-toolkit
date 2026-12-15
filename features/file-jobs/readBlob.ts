@@ -1,3 +1,5 @@
+export type ByteProgress = (received: number, total: number) => void
+
 /**
  * Buffer a source for local saving or conversion with a hard byte limit,
  * including streamed responses without a Content-Length header.
@@ -6,12 +8,11 @@ export async function readBoundedBlob(
   response: Response,
   mimeType: string,
   maxBytes: number,
+  onProgress?: ByteProgress,
 ) {
-  if (
-    !response.ok
-    || !response.body
-    || Number(response.headers.get('content-length')) > maxBytes
-  ) {
+  const length = Number(response.headers.get('content-length'))
+
+  if (!response.ok || !response.body || length > maxBytes) {
     await response.body?.cancel()
 
     throw new Error('Invalid media response')
@@ -41,5 +42,9 @@ export async function readBoundedBlob(
     }
 
     chunks.push(value)
+    onProgress?.(
+      receivedBytes,
+      Number.isSafeInteger(length) && length >= receivedBytes ? length : -1,
+    )
   }
 }

@@ -1,17 +1,29 @@
-import { isArray } from '@ntnyq/utils'
+import { isArray, isUndefined, keyBy, toArray } from '@ntnyq/utils'
 import { onScopeDispose, readonly, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import { localizeDownloadError } from '~/utils/i18n'
 import { sendSubmission } from './submission'
+import type { Arrayable } from '@ntnyq/utils'
 import type { MediaPost } from '~/types/video'
 import type { DownloadRequest } from './types'
 
-function getSourceId(request: DownloadRequest, posts: Map<string, MediaPost>) {
-  const media = posts.get(request.postId)?.media[request.mediaIndex - 1]
+interface UseDownloadSubmissionOptions {
+  /**
+   * Visible posts used to check whether submitted media are still available.
+   */
+  getPosts: () => MediaPost[]
+  /**
+   * Runs when a submission settles while its targets are still relevant.
+   */
+  onSubmitted?: () => void
+}
+
+function getSourceId(request: DownloadRequest, post: MediaPost | undefined) {
+  const media = post?.media[request.mediaIndex - 1]
 
   if (
     !media
-    || media.unavailableReason !== undefined
+    || !isUndefined(media.unavailableReason)
     || media.sourcePostId !== request.sourcePostId
   ) {
     return
@@ -45,10 +57,10 @@ function getSourceId(request: DownloadRequest, posts: Map<string, MediaPost>) {
  * Track the submitted sources independently of list order, selection and
  * display metadata.
  */
-export function useDownloadSubmission(
-  getPosts: () => MediaPost[],
-  onSubmitted?: () => void,
-) {
+export function useDownloadSubmission({
+  getPosts,
+  onSubmitted,
+}: UseDownloadSubmissionOptions) {
   const isPending = shallowRef(false)
   const message = shallowRef('')
   const requestError = shallowRef('')
@@ -67,10 +79,10 @@ export function useDownloadSubmission(
       return
     }
 
-    const posts = new Map(getPosts().map(post => [post.id, post]))
+    const posts = keyBy(getPosts(), 'id')
 
     for (const [request, id] of targets) {
-      if (getSourceId(request, posts) !== id) {
+      if (getSourceId(request, posts[request.postId]) !== id) {
         targets.delete(request)
       }
     }
@@ -97,23 +109,20 @@ export function useDownloadSubmission(
     disposed = true
   })
 
-  async function send(
-    input: DownloadRequest | DownloadRequest[],
-    force: boolean,
-  ) {
-    const requests = isArray(input) ? input : [input]
+  async function send(input: Arrayable<DownloadRequest>, force: boolean) {
+    const requests = toArray(input)
 
     if (disposed || !requests.length || isPending.value) {
       return
     }
 
-    const posts = new Map(getPosts().map(post => [post.id, post]))
+    const posts = keyBy(getPosts(), 'id')
     const current = new Map<DownloadRequest, string>()
 
     for (const request of requests) {
-      const id = getSourceId(request, posts)
+      const id = getSourceId(request, posts[request.postId])
 
-      if (id === undefined) {
+      if (isUndefined(id)) {
         return
       }
 
@@ -145,7 +154,7 @@ export function useDownloadSubmission(
         return false
       }
 
-      const counts = { queued: 0, gif: 0, image: 0 }
+      let queued = 0
       const errors: string[] = []
       const duplicates: DownloadRequest[] = []
 
@@ -169,25 +178,17 @@ export function useDownloadSubmission(
                 ]),
           )
         } else {
-          counts[item.status]++
+          queued++
         }
       }
 
       duplicateRequests.value = duplicates
       requestError.value = errors.join(' · ')
-      message.value = [
-        single
-          ? counts.queued
-            ? i18n.t('download.queued')
-            : ''
-          : counts.queued || (!counts.gif && !counts.image)
-            ? i18n.t('download.created', [counts.queued])
-            : '',
-        counts.gif ? i18n.t('gif.opened') : '',
-        counts.image ? i18n.t('image.opened') : '',
-      ]
-        .filter(Boolean)
-        .join(' ')
+      message.value = single
+        ? queued
+          ? i18n.t('download.queued')
+          : ''
+        : i18n.t('download.created', [queued])
 
       return !errors.length && !duplicates.length
     } catch (error) {
@@ -208,7 +209,7 @@ export function useDownloadSubmission(
     }
   }
 
-  function submit(input: DownloadRequest | DownloadRequest[]) {
+  function submit(input: Arrayable<DownloadRequest>) {
     return send(input, false)
   }
 

@@ -7,7 +7,8 @@ import { useTheme } from '~/composables/useTheme'
 import { HlsJobSchema } from '~/schemas/replay/queue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import { useReplayDownload } from './useReplayDownload'
-import type { HlsJob, TaskUpdate } from '~/schemas/replay/queue'
+import type { TaskUpdate } from '~/schemas/download/task'
+import type { HlsJob } from '~/schemas/replay/queue'
 
 const { themeStyle } = useTheme()
 
@@ -37,12 +38,12 @@ function useQueuedHls() {
     cancel,
     startReplayDownload,
     startAuthorizedDownload,
-  } = useReplayDownload(
-    () => job.value?.video,
-    computed(() => job.value?.quality ?? 'highest'),
-    () => job.value,
-    () => job.value?.rendition,
-  )
+  } = useReplayDownload({
+    getSource: () => job.value?.video,
+    quality: computed(() => job.value?.quality ?? 'highest'),
+    getPreferences: () => job.value,
+    getRendition: () => job.value?.rendition,
+  })
 
   const label = computed(() => {
     const state = progress.value

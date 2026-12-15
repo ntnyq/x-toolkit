@@ -1,4 +1,6 @@
+import { filterFalsy, pick, removeArrayItemInPlace, unique } from '@ntnyq/utils'
 import { MAX_MEDIA_URL_LENGTH, MAX_VIDEO_VARIANTS } from '../../constants/video'
+import { preferSortedVariant, sortVariants } from '../video/variants'
 import {
   ReplayFormatError,
   ReplayLimitError,
@@ -88,6 +90,17 @@ export type ReplayRendition = Pick<
 >
 
 /**
+ * Compares the quality fields used to deduplicate and reselect HLS renditions.
+ *
+ * @param a - First quality choice.
+ * @param b - Candidate choice from the master playlist.
+ * @returns Whether width, height and bitrate all match exactly.
+ */
+export function isSameRendition(a: ReplayRendition, b: ReplayRendition) {
+  return a.width === b.width && a.height === b.height && a.bitrate === b.bitrate
+}
+
+/**
  * The next rendition that can be tried after a replay segment fails.
  */
 export interface ReplayRenditionRetry {
@@ -155,7 +168,7 @@ function throwReplayFormatError(): never {
  * @throws {ReplayFormatError} When the HLS header is missing or invalid.
  */
 function readPlaylistLines(body: string): string[] {
-  const [header, ...lines] = body.split(/\r?\n/).filter(Boolean)
+  const [header, ...lines] = filterFalsy(body.split(/\r?\n/))
 
   if (header !== '#EXTM3U') {
     throwReplayFormatError()
@@ -244,52 +257,8 @@ function isIgnorablePlaylistLine(line: string) {
 }
 
 /**
- * Orders compatible variants by frame area and bandwidth before applying the quality preference.
- *
- * @param variants - Compatible variants to sort in place.
- * @param quality - Requested resolution preference or bandwidth priority.
- * @returns The variant that best matches the preference.
- * @throws {ReplayFormatError} When there are no compatible variants.
- */
-function selectVariant<T extends ReplayVariant>(
-  variants: T[],
-  quality: ReplayQualityPreference,
-) {
-  const sortedVariants = variants.sort(
-    (a, b) => b.width * b.height - a.width * a.height || b.bitrate - a.bitrate,
-  )
-  const highest = sortedVariants[0]
-
-  if (!highest) {
-    return throwReplayFormatError()
-  }
-
-  if (quality === 'smallest') {
-    return sortedVariants.reduce((smallest, variant) =>
-      variant.bitrate < smallest.bitrate ? variant : smallest,
-    )
-  }
-
-  if (quality === 'highest') {
-    return highest
-  }
-
-  const maxShortEdgePx = Number(quality.slice(0, -1))
-  const variantsWithDimensions = sortedVariants.filter(
-    variant => variant.width && variant.height,
-  )
-
-  return (
-    variantsWithDimensions.find(
-      variant => Math.min(variant.width, variant.height) <= maxShortEdgePx,
-    )
-    ?? variantsWithDimensions.at(-1)
-    ?? highest
-  )
-}
-
-/**
  * Resolves the default or sole audio rendition in a variant's audio group.
+ *
  * @param variant - Video rendition from the master playlist.
  * @param audio - Audio renditions from the same playlist.
  * @returns The resolved variant, or undefined when the group is ambiguous or missing.
@@ -315,6 +284,12 @@ function resolveVariantAudio(variant: ReplayVariant, audio: AudioRendition[]) {
 
 /**
  * Lists compatible video renditions together with their resolved audio tracks.
+ *
+ * @param body - Decoded HLS master or media playlist.
+ * @param url - Playlist URL used to resolve same-origin video and audio references.
+ * @returns Variants in playlist order, or undefined when no stream declarations are present.
+ * @throws {ReplayFormatError} When the header or master is invalid or no compatible variant remains.
+ * @throws {ReplayLimitError} When stream or media declarations exceed their respective limits.
  */
 export function listReplayVariants(body: string, url: string) {
   const lines = readPlaylistLines(body)
@@ -439,17 +414,14 @@ export function selectReplayVariant(
     return
   }
 
+  const sorted = sortVariants(compatible)
   const selected = retry
     ? (compatible.find(item => item.videoUrl === retry.videoUrl)
       ?? throwReplayFormatError())
     : rendition
-      ? (compatible.find(
-          item =>
-            item.width === rendition.width
-            && item.height === rendition.height
-            && item.bitrate === rendition.bitrate,
-        ) ?? throwReplayFormatError())
-      : selectVariant(compatible, quality)
+      ? (compatible.find(item => isSameRendition(item, rendition))
+        ?? throwReplayFormatError())
+      : (preferSortedVariant(sorted, quality) ?? throwReplayFormatError())
 
   // An explicit quality must not silently switch MPEG-TS segments to a different rendition.
   if (rendition) {
@@ -461,37 +433,32 @@ export function selectReplayVariant(
   }
 
   const failedUrls = [...(retry?.failedUrls ?? []), selected.videoUrl]
-  const remaining = compatible.filter(
-    item => !failedUrls.includes(item.videoUrl),
-  )
-  const alternative = remaining.length
-    ? selectVariant(remaining, quality)
-    : undefined
-  const segmentAlternatives = compatible.filter(
+  const remaining = sorted.filter(item => !failedUrls.includes(item.videoUrl))
+  const alternative = preferSortedVariant(remaining, quality)
+  // A replacement segment must work with the audio already selected for the track.
+  const segmentAlternatives = sorted.filter(
     item =>
       item.videoUrl !== selected.videoUrl
       && item.audioUrl === selected.audioUrl
       && item.audioRequired === selected.audioRequired,
   )
-  const segmentPlaylistUrls = new Set<string>()
+  const segmentPlaylistUrls: string[] = []
 
   while (segmentAlternatives.length) {
-    const next = selectVariant(segmentAlternatives, quality)
+    const next =
+      preferSortedVariant(segmentAlternatives, quality)
+      ?? throwReplayFormatError()
 
-    segmentPlaylistUrls.add(next.videoUrl)
-    segmentAlternatives.splice(segmentAlternatives.indexOf(next), 1)
+    segmentPlaylistUrls.push(next.videoUrl)
+    removeArrayItemInPlace(segmentAlternatives, next)
   }
 
   return {
     ...selected,
-    segmentPlaylistUrls: [...segmentPlaylistUrls],
+    segmentPlaylistUrls: unique(segmentPlaylistUrls),
     retry: alternative && {
       videoUrl: alternative.videoUrl,
-      rendition: {
-        width: alternative.width,
-        height: alternative.height,
-        bitrate: alternative.bitrate,
-      },
+      rendition: pick(alternative, ['width', 'height', 'bitrate']),
       failedUrls,
     },
   }
@@ -609,6 +576,7 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
     throwReplayFormatError()
   }
 
+  // Cross-rendition replacement needs a distinct timestamp for every independent TS segment.
   const hasIndependentTimeline =
     !init
     && lines.includes('#EXT-X-INDEPENDENT-SEGMENTS')
@@ -627,10 +595,11 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
 
 /**
  * Maps independently decodable backup segments onto the primary track.
+ * Only segments with the same start time and duration can replace each other.
  *
  * @param primary - Track whose playback sequence must be preserved.
  * @param backup - Candidate track from another rendition of the same replay.
- * @returns A backup URL at each matching primary index, if both timelines are known.
+ * @returns Backup URLs with undefined for unmatched segments, or undefined if either timeline is missing.
  */
 export function alignReplayTransportSegments(
   primary: ReplayTrack,

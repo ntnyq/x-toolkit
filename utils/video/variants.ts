@@ -1,4 +1,4 @@
-import { isArray, orderBy } from '@ntnyq/utils'
+import { isArray, last, orderBy } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { CapturedVariantSchema } from '~/schemas/media/variant'
 import { VideoMediaKindSchema } from '~/schemas/shared/media'
@@ -90,9 +90,26 @@ export function normalizeVariants(value: unknown): VideoVariant[] {
     })
   }
 
+  return sortVariants([...variantByUrl.values()])
+}
+
+/**
+ * Dimensions in pixels and bitrate in bits per second used to rank MP4 and HLS renditions.
+ * Zero indicates an unknown measurement.
+ */
+type VariantQuality = Pick<VideoVariant, 'width' | 'height' | 'bitrate'>
+
+/**
+ * Ranks renditions by descending pixel count, then descending bitrate.
+ *
+ * @template T - Rendition type whose source and metadata are preserved.
+ * @param variants - MP4 or HLS renditions in source order.
+ * @returns A sorted copy that preserves the original order of ties.
+ */
+export function sortVariants<T extends VariantQuality>(variants: readonly T[]) {
   return orderBy(
-    [...variantByUrl.values()],
-    [variant => variant.width * variant.height, 'bitrate'],
+    variants,
+    [variant => variant.width * variant.height, variant => variant.bitrate],
     { directions: 'desc' },
   )
 }
@@ -112,15 +129,25 @@ export function selectPreferredVariant(
   return preferSortedVariant(normalizeVariants(variants), preference)
 }
 
-/** Applies the saved preference to a validated, descending quality list. */
-export function preferSortedVariant<
-  T extends Pick<VideoVariant, 'width' | 'height' | 'bitrate'>,
->(sortedVariants: T[], preference: QualityPreference) {
+/**
+ * Applies the saved preference to a validated, descending quality list.
+ * If no size fits the cap, use the lowest-ranked known size or the first entry if all sizes are unknown.
+ *
+ * @template T - Rendition type returned with its original metadata.
+ * @param sortedVariants - Renditions ordered by `sortVariants`.
+ * @param preference - Highest quality, smallest size, or a short-edge limit in pixels.
+ * @returns The preferred rendition, or undefined for an empty list.
+ */
+export function preferSortedVariant<T extends VariantQuality>(
+  sortedVariants: readonly T[],
+  preference: QualityPreference | `${number}p`,
+) {
   if (preference === 'highest') {
     return sortedVariants[0]
   }
 
   if (preference === 'smallest') {
+    // Compare all renditions by pixel count if any bitrate is missing.
     const hasAllBitrates = sortedVariants.every(variant => variant.bitrate > 0)
 
     return orderBy(sortedVariants, variant =>
@@ -130,7 +157,7 @@ export function preferSortedVariant<
     )[0]
   }
 
-  const maxShortEdgePx = preference === '1080p' ? 1080 : 720
+  const maxShortEdgePx = Number(preference.slice(0, -1))
   const variantsWithDimensions = sortedVariants.filter(
     variant => variant.width > 0 && variant.height > 0,
   )
@@ -139,7 +166,7 @@ export function preferSortedVariant<
     variantsWithDimensions.find(
       variant => Math.min(variant.width, variant.height) <= maxShortEdgePx,
     )
-    ?? variantsWithDimensions.at(-1)
+    ?? last(variantsWithDimensions)
     ?? sortedVariants[0]
   )
 }
@@ -148,7 +175,7 @@ export function preferSortedVariant<
  * Formats the resolution and optional bitrate of an MP4 version for display.
  *
  * @param variant - Normalized video version to describe.
- * @param originalLabel - Localized fallback when dimensions are unknown.
+ * @param originalLabel - Fallback for unknown dimensions. Defaults to `Original MP4`.
  * @returns A resolution or fallback label, followed by Mbps when bitrate is available.
  */
 export function formatVariant(
@@ -166,12 +193,17 @@ export function formatVariant(
 }
 
 /**
- * Estimates the MP4 size from bitrate in bits per second and duration in milliseconds.
+ * Estimates MP4 size from the reported bitrate and playback duration.
+ *
+ * @param variant - Rendition with a bitrate in bits per second, or zero when unknown.
+ * @param durationMs - Playback duration in milliseconds. Defaults to zero when unknown.
+ * @returns The estimate rounded to whole bytes, or undefined for a nonpositive or non-finite estimate.
  */
 export function estimateVariantBytes(
   variant: Pick<VideoVariant, 'bitrate'>,
   durationMs = 0,
 ) {
+  // Convert milliseconds to seconds and bits to bytes (1,000 × 8).
   const bytes = (durationMs * variant.bitrate) / 8000
 
   return bytes > 0 && Number.isFinite(bytes) ? Math.round(bytes) : undefined

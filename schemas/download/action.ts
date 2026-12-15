@@ -43,6 +43,7 @@ export const ClearDownloadsRequestSchema = v.pipe(
   v.object({
     type: v.literal('clear-downloads'),
     force: ForceSchema,
+    includeLegacy: v.exactOptional(v.boolean()),
     ids: v.optional(v.array(SafeIntegerSchema)),
   }),
 )

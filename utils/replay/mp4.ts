@@ -28,6 +28,7 @@ interface Mp4Box {
  * @throws {ReplayFormatError} When the declared size or header exceeds the containing region.
  */
 function readBox(data: DataView, start: number, end: number): Mp4Box {
+  // A basic header contains a four-byte size and a four-byte type.
   if (end - start < 8 || data.byteLength - start < 8) {
     throw new ReplayFormatError()
   }
@@ -74,6 +75,7 @@ function readBoxes(data: DataView, start: number, end: number): Mp4Box[] {
   const result: Mp4Box[] = []
 
   while (start < end) {
+    // Bound the number of sibling boxes inspected in a single region.
     if (result.length >= 2048) {
       throw new ReplayFormatError()
     }
@@ -161,6 +163,7 @@ export function validateReplayMp4InitSegment(
     const stbl = requireChildBox(data, minf, 'stbl')
     const stsd = requireChildBox(data, stbl, 'stsd')
 
+    // The four-byte version and flags precede the four-byte sample entry count.
     if (stsd.end - stsd.start < 8 || data.getUint32(stsd.start + 4) !== 1) {
       throw new ReplayFormatError()
     }
@@ -190,13 +193,16 @@ export function validateReplayMp4InitSegment(
 
 /**
  * Verifies the required tracks in the remuxer's output without reading media payloads.
+ *
  * @param file - The generated fMP4, with its movie box following the file type box.
  * @param audioRequired - Whether the output must contain AAC as well as H.264.
+ * @throws {ReplayFormatError} When the leading boxes, codecs, or track layout are unsupported.
  */
 export async function validateReplayMp4Output(
   file: Blob,
   audioRequired: boolean,
 ) {
+  // Read enough bytes for either a basic header or one with a 64-bit size.
   const header = new DataView(await file.slice(0, 16).arrayBuffer())
   const ftyp = readBox(header, 0, file.size)
   const movieHeader = new DataView(

@@ -1,3 +1,4 @@
+import { isNumber } from '@ntnyq/utils'
 import { ReplayStorageError } from './errors'
 
 /**
@@ -6,7 +7,7 @@ import { ReplayStorageError } from './errors'
  * @param estimate - Storage quota and usage estimate reported by the browser.
  * @param estimate.quota - Estimated capacity of the origin's storage in bytes.
  * @param estimate.usage - Estimated bytes already in use, including staged input when present.
- * @param staged - Whether the replay input already contributes to the reported usage.
+ * @param staged - Whether usage already includes the staged input. Defaults to false.
  * @returns The maximum input size in bytes that fits the remaining working-space budget.
  * @throws {ReplayStorageError} When the browser estimate is missing or invalid.
  */
@@ -15,8 +16,8 @@ export function computeReplayStorageBudget(
   staged = false,
 ) {
   if (
-    typeof quota !== 'number'
-    || typeof usage !== 'number'
+    !isNumber(quota)
+    || !isNumber(usage)
     || !Number.isFinite(quota)
     || !Number.isFinite(usage)
     || quota < 0

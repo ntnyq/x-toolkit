@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { isNull } from '@ntnyq/utils'
 import {
   PopoverContent,
   PopoverPortal,
@@ -42,7 +43,7 @@ function downloadPoster(event: MouseEvent) {
     </PopoverTrigger>
     <PopoverPortal
       :to="overlayTarget ?? undefined"
-      :disabled="overlayTarget === null"
+      :disabled="isNull(overlayTarget)"
     >
       <PopoverContent
         @keydown.esc.stop="isOpen = false"

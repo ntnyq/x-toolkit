@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
 import { DOWNLOAD_REFRESH_INTERVAL_MS } from '../../features/downloads/constants'
@@ -161,7 +162,7 @@ test('history clearing sends only terminal IDs selected by the active filters', 
 test('pending actions block conflicting clear requests and surface browser failures', async ({
   onTestFinished,
 }) => {
-  const action = Promise.withResolvers<unknown>()
+  const action = createDeferred<unknown>()
   const harness = await createQueue(message =>
     message['type'] === 'get-downloads'
       ? { ok: true, downloads: [download] }
@@ -190,7 +191,7 @@ test('pending actions block conflicting clear requests and surface browser failu
 test('late refreshes use the current view filter after navigation', async ({
   onTestFinished,
 }) => {
-  const initial = Promise.withResolvers<unknown>()
+  const initial = createDeferred<unknown>()
   const postId = vue.shallowRef('123')
   const harness = await createQueue(() => initial.promise, postId)
 
@@ -222,7 +223,7 @@ test('a failed queue refresh preserves the last valid snapshot and recovers', as
 })
 test('disposed scopes ignore late progress responses and stop polling', async () => {
   for (const shouldReject of [false, true]) {
-    const response = Promise.withResolvers<unknown>()
+    const response = createDeferred<unknown>()
     const harness = await createQueue(() => response.promise)
 
     harness.stop()
@@ -245,7 +246,7 @@ test('late actions do not show success or failure on a newly selected post', asy
   onTestFinished,
 }) => {
   for (const shouldReject of [false, true]) {
-    const action = Promise.withResolvers<unknown>()
+    const action = createDeferred<unknown>()
     const postId = vue.shallowRef('123')
     const harness = await createQueue(
       message =>

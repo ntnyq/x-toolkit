@@ -17,11 +17,16 @@ const image = {
   mediaIndex: 2,
   url: 'https://pbs.twimg.com/media/a.png',
 }
-const job = { filenameTemplate: '{postId}', saveAs: true, requests: [image] }
+const job = {
+  filenameTemplate: '{postId}',
+  saveAs: true,
+  requests: [gif],
+  queueIds: [-1],
+}
 
 test('file jobs require a single task kind and valid saved preferences', () => {
   expect(v.is(FileJobSchema, job)).toBe(true)
-  expect(v.is(FileJobSchema, { ...job, requests: [gif] })).toBe(true)
+  expect(v.is(FileJobSchema, { ...job, requests: [image] })).toBe(false)
 
   for (const change of [
     { requests: [gif, image] },

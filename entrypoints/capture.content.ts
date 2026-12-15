@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-this-outside-of-class -- Preserve native fetch/XHR receivers. */
-import { safeParse } from '@ntnyq/utils'
+import { isNull, safeParse } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { defineContentScript } from '#imports'
 import {
@@ -88,7 +88,7 @@ export default defineContentScript({
      * @returns Whether the response can be parsed as JSON.
      */
     function shouldParseJson(input: string, contentType: string | null) {
-      if (contentType !== null) {
+      if (!isNull(contentType)) {
         return contentType.includes('json')
       }
 

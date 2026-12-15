@@ -1,6 +1,5 @@
 import * as v from 'valibot'
 import { FilenameTemplateSchema } from '~/schemas/preference/download'
-import { TaskProgressSchema } from '~/schemas/replay/queue'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
 import {
@@ -9,6 +8,7 @@ import {
   VideoDownloadRequestSchema,
 } from './request'
 import { DownloadStateSchema } from './status'
+import { ImageSizeSchema, TaskProgressSchema } from './task'
 
 /**
  * A stored task needs a valid identity, source and fallback filename.
@@ -25,6 +25,8 @@ const RecordEntries = {
   claimed: v.optional(v.boolean()),
   filenameTemplate: v.optional(FilenameTemplateSchema),
   progress: v.optional(TaskProgressSchema),
+  fileKey: v.optional(v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))),
+  imageSize: v.optional(ImageSizeSchema),
   filename: v.string(),
   queueId: v.optional(v.pipe(SafeIntegerSchema, v.maxValue(-1))),
   state: v.optional(DownloadStateSchema),
@@ -54,6 +56,8 @@ export const StoredDownloadRecordSchema = v.pipe(
   RecordSchema,
   v.object({
     ...RecordEntries,
+    fileKey: v.fallback(RecordEntries.fileKey, undefined),
+    imageSize: v.fallback(RecordEntries.imageSize, undefined),
     queueId: v.fallback(RecordEntries.queueId, undefined),
     state: v.fallback(RecordEntries.state, undefined),
     starting: v.fallback(v.boolean(), false),

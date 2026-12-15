@@ -21,6 +21,12 @@ export function localizeDownloadError(error: unknown): string {
     case 'resumeUnavailable':
     case 'queueFull':
       return i18n.t(`errors.${error}`)
+    case 'imagePermissionDenied':
+      return i18n.t('image.permissionDenied')
+    case 'imageFailed':
+      return i18n.t('image.failed')
+    case 'imageSaveFailed':
+      return i18n.t('image.saveFailed')
     case 'sourceUnavailable':
       return i18n.t('video.sourceUnavailable')
     case 'USER_CANCELED':

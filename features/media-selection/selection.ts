@@ -1,10 +1,16 @@
-import { differenceBy, groupBy, isUndefined, unique } from '@ntnyq/utils'
+import {
+  differenceBy,
+  groupBy,
+  isUndefined,
+  toArray,
+  unique,
+} from '@ntnyq/utils'
 import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/requests'
 import { normalizeMediaId } from '~/utils/video/identity'
-import { preferSortedVariant } from '~/utils/video/variants'
+import { preferSortedVariant, sortVariants } from '~/utils/video/variants'
 import type {
   DownloadRequest,
   DownloadStatus,
@@ -115,40 +121,34 @@ export function createMediaSelectionRows(
     post.media.map((media, offset) => {
       const mediaIndex = offset + 1
       const key = `${post.id}:${mediaIndex}`
-      const variants: QualityChoice[] = [...media.variants]
+      const available = isUndefined(media.unavailableReason)
+      const hasHls = media.kind === 'video' && media.hasHls
+      const hlsVariants: QualityChoice[] = []
 
-      if (
-        media.kind === 'video'
-        && media.hasHls
-        && media.unavailableReason === undefined
-      ) {
+      if (available && hasHls) {
         const renditions = choices.get(`${key}:${media.id}`)
 
         for (const rendition of renditions?.length
           ? renditions
           : [{ width: 0, height: 0, bitrate: 0 }]) {
-          variants.push({ ...rendition, hls: true })
+          hlsVariants.push({ ...rendition, hls: true })
         }
       }
 
-      variants.sort(
-        (a, b) =>
-          b.width * b.height - a.width * a.height || b.bitrate - a.bitrate,
-      )
-      const variant =
-        media.unavailableReason === undefined
-          ? (variants.find(
-              item => choiceKey(item) === selection.variantUrlByKey[key],
-            )
-            ?? preferSortedVariant(
-              variants.filter(item => item.url || item.bitrate),
-              quality,
-            )
-            ?? variants[0])
-          : undefined
+      const variants = sortVariants([...media.variants, ...hlsVariants])
+      const variant = available
+        ? (variants.find(
+            item => choiceKey(item) === selection.variantUrlByKey[key],
+          )
+          ?? preferSortedVariant(
+            variants.filter(item => item.url || item.bitrate),
+            quality,
+          )
+          ?? variants[0])
+        : undefined
 
       const canDownload =
-        media.unavailableReason === undefined
+        available
         && (media.kind === 'photo' ? Boolean(media.imageUrl) : Boolean(variant))
 
       return {
@@ -159,10 +159,7 @@ export function createMediaSelectionRows(
         mediaIndex,
         variant,
         variants,
-        loadingChoices:
-          media.kind === 'video'
-          && media.hasHls
-          && !choices.has(`${key}:${media.id}`),
+        loadingChoices: hasHls && !choices.has(`${key}:${media.id}`),
         quality,
         checked: canDownload && !excludedKeys.has(key),
       }
@@ -216,14 +213,14 @@ export function createSelectedDownloadRequests(
       return []
     }
 
-    if (row.media.unavailableReason !== undefined) {
+    if (!isUndefined(row.media.unavailableReason)) {
       return []
     }
 
     if (row.media.kind === 'photo' || scope.posterOnly) {
       const request = createImageDownloadRequest(row.post, row.mediaIndex)
 
-      return request ? [request] : []
+      return toArray(request)
     }
 
     const { variant } = row
@@ -298,7 +295,12 @@ export function matchRowDownloads(
       row.key,
       tasks.filter(item => {
         if (item.format === 'image') {
-          return item.mediaIndex === row.mediaIndex
+          return (
+            item.mediaIndex === row.mediaIndex
+            && (!item.imageKind
+              || item.imageKind
+                === (row.media.kind === 'photo' ? 'photo' : 'poster'))
+          )
         }
 
         if (row.media.kind === 'photo') {

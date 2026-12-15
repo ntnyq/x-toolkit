@@ -1,10 +1,14 @@
+import { convertToBytes, TIME_UNITS } from '@ntnyq/utils'
 import { IMAGE_SIZES, normalizeImageUrl } from '~/utils/video/images'
 import { readBoundedBlob } from './readBlob'
+import type { ByteProgress } from './readBlob'
+
+export const IMAGE_PERMISSION = { origins: ['https://pbs.twimg.com/*'] }
 
 /**
- * Bound memory while saving an image in the task tab.
+ * Bound memory per background image download.
  */
-const MAX_IMAGE_BYTES = 32 * 1024 * 1024
+const MAX_IMAGE_BYTES = convertToBytes(32, 'MB')
 
 /**
  * Only accept the raster formats served by the post image endpoints.
@@ -31,6 +35,7 @@ function getImageExtension(
 export async function fetchBestAvailableImage(
   source: string,
   signal: AbortSignal,
+  onProgress?: ByteProgress,
 ) {
   const originalUrl = normalizeImageUrl(source)
 
@@ -40,7 +45,7 @@ export async function fetchBestAvailableImage(
 
   const controller = new AbortController()
   const abort = () => controller.abort(signal.reason)
-  const timeout = setTimeout(() => controller.abort(), 60_000)
+  const timeout = setTimeout(() => controller.abort(), TIME_UNITS.MINUTE)
 
   signal.addEventListener('abort', abort, { once: true })
 
@@ -50,6 +55,7 @@ export async function fetchBestAvailableImage(
     return await fetchFirstAvailableRendition(
       new URL(originalUrl),
       controller.signal,
+      onProgress,
     )
   } finally {
     clearTimeout(timeout)
@@ -61,7 +67,11 @@ export async function fetchBestAvailableImage(
 /**
  * Stop at the first available size and choose the extension from its MIME type.
  */
-async function fetchFirstAvailableRendition(url: URL, signal: AbortSignal) {
+async function fetchFirstAvailableRendition(
+  url: URL,
+  signal: AbortSignal,
+  onProgress?: ByteProgress,
+) {
   for (const size of IMAGE_SIZES) {
     signal.throwIfAborted()
     url.searchParams.set('name', size)
@@ -88,7 +98,12 @@ async function fetchFirstAvailableRendition(url: URL, signal: AbortSignal) {
       throw new Error(`Unexpected image response: ${response.status}`)
     }
 
-    const file = await readBoundedBlob(response, mimeType, MAX_IMAGE_BYTES)
+    const file = await readBoundedBlob(
+      response,
+      mimeType,
+      MAX_IMAGE_BYTES,
+      onProgress,
+    )
 
     return {
       file,

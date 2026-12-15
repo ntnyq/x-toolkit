@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { useFileJobRunner } from '../../features/file-jobs/useFileJobRunner'
@@ -7,6 +8,19 @@ const { read, save, contains, request } = vi.hoisted(() => ({
   save: vi.fn(),
   contains: vi.fn(),
   request: vi.fn(),
+}))
+
+let action: (id: number, action: 'start' | 'cancel' | 'retry') => boolean
+const ready = vi.fn()
+const report = vi.fn()
+
+vi.mock('../../features/file-jobs/taskQueue', () => ({
+  listenForFileActions(fn: typeof action) {
+    action = fn
+  },
+  readyFileTask: (...args: unknown[]) => ready(...args),
+  reportFileTask: (...args: unknown[]) => report(...args),
+  fileProgress: vi.fn(),
 }))
 
 vi.mock('#imports', () => ({
@@ -44,7 +58,10 @@ beforeEach(() => {
   vi.stubGlobal('onMounted', (fn: typeof mount) => {
     mount = fn
   })
+  ready.mockResolvedValue(true)
+  report.mockResolvedValue(true)
   read.mockResolvedValue({
+    queueIds: [-1, -2],
     requests: [
       { postId: '123', mediaIndex: 1 },
       { postId: '123', mediaIndex: 2 },
@@ -58,10 +75,10 @@ test.each(['pagehide', 'dispose'])(
   'ignores late permission checks after %s',
   async event => {
     const scope = effectScope()
-    const granted = Promise.withResolvers<boolean>()
+    const granted = createDeferred<boolean>()
 
     contains.mockReturnValue(granted.promise)
-    scope.run(() => useFileJobRunner('gif'))
+    scope.run(() => useFileJobRunner())
     const pending = mount()
 
     await Promise.resolve()
@@ -82,7 +99,7 @@ test.each(['pagehide', 'dispose'])(
 test('closing during job restoration skips the permission check', async () => {
   const scope = effectScope()
 
-  scope.run(() => useFileJobRunner('image'))
+  scope.run(() => useFileJobRunner())
   const pending = mount()
 
   hide()
@@ -90,66 +107,60 @@ test('closing during job restoration skips the permission check', async () => {
   expect(contains).not.toHaveBeenCalled()
   scope.stop()
 })
-test('manual cancellation stops later rows and allows a trusted retry', async ({
+test('GIFs register once after a trusted permission gesture and wait for the manager to start', async ({
   onTestFinished,
 }) => {
   const scope = effectScope()
 
   onTestFinished(() => scope.stop())
   contains.mockResolvedValue(false)
-  const job = scope.run(() => useFileJobRunner('gif'))
+  const job = scope.run(() => useFileJobRunner())
 
   expect.assert(job)
   await mount()
   await job.start({ isTrusted: false } as MouseEvent)
   expect(request).not.toHaveBeenCalled()
+  await job.start(click)
+  expect(ready.mock.calls).toEqual([
+    [-1, false],
+    [-2, false],
+  ])
+  expect(save).not.toHaveBeenCalled()
   save.mockImplementationOnce(
-    (_item, _settings, _force, signal: AbortSignal) =>
+    (_item, _settings, signal: AbortSignal) =>
       new Promise((_resolve, reject) =>
         signal.addEventListener('abort', () => reject(signal.reason)),
       ),
   )
-  const pending = job.start(click)
-
-  expect(request).toHaveBeenCalledOnce()
-  await Promise.resolve()
+  expect(action(-1, 'start')).toBe(true)
+  expect(action(-2, 'start')).toBe(false)
   job.cancelJob()
-  await pending
-  expect(job.items.value.map(row => row.state.status)).toEqual([
-    'cancelled',
-    'pending',
-  ])
+  await vi.waitFor(() =>
+    expect(report).toHaveBeenCalledWith(-1, { state: 'cancelled' }),
+  )
   await job.retry(0, click)
-  await job.start(click)
-  expect(job.items.value.map(row => row.state.status)).toEqual([
-    'complete',
-    'complete',
-  ])
-  expect(save).toHaveBeenCalledTimes(3)
+  expect(ready).toHaveBeenLastCalledWith(-1, true)
+  expect(action(-1, 'start')).toBe(true)
+  await vi.waitFor(() =>
+    expect(job.items.value[0]?.state.status).toBe('complete'),
+  )
+  expect(action(-2, 'cancel')).toBe(true)
+  expect(action(-2, 'start')).toBe(false)
+  expect(save).toHaveBeenCalledTimes(2)
 })
-test('a duplicate is forced only on a trusted retry of that row', async ({
-  onTestFinished,
-}) => {
+
+test('permission denial leaves conversion pending and disposal ignores later starts', async () => {
   const scope = effectScope()
 
-  onTestFinished(() => scope.stop())
-  save
-    .mockResolvedValueOnce({ status: 'duplicate' })
-    .mockRejectedValueOnce(new Error('Failed'))
-  const job = scope.run(() => useFileJobRunner('image'))
+  contains.mockResolvedValue(false)
+  request.mockResolvedValue(false)
+  const job = scope.run(() => useFileJobRunner())
 
   expect.assert(job)
   await mount()
-  expect(job.items.value.map(row => row.state.status)).toEqual([
-    'duplicate',
-    'failed',
-  ])
-  await job.retry(0, click)
-  await job.retry(1, click)
-  expect(save.mock.calls.map(call => call[2])).toEqual([
-    false,
-    false,
-    true,
-    false,
-  ])
+  await job.start(click)
+  expect(job.pageError.value).toBe('gif.permissionDenied')
+  expect(ready).not.toHaveBeenCalled()
+  scope.stop()
+  expect(action(-1, 'start')).toBe(false)
 })

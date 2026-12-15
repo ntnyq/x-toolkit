@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import * as requests from '../../features/downloads/requests'
 import { normalizePreferences } from '../../features/preferences/preferences'
@@ -70,7 +71,10 @@ type InstalledDetails = {
 /**
  * Minimal native download event used to signal that a transfer resumed.
  */
-type DownloadDelta = { id: number; state?: { current: 'in_progress' } }
+type DownloadDelta = {
+  id: number
+  state?: { current: 'in_progress' | 'complete' }
+}
 
 /**
  * Runs the background entrypoint against in-memory browser and storage adapters.
@@ -95,7 +99,6 @@ async function createBackground(
     | ((details: InstalledDetails) => Promise<void>)
     | undefined
   const changedListeners = new Set<(delta: DownloadDelta) => void>()
-  let erasedListener: ((id: number) => void) | undefined
   let removedListener: ((tabId: number) => void) | undefined
   let nextId = 42
   const items = new Map<
@@ -111,6 +114,7 @@ async function createBackground(
       error?: string
     }
   >()
+  const erasedListeners = new Set<(id: number) => void>()
   const browser = {
     permissions: { contains: async () => true },
     runtime: {
@@ -204,6 +208,10 @@ async function createBackground(
       async remove() {},
     },
     storage: {
+      local: {
+        get: vi.fn().mockResolvedValue({}),
+        set: vi.fn().mockResolvedValue(undefined),
+      },
       session: {
         async get(key: string) {
           return {
@@ -215,8 +223,10 @@ async function createBackground(
             session.set(key, value)
           }
         },
-        async remove(key: string) {
-          session.delete(key)
+        async remove(key: string | string[]) {
+          for (const item of [key].flat()) {
+            session.delete(item)
+          }
         },
       },
     },
@@ -239,7 +249,10 @@ async function createBackground(
       },
       onErased: {
         addListener(callback: (id: number) => void) {
-          erasedListener = callback
+          erasedListeners.add(callback)
+        },
+        removeListener(callback: (id: number) => void) {
+          erasedListeners.delete(callback)
         },
       },
       async pause(id: number) {
@@ -376,7 +389,7 @@ async function createBackground(
       }
     },
     removed: (id: number) => removedListener?.(id),
-    erased: (id: number) => erasedListener?.(id),
+    erased: (id: number) => erasedListeners.forEach(listener => listener(id)),
   }
 }
 
@@ -401,8 +414,8 @@ test('rejects controls when a stored native ID belongs to another browser downlo
 test('waits for Firefox resume to start without waiting for transfer completion', async () => {
   const background = await createBackground()
   const sender = { id: 'test', url: popupUrl }
-  const requested = Promise.withResolvers<void>()
-  const completed = Promise.withResolvers<void>()
+  const requested = createDeferred<void>()
+  const completed = createDeferred<void>()
 
   await background.send(request, sender)
 
@@ -659,21 +672,12 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
   expect(background.openedUrls).toStrictEqual(['about:blank', gifPage])
   expect(background.calls.length).toBe(1)
   expect.assert(isRecord(response) && Array.isArray(response['results']))
-  expect(
-    JSON.stringify(
-      response['results'].map(entry => [
-        entry.mediaIndex,
-        entry.result.conversion ?? 'mp4',
-      ]),
-    ),
-  ).toBe(
-    JSON.stringify([
-      [2, 'gif'],
-      [2, 'mp4'],
-      [3, 'gif'],
-      [2, 'mp4'],
-    ]),
-  )
+  expect(response['results']).toMatchObject([
+    { mediaIndex: 2, result: { downloadId: expect.any(Number) } },
+    { mediaIndex: 2, result: { downloadId: 42 } },
+    { mediaIndex: 3, result: { downloadId: expect.any(Number) } },
+    { mediaIndex: 2, result: { downloadId: expect.any(Number) } },
+  ])
 
   const message = { type: 'get-gif-job' }
   const wrongPage = await background.send(message, {
@@ -708,50 +712,45 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
   })
 })
 
-test('background returns only normalized jobs belonging to the requesting task page', async () => {
+test('GIF tabs reject invalid jobs and image task messages are retired', async () => {
   const background = await createBackground()
   const sender = {
     id: 'test',
-    url: 'chrome-extension://test/image.html',
+    url: 'chrome-extension://test/gif.html',
     tab: { id: 8 },
   }
-  const getJob = () => background.send({ type: 'get-image-job' }, sender)
-  const image = {
-    ...request,
-    type: 'download-image',
-    kind: 'photo',
-    url: 'https://pbs.twimg.com/media/sample.jpg',
-  }
-  const job = { requests: [image], saveAs: false, filenameTemplate: '{postId}' }
-
-  for (const invalid of [
-    { ...job, saveAs: 'false' },
-    { ...job, requests: [{ ...request, kind: 'animated_gif' }] },
-    { ...job, requests: [{ ...image, url: request.url }] },
-  ]) {
-    await background.browser.storage.session.set({ 'imageJob:8': invalid })
-    expect(await getJob()).toStrictEqual({ ok: false })
+  const job = {
+    requests: [{ ...request, kind: 'animated_gif' }],
+    saveAs: false,
+    filenameTemplate: '{postId}',
+    queueIds: [-1],
   }
 
-  await background.browser.storage.session.set({
-    'imageJob:8': {
-      ...job,
-      extra: 'ignored',
-      requests: [{ ...image, force: true }],
-    },
-  })
-  expect(await getJob()).toStrictEqual({
-    ok: true,
-    job: {
-      ...job,
+  for (const change of [
+    { saveAs: 'false' },
+    { requests: [request] },
+    { queueIds: [] },
+    {
       requests: [
         {
-          ...image,
-          url: 'https://pbs.twimg.com/media/sample?format=jpg&name=orig',
+          ...request,
+          kind: 'animated_gif',
+          url: 'https://example.org/file.mp4',
         },
       ],
     },
-  })
+  ]) {
+    await background.browser.storage.session.set({
+      'gifJob:8': { ...job, ...change },
+    })
+    expect(
+      await background.send({ type: 'get-gif-job' }, sender),
+    ).toStrictEqual({ ok: false })
+  }
+
+  expect(
+    await background.send({ type: 'get-image-job' }, sender),
+  ).toBeUndefined()
 })
 
 test('background never starts a download for untrusted senders or URLs', async () => {
@@ -848,6 +847,7 @@ test('validates management payloads and repeat confirmation before native effect
     { type: 'download-action', downloadId: 42.5, action: 'pause' },
     { type: 'download-action', downloadId: 42, action: 'erase' },
     { type: 'clear-downloads', ids: ['42'] },
+    { type: 'clear-downloads', ids: [42], includeLegacy: 'yes' },
     { type: 'clear-downloads', ids: [42.5] },
     { type: 'clear-downloads', ids: sparseIds },
     { type: 'download-videos', requests: [request, request] },
@@ -905,90 +905,151 @@ test('confirms completed repeats explicitly and clears terminal records without 
   expect(background.items.size).toBe(2)
 })
 
-test('routes photos in a mixed batch to a tab-scoped job without admitting image URLs to the MP4 queue', async () => {
+const photo = {
+  type: 'download-image',
+  kind: 'photo',
+  mediaIndex: 1,
+  postId: request.postId,
+  url: 'https://pbs.twimg.com/media/sample.jpg',
+}
+const popup = { id: 'test', url: popupUrl }
+
+test('a photo keeps its FIFO slot through the Blob save and shares history and confirmation with videos', async () => {
   const background = await createBackground()
-  const sender = { id: 'test', url: popupUrl }
-  const image = {
-    type: 'download-image',
-    kind: 'photo',
-    mediaIndex: 1,
-    postId: request.postId,
-    url: 'https://pbs.twimg.com/media/sample.jpg',
-  }
-  const result = await background.send(
-    { type: 'download-videos', requests: [image, request] },
-    sender,
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockImplementation(
+      async () =>
+        new Response('image', { headers: { 'content-type': 'image/png' } }),
+    )
+
+  vi.stubGlobal('fetch', fetch)
+  const response = await background.send(
+    { type: 'download-videos', requests: [photo, request] },
+    popup,
   )
 
-  expect(result).toMatchObject({
+  expect(response).toMatchObject({
     ok: true,
     results: [
-      { mediaIndex: 1, result: { ok: true, conversion: 'image' } },
-      { mediaIndex: 2, result: { ok: true, downloadId: 42 } },
+      { mediaIndex: 1, result: { ok: true, downloadId: expect.any(Number) } },
+      { mediaIndex: 2, result: { ok: true, downloadId: expect.any(Number) } },
     ],
   })
-  const imagePage = 'chrome-extension://test/image.html'
+  await vi.waitFor(() =>
+    expect(background.calls).toMatchObject([
+      {
+        url: expect.stringMatching(/^blob:/),
+        filename: `X-${request.postId}-1.png`,
+      },
+    ]),
+  )
+  expect(background.openedUrls).toEqual([])
+  const list = () => background.send({ type: 'get-downloads' }, popup)
 
-  expect(background.openedUrls).toEqual(['about:blank', imagePage])
-  expect(background.calls).toMatchObject([{ url: request.url }])
-  const get = { type: 'get-image-job' }
-
-  expect(await background.send(get, sender)).toMatchObject({
-    ok: false,
-    error: 'invalidSender',
+  expect(await list()).toMatchObject({
+    downloads: [
+      { state: 'queued' },
+      { state: 'in_progress', format: 'image', progress: { phase: 'saving' } },
+    ],
+  })
+  background.items.get(42)!.state = 'complete'
+  background.changed(42, { current: 'complete' })
+  await vi.waitFor(() => expect(background.calls).toHaveLength(2))
+  expect(await list()).toMatchObject({
+    downloads: [
+      { state: 'in_progress', id: 43 },
+      {
+        state: 'complete',
+        format: 'image',
+        imageKind: 'photo',
+        imageSize: '4096x4096',
+        bytesReceived: 5,
+      },
+    ],
   })
   expect(
-    await background.send(get, { ...sender, url: imagePage, tab: { id: 8 } }),
-  ).toMatchObject({
-    job: {
-      requests: [
-        {
-          ...image,
-          url: 'https://pbs.twimg.com/media/sample?format=jpg&name=orig',
-        },
-      ],
-    },
-  })
+    await background.send(
+      {
+        ...photo,
+        url: 'https://pbs.twimg.com/media/sample?format=jpg&name=small',
+      },
+      popup,
+    ),
+  ).toEqual({ ok: false, error: 'duplicateDownload' })
+  expect(await list()).toMatchObject({ downloads: [{}, {}] })
+  expect(await background.send({ ...photo, force: true }, popup)).toMatchObject(
+    { ok: true },
+  )
+  expect(fetch).toHaveBeenCalledTimes(2)
 
   for (const invalid of [
-    { ...image, url: request.url },
-    { ...image, type: 'download-video' },
-    { ...image, mediaIndex: 17 },
+    { ...photo, url: request.url },
+    { ...photo, type: 'download-video' },
+    { ...photo, mediaIndex: 17 },
   ]) {
-    expect(await background.send(invalid, sender)).toMatchObject({
+    expect(await background.send(invalid, popup)).toMatchObject({
       ok: false,
       error: 'invalidRequest',
     })
   }
-
-  expect(background.openedUrls).toHaveLength(2)
 })
 
-test('a failed image tab leaves interleaved MP4 and GIF results in request order', async () => {
+test('one permission page covers pending images without occupying a slot, and checks sender and grant', async () => {
+  const background = await createBackground()
+  const access = vi
+    .spyOn(background.browser.permissions, 'contains')
+    .mockResolvedValue(false)
+  const page = {
+    id: 'test',
+    url: 'chrome-extension://test/image-access.html',
+    tab: { id: 8 },
+  }
+  const grant = { type: 'image-access-granted' }
+
+  await background.send(photo, popup)
+  await background.send(
+    { ...photo, mediaIndex: 2, url: 'https://pbs.twimg.com/media/second.jpg' },
+    popup,
+  )
+  await background.send(request, popup)
+  expect(background.calls).toMatchObject([{ url: request.url }])
+  expect(background.openedUrls).toEqual([page.url])
+  expect(await background.send(grant, popup)).toMatchObject({ ok: false })
+  expect(await background.send(grant, page)).toMatchObject({ ok: false })
+  access.mockResolvedValue(true)
+  expect(await background.send(grant, page)).toMatchObject({ ok: true })
+  background.removed(8)
+  expect(await background.send({ type: 'get-downloads' }, popup)).toMatchObject(
+    {
+      downloads: [
+        { state: 'in_progress' },
+        { state: 'queued' },
+        { state: 'queued' },
+      ],
+    },
+  )
+})
+
+test('an image permission page failure leaves interleaved video and GIF admissions intact', async () => {
   const background = await createBackground(false, false, 'gif')
 
+  vi.spyOn(background.browser.permissions, 'contains').mockResolvedValue(false)
   vi.spyOn(background.browser.tabs, 'create').mockRejectedValueOnce(
-    new Error('Image tab failed'),
+    new Error('failed'),
   )
-  const image = {
-    type: 'download-image',
-    kind: 'photo',
-    mediaIndex: 1,
-    postId: request.postId,
-    url: 'https://pbs.twimg.com/media/sample.jpg',
-  }
-  const gif = { ...request, kind: 'animated_gif', mediaIndex: 3 }
   const response = await background.send(
     {
       type: 'download-videos',
       requests: [
         request,
-        image,
-        gif,
-        { ...request, mediaIndex: 4, url: 'https://video.twimg.com/other.mp4' },
+        photo,
+        { ...request, kind: 'animated_gif', mediaIndex: 3 },
+        { ...request, mediaIndex: 4 },
       ],
     },
-    { id: 'test', url: popupUrl },
+    popup,
   )
 
   expect(response).toMatchObject({
@@ -996,7 +1057,7 @@ test('a failed image tab leaves interleaved MP4 and GIF results in request order
     results: [
       { mediaIndex: 2, result: { ok: true, downloadId: 42 } },
       { mediaIndex: 1, result: { ok: false, error: 'actionFailed' } },
-      { mediaIndex: 3, result: { ok: true, conversion: 'gif' } },
+      { mediaIndex: 3, result: { ok: true } },
       { mediaIndex: 4, result: { ok: true } },
     ],
   })
@@ -1111,7 +1172,13 @@ test('master inspection sends only compatible dimensions and bitrates to the pop
   const fetch = vi.fn(
     async () =>
       new Response(
-        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=640x360,CODECS="avc1.4D401F"\nvideo.m3u8?tag=1',
+        `#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=640x360,CODECS="avc1.4D401F"
+video.m3u8?tag=1
+#EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=640x360
+mirror.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360
+higher.m3u8`,
       ),
   )
 
@@ -1120,7 +1187,10 @@ test('master inspection sends only compatible dimensions and bitrates to the pop
 
   expect(await background.send({ ...get, mediaIndex: 1 }, sender)).toEqual([])
   expect(fetch).not.toHaveBeenCalled()
-  expect(await background.send(get, sender)).toEqual([queuedHls.rendition])
+  expect(await background.send(get, sender)).toEqual([
+    queuedHls.rendition,
+    { ...queuedHls.rendition, bitrate: 600000 },
+  ])
   expect(fetch).toHaveBeenCalledWith(
     hlsVideo.playlist,
     expect.objectContaining({ credentials: 'omit', redirect: 'error' }),
@@ -1151,9 +1221,9 @@ test('one selection admits MP4, images, HLS and GIFs with a shared transfer limi
     ok: true,
     results: [
       { mediaIndex: 2, result: { ok: true, downloadId: 42 } },
-      { mediaIndex: 1, result: { ok: true, conversion: 'image' } },
+      { mediaIndex: 1, result: { ok: true, downloadId: expect.any(Number) } },
       { postId: queuedHls.postId, result: { ok: true } },
-      { mediaIndex: 3, result: { ok: true, conversion: 'gif' } },
+      { mediaIndex: 3, result: { ok: true, downloadId: expect.any(Number) } },
     ],
   })
 
@@ -1173,38 +1243,31 @@ test('one selection admits MP4, images, HLS and GIFs with a shared transfer limi
   expect(background.openedUrls.join(',')).not.toContain('replay.html')
 })
 
-test('a closed image task can be retried only from a matching post', async () => {
+test('retry uses the validated session source and requires a matching post once it expires', async () => {
   const background = await createBackground()
-  const sender = { id: 'test', url: popupUrl }
-  const image = {
-    type: 'download-image',
-    kind: 'photo',
-    mediaIndex: 1,
-    postId: request.postId,
-    url: 'https://pbs.twimg.com/media/sample.jpg',
-  }
 
-  await background.send(image, sender)
-  background.removed(8)
-  const snapshot = await background.send({ type: 'get-downloads' }, sender)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation(async () => new Response(null, { status: 403 })),
+  )
+  const result = await background.send(photo, popup)
 
-  expect.assert(isRecord(snapshot) && Array.isArray(snapshot['downloads']))
-  const row: unknown = snapshot['downloads'][0]
+  expect.assert(isRecord(result))
+  const id = result['downloadId']
+  const retry = { type: 'download-action', action: 'retry', downloadId: id }
 
-  expect.assert(isRecord(row))
-
-  expect(row).toMatchObject({ state: 'interrupted' })
-  const retry = {
-    type: 'download-action',
-    action: 'retry',
-    downloadId: row['id'],
-  }
-
-  expect(await background.send(retry, sender)).toEqual({
+  await vi.waitFor(async () =>
+    expect(
+      await background.send({ type: 'get-downloads' }, popup),
+    ).toMatchObject({ downloads: [{ state: 'interrupted' }] }),
+  )
+  expect(await background.send(retry, popup)).toMatchObject({ ok: true })
+  await background.browser.storage.session.remove(`imageSource:${id}`)
+  expect(await background.send(retry, popup)).toMatchObject({
     ok: false,
     error: 'sourceUnavailable',
   })
-  vi.spyOn(background.browser.tabs, 'sendMessage').mockResolvedValueOnce({
+  const capture = (imageUrl: string) => ({
     posts: [
       {
         id: request.postId,
@@ -1214,14 +1277,106 @@ test('a closed image task can be retried only from a matching post', async () =>
             kind: 'photo',
             hasHls: false,
             variants: [],
-            imageUrl: image.url,
+            imageUrl,
           },
         ],
       },
     ],
   })
-  expect(await background.send(retry, sender)).toEqual({ ok: true })
+
+  vi.spyOn(background.browser.tabs, 'sendMessage')
+    .mockResolvedValueOnce(capture('https://pbs.twimg.com/media/replaced.jpg'))
+    .mockResolvedValueOnce(capture(photo.url))
+  expect(await background.send(retry, popup)).toMatchObject({
+    ok: false,
+    error: 'sourceUnavailable',
+  })
+  expect(await background.send(retry, popup)).toMatchObject({ ok: true })
+  expect(background.openedUrls).toEqual([])
+})
+
+test('only the owning GIF tab can become ready and transfers start on a background signal', async () => {
+  const background = await createBackground(false, false, 'gif')
+  const owner = {
+    id: 'test',
+    url: 'chrome-extension://test/gif.html',
+    tab: { id: 8 },
+  }
+  const result = await background.send(
+    { ...request, kind: 'animated_gif' },
+    popup,
+  )
+
+  expect.assert(isRecord(result))
+  const id = result['downloadId']
+  const ready = { type: 'ready-file-task', id, retry: false }
+  const complete = {
+    type: 'update-file-task',
+    id,
+    update: { state: 'complete', bytes: 7, filename: 'test.gif' },
+  }
+
   expect(
-    background.openedUrls.filter(url => url.endsWith('/image.html')),
-  ).toHaveLength(2)
+    await background.send(ready, { ...owner, tab: { id: 7 } }),
+  ).toMatchObject({ ok: false })
+  expect(await background.send(complete, owner)).toMatchObject({ ok: false })
+  expect(await background.send(ready, owner)).toEqual({ ok: true })
+  expect(background.browser.runtime.sendMessage).toHaveBeenCalledWith({
+    type: 'file-task-action',
+    action: 'start',
+    id,
+  })
+  expect(await background.send(complete, owner)).toEqual({ ok: true })
+  expect(
+    await background.send({ ...request, kind: 'animated_gif' }, popup),
+  ).toEqual({ ok: false, error: 'duplicateDownload' })
+  expect(background.openedUrls).toHaveLength(2)
+})
+
+test('closing the permission page interrupts only waiting images and retry prompts again', async () => {
+  const background = await createBackground()
+
+  vi.spyOn(background.browser.permissions, 'contains').mockResolvedValue(false)
+  const result = await background.send(photo, popup)
+
+  expect.assert(isRecord(result))
+  await background.send(request, popup)
+  background.removed(8)
+  expect(await background.send({ type: 'get-downloads' }, popup)).toMatchObject(
+    { downloads: [{ state: 'in_progress' }, { state: 'interrupted' }] },
+  )
+  expect(
+    await background.send(
+      {
+        type: 'download-action',
+        action: 'retry',
+        downloadId: result['downloadId'],
+      },
+      popup,
+    ),
+  ).toMatchObject({ ok: true })
+  expect(background.openedUrls).toHaveLength(2)
+  expect(background.calls).toHaveLength(1)
+})
+
+test('filtered removal retains unrelated legacy reminders until unfiltered cleanup', async () => {
+  const background = await createBackground()
+  const legacy = { key: photo.url, id: 5, url: 'blob:legacy' }
+
+  background.browser.storage.local.get.mockResolvedValue({
+    imageDownloadHistory: [legacy],
+  })
+  await background.send(request, popup)
+  background.items.get(42)!.state = 'complete'
+  await background.send({ type: 'clear-downloads', ids: [42] }, popup)
+  expect(background.browser.storage.local.set).not.toHaveBeenCalled()
+  await background.send(request, popup)
+  background.items.get(43)!.state = 'complete'
+  await background.send(
+    { type: 'clear-downloads', ids: [43], includeLegacy: true },
+    popup,
+  )
+  expect(background.browser.storage.local.set).toHaveBeenCalledWith({
+    imageDownloadHistory: [],
+  })
 })

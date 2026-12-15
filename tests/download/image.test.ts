@@ -105,3 +105,35 @@ test('does not fetch untrusted URLs or cancelled images and stops when cancelled
   ).rejects.toThrow()
   expect(fetch).toHaveBeenCalledOnce()
 })
+
+test('reports received image bytes with an unknown total for streaming responses', async () => {
+  const progress = vi.fn()
+  const data = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(Uint8Array.of(1, 2))
+      controller.enqueue(Uint8Array.of(3))
+      controller.close()
+    },
+  })
+
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(data, { headers: { 'content-type': 'image/png' } }),
+      ),
+  )
+  await fetchBestAvailableImage(url, signal, progress)
+  expect(progress.mock.calls).toEqual([
+    [2, -1],
+    [3, -1],
+  ])
+  await readBoundedBlob(
+    new Response('data', { headers: { 'content-length': '4' } }),
+    'image/png',
+    10,
+    progress,
+  )
+  expect(progress).toHaveBeenLastCalledWith(4, 4)
+})

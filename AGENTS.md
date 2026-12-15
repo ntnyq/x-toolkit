@@ -29,6 +29,8 @@ Use Node.js LTS and the pnpm version pinned in `package.json`.
 
 Use two-space indentation, single quotes, no semicolons, and trailing commas. Follow `eslint.config.mjs` and `.oxfmtrc.jsonc`. Use TypeScript, Vue Composition API with `<script lang="ts" setup>`, PascalCase component filenames, and `useXxx.ts` composables. Prefer `@ntnyq/utils` for general utilities. Keep translation keys and placeholders consistent across all locales.
 
+Follow the [composable parameter guidelines](.agents/rules/composables.md) when adding or refactoring Vue composables.
+
 ## Testing Guidelines
 
 Use Vitest's `test` and `expect` in `tests/<category>/<feature>.test.ts`, with descriptive behavior-based test names. Add regression coverage for parsing, message validation, downloads, preferences, and lifecycle changes. No numeric coverage threshold is configured. Before submitting, run tests, formatting checks, lint, typecheck, and both browser builds. For UI changes, check popup/content interactions and narrow layouts; distinguish mocked browser checks from real X/Firefox verification.

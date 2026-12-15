@@ -4,7 +4,7 @@ import { MAX_RGB_CHANNEL } from '~/constants/theme'
 /**
  * Parses opaque RGB colors with integer channels, rejecting CSS expressions and alpha.
  *
- * @param value - User input in rgb(r, g, b), rgb(r g b), or r, g, b form.
+ * @param value - Three comma- or space-separated channels, optionally wrapped in `rgb()`.
  * @returns Canonical RGB CSS, or undefined when a channel or syntax is invalid.
  */
 export function parseThemeColor(value: unknown): string | undefined {

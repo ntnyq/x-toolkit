@@ -1,4 +1,4 @@
-import { noop } from '@ntnyq/utils'
+import { isUndefined, noop, TIME_UNITS } from '@ntnyq/utils'
 import { isRemuxError, runMediaJob } from 'media-remux'
 import { ReplayFormatError } from '~/utils/replay/errors'
 import { validateReplayMp4Output } from '~/utils/replay/mp4'
@@ -11,7 +11,7 @@ import type { ReplayRenditionRetry } from '~/utils/replay/playlist'
  * Maximum idle time in milliseconds while assembling a replay.
  * The timer resets whenever the Worker reports progress.
  */
-const REMUX_IDLE_TIMEOUT_MS = 15 * 60_000
+const REMUX_IDLE_TIMEOUT_MS = 15 * TIME_UNITS.MINUTE
 
 /**
  * Assembles the staged tracks in a Worker and validates the resulting MP4.
@@ -38,7 +38,7 @@ export async function assembleReplay(
   }: { audioRequired: boolean; retry?: ReplayRenditionRetry },
 ) {
   const isVideoTransportStream = !(video instanceof Blob)
-  const isAudioTransportStream = audio !== undefined && !(audio instanceof Blob)
+  const isAudioTransportStream = !isUndefined(audio) && !(audio instanceof Blob)
   const timeout = startIdleTimeout(
     signal,
     REMUX_IDLE_TIMEOUT_MS,
@@ -102,7 +102,7 @@ export async function assembleReplay(
       )?.[1]
 
       throw new ReplaySegmentError(
-        segmentIndex === undefined ? undefined : Number(segmentIndex) + 1,
+        isUndefined(segmentIndex) ? undefined : Number(segmentIndex) + 1,
         retry,
         { cause: error },
       )

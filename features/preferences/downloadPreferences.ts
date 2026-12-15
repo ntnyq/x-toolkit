@@ -1,3 +1,4 @@
+import { mapAsync } from '@ntnyq/utils'
 import { storage } from '#imports'
 import {
   DEFAULT_CONCURRENCY,
@@ -90,8 +91,9 @@ export function watchDownloadPreferences(
  * subscription.
  */
 export async function readDownloadPreferences() {
-  const entries = await Promise.all(
-    keys.map(async key => [key, await settings[key].getValue()] as const),
+  const entries = await mapAsync(
+    keys,
+    async key => [key, await settings[key].getValue()] as const,
   )
 
   return normalizePreferences(Object.fromEntries(entries))

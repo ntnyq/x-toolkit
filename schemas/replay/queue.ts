@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { MAX_VIDEO_VARIANTS } from '~/constants/video'
+import { TaskUpdateSchema } from '~/schemas/download/task'
 import { VideoVariantSchema } from '~/schemas/media/variant'
 import {
   FilenameTemplateSchema,
@@ -8,9 +9,9 @@ import {
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { HlsVideoIdentitySchema, HlsVideoSchema } from './video'
 
-const CountSchema = v.pipe(SafeIntegerSchema, v.minValue(0))
-
-/** Only public rendition metadata crosses the selection boundary. */
+/**
+ * Only public rendition metadata crosses the selection boundary.
+ */
 export const HlsRenditionSchema = v.strictObject({
   width: VideoVariantSchema.entries.width,
   height: VideoVariantSchema.entries.height,
@@ -35,43 +36,6 @@ export const HlsJobSchema = v.object({
   saveAs: v.boolean(),
 })
 
-export const TaskProgressSchema = v.pipe(
-  v.variant('phase', [
-    v.object({
-      phase: v.picklist([
-        'waiting',
-        'validating',
-        'assembling',
-        'saving',
-        'permission',
-      ]),
-    }),
-    v.object({
-      phase: v.literal('fetching'),
-      completed: CountSchema,
-      total: CountSchema,
-    }),
-  ]),
-  v.check(
-    progress =>
-      progress.phase !== 'fetching' || progress.completed <= progress.total,
-  ),
-)
-
-export const TaskUpdateSchema = v.variant('state', [
-  v.object({ state: v.literal('in_progress'), progress: TaskProgressSchema }),
-  v.object({
-    state: v.literal('complete'),
-    filename: v.pipe(v.string(), v.nonEmpty(), v.maxLength(256)),
-    bytes: CountSchema,
-  }),
-  v.object({
-    state: v.literal('interrupted'),
-    error: v.pipe(v.string(), v.maxLength(1024)),
-  }),
-  v.object({ state: v.literal('cancelled') }),
-])
-
 export const HlsTaskMessageSchema = v.variant('type', [
   v.strictObject({ type: v.literal('claim-hls-job') }),
   v.strictObject({
@@ -80,5 +44,4 @@ export const HlsTaskMessageSchema = v.variant('type', [
   }),
 ])
 
-export type TaskUpdate = v.InferOutput<typeof TaskUpdateSchema>
 export type HlsJob = v.InferOutput<typeof HlsJobSchema>

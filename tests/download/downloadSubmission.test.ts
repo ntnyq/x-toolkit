@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import * as vue from 'vue'
 import { createRuntimeMessaging } from '../helpers/runtimeMessaging'
@@ -37,22 +38,24 @@ async function createSubmission(
   const { useDownloadSubmission } =
     await import('../../features/downloads/useDownloadSubmission')
   const state = scope.run(() =>
-    useDownloadSubmission(() =>
-      vue
-        .toValue(ids)
-        .split(',')
-        .map(id => ({
-          id,
-          text: '',
-          media: [
-            {
-              id: '11',
-              hasHls: false,
-              variants: [{ url: url.value, width: 0, height: 0, bitrate: 0 }],
-            },
-          ],
-        })),
-    ),
+    useDownloadSubmission({
+      getPosts() {
+        return vue
+          .toValue(ids)
+          .split(',')
+          .map(id => ({
+            id,
+            text: '',
+            media: [
+              {
+                id: '11',
+                hasHls: false,
+                variants: [{ url: url.value, width: 0, height: 0, bitrate: 0 }],
+              },
+            ],
+          }))
+      },
+    }),
   )
 
   expect.assert(state)
@@ -150,7 +153,7 @@ test('a pending batch cannot show old duplicates or errors after the selected po
   onTestFinished,
 }) => {
   for (const shouldReject of [false, true]) {
-    const batch = Promise.withResolvers<unknown>()
+    const batch = createDeferred<unknown>()
     const postId = vue.shallowRef('123')
     const harness = await createSubmission(() => batch.promise, postId)
 
@@ -184,7 +187,7 @@ test('a pending batch cannot show old duplicates or errors after the selected po
 })
 
 test('finishing a batch after disposal does not repopulate prompts or start another refresh', async () => {
-  const batch = Promise.withResolvers<unknown>()
+  const batch = createDeferred<unknown>()
   const harness = await createSubmission(() => batch.promise)
 
   const pending = harness.state.submit([request])
@@ -212,7 +215,7 @@ test('finishing a batch after disposal does not repopulate prompts or start anot
 test('changing the visible cross-post context invalidates a pending duplicate result', async ({
   onTestFinished,
 }) => {
-  const batch = Promise.withResolvers<unknown>()
+  const batch = createDeferred<unknown>()
   const contextKey = vue.shallowRef('123,456')
   const harness = await createSubmission(() => batch.promise, contextKey)
 
@@ -239,7 +242,7 @@ test('changing the visible cross-post context invalidates a pending duplicate re
 test('returning to the same post cannot revive a response from an earlier visit', async ({
   onTestFinished,
 }) => {
-  const batch = Promise.withResolvers<unknown>()
+  const batch = createDeferred<unknown>()
   const postId = vue.shallowRef('123')
   const harness = await createSubmission(() => batch.promise, postId)
 
@@ -268,7 +271,7 @@ test('returning to the same post cannot revive a response from an earlier visit'
 test('rescanning the same visible post IDs preserves pending replies and duplicate notices', async ({
   onTestFinished,
 }) => {
-  const batch = Promise.withResolvers<unknown>()
+  const batch = createDeferred<unknown>()
   const snapshot = vue.shallowRef({ posts: [{ id: '123' }] })
   const harness = await createSubmission(
     () => batch.promise,
@@ -310,8 +313,8 @@ test('rescanning the same visible post IDs preserves pending replies and duplica
 test('toolbar submissions never read progress or let an old reply unlock a new post', async ({
   onTestFinished,
 }) => {
-  const first = Promise.withResolvers<unknown>()
-  const second = Promise.withResolvers<unknown>()
+  const first = createDeferred<unknown>()
+  const second = createDeferred<unknown>()
   const post = vue.shallowRef('123')
   const harness = await createSubmission(
     () => (post.value === '123' ? first.promise : second.promise),
@@ -346,7 +349,7 @@ test('unrelated additions and reordering preserve confirmation until its target 
   onTestFinished,
 }) => {
   const ids = vue.shallowRef('123')
-  const response = Promise.withResolvers<unknown>()
+  const response = createDeferred<unknown>()
   const harness = await createSubmission(() => response.promise, ids)
 
   onTestFinished(harness.stop)

@@ -1,3 +1,4 @@
+import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { MAX_MEDIA_ID_LENGTH, MAX_VIDEO_VARIANTS } from '~/constants/video'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
@@ -57,7 +58,7 @@ const ItemSchema = v.object({
  * A usable source is required unless X explicitly marked this item unavailable.
  */
 const SourceCheck = v.check<v.InferOutput<typeof ItemSchema>>(item => {
-  const unavailable = item.unavailableReason !== undefined
+  const unavailable = !isUndefined(item.unavailableReason)
 
   if (item.hlsUrl && (!item.hasHls || item.kind !== 'video' || unavailable)) {
     return false

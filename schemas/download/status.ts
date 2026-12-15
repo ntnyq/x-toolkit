@@ -1,10 +1,10 @@
 import * as v from 'valibot'
 import { DOWNLOAD_STATES } from '~/features/downloads/constants'
-import { TaskProgressSchema } from '~/schemas/replay/queue'
 import { MediaIdSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { MediaIndexSchema } from '~/schemas/shared/media'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
+import { ImageSizeSchema, TaskProgressSchema } from './task'
 
 /**
  * States reported by the extension queue and the browser download manager.
@@ -21,6 +21,8 @@ export const DownloadStatusSchema = v.pipe(
     id: SafeIntegerSchema,
     format: v.optional(v.picklist(['hls', 'image', 'gif'])),
     progress: v.optional(TaskProgressSchema),
+    imageKind: v.optional(v.picklist(['photo', 'poster'])),
+    imageSize: v.optional(ImageSizeSchema),
     postId: PostIdSchema,
     mediaIndex: MediaIndexSchema,
     mediaId: v.optional(MediaIdSchema),

@@ -1,4 +1,4 @@
-import { safeParse } from '@ntnyq/utils'
+import { isArray, isString, last, safeParse } from '@ntnyq/utils'
 import { MAX_MEDIA_PER_POST } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { extractBroadcastIdFromUrl } from './identity'
@@ -8,6 +8,10 @@ import type { MediaItem } from '../../types/video'
 
 /**
  * Reads a known path without recursing into unrelated data.
+ *
+ * @param value - Root of the captured payload.
+ * @param keys - Property names in traversal order. An empty path selects the root.
+ * @returns The raw field value, or undefined if the path is missing or crosses a non-record.
  */
 export function readField(value: unknown, ...keys: string[]): unknown {
   for (const key of keys) {
@@ -22,7 +26,10 @@ export function readField(value: unknown, ...keys: string[]): unknown {
 }
 
 /**
- * Public and legacy user payloads store the screen name in different fields.
+ * Reads the screen name before author validation.
+ *
+ * @param user - User result from a post or its original media source.
+ * @returns The core screen name, falling back to the legacy field when absent.
  */
 export function readAuthor(user: unknown) {
   return (
@@ -33,10 +40,14 @@ export function readAuthor(user: unknown) {
 
 /**
  * Handles both keyed legacy bindings and the list returned by GraphQL.
+ *
+ * @param card - Card details containing the binding values.
+ * @param key - Binding name to look up.
+ * @returns The nested string value when present, otherwise the raw binding or undefined.
  */
 function readCardBinding(card: unknown, key: string) {
   const bindings = readField(card, 'binding_values')
-  const binding = Array.isArray(bindings)
+  const binding = isArray(bindings)
     ? readField(
         bindings.find(item => readField(item, 'key') === key),
         'value',
@@ -47,13 +58,16 @@ function readCardBinding(card: unknown, key: string) {
 }
 
 /**
- * Extracts a broadcast link or a bounded, serialized Unified Card.
+ * Extracts broadcast links and media from X cards.
+ *
+ * @param card - Card details or a GraphQL wrapper containing them under `legacy`.
+ * @returns A broadcast reference, raw Unified Card media entries, or an empty object for other cards.
  */
 function readCard(card: unknown) {
   const details = readField(card, 'legacy') ?? card
   const name = readField(details, 'name')
 
-  if (typeof name === 'string' && name.split(':').at(-1) === 'broadcast') {
+  if (isString(name) && last(name.split(':')) === 'broadcast') {
     return {
       relatedBroadcastId: extractBroadcastIdFromUrl(
         readCardBinding(details, 'broadcast_url'),
@@ -63,7 +77,8 @@ function readCard(card: unknown) {
 
   const cardJson = readCardBinding(details, 'unified_card')
 
-  if (typeof cardJson === 'string' && cardJson.length <= 512_000) {
+  // Limit the nested JSON to 512,000 UTF-16 code units before parsing it.
+  if (isString(cardJson) && cardJson.length <= 512_000) {
     const parsed = safeParse(cardJson)
     const entities = parsed.success
       ? readField(parsed.value, 'media_entities')
@@ -79,7 +94,7 @@ function readCard(card: unknown) {
       }
     }
 
-    if (Array.isArray(entities)) {
+    if (isArray(entities)) {
       return {
         items: entities,
       }
@@ -91,9 +106,13 @@ function readCard(card: unknown) {
 
 /**
  * Converts X photo, player and article metadata to the shared capture shape.
+ *
+ * @param items - Candidate media entities from one source in the post.
+ * @param isArticleMedia - Whether to read article `media_info` fields. Defaults to false.
+ * @returns Valid items in source order, inspecting at most the per-post limit.
  */
 function readMedia(items: unknown, isArticleMedia = false): MediaItem[] {
-  if (!Array.isArray(items)) {
+  if (!isArray(items)) {
     return []
   }
 
@@ -145,9 +164,10 @@ function readMedia(items: unknown, isArticleMedia = false): MediaItem[] {
             'result',
           ),
         ),
+        // An empty reason still marks the item as unavailable.
         unavailableReason:
           readField(availability, 'status') === 'Unavailable'
-            ? typeof reason === 'string'
+            ? isString(reason)
               ? reason
               : ''
             : undefined,
@@ -164,8 +184,11 @@ function readMedia(items: unknown, isArticleMedia = false): MediaItem[] {
 }
 
 /**
- * Each media source contributes independently. The limit is applied again
- * after merging so repeated renditions do not crowd out distinct items.
+ * Combines public, legacy, card and article media while preserving first-seen order.
+ *
+ * @param node - Post object containing public entities and any card or article.
+ * @param legacy - Legacy post fields, or the post itself for an unwrapped response.
+ * @returns Deduplicated media up to the per-post limit and any linked broadcast ID.
  */
 export function readPostEntities(
   node: Record<string, unknown>,

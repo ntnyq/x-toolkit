@@ -179,3 +179,37 @@ test('matches progress by media ID before legacy position and excludes photos an
   expect(matches.get('123:1')?.map(item => item.id)).toEqual([42, 43])
   expect(matches.get('123:2')).toEqual([])
 })
+
+test('combines media group, author and text filters and validates the saved image rendition', () => {
+  const rows: DownloadStatus[] = [
+    download,
+    { ...download, id: -1, format: 'hls' },
+    {
+      ...download,
+      id: -2,
+      format: 'image',
+      imageKind: 'photo',
+      imageSize: 'orig',
+      filename: 'one.jpg',
+    },
+    {
+      ...download,
+      id: -3,
+      format: 'image',
+      imageKind: 'poster',
+      imageSize: 'large',
+      filename: 'cover.png',
+    },
+    { ...download, id: -4, format: 'gif', filename: 'movie.gif' },
+  ]
+
+  expect(filterDownloadHistory(rows, '', '', 'video')).toEqual(rows.slice(0, 2))
+  expect(filterDownloadHistory(rows, '', '', 'image')).toEqual(rows.slice(2, 4))
+  expect(filterDownloadHistory(rows, 'cover', '@alice', 'image')).toEqual([
+    rows[3],
+  ])
+  expect(filterDownloadHistory(rows, 'cover', 'Bob', 'image')).toEqual([])
+  expect(filterDownloadHistory(rows, '', '', 'gif')).toEqual([rows[4]])
+  expect(rows.every(isDownloadStatus)).toBe(true)
+  expect(isDownloadStatus({ ...rows[3], imageSize: 'invalid' })).toBe(false)
+})

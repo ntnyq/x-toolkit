@@ -15,6 +15,21 @@ import type {
   MediaSelectionState,
 } from './selection'
 
+interface UsePageMediaSelectionOptions {
+  /**
+   * Posts currently visible in the popup or content panel.
+   */
+  posts: MaybeRefOrGetter<MediaPost[]>
+  /**
+   * Default quality used until a row is manually changed.
+   */
+  quality: MaybeRefOrGetter<QualityPreference>
+  /**
+   * Resolved HLS renditions for the visible posts.
+   */
+  choices?: MaybeRefOrGetter<ReadonlyMap<string, ReplayRendition[]>>
+}
+
 function summarize(rows: MediaSelectionRow[]) {
   let downloadableCount = 0
   let selectedCount = 0
@@ -44,16 +59,13 @@ function summarize(rows: MediaSelectionRow[]) {
 /**
  * Shares per-media quality and selection state between page and post actions.
  *
- * @param posts - Posts currently visible in the popup or content panel.
- * @param quality - Saved default quality, used until a row is manually changed.
- * @param choices - Resolved HLS renditions for the visible posts.
  * @returns Derived selection summaries and explicit selection/download actions.
  */
-export function usePageMediaSelection(
-  posts: MaybeRefOrGetter<MediaPost[]>,
-  quality: MaybeRefOrGetter<QualityPreference>,
-  choices?: MaybeRefOrGetter<ReadonlyMap<string, ReplayRendition[]>>,
-) {
+export function usePageMediaSelection({
+  posts,
+  quality,
+  choices,
+}: UsePageMediaSelectionOptions) {
   const selection = shallowRef<MediaSelectionState>({
     variantUrlByKey: {},
     excludedKeys: [],

@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import { stubGlobals } from '../helpers/globals'
@@ -73,7 +74,7 @@ async function createContent(
   const created: { options: UiOptions; mounted: boolean; removed: boolean }[] =
     []
   const invalidation = new Set<() => void>()
-  const gate = Promise.withResolvers<void>()
+  const gate = createDeferred<void>()
   let deferred = deferFirstControl
   let actions = {}
   let postId = '123'

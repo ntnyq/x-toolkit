@@ -80,11 +80,11 @@ const {
   cancel,
   startReplayDownload,
   retry,
-} = useReplayDownload(
-  () => source.value,
+} = useReplayDownload({
+  getSource: () => source.value,
   quality,
-  () => (isReady.value ? preferences.value : undefined),
-)
+  getPreferences: () => (isReady.value ? preferences.value : undefined),
+})
 
 /**
  * Localized status text with segment counts during fetching.

@@ -45,11 +45,11 @@ const {
   setRowChecked,
   setAllChecked,
   createRequests,
-} = usePageMediaSelection(
-  () => props.posts,
-  () => preferences.value.quality,
+} = usePageMediaSelection({
+  posts: () => props.posts,
+  quality: () => preferences.value.quality,
   choices,
-)
+})
 const {
   downloads,
   isActionPending,
@@ -67,7 +67,10 @@ const {
   confirmDuplicates,
   dismissDuplicates,
   submit,
-} = useDownloadSubmission(() => props.posts, refresh)
+} = useDownloadSubmission({
+  getPosts: () => props.posts,
+  onSubmitted: refresh,
+})
 
 const selectionLabel = computed(() => {
   const row = onlySelectedRow.value

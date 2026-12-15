@@ -1,4 +1,4 @@
-import { isUndefined, noop } from '@ntnyq/utils'
+import { cancelFrame, isUndefined, noop, requestFrame } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { shallowRef } from 'vue'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
@@ -95,7 +95,7 @@ export function createPageMedia(ctx: ContentScriptContext) {
     scanTimer = undefined
 
     if (!isUndefined(scanFrame)) {
-      window.cancelAnimationFrame(scanFrame)
+      cancelFrame(scanFrame)
       scanFrame = undefined
     }
   }
@@ -248,7 +248,7 @@ export function createPageMedia(ctx: ContentScriptContext) {
     }
 
     if (videoChanged && isUndefined(scanFrame)) {
-      scanFrame = window.requestAnimationFrame(scan)
+      scanFrame = requestFrame(scan)
     }
   }
 
@@ -382,7 +382,7 @@ export function createPageMedia(ctx: ContentScriptContext) {
       && post
       && media?.id === mediaId
       && media.kind === 'video'
-      && media.unavailableReason === undefined
+      && isUndefined(media.unavailableReason)
       && media.hlsUrl
     ) {
       return {

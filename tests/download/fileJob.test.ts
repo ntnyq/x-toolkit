@@ -1,13 +1,13 @@
 import { expect, test, vi } from 'vitest'
 import {
-  downloadFileJobItem,
-  readFileJob,
-} from '../../features/file-jobs/fileJob'
+  createLegacyHistory,
+  fileKey,
+} from '../../entrypoints/background/fileHistory'
+import { readFileJob } from '../../features/file-jobs/fileJob'
 import type { ImageDownloadRequest } from '../../features/downloads/types'
 
-const { sendMessage, save, search, get, set } = vi.hoisted(() => ({
+const { sendMessage, search, get, set } = vi.hoisted(() => ({
   sendMessage: vi.fn(),
-  save: vi.fn(),
   search: vi.fn(),
   get: vi.fn(),
   set: vi.fn(),
@@ -20,18 +20,6 @@ vi.mock('#imports', () => ({
     downloads: { search },
   },
 }))
-vi.mock('../../utils/download/saveBlob', () => ({
-  saveBlob: save,
-}))
-vi.mock('../../utils/logger', () => ({
-  logger: {
-    withTag() {
-      return {
-        warn: vi.fn(),
-      }
-    },
-  },
-}))
 
 const request: ImageDownloadRequest = {
   type: 'download-image',
@@ -40,84 +28,109 @@ const request: ImageDownloadRequest = {
   postId: '123',
   mediaIndex: 1,
 }
-const settings = {
-  filenameTemplate: '{postId}_{index}_{quality}',
-  saveAs: true,
-}
+const gif = {
+  type: 'download-video',
+  kind: 'animated_gif',
+  url: 'https://video.twimg.com/sample.mp4',
+  postId: '123',
+  mediaIndex: 1,
+  mediaId: '345',
+} as const
 
-test('only restores image requests on the image page, with valid save preferences', async () => {
-  sendMessage.mockResolvedValue({
-    ok: true,
-    job: { requests: [request], ...settings },
-  })
-  expect(await readFileJob(true)).toEqual({ requests: [request], ...settings })
-  expect(await readFileJob(false)).toBeUndefined()
-  sendMessage.mockResolvedValue({
-    ok: true,
-    job: { requests: [request], ...settings, filenameTemplate: '../file' },
-  })
-  expect(await readFileJob(true)).toBeUndefined()
+test('only restores valid GIF requests tied to queue IDs', async () => {
+  const job = {
+    requests: [gif],
+    queueIds: [-1],
+    filenameTemplate: '{postId}',
+    saveAs: true,
+  }
+
+  sendMessage.mockResolvedValue({ ok: true, job })
+  expect(await readFileJob()).toEqual(job)
+
+  for (const fields of [
+    { requests: [request] },
+    { filenameTemplate: '../file' },
+    { queueIds: [] },
+  ]) {
+    sendMessage.mockResolvedValue({ ok: true, job: { ...job, ...fields } })
+    expect(await readFileJob()).toBeUndefined()
+  }
 })
 
-test('saves local image bytes, reports fallback sizes and confirms duplicates before fetching again', async () => {
-  const fetch = vi
-    .fn()
-    .mockImplementationOnce(async () => new Response(null, { status: 404 }))
-    .mockImplementation(
-      async () =>
-        new Response('image', { headers: { 'content-type': 'image/png' } }),
-    )
-
-  vi.stubGlobal('fetch', fetch)
-  vi.stubGlobal('navigator', {
-    locks: {
-      request(_key: string, _options: unknown, run: () => Promise<unknown>) {
-        return run()
-      },
-    },
-  })
-  const signal = new AbortController().signal
-  const progress = vi.fn()
-  const saved = { id: 5, url: 'blob:local' }
-
-  get.mockResolvedValue({})
-  set.mockResolvedValue(undefined)
-  save.mockResolvedValue(saved)
-  expect(
-    await downloadFileJobItem(request, settings, false, signal, progress),
-  ).toEqual({
-    status: 'complete',
-    bytes: expect.any(Number),
-    filename: '123_1_4096x4096.png',
-    size: '4096x4096',
-  })
-  expect(save).toHaveBeenCalledWith(
-    expect.any(Blob),
-    '123_1_4096x4096.png',
-    true,
-    signal,
-  )
-  expect(progress.mock.calls.flat()).toEqual(['waiting', 'fetching', 'saving'])
-  const record = { ...saved, key: request.url }
-
-  expect(set).toHaveBeenCalledWith({ imageDownloadHistory: [record] })
+test('legacy duplicate checks verify ownership, native URL and file existence for images and GIFs', async () => {
+  const { hasLegacyDownload } = createLegacyHistory()
+  const record = { id: 5, url: 'blob:local' }
+  const native = {
+    ...record,
+    state: 'complete',
+    exists: true,
+    byExtensionId: 'extension',
+  }
 
   get.mockResolvedValue({
     imageDownloadHistory: [
-      { ...record, id: -1 },
-      { ...record, url: 'https://example.org/not-a-blob' },
-      record,
+      { ...record, key: request.url, id: -1 },
+      { ...record, key: request.url },
     ],
+    gifDownloadHistory: [{ ...record, key: '123/1' }],
   })
-  search.mockResolvedValue([
-    { ...saved, exists: true, state: 'complete', byExtensionId: 'extension' },
+  search.mockResolvedValue([native])
+  expect(await hasLegacyDownload(request, await fileKey(request))).toBe(true)
+  expect(await hasLegacyDownload(gif, await fileKey(gif))).toBe(true)
+
+  for (const patch of [
+    { exists: false },
+    { state: 'interrupted' },
+    { url: 'blob:other' },
+    { byExtensionId: 'other' },
+  ]) {
+    search.mockResolvedValue([{ ...native, ...patch }])
+    expect(await hasLegacyDownload(request, await fileKey(request))).toBe(false)
+  }
+})
+
+test('removing selected records also retires their legacy reminders, preserving unrelated files', async () => {
+  const other = {
+    key: 'https://pbs.twimg.com/media/other.jpg',
+    id: 6,
+    url: 'blob:other',
+  }
+  const saved = { id: 5, url: 'blob:local' }
+
+  get.mockResolvedValue({
+    imageDownloadHistory: [{ ...saved, key: request.url }, other],
+    gifDownloadHistory: [{ ...saved, key: 'gif:345' }],
+  })
+  const { clearLegacyDownloads } = createLegacyHistory()
+
+  await clearLegacyDownloads([
+    {
+      id: -1,
+      filename: 'sample.png',
+      fileKey: await fileKey(request),
+      request: {
+        type: 'file-task',
+        kind: 'photo',
+        postId: '123',
+        mediaIndex: 1,
+      },
+    },
+    {
+      id: -2,
+      filename: 'sample.gif',
+      fileKey: await fileKey(gif),
+      request: {
+        type: 'file-task',
+        kind: 'animated_gif',
+        postId: '123',
+        mediaIndex: 1,
+        mediaId: '345',
+      },
+    },
   ])
-  expect(
-    await downloadFileJobItem(request, settings, false, signal, progress),
-  ).toEqual({ status: 'duplicate' })
-  expect(search).toHaveBeenCalledWith({ id: saved.id })
-  expect(fetch).toHaveBeenCalledTimes(2)
-  expect(
-    await downloadFileJobItem(request, settings, true, signal, progress),
-  ).toMatchObject({ status: 'complete', filename: '123_1_original.png' })
+  expect(set).toHaveBeenCalledWith({ imageDownloadHistory: [other] })
+  expect(set).toHaveBeenCalledWith({ gifDownloadHistory: [] })
+  await clearLegacyDownloads([], true)
+  expect(set).toHaveBeenCalledWith({ imageDownloadHistory: [] })
 })

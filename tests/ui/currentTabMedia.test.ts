@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { effectScope, onScopeDispose, shallowRef } from 'vue'
 import { useCurrentTabMedia } from '../../entrypoints/popup/useCurrentTabMedia'
@@ -73,7 +74,7 @@ test('the popup keeps usable posts and disconnects only when the snapshot itself
 test.each(['query', 'sendMessage'])(
   'stops applying tab updates after disposal during %s',
   async stage => {
-    const pending = Promise.withResolvers<unknown>()
+    const pending = createDeferred<unknown>()
     const active = [{ id: 1, url: 'https://x.com/home' }]
 
     tabs.query.mockResolvedValue(stage === 'query' ? pending.promise : active)

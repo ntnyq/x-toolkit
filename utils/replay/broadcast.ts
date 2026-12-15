@@ -1,4 +1,4 @@
-import { isString } from '@ntnyq/utils'
+import { isNumber, isString } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { BroadcastPostSchema } from '~/schemas/media/post'
 import { BroadcastReplaySchema } from '~/schemas/replay/broadcast'
@@ -85,6 +85,13 @@ export function createBroadcastCapture(
   >()
   const playlistByMediaKey = new Map<string, string>()
 
+  /**
+   * Publishes a cached broadcast once a matching playback source is available.
+   *
+   * @param broadcast - Cached entry for a finished broadcast.
+   * @param broadcast.mediaKey - Key shared with the playback response.
+   * @param broadcast.post - Validated post to publish with the playlist.
+   */
   function publishReplay(broadcast: {
     mediaKey: string
     post: BroadcastReplay['post']
@@ -96,6 +103,12 @@ export function createBroadcastCapture(
     }
   }
 
+  /**
+   * Caches finished broadcasts that X explicitly makes available for replay.
+   *
+   * @param value - Broadcast metadata from a GraphQL or legacy response.
+   * @param fallbackId - Key in the legacy broadcasts map when the entry omits its ID.
+   */
   function recordBroadcast(value: unknown, fallbackId?: string) {
     if (!isRecord(value)) {
       return
@@ -125,10 +138,9 @@ export function createBroadcastCapture(
       media: [],
       text: value['status'],
       author: isRecord(core) ? core['screen_name'] : value['username'],
+      // The maximum Date timestamp is 100 million days after the epoch, in milliseconds.
       createdAt:
-        typeof startTimeMs === 'number'
-        && startTimeMs > 0
-        && startTimeMs <= 8.64e15
+        isNumber(startTimeMs) && startTimeMs > 0 && startTimeMs <= 8.64e15
           ? new Date(startTimeMs).toISOString()
           : undefined,
     })
@@ -141,6 +153,12 @@ export function createBroadcastCapture(
     }
   }
 
+  /**
+   * Matches a captured response to a broadcast or playback endpoint.
+   *
+   * @param url - Observed X request URL.
+   * @param payload - Parsed response body containing metadata or a playback source.
+   */
   function handleResponse(url: string, payload: unknown) {
     if (!isXUrl(url) || !isRecord(payload)) {
       return
@@ -193,6 +211,9 @@ export function createBroadcastCapture(
     }
   }
 
+  /**
+   * Resends complete replay pairs when the content script requests cached media.
+   */
   function republishCachedReplays() {
     for (const broadcast of broadcastById.values()) {
       publishReplay(broadcast)

@@ -1,3 +1,4 @@
+import { isArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import {
   MAX_MEDIA_PER_POST,
@@ -57,7 +58,7 @@ export const BroadcastPostSchema = v.pipe(
     text: PostTextSchema,
     // A replay uses its separate playlist, never media from the timeline.
     media: v.pipe(
-      v.custom<unknown[]>(Array.isArray),
+      v.custom<unknown[]>(isArray),
       v.transform((): v.InferOutput<typeof MediaItemSchema>[] => []),
     ),
     relatedBroadcastId: v.fallback(v.optional(v.never()), undefined),
@@ -95,7 +96,7 @@ export const TimelinePostSchema = v.pipe(
     id: PostIdSchema,
     broadcastId: v.fallback(v.optional(v.never()), undefined),
     text: PostTextSchema,
-    media: v.custom<unknown[]>(Array.isArray),
+    media: v.custom<unknown[]>(isArray),
     relatedBroadcastId: v.fallback(v.optional(BroadcastIdSchema), undefined),
   }),
   v.transform(post => ({

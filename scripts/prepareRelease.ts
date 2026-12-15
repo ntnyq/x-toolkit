@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
-import { isRecord } from '@ntnyq/utils'
+import { isArray, isNonEmptyArray, isRecord, isString } from '@ntnyq/utils'
 import ts from 'typescript'
 import { parseDocument } from 'yaml'
 
@@ -42,7 +42,7 @@ export function prepareReleaseChangelog(
   const version = packageJson['version']
 
   assert.ok(
-    typeof version === 'string' && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(version),
+    isString(version) && /^\d+\.\d+\.\d+(?:\.\d+)?$/.test(version),
     'Invalid extension version',
   )
 
@@ -102,7 +102,7 @@ export function prepareReleaseChangelog(
   const pendingChanges = pending['changes']
 
   assert.ok(
-    Array.isArray(pendingChanges) && pendingChanges.length > 0,
+    isNonEmptyArray(pendingChanges),
     'Add five-language release notes to docs/changelog/unreleased.yaml before releasing',
   )
 
@@ -114,7 +114,7 @@ export function prepareReleaseChangelog(
     const translations = pendingChange['messages']
 
     assert.ok(
-      typeof id === 'string' && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id),
+      isString(id) && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id),
       'Invalid pending change ID',
     )
     const key = id.replace(/-([a-z0-9])/g, (_, character: string) =>
@@ -124,7 +124,7 @@ export function prepareReleaseChangelog(
     assert.ok(!keys.has(key), `Duplicate release key: ${key}`)
     keys.add(key)
     assert.ok(
-      typeof type === 'string' && CHANGE_TYPES.has(type),
+      isString(type) && CHANGE_TYPES.has(type),
       `Invalid change type: ${id}`,
     )
     assert.ok(isRecord(translations), `Missing translations: ${id}`)
@@ -139,7 +139,7 @@ export function prepareReleaseChangelog(
       const message: unknown = translations[locale]
 
       assert.ok(
-        typeof message === 'string' && message.trim(),
+        isString(message) && message.trim(),
         `Missing ${locale} translation: ${id}`,
       )
       messages.set(locale, message)
@@ -149,16 +149,14 @@ export function prepareReleaseChangelog(
     const commits = pendingChange['commits']
 
     assert.ok(
-      Array.isArray(paths)
-        && paths.length > 0
-        && paths.every(path => typeof path === 'string' && path.trim()),
+      isNonEmptyArray(paths)
+        && paths.every(path => isString(path) && path.trim()),
       `Missing source paths: ${id}`,
     )
     assert.ok(
-      Array.isArray(commits)
+      isArray(commits)
         && commits.every(
-          commit =>
-            typeof commit === 'string' && /^[a-f0-9]{7,40}$/.test(commit),
+          commit => isString(commit) && /^[a-f0-9]{7,40}$/.test(commit),
         ),
       `Invalid source commits: ${id}`,
     )

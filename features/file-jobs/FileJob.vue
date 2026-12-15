@@ -1,19 +1,11 @@
 <script lang="ts" setup>
+import { isString } from '@ntnyq/utils'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { useTheme } from '~/composables/useTheme'
 import { useFileJobRunner } from './useFileJobRunner'
 
-const props = defineProps<{
-  isImageJob?: boolean
-}>()
-
-/**
- * Extension accent variables applied to the task page.
- */
 const { themeStyle } = useTheme()
-
-const jobType = props.isImageJob ? 'image' : 'gif'
 
 const {
   items,
@@ -25,35 +17,7 @@ const {
   start,
   retry,
   cancelJob,
-} = useFileJobRunner(jobType)
-
-/**
- * Resolves the localized badge text for a queued, duplicate, or cancelled item.
- *
- * @param status - Row state with a fixed label.
- * @returns The localized badge text.
- */
-function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
-  /**
-   * Translation keys for rows that use a fixed status badge.
-   */
-  const labels = {
-    /**
-     * The row is waiting for conversion to start.
-     */
-    pending: 'download.state.queued',
-    /**
-     * A saved file already exists and the user can confirm another download.
-     */
-    duplicate: `${jobType}.duplicate`,
-    /**
-     * The current attempt was cancelled.
-     */
-    cancelled: 'download.state.cancelled',
-  } as const
-
-  return i18n.t(labels[status])
-}
+} = useFileJobRunner()
 </script>
 
 <template>
@@ -73,7 +37,7 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
             class="size-5"
           />
         </span>
-        <h1 class="text-xl font-semibold">{{ i18n.t(`${jobType}.title`) }}</h1>
+        <h1 class="text-xl font-semibold">{{ i18n.t('gif.title') }}</h1>
       </header>
       <p
         v-if="isLoading"
@@ -86,7 +50,7 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
         v-if="isPermissionNeeded"
         class="text-sm text-muted-foreground"
       >
-        {{ i18n.t(`${jobType}.permissionHelp`) }}
+        {{ i18n.t('gif.permissionHelp') }}
       </p>
       <p
         v-if="pageError"
@@ -114,14 +78,7 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
               class="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
             >
               {{ item.request.author ? `@${item.request.author} · ` : ''
-              }}{{
-                i18n.t(
-                  item.request.kind === 'poster'
-                    ? 'image.posterNumber'
-                    : `${jobType}.number`,
-                  [item.request.mediaIndex],
-                )
-              }}
+              }}{{ i18n.t('gif.number', [item.request.mediaIndex]) }}
               <UiIcon
                 name="external"
                 class="size-3 text-muted-foreground"
@@ -141,21 +98,14 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
             <Button
               @click="retry(index, $event)"
               v-else-if="
-                item.state.status === 'duplicate'
-                || item.state.status === 'failed'
+                item.state.status === 'failed'
                 || item.state.status === 'cancelled'
               "
               :disabled="isRunning"
               size="sm"
               variant="outline"
             >
-              {{
-                i18n.t(
-                  item.state.status === 'duplicate'
-                    ? 'download.again'
-                    : 'common.retry',
-                )
-              }}
+              {{ i18n.t('common.retry') }}
             </Button>
           </div>
           <p
@@ -163,9 +113,6 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
             class="mt-1 break-all text-xs text-muted-foreground"
           >
             {{ item.state.filename }}
-            <span v-if="item.state.size && item.state.size !== 'orig'">
-              · {{ i18n.t('image.fallback', [item.state.size]) }}</span
-            >
           </p>
           <p
             v-else-if="item.state.status === 'failed'"
@@ -183,13 +130,13 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
               class="text-xs text-muted-foreground"
             >
               {{
-                typeof item.state.progress === 'string'
-                  ? i18n.t(`${jobType}.${item.state.progress}`)
+                isString(item.state.progress)
+                  ? i18n.t(`gif.${item.state.progress}`)
                   : i18n.t('gif.encoding')
               }}
             </p>
             <progress
-              v-if="typeof item.state.progress !== 'string'"
+              v-if="!isString(item.state.progress)"
               :value="item.state.progress.completed"
               :max="item.state.progress.total"
               :aria-label="i18n.t('gif.encoding')"
@@ -200,7 +147,13 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
             v-else
             class="mt-1 text-xs text-muted-foreground"
           >
-            {{ getItemStatusLabel(item.state.status) }}
+            {{
+              i18n.t(
+                item.state.status === 'pending'
+                  ? 'download.state.queued'
+                  : 'download.state.cancelled',
+              )
+            }}
           </p>
         </li>
       </ul>
@@ -215,7 +168,7 @@ function getItemStatusLabel(status: 'pending' | 'duplicate' | 'cancelled') {
         @click="start"
         v-else-if="canStart"
       >
-        {{ i18n.t(`${jobType}.start`) }}
+        {{ i18n.t('gif.start') }}
       </Button>
     </section>
   </main>

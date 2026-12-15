@@ -29,10 +29,10 @@ const {
   duplicateRequests,
   confirmDuplicates,
   dismissDuplicates,
-} = useQuickDownload(
-  () => props.post,
-  () => 'highest',
-)
+} = useQuickDownload({
+  getPost: () => props.post,
+  getQuality: () => 'highest',
+})
 
 const { start: openPanelLater, stop: cancelPanelOpen } = useTimeoutFn(
   () => emit('open'),

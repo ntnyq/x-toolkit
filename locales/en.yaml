@@ -59,7 +59,7 @@ download:
   cancelled: Download cancelled.
   created: $1 added to queue.
   details: Details
-  duplicateNotice: $1 selected videos have completed downloads. Download those videos again?
+  duplicateNotice: $1 selected items have already been downloaded. Download them again?
   highest: Download best quality
   interruptedHelp: 'Download interrupted ($1). Retry, or reload the original post if the link has expired.'
   label: Download
@@ -98,12 +98,12 @@ download:
   useHighest: Download at best quality instead
   video: Download video
   videoError: 'Video $1: $2'
-  videoProgress: Download progress for video $1
+  videoProgress: Download progress for $1
   videos: Download media
 errors:
   actionFailed: Action failed. Please try again.
   downloadFailed: Download did not start. Please try again.
-  duplicateDownload: This video has already been downloaded. Open the panel to download it again.
+  duplicateDownload: This item has already been downloaded. Open the panel to download it again.
   fileError: File error
   finishedDownload: This download has already ended.
   foreignDownload: This download was not created by the extension.
@@ -144,12 +144,10 @@ filename:
 gif:
   downloadGif: Download GIF
   downloadMp4: Download MP4
-  duplicate: This GIF has already been downloaded.
   encoding: Converting to GIF…
   failed: Could not convert this GIF. Try again or refresh the original post.
   fetching: Getting source video…
   number: GIF $1
-  opened: Opened the GIF conversion page.
   permissionDenied: Allow access to video.twimg.com to convert this GIF.
   permissionHelp: Allow access to video.twimg.com to start converting. The GIF is created on your device.
   saveFailed: Could not save the GIF. Try again.
@@ -165,14 +163,16 @@ guide:
   privacyHelp: 'The extension reads loaded media information locally. No API key is needed, and posts, cookies and login details are never sent to third-party download services.'
   shortcutHelp: 'You can also click the toolbar icon or press Alt + O to open the download panel.'
   stepOne: Open an X post and wait for its images or video to load.
-  stepThree: Track videos in the panel and save images in the image tab.
+  stepThree: Track downloads and filter saved media in the Downloads tab.
   stepTwo: Click Download or open the panel to select multiple items and choose video quality.
   steps: Save media in three steps
   title: Help
   troubleshootingHelp: 'Wait for the image to load or play the video, then choose “Scan again”. Reload X after installing or updating. Restricted posts require an X account with permission to view them.'
   troubleshootingTitle: No media detected?
 history:
+  all: All
   allAuthors: All authors
+  clearAllHelp: Clear all finished records and duplicate reminders, including those from earlier versions? Saved files and unfinished tasks will be kept.
   clearFinished: Clear finished
   clearHelp: Clears matching finished records from this extension only. Downloaded files and active or paused tasks are kept. Cleared records no longer trigger duplicate reminders.
   cleared: Finished records cleared.
@@ -180,18 +180,21 @@ history:
   empty: No downloads yet
   emptyHelp: Start a download to see its progress and history here.
   filterAuthor: Filter by author
+  filterType: Filter by media type
+  gif: GIF
+  image: Images
   noMatches: No downloads match these filters.
+  photo: Photo
+  poster: Cover
   search: Search downloads
   searchPlaceholder: Search downloads…
   tab: Downloads
+  video: Videos
 image:
   download: Download original
-  duplicate: This image has already been saved.
   failed: Could not load the image. Refresh the post and try again.
-  fallback: Saved at $1 because the original was unavailable.
   fetching: Getting image…
   number: Image $1
-  opened: Opened the image download page.
   original: Original
   permissionDenied: Allow access to pbs.twimg.com to save images.
   permissionHelp: Allow access to pbs.twimg.com to download images. If the original is unavailable, the largest available size is saved.

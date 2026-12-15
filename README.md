@@ -46,7 +46,7 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 3. For a batch, open **Select media**, check the items, and choose **Download selected**.
 4. Open **Quality / progress**, the floating **Download media** button, or the toolbar popup to choose quality and manage downloads.
 
-Images open in a separate task tab. Allow access to `pbs.twimg.com` when prompted and keep the tab open until saving finishes. If X lacks the original, the extension tries `4096x4096`, `large`, `medium`, then `small`. The tab shows the fallback size and lets you retry or confirm duplicate downloads. Each image is limited to 32 MiB.
+Allow access to `pbs.twimg.com` when prompted. Photos and covers then download in the background. If the original is unavailable, the extension tries `4096x4096`, `large`, `medium`, then `small`. **Downloads** shows the size used. Each image is limited to 32 MiB.
 
 Files go to your browser's download folder by default. Enable **Choose a save location for each download** in extension settings to choose a folder each time.
 
@@ -56,9 +56,9 @@ Files go to your browser's download folder by default. Enable **Choose a save lo
 - **Page media** shares selections across the page, post, and individual media checkboxes. Opening the panel from a post limits selection to that post until you choose **Show all**. Reduce selections above 100 before downloading.
 - Manual quality choices apply to both individual and batch downloads. Portrait resolution is measured by the shorter edge. Live replays use a dedicated download tab with its own quality selector.
 - Waiting tasks survive background restarts. Paused transfers release a queue slot; resuming waits for an available slot. Closing the panel does not stop downloads, and lowering concurrency leaves existing transfers running.
-- **History & queue** is also available from the popup on non-X tabs. Controls only affect downloads created by this extension.
-- **Clear finished records** removes records matching the current filters and their video duplicate reminders. Image and GIF reminders use separate records. It keeps saved files, browser download history, and queued, active, or paused tasks. Individual finished records can also be removed.
-- Duplicate reminders use the video ID to recognize completed downloads across posts. When the ID is missing, the extension uses the post ID and media position. Confirming a repeat does not submit successful new downloads from the same selection again. Concurrent clicks reuse an existing active or queued task.
+- **Downloads** is available from the popup on any tab. Filter by video (MP4 and HLS), image (including covers), or GIF, then narrow the results by author or search text. GIF conversion and HLS processing each use a task tab. Keep those tabs open until saving finishes.
+- **Clear finished** removes matching finished records and their duplicate reminders. Saved files, browser history and unfinished tasks are kept. You can also remove individual finished records.
+- Photos and covers are matched separately by their original URLs. Converted GIFs and videos are matched separately by media ID, falling back to post ID and position. Confirming a repeat resubmits only the duplicates. Concurrent clicks reuse active or queued tasks.
 
 </details>
 
@@ -99,6 +99,7 @@ Read the [privacy policy](docs/PRIVACY.md) for details.
 | -------------------------------------------------- | -------------------------------------------------------------------- |
 | `downloads`                                        | Save selected media files with the browser's download manager        |
 | `storage`                                          | Save preferences, filename templates, and extension download records |
+| `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
 | `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |
 | `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN               |
@@ -131,7 +132,7 @@ Keep the original post visible until each HLS task starts. Allow access to `vide
 - A `blob:` URL belongs to the player and is not a complete video download URL. The extension looks for the original MP4 in page responses.
 - Restricted posts must already be accessible in your signed-in session. The extension does not bypass access restrictions.
 - X may change response formats or page structure, requiring parser or selector updates.
-- Direct MP4 retries reuse the original URL. Reload the post if the URL has expired. To retry an HLS download or a closed image or GIF task, open the original post and retry from its queue.
+- Direct MP4 retries reuse the original URL. Images can be retried in the same browser session. Reopen the original post to retry an image after a browser restart, a closed GIF conversion or an HLS video.
 - A task marked **Paused** can be resumed or cancelled from the panel.
 - If the background stops during an uncertain native download handoff, the task fails with `START_INTERRUPTED`. Check the browser's download list before retrying to avoid a duplicate transfer.
 - See the [HLS feasibility notes](docs/hls-feasibility.md) for the original format and browser compatibility assessment.

@@ -238,7 +238,7 @@ test('a single visible video uses its chosen quality without resetting the batch
   const post = createPost('123')
   const other = createPost('456')
   const posts = shallowRef([post, other])
-  const selection = usePageMediaSelection(posts, 'highest')
+  const selection = usePageMediaSelection({ posts, quality: 'highest' })
   const url = 'https://video.twimg.com/123/0/640x360/video.mp4'
 
   selection.setVariantUrl('123:1', url)
@@ -267,7 +267,7 @@ test('an unavailable item stays visible alongside the only downloadable video', 
     variants: [],
     unavailableReason: 'Deleted',
   })
-  const selection = usePageMediaSelection([post], 'highest')
+  const selection = usePageMediaSelection({ posts: [post], quality: 'highest' })
 
   expect(selection.isSingleItem.value).toBe(false)
   expect(selection.downloadableCount.value).toBe(1)
@@ -280,10 +280,10 @@ test('post summaries omit unavailable media and preserve empty broadcast groups'
   const post = createPost('123', 2)
 
   post.media.push({ id: 'hls', hasHls: true, variants: [] })
-  const selection = usePageMediaSelection(
-    [post, createPost('456', 0)],
-    'highest',
-  )
+  const selection = usePageMediaSelection({
+    posts: [post, createPost('456', 0)],
+    quality: 'highest',
+  })
 
   selection.setRowChecked('123:1', false)
   expect(selection.groups.value[0]).toMatchObject({

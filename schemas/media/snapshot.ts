@@ -1,3 +1,4 @@
+import { filterFalsy } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { RecordSchema } from '~/schemas/shared/object'
@@ -22,7 +23,7 @@ export const PageMediaSnapshotSchema = v.pipe(
     ),
     posts: v.pipe(
       v.array(v.fallback(v.optional(MediaPostSchema), undefined)),
-      v.transform(posts => posts.filter(post => post !== undefined)),
+      v.transform(posts => filterFalsy(posts)),
     ),
   }),
 )

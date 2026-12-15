@@ -31,10 +31,10 @@ const {
   duplicateRequests,
   confirmDuplicates,
   dismissDuplicates,
-} = useQuickDownload(
-  () => props.post,
-  () => preferences.value.quality,
-)
+} = useQuickDownload({
+  getPost: () => props.post,
+  getQuality: () => preferences.value.quality,
+})
 
 const quickLabel = computed(() => {
   if (props.post?.broadcastId) {

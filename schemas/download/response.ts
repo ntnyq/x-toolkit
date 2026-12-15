@@ -1,3 +1,4 @@
+import { isArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { MediaIndexSchema } from '~/schemas/shared/media'
@@ -13,8 +14,7 @@ const DownloadFailureSchema = v.object({
 })
 
 /**
- * A native result carries a browser or queue ID. Reject conversion markers
- * here so an unknown file task cannot be mistaken for an accepted MP4.
+ * Every accepted download has a queue or native ID, including file tasks.
  */
 export const EnqueueResultSchema = v.pipe(
   RecordSchema,
@@ -28,20 +28,7 @@ export const EnqueueResultSchema = v.pipe(
   ]),
 )
 
-/**
- * A successful file task reports the selected conversion instead of a native ID.
- */
-export const DownloadResponseSchema = v.pipe(
-  RecordSchema,
-  v.union([
-    EnqueueResultSchema,
-    v.object({
-      ok: v.literal(true),
-      conversion: v.picklist(['gif', 'image']),
-      downloadId: v.optional(v.never()),
-    }),
-  ]),
-)
+export const DownloadResponseSchema = EnqueueResultSchema
 
 /**
  * Preserve the identity of malformed results so a broken duplicate still
@@ -65,7 +52,7 @@ export const DownloadBatchResponseSchema = v.pipe(
   v.variant('ok', [
     v.object({
       ok: v.literal(true),
-      results: v.custom<unknown[]>(Array.isArray),
+      results: v.custom<unknown[]>(isArray),
     }),
     DownloadFailureSchema,
   ]),
@@ -79,7 +66,7 @@ export const GetDownloadsResponseSchema = v.pipe(
   v.variant('ok', [
     v.object({
       ok: v.literal(true),
-      downloads: v.custom<unknown[]>(Array.isArray),
+      downloads: v.custom<unknown[]>(isArray),
     }),
     DownloadFailureSchema,
   ]),

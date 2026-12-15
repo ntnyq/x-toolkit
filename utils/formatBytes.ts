@@ -1,10 +1,10 @@
-import { convertFromBytes, STORAGE_UNITS } from '@ntnyq/utils'
+import { convertFromBytes, formatByteSize, STORAGE_UNITS } from '@ntnyq/utils'
 
 /**
  * Formats byte counts using binary B, KB, and MB thresholds.
  *
  * @param bytes - Byte count; negative or non-finite values indicate an unknown size.
- * @param unknownLabel - Localized text to display when the size is unknown.
+ * @param unknownLabel - Fallback for an unknown size. Defaults to `Unknown size`.
  * @returns The formatted size or the supplied unknown-size label.
  */
 export function formatBytes(
@@ -19,9 +19,10 @@ export function formatBytes(
     return `${bytes} B`
   }
 
-  if (bytes < STORAGE_UNITS.MB) {
-    return `${convertFromBytes(bytes, 'KB').toFixed(1)} KB`
+  // Keep large downloads in MB so their sizes remain comparable.
+  if (bytes >= STORAGE_UNITS.GB) {
+    return `${convertFromBytes(bytes, 'MB').toFixed(1)} MB`
   }
 
-  return `${convertFromBytes(bytes, 'MB').toFixed(1)} MB`
+  return formatByteSize(bytes, { digits: 1, omitTrailingZeros: false })
 }

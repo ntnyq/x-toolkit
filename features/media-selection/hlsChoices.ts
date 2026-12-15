@@ -1,3 +1,4 @@
+import { isUndefined, mapAsync, toArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { browser } from '#imports'
@@ -8,6 +9,17 @@ import type { HlsVideoIdentity } from '~/schemas/replay/video'
 import type { MediaPost, QualityPreference } from '~/types/video'
 import type { ReplayRendition } from '~/utils/replay/playlist'
 
+interface UseQuickDownloadOptions {
+  /**
+   * Current post, checked again after HLS lookups finish.
+   */
+  getPost: () => MediaPost | undefined
+  /**
+   * Quality used to choose media variants for the quick action.
+   */
+  getQuality: () => QualityPreference
+}
+
 export function hlsKey({ postId, mediaIndex, mediaId }: HlsVideoIdentity) {
   return `${postId}:${mediaIndex}:${mediaId}`
 }
@@ -17,14 +29,16 @@ export function listHlsSources(posts: MediaPost[]) {
     post.media.flatMap((media, index) =>
       media.kind === 'video'
       && media.hasHls
-      && media.unavailableReason === undefined
+      && isUndefined(media.unavailableReason)
         ? [{ postId: post.id, mediaIndex: index + 1, mediaId: media.id }]
         : [],
     ),
   )
 }
 
-/** A failed lookup leaves MP4 and automatic HLS selection available. */
+/**
+ * A failed lookup leaves MP4 and automatic HLS selection available.
+ */
 export async function readHlsChoices(
   identity: HlsVideoIdentity,
 ): Promise<ReplayRendition[]> {
@@ -45,15 +59,15 @@ export async function readHlsChoices(
   return []
 }
 
-/** Keep quick actions pending from the first playlist lookup through submission. */
-export function useQuickDownload(
-  getPost: () => MediaPost | undefined,
-  getQuality: () => QualityPreference,
-) {
-  const submission = useDownloadSubmission(() => {
-    const post = getPost()
-
-    return post ? [post] : []
+/**
+ * Keep quick actions pending from the first playlist lookup through submission.
+ */
+export function useQuickDownload({
+  getPost,
+  getQuality,
+}: UseQuickDownloadOptions) {
+  const submission = useDownloadSubmission({
+    getPosts: () => toArray(getPost()),
   })
   const resolving = shallowRef(false)
   const isPending = computed(
@@ -74,15 +88,13 @@ export function useQuickDownload(
 
     try {
       const sources = listHlsSources([post])
-      const choices = new Map<string, ReplayRendition[]>()
       const quality = getQuality()
+      const choices = new Map<string, ReplayRendition[]>()
 
       if (sources.length) {
-        await Promise.all(
-          sources.map(async source => {
-            choices.set(hlsKey(source), await readHlsChoices(source))
-          }),
-        )
+        await mapAsync(sources, async source => {
+          choices.set(hlsKey(source), await readHlsChoices(source))
+        })
       }
 
       if (getPost()?.id !== post.id) {

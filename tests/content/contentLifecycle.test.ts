@@ -211,6 +211,7 @@ function createPageHarness(
       }
     },
   })
+  vi.stubGlobal('self', window)
   const pageMedia = createPageMedia(
     harness.ctx as unknown as Parameters<typeof createPageMedia>[0],
   )

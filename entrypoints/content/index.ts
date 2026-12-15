@@ -1,4 +1,5 @@
 import '~/assets/tailwind.css'
+import { createDeferred } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { createApp, h, shallowRef } from 'vue'
 import { i18n } from '#i18n'
@@ -194,10 +195,12 @@ async function waitForBody(ctx: ContentScriptContext) {
     return
   }
 
-  await new Promise<void>(resolve => {
-    ctx.addEventListener(document, 'DOMContentLoaded', () => resolve(), {
-      once: true,
-    })
-    ctx.onInvalidated(resolve)
+  const ready = createDeferred<void>()
+
+  ctx.addEventListener(document, 'DOMContentLoaded', () => ready.resolve(), {
+    once: true,
   })
+  ctx.onInvalidated(ready.resolve)
+
+  return ready.promise
 }

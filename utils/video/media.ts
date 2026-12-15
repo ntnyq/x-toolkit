@@ -1,4 +1,4 @@
-import { orderBy } from '@ntnyq/utils'
+import { isArray, isNonEmptyString, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { CapturedMediaItemSchema } from '~/schemas/media/item'
 import { HlsVideoUrlSchema } from '~/schemas/shared/media'
@@ -10,19 +10,23 @@ import {
 } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { normalizeMediaId } from './identity'
+import { sortVariants } from './variants'
 import type { MediaItem, MediaPost } from '../../types/video'
 
 /**
- * Keep the first usable master or media playlist from the latest capture.
+ * Finds the first usable HLS master or media playlist in a video capture.
+ *
+ * @param variants - Raw renditions in the order supplied by X.
+ * @returns The normalized playlist URL, or undefined if none passes validation within the variant limit.
  */
 function readVideoPlaylist(variants: unknown) {
-  if (Array.isArray(variants)) {
+  if (isArray(variants)) {
     for (const variant of variants.slice(0, MAX_VIDEO_VARIANTS)) {
       const url = isRecord(variant) ? variant['url'] : undefined
 
       // Normalized popup snapshots contain only MP4 variants.
       if (
-        typeof url !== 'string'
+        !isString(url)
         || url.length > MAX_MEDIA_URL_LENGTH
         || !/\.m3u8(?:[?#]|$)/i.test(url)
       ) {
@@ -40,6 +44,10 @@ function readVideoPlaylist(variants: unknown) {
 
 /**
  * Validates media independently at both the page and extension boundaries.
+ *
+ * @param value - Captured media fields, including any MP4 variants or HLS playlist.
+ * @param index - One-based media position used to generate a missing ID.
+ * @returns A normalized item, including explicitly unavailable media, or undefined for invalid input.
  */
 export function normalizeMediaItem(
   value: unknown,
@@ -56,15 +64,14 @@ export function normalizeMediaItem(
       ? readVideoPlaylist(value['variants'])
       : undefined
   const result = v.safeParse(CapturedMediaItemSchema, {
-    id:
-      typeof id === 'string' && id
-        ? id.slice(0, MAX_MEDIA_ID_LENGTH)
-        : `auto-${index}`,
+    id: isNonEmptyString(id)
+      ? id.slice(0, MAX_MEDIA_ID_LENGTH)
+      : `auto-${index}`,
     kind,
     variants: isPhoto ? [] : value['variants'],
     hasHls: !isPhoto && (value['hasHls'] === true || !!playlist),
     hlsUrl:
-      kind === 'video' && typeof unavailableReason !== 'string'
+      kind === 'video' && !isString(unavailableReason)
         ? (value['hlsUrl'] ?? playlist)
         : undefined,
     imageUrl: value['imageUrl'],
@@ -72,22 +79,21 @@ export function normalizeMediaItem(
     originalSize: value['originalSize'],
     sourceAuthor: value['sourceAuthor'],
     sourcePostId: value['sourcePostId'],
-    altText:
-      typeof altText === 'string' && altText
-        ? altText.slice(0, 1000)
-        : undefined,
-    unavailableReason:
-      typeof unavailableReason === 'string'
-        ? unavailableReason.slice(0, 160)
-        : undefined,
+    // Truncate both text fields to the lengths accepted by CapturedMediaItemSchema.
+    altText: isNonEmptyString(altText) ? altText.slice(0, 1000) : undefined,
+    unavailableReason: isString(unavailableReason)
+      ? unavailableReason.slice(0, 160)
+      : undefined,
   })
 
   return result.success ? result.output : undefined
 }
 
 /**
- * X may supply a prefixed media key in one response and a decimal ID in another.
- * DOM positions and generated IDs are local to one capture.
+ * Matches prefixed X media keys and decimal IDs across captures of a post.
+ *
+ * @param id - Identifier from a normalized media item.
+ * @returns Undefined for local DOM or generated IDs, otherwise the decimal ID or original key.
  */
 function getStableMediaId(id: string) {
   if (!/^(?:dom|auto)-/.test(id)) {
@@ -96,7 +102,11 @@ function getStableMediaId(id: string) {
 }
 
 /**
- * Match incomplete captures by URL only when no conflicting X IDs exist.
+ * Compares stable IDs first, falling back to source URLs when either ID is local.
+ *
+ * @param a - Previously collected media item.
+ * @param b - Candidate from the same post.
+ * @returns Whether the two observations should share one position in the post.
  */
 function isSameMedia(a: MediaItem, b: MediaItem) {
   const firstId = getStableMediaId(a.id)
@@ -118,6 +128,7 @@ function isSameMedia(a: MediaItem, b: MediaItem) {
     || a.variants.some(variant =>
       b.variants.some(item => item.url === variant.url),
     )
+    // A partial player capture can have a local position but no MP4 source yet.
     || (!firstId
       && !secondId
       && a.id === b.id
@@ -127,8 +138,11 @@ function isSameMedia(a: MediaItem, b: MediaItem) {
 }
 
 /**
- * Preserve first-seen positions and the best metadata across bounded sources.
+ * Merges matching media and keeps the highest bitrate for each shared MP4 URL.
  * Explicit unavailability survives partial responses that omit the restriction.
+ *
+ * @param sources - Media lists from the same post, in capture order.
+ * @returns Distinct items in first-seen order, capped at the per-post limit.
  */
 export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
   const media: MediaItem[] = []
@@ -166,14 +180,13 @@ export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
       ...(shouldKeepVideo ? previous : item),
       id: getStableMediaId(previous.id) ? previous.id : item.id,
       hasHls: previous.hasHls || item.hasHls,
-      variants: orderBy(
-        [...variantByUrl.values()],
-        [variant => variant.width * variant.height, 'bitrate'],
-        { directions: 'desc' },
-      ).slice(0, MAX_VIDEO_VARIANTS),
+      variants: sortVariants([...variantByUrl.values()]).slice(
+        0,
+        MAX_VIDEO_VARIANTS,
+      ),
     }
 
-    if (merged.kind !== 'video' || merged.unavailableReason !== undefined) {
+    if (merged.kind !== 'video' || !isUndefined(merged.unavailableReason)) {
       delete merged.hlsUrl
     }
 
@@ -184,7 +197,11 @@ export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
 }
 
 /**
- * Combines successive observations of the same post without losing its replay or long text.
+ * Combines media, author details and broadcast links across captures of the same post.
+ *
+ * @param previous - Cached capture, if available.
+ * @param post - Latest capture, which takes precedence for equally long previews.
+ * @returns The merged post with the longer preview, or the latest capture unchanged without a matching post.
  */
 export function mergePost(
   previous: MediaPost | undefined,
@@ -202,7 +219,7 @@ export function mergePost(
     media: mergeMedia(previous.media, post.media),
   }
 
-  if (merged.broadcastId === undefined && previous.relatedBroadcastId) {
+  if (isUndefined(merged.broadcastId) && previous.relatedBroadcastId) {
     merged.relatedBroadcastId ??= previous.relatedBroadcastId
   }
 

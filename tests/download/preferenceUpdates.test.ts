@@ -1,9 +1,10 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { effectScope, onScopeDispose, readonly, shallowRef } from 'vue'
 import { stubGlobals } from '../helpers/globals'
 
 test('storage changes override an in-flight snapshot with normalized values and unsubscribe on disposal', async () => {
-  const pending = Promise.withResolvers<boolean>()
+  const pending = createDeferred<boolean>()
   const watchers = new Map<string, (value: unknown) => void>()
   const storage = {
     defineItem(key: string) {

@@ -22,23 +22,37 @@ export function isTerminalDownload(download: DownloadStatus): boolean {
   return !['queued', 'in_progress', 'paused'].includes(download.state)
 }
 
+export const HISTORY_TYPES = ['all', 'video', 'image', 'gif'] as const
+export type HistoryType = (typeof HISTORY_TYPES)[number]
+
 /**
  * Searches local download metadata and optionally matches an exact author.
  *
  * @param downloads - Download records to search.
  * @param query - Case-insensitive search text for filenames, post IDs, and authors.
  * @param author - Optional exact author filter with or without the @ prefix.
+ * @param type - Media group, combining MP4 and HLS as videos.
  * @returns Matching records in their original order.
  */
 export function filterDownloadHistory(
   downloads: DownloadStatus[],
   query: string,
   author = '',
+  type: HistoryType = 'all',
 ): DownloadStatus[] {
   const normalizedQuery = query.trim().toLowerCase()
   const normalizedAuthor = author.replace(/^@/, '').toLowerCase()
 
   return downloads.filter(download => {
+    const category =
+      download.format === 'gif' || download.format === 'image'
+        ? download.format
+        : 'video'
+
+    if (type !== 'all' && category !== type) {
+      return false
+    }
+
     if (
       normalizedAuthor
       && download.author?.toLowerCase() !== normalizedAuthor

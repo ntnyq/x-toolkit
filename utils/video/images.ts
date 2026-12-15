@@ -1,3 +1,4 @@
+import { isString } from '@ntnyq/utils'
 import { MAX_MEDIA_URL_LENGTH } from '../../constants/video'
 
 /**
@@ -12,11 +13,13 @@ export const IMAGE_SIZES = [
 ] as const
 
 /**
- * Accept only post images and player thumbnails. Rebuild the URL so incoming
- * size, tracking parameters and fragments never reach the image downloader.
+ * Rebuilds an original-size image URL without tracking parameters or fragments.
+ *
+ * @param value - Post image or player thumbnail URL on pbs.twimg.com.
+ * @returns A URL with `name=orig` and a normalized format, or undefined for unsupported input.
  */
 export function normalizeImageUrl(value: unknown): string | undefined {
-  if (typeof value !== 'string' || value.length > MAX_MEDIA_URL_LENGTH) {
+  if (!isString(value) || value.length > MAX_MEDIA_URL_LENGTH) {
     return
   }
 
@@ -40,6 +43,7 @@ export function normalizeImageUrl(value: unknown): string | undefined {
       return
     }
 
+    // Legacy URLs encode the format in the path, which takes precedence over the query.
     const format = (match[2] ?? url.searchParams.get('format'))?.toLowerCase()
 
     if (!format || !/^(?:jpe?g|png|webp|gif)$/.test(format)) {

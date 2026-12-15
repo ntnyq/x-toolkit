@@ -1,5 +1,7 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
+import { fileTasks } from '../../entrypoints/background/fileTasks'
 import { normalizePreferences } from '../../features/preferences/preferences'
 import type {
   DownloadRecord,
@@ -375,8 +377,8 @@ test('continues a batch after one failed save and reports per-video results', as
 
 test('waits for each save dialog before starting the next batch item', async () => {
   const harness = setup()
-  const firstStarted = Promise.withResolvers<void>()
-  const releaseFirst = Promise.withResolvers<void>()
+  const firstStarted = createDeferred<void>()
+  const releaseFirst = createDeferred<void>()
   const started: string[] = []
   const manager = createDownloadManager({
     ...harness.ports,
@@ -952,63 +954,144 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
   expect(calls).toHaveLength(1)
 })
 
-test('file tasks share available slots and retain separate records from the video at the same position', async () => {
+const poster = {
+  type: 'download-image',
+  kind: 'poster',
+  postId: '123',
+  mediaIndex: 1,
+  url: 'https://pbs.twimg.com/media/image?format=png&name=orig',
+} as const
+
+function setupFiles() {
+  const sources = new Map<number, typeof poster>()
+  const save = vi.fn<typeof fileTasks.downloadImage>()
+  const files = {
+    ...fileTasks,
+    hasAccess: async () => true,
+    clearLegacyDownloads: async () => {},
+    hasLegacyDownload: async () => false,
+    storeImages: vi.fn(async (images: Map<number, DownloadRequest>) => {
+      for (const id of images.keys()) {
+        sources.set(id, poster)
+      }
+    }),
+    readImage: async (record: DownloadRecord) => sources.get(record.id),
+    async removeImages(ids: number[]) {
+      for (const id of ids) {
+        sources.delete(id)
+      }
+    },
+    downloadImage: save,
+    openGifs: async () => 8,
+    gifAction: vi.fn(async () => true),
+  }
+
+  return {
+    files,
+    save,
+  }
+}
+
+test('a poster reuses one queue ID, cancels independently of its video and ignores late saves', async () => {
   const { ports, items } = setup({ concurrency: 1 })
-  const fileAction = vi.fn(async () => true)
-  const manager = createDownloadManager({ ...ports, fileAction })
-  const [id] = await manager.trackFiles(
-    8,
-    [
-      {
-        type: 'download-image',
-        kind: 'poster',
-        postId: '123',
-        mediaIndex: 1,
-        url: 'https://pbs.twimg.com/media/image.png',
-      },
-    ],
-    '{postId}',
-  )
+  const { files, save } = setupFiles()
+  const first =
+    createDeferred<Awaited<ReturnType<typeof files.downloadImage>>>()
+  const image = { filename: 'image.png', bytes: 30, size: 'orig' } as const
 
-  expect.assert(id)
+  save.mockReturnValueOnce(first.promise).mockResolvedValue(image)
+  const manager = createDownloadManager({ ...ports, files })
+  const result = await manager.enqueueDownload(poster)
+
+  expect.assert(result.ok)
+  expect(await manager.enqueueDownload(poster, true)).toEqual(result)
   await manager.enqueueDownload(request)
-  const update = {
-    state: 'in_progress',
-    progress: { phase: 'waiting' },
-  } as const
-
-  expect(await manager.updateTask(7, id, update, 'image')).toBe(false)
-  expect(await manager.updateTask(8, id, update, 'gif')).toBe(false)
-  expect(await manager.updateTask(8, id, update, 'image')).toBe('waiting')
+  expect(await manager.performAction(result.downloadId, 'pause')).toMatchObject(
+    { ok: false },
+  )
+  expect(await manager.performAction(result.downloadId, 'cancel')).toEqual({
+    ok: true,
+  })
+  expect(save.mock.calls[0]?.[3].aborted).toBe(true)
+  first.resolve(image)
+  expect(await manager.list()).toMatchObject([
+    { state: 'in_progress' },
+    { state: 'cancelled', imageKind: 'poster' },
+  ])
   items.get(1)!.state = 'complete'
   await manager.refresh(1)
-  expect(await manager.updateTask(8, id, update, 'image')).toBe(true)
-  expect(await manager.performAction(id, 'cancel')).toEqual({ ok: true })
-  expect(await manager.updateTask(8, id, update, 'image')).toBe(false)
-  expect(await manager.performAction(id, 'retry')).toEqual({ ok: true })
-  expect(fileAction.mock.calls).toEqual([
-    [id, 'cancel'],
-    [id, 'retry'],
-  ])
-  expect(await manager.updateTask(8, id, update, 'image')).toBe(true)
-  await manager.updateTask(
-    8,
-    id,
-    { state: 'complete', filename: 'image.png', bytes: 30 },
-    'image',
-  )
+  const retry = await manager.performAction(result.downloadId, 'retry')
+
+  expect.assert(retry.ok && 'downloadId' in retry)
   expect(await manager.list()).toMatchObject([
+    { state: 'complete', imageSize: 'orig', filename: 'image.png' },
     { state: 'complete' },
-    {
-      state: 'complete',
-      format: 'image',
-      filename: 'image.png',
-      bytesReceived: 30,
-    },
+    { state: 'cancelled' },
   ])
   expect(JSON.stringify(await ports.readRecords())).not.toContain(
     'pbs.twimg.com',
   )
+  expect(await manager.enqueueDownload(poster)).toEqual({
+    ok: false,
+    error: 'duplicateDownload',
+  })
+  expect(await manager.clearHistory([retry.downloadId])).toBe(1)
+  expect(await manager.enqueueDownload(poster)).toMatchObject({ ok: true })
+})
+
+test('restart restores queued images from session and interrupts an ambiguous save without replaying it', async () => {
+  const { ports, items } = setup({ concurrency: 1 })
+  const { files, save } = setupFiles()
+
+  save.mockReturnValue(new Promise(() => {}))
+  await createDownloadManager({ ...ports, files }).enqueueBatch([
+    request,
+    poster,
+  ])
+  items.get(1)!.state = 'complete'
+  const restored = createDownloadManager({ ...ports, files })
+
+  await restored.refresh()
+  expect(save).toHaveBeenCalledOnce()
+  expect(await createDownloadManager({ ...ports, files }).list()).toMatchObject(
+    [{ state: 'interrupted' }, { state: 'complete' }],
+  )
+  expect(save).toHaveBeenCalledOnce()
+})
+
+test('only one ready GIF occupies a slot and later videos cannot skip a ready GIF', async () => {
+  const { ports, items } = setup({ concurrency: 2, gifDownloadFormat: 'gif' })
+  const { files } = setupFiles()
+  const manager = createDownloadManager({ ...ports, files })
+  const gif = { ...request, kind: 'animated_gif' } as const
+
+  await manager.enqueueBatch([
+    request,
+    { ...request, postId: '234' },
+    gif,
+    { ...gif, mediaIndex: 2 },
+    { ...request, postId: '456' },
+  ])
+  const [, second, first] = await manager.list()
+
+  expect.assert(first && second)
+  await manager.readyGif(8, first.id, false)
+  await manager.readyGif(8, second.id, false)
+  expect(files.gifAction).not.toHaveBeenCalled()
+  items.get(1)!.state = 'complete'
+  await manager.refresh(1)
+  expect(files.gifAction).toHaveBeenCalledWith(first.id, 'start')
+  items.get(2)!.state = 'complete'
+  await manager.refresh(2)
+  expect(files.gifAction).toHaveBeenCalledOnce()
+  expect(items.has(3)).toBe(true)
+  await manager.updateTask(
+    8,
+    first.id,
+    { state: 'complete', filename: 'done.gif', bytes: 4 },
+    'gif',
+  )
+  expect(files.gifAction).toHaveBeenCalledWith(second.id, 'start')
 })
 
 test('restart preserves terminal task states even when an old task tab still exists', async () => {
@@ -1045,7 +1128,7 @@ test('restart preserves terminal task states even when an old task tab still exi
   const manager = createDownloadManager({
     ...ports,
     ownsHlsTab: async () => true,
-    ownsFileTab: async () => true,
+    files: { ...fileTasks, ownsTab: async () => true },
   })
 
   expect(await manager.list()).toMatchObject([

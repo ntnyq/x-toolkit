@@ -72,9 +72,17 @@ function progressLabel(item: DownloadStatus) {
 
   const { phase } = progress
 
+  if (format === 'image' && phase === 'permission') {
+    return i18n.t('image.permissionDenied')
+  }
+
   if (format === 'image' || format === 'gif') {
     if (phase === 'fetching') {
-      return i18n.t(progress.total ? 'gif.encoding' : `${format}.fetching`)
+      return i18n.t(
+        format === 'gif' && progress.total
+          ? 'gif.encoding'
+          : `${format}.fetching`,
+      )
     }
 
     if (phase === 'waiting' || phase === 'saving') {
@@ -92,10 +100,30 @@ function progressLabel(item: DownloadStatus) {
 }
 
 function getMediaNumber(item: DownloadStatus) {
+  if (item.imageKind === 'poster') {
+    return i18n.t('image.posterNumber', [item.mediaIndex])
+  }
+
   const kind =
     item.format === 'image' || item.format === 'gif' ? item.format : 'video'
 
   return i18n.t(`${kind}.number`, [item.mediaIndex])
+}
+
+function formatLabel(item: DownloadStatus) {
+  if (item.format !== 'image') {
+    return item.format?.toUpperCase() ?? 'MP4'
+  }
+
+  const label = i18n.t(
+    item.imageKind === 'poster' ? 'history.poster' : 'history.photo',
+  )
+
+  if (!item.imageSize) {
+    return label
+  }
+
+  return `${label} · ${item.imageSize === 'orig' ? i18n.t('image.original') : item.imageSize}`
 }
 
 function getFailureMessage(error?: string) {
@@ -243,13 +271,14 @@ function getStateIcon(state: DownloadState): IconName {
       </div>
       <details
         v-if="item.state === 'interrupted'"
-        class="group mt-[9px]"
+        class="group mt-2.25"
       >
         <summary
           class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-[11.5px] focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span class="truncate text-destructive"
-            >{{ i18n.t('download.state.interrupted') }} ·
+            >{{ formatLabel(item) }} ·
+            {{ i18n.t('download.state.interrupted') }} ·
             {{ getFailureMessage(item.error) }}</span
           >
           <span class="flex shrink-0 items-center gap-1 text-muted-foreground"
@@ -270,12 +299,15 @@ function getStateIcon(state: DownloadState): IconName {
       </details>
       <div
         v-else
-        class="mt-[9px] flex items-center gap-2 text-[11.5px] text-muted-foreground tabular-nums"
+        class="mt-2.25 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground tabular-nums"
       >
-        <span v-if="item.format && item.format !== 'image'">{{
-          item.format.toUpperCase()
-        }}</span>
-        <span v-if="item.state === 'in_progress' && item.progress">
+        <span>{{ formatLabel(item) }}</span>
+        <span
+          v-if="
+            (item.state === 'in_progress' && item.progress)
+            || item.progress?.phase === 'permission'
+          "
+        >
           {{ progressLabel(item) }}
         </span>
         <span v-else>{{ i18n.t(DOWNLOAD_STATE_LABELS[item.state]) }}</span>
@@ -284,10 +316,15 @@ function getStateIcon(state: DownloadState): IconName {
         >
           <Progress
             :model-value="getProgressPercent(item)"
-            :aria-label="i18n.t('download.videoProgress', [item.mediaIndex])"
+            :aria-label="
+              i18n.t('download.videoProgress', [getMediaNumber(item)])
+            "
             class="h-1 min-w-6 flex-1"
           />
-          <span v-if="!item.format">
+          <span v-if="item.format === 'image' && item.bytesReceived > 0">{{
+            formatBytes(item.bytesReceived)
+          }}</span>
+          <span v-else-if="!item.format">
             {{ formatBytes(item.bytesReceived, i18n.t('common.unknownSize')) }}
             / {{ formatBytes(item.totalBytes, i18n.t('common.unknownSize')) }}
           </span>

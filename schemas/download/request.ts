@@ -1,3 +1,4 @@
+import { isArray, uniqueBy } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
 import {
@@ -80,7 +81,7 @@ export const VideoDownloadRequestSchema = v.pipe(
 )
 
 /**
- * A standalone photo or poster request for the image task page.
+ * A standalone photo or poster request for background processing.
  */
 export const ImageDownloadRequestSchema = v.pipe(
   RecordSchema,
@@ -106,15 +107,14 @@ export const DownloadRequestSchema = v.pipe(
  * it impossible to match a batch response to a single request.
  */
 export const DownloadRequestsSchema = v.pipe(
-  v.custom<unknown[]>(Array.isArray),
+  v.custom<unknown[]>(isArray),
   v.nonEmpty(),
   v.maxLength(MAX_DOWNLOAD_BATCH_SIZE),
   v.array(DownloadRequestSchema),
   v.check(
     requests =>
-      new Set(
-        requests.map(request => `${request.postId}:${request.mediaIndex}`),
-      ).size === requests.length,
+      uniqueBy(requests, request => `${request.postId}:${request.mediaIndex}`)
+        .length === requests.length,
   ),
 )
 

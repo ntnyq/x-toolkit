@@ -1,4 +1,4 @@
-import { isString } from '@ntnyq/utils'
+import { isNumber, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { MediaPostSchema, PostMetadataSchema } from '~/schemas/media/post'
 import { omitUndefined } from '~/schemas/shared/object'
@@ -60,7 +60,7 @@ export function extractMediaPosts(payload: unknown): MediaPost[] {
       && isPostId(node['rest_id'])
       && isRecord(node['result'])
       && node['result']['__typename'] === 'Tweet'
-      && node['result']['rest_id'] === undefined
+      && isUndefined(node['result']['rest_id'])
       && isRecord(node['result']['article'])
     ) {
       pending.push({ ...node['result'], rest_id: node['rest_id'] })
@@ -73,8 +73,7 @@ export function extractMediaPosts(payload: unknown): MediaPost[] {
       if (isPostId(id)) {
         const { media, relatedBroadcastId } = readPostEntities(node, legacy)
         const createdAtMs = readField(node, 'details', 'created_at_ms')
-        const date =
-          typeof createdAtMs === 'number' ? new Date(createdAtMs) : undefined
+        const date = isNumber(createdAtMs) ? new Date(createdAtMs) : undefined
         const noteText = readField(
           node,
           'note_tweet',
@@ -83,7 +82,7 @@ export function extractMediaPosts(payload: unknown): MediaPost[] {
           'text',
         )
         const text =
-          typeof noteText === 'string' && noteText.trim()
+          isString(noteText) && noteText.trim()
             ? noteText
             : (readField(node, 'details', 'full_text')
               ?? legacy['full_text']

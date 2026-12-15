@@ -6,10 +6,11 @@ import {
   DownloadBatchResultSchema,
   DownloadResponseSchema,
 } from '~/schemas/download/response'
+import type { Arrayable } from '@ntnyq/utils'
 import type { DownloadRequest } from './types'
 
 type Outcome =
-  | { status: 'queued' | 'gif' | 'image' | 'duplicate' }
+  | { status: 'queued' | 'duplicate' }
   | { status: 'failed'; error?: string }
 
 type DownloadResponse = v.InferOutput<typeof DownloadResponseSchema>
@@ -21,10 +22,7 @@ function getRequestKey({
   return `${postId}:${mediaIndex}`
 }
 
-function classify(
-  request: DownloadRequest,
-  result?: DownloadResponse,
-): Outcome {
+function classify(result?: DownloadResponse): Outcome {
   if (!result) {
     return {
       status: 'failed',
@@ -37,23 +35,8 @@ function classify(
       : { status: 'failed', error: result.error }
   }
 
-  if (request.type === 'download-image') {
-    return {
-      status: result.conversion === 'image' ? 'image' : 'failed',
-    }
-  }
-
-  if (result.conversion === undefined) {
-    return {
-      status: 'queued',
-    }
-  }
-
   return {
-    status:
-      result.conversion === 'gif' && request.kind === 'animated_gif'
-        ? 'gif'
-        : 'failed',
+    status: 'queued',
   }
 }
 
@@ -61,7 +44,7 @@ function classify(
  * Keep the single and batch wire formats distinct, including one-item batches.
  */
 export async function sendSubmission(
-  input: DownloadRequest | DownloadRequest[],
+  input: Arrayable<DownloadRequest>,
   force: boolean,
 ) {
   if (!isArray(input)) {
@@ -77,7 +60,7 @@ export async function sendSubmission(
       results: [
         {
           request: input,
-          ...classify(input, parsed.success ? parsed.output : undefined),
+          ...classify(parsed.success ? parsed.output : undefined),
         },
       ],
     } as const
@@ -124,7 +107,7 @@ export async function sendSubmission(
     ok: true,
     results: input.map(request => ({
       request,
-      ...classify(request, results.get(getRequestKey(request))),
+      ...classify(results.get(getRequestKey(request))),
     })),
   } as const
 }

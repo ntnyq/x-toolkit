@@ -48,7 +48,6 @@ export default defineConfig({
       homepage_url: 'https://github.com/ntnyq/x-toolkit',
       host_permissions: [],
       name: '__MSG_extension_name__',
-      permissions: ['storage', 'activeTab', 'downloads'],
       commands: {
         toggleExtension: {
           description: '__MSG_panel_toggle__',
@@ -60,6 +59,12 @@ export default defineConfig({
       optional_host_permissions: [
         ...REPLAY_HOST_PERMISSIONS,
         'https://pbs.twimg.com/*',
+      ],
+      permissions: [
+        'storage',
+        'activeTab',
+        'downloads',
+        ...(browser === 'chrome' ? ['offscreen' as const] : []),
       ],
     }
   },

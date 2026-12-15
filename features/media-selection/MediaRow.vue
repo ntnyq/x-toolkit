@@ -1,4 +1,10 @@
 <script lang="ts" setup>
+import {
+  convertFromMilliseconds,
+  formatDurationClock,
+  isUndefined,
+  joinNonEmptyValues,
+} from '@ntnyq/utils'
 import { i18n } from '#i18n'
 import IconButton from '~/components/shared/IconButton.vue'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -36,7 +42,7 @@ defineSlots<{
 
 const isPhoto = computed(() => props.row.media.kind === 'photo')
 const isUnavailable = computed(
-  () => props.row.media.unavailableReason !== undefined,
+  () => !isUndefined(props.row.media.unavailableReason),
 )
 const thumbnailUrl = computed(() =>
   isUnavailable.value
@@ -48,11 +54,9 @@ const durationLabel = computed(() => {
     return ''
   }
 
-  const seconds = Math.round(props.row.media.durationMs / 1000)
+  const seconds = convertFromMilliseconds(props.row.media.durationMs)
 
-  return [Math.floor(seconds / 60), seconds % 60]
-    .map(value => String(value).padStart(2, '0'))
-    .join(':')
+  return formatDurationClock(Math.round(seconds), { mode: 'totalMinutes' })
 })
 const isGif = computed(() => props.row.media.kind === 'animated_gif')
 const mediaLabel = computed(() =>
@@ -84,9 +88,10 @@ const mediaDetails = computed(() => {
   if (isPhoto.value) {
     const size = props.row.media.originalSize
 
-    return [i18n.t('image.original'), size && `${size.width} × ${size.height}`]
-      .filter(Boolean)
-      .join(' · ')
+    return joinNonEmptyValues(
+      [i18n.t('image.original'), size && `${size.width} × ${size.height}`],
+      { separator: ' · ' },
+    )
   }
 
   return props.row.variant

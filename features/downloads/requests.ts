@@ -1,3 +1,4 @@
+import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import {
   DownloadBatchSchema,
@@ -66,7 +67,7 @@ export function createImageDownloadRequest(
 ): ImageDownloadRequest | undefined {
   const media = post.media[mediaIndex - 1]
 
-  if (!media?.imageUrl || media.unavailableReason !== undefined) {
+  if (!media?.imageUrl || !isUndefined(media.unavailableReason)) {
     return
   }
 

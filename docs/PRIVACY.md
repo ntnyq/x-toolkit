@@ -24,7 +24,7 @@ The extension uses local extension storage for your preferred quality, concurren
 
 Queue records for HLS videos, images and GIFs include media and post identifiers, format, task progress and relevant tab IDs. HLS records also include the quality preference or selected resolution and bitrate. Playlist and segment URLs are excluded from queue storage.
 
-Image and GIF tasks use extension session storage for the source URLs, post metadata and save settings until their tabs close. For duplicate reminders, local storage keeps up to 250 entries per format separately from the shared queue. These contain the image URL or GIF identifier (falling back to post and position), browser download ID and local blob URL.
+Image and GIF sources are kept in extension session storage. Image sources are removed after a successful save or when their record is removed. Failed and cancelled images can be retried during the session. GIF sources are removed when the conversion tab closes. Local records store the saved image size and a SHA-256 digest of the original image URL or GIF identifier for duplicate reminders. Earlier versions kept up to 250 entries per format with the image URL or GIF identifier, native download ID and local Blob URL. The extension checks these entries for compatibility and removes matching entries after a successful save.
 
 The extension queries the browser for the state, filename, and byte counts of its recorded download IDs. It verifies the download's extension ID and original URL before using the result. Settings and records are not synchronized through the extension's storage.sync API.
 
@@ -46,7 +46,7 @@ Downloaded files are stored in the location selected by you or your browser. Nor
 
 In-memory detected-post data is discarded when the page is reloaded or closed. Local preferences and download records can remain across browser sessions. The extension retains the newest 200 finished records alongside up to 1,000 queued, active, or paused tasks; older finished records are automatically removed. This is a count-based cleanup mechanism, not a fixed time-based expiration.
 
-You can search and clear finished records under History & queue. Clearing records removes the corresponding video duplicate reminders. Saved files and browser history are retained. Image and GIF duplicate reminders use the separate records described above. You can change preferences in Settings. Removing the extension removes its local extension storage through the browser. Removing the extension does not delete downloaded video files, erase the browser's own download history, or necessarily stop a download already handled by the browser. Manage those separately using your file manager and browser download controls. Clearing browser download history is not a substitute for clearing extension storage.
+You can search and clear finished records under Downloads. Clearing records removes their duplicate reminders and retains saved files and browser history. Clearing all finished records without filters also clears reminders from earlier versions. You can change preferences in Settings. Removing the extension removes its local extension storage through the browser. Removing the extension does not delete downloaded video files, erase the browser's own download history, or necessarily stop a download already handled by the browser. Manage those separately using your file manager and browser download controls. Clearing browser download history is not a substitute for clearing extension storage.
 
 ### Limited use and security
 
@@ -78,7 +78,7 @@ X 工具箱是由 ntnyq 维护的独立浏览器扩展，用于保存你有权�
 
 HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式、任务进度及相关标签页 ID。HLS 记录还包含画质偏好或所选分辨率与码率。队列不保存播放列表和分片地址。
 
-图片和 GIF 任务使用扩展会话存储保存来源地址、帖子元数据和保存设置，关闭任务标签页时清理。为提示重复下载，扩展在共用队列之外分别保留最多 250 条图片记录和 250 条 GIF 记录，包含图片地址或 GIF 标识（缺失时使用帖子 ID 和序号）、浏览器下载 ID 和本地 Blob 地址。
+图片和 GIF 来源地址保存在扩展会话存储中。图片保存成功或移除记录后会清理对应的来源地址。失败或取消的图片可在本次会话中重试。GIF 来源地址在关闭转换页时清理。扩展在本地记录图片实际保存的尺寸档位，并保存原图地址或 GIF 标识的 SHA-256 摘要用于查重。旧版扩展为每种格式分别保留最多 250 条记录，包含图片地址或 GIF 标识、浏览器下载 ID 和本地 Blob 地址。扩展兼容读取这些记录，文件保存成功后清理匹配的旧记录。
 
 扩展按自身记录的下载 ID 向浏览器查询状态、文件名和字节数，并核对下载所属的扩展 ID 和原始地址后才使用查询结果。设置和任务记录不会通过扩展的 storage.sync API 同步。
 
@@ -100,7 +100,7 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 刷新或关闭页面后，页面内存中的帖子缓存会被释放。本地设置和下载记录可能跨浏览器会话保留。扩展保留最新 200 条已结束记录及最多 1,000 个等待、下载中或暂停的任务，较早的已结束记录会自动清理。这是按数量触发的清理，不是按固定天数到期。
 
-你可以在“记录与队列”中搜索和清理已结束的记录。清理记录不会删除已保存文件或浏览器下载历史，已清理的视频记录不再触发重复下载提醒。图片和 GIF 的重复下载提醒使用上述独立记录。你可以在设置页修改偏好。卸载扩展会通过浏览器移除该扩展的本地存储，但不会删除已下载视频、清除浏览器自身的下载历史，也不一定会终止已经交给浏览器执行的下载。请分别使用文件管理器及浏览器下载管理功能处理这些内容。清除浏览器下载历史不等于清除扩展存储。
+你可以在“下载记录”中搜索和清理已结束的记录。清理记录时会移除对应的重复下载提醒，保留已保存文件和浏览器下载历史。未设置筛选条件时，批量清理也会移除旧版扩展保留的提醒。你可以在设置页修改偏好。卸载扩展会通过浏览器移除该扩展的本地存储，但不会删除已下载视频、清除浏览器自身的下载历史，也不一定会终止已经交给浏览器执行的下载。请分别使用文件管理器及浏览器下载管理功能处理这些内容。清除浏览器下载历史不等于清除扩展存储。
 
 ### 有限使用与安全
 

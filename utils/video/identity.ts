@@ -11,11 +11,13 @@ export function isPostId(value: unknown): value is string {
 }
 
 /**
- * Only X snowflakes, including those inside prefixed media keys, can identify
- * the same resource across posts and browser sessions.
+ * Extracts the X media ID used to match downloads across posts and sessions.
+ *
+ * @param value - Decimal ID or media key with a one- to three-digit prefix and underscore.
+ * @returns The 1 to 25 decimal digits as a string, or undefined for local or invalid IDs.
  */
 export function normalizeMediaId(value: unknown): string | undefined {
-  if (typeof value === 'string') {
+  if (isString(value)) {
     return /^(?:\d{1,3}_)?(\d{1,25})$/.exec(value)?.[1]
   }
 }

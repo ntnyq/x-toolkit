@@ -1,3 +1,4 @@
+import { isString } from '@ntnyq/utils'
 import { useEventListener } from '@vueuse/core'
 import { computed, onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import { i18n } from '#i18n'
@@ -11,271 +12,148 @@ import { downloadFileJobItem, readFileJob } from './fileJob'
 import {
   fileProgress,
   listenForFileActions,
+  readyFileTask,
   reportFileTask,
-  waitForFileSlot,
 } from './taskQueue'
 import type { DownloadRequest } from '~/features/downloads/types'
 import type { FileJobProgress } from './fileJob'
 
-/**
- * Per-item states displayed while a conversion is queued, running, or finished.
- */
 type FileJobItemState =
-  | { status: 'pending' | 'duplicate' | 'cancelled' }
+  | { status: 'pending' | 'cancelled' }
   | { status: 'failed'; message: string }
-  | { status: 'complete'; filename: string; size?: string; bytes: number }
+  | { status: 'complete'; filename: string; bytes: number }
   | { status: 'active'; progress: FileJobProgress }
 
-/**
- * One source from the background job and its current conversion state.
- */
 interface FileJobItem {
   /**
-   * Validated media source and metadata used to name the converted file.
+   * Queue identity assigned before opening the converter.
    */
-  queueId?: number
+  queueId: number
+  /**
+   * Validated source held only for the current browser session.
+   */
   request: DownloadRequest
   /**
-   * Current progress or result for this item.
+   * Conversion state for the task page.
    */
   state: FileJobItemState
 }
 
-export function useFileJobRunner(jobType: 'image' | 'gif') {
+const permission = { origins: ['https://video.twimg.com/*'] }
+const log = logger.withTag('gif')
+
+export function useFileJobRunner() {
   let disposed = false
   let stopListening: (() => void) | undefined
-  let activeItem: AbortController | undefined
-  let activeId: number | undefined
-  /**
-   * Whether the page is restoring the job and checking host access.
-   */
+  let job: Awaited<ReturnType<typeof readFileJob>>
   const isLoading = shallowRef(true)
-  /**
-   * Whether the page must request source host access from a user gesture.
-   */
   const isPermissionNeeded = shallowRef(false)
-  /**
-   * Cancellation controller for the active run, including all selected items.
-   */
-  const activeController = shallowRef<AbortController>()
-  /**
-   * Validated requests and settings restored for this task tab.
-   */
-  const job = shallowRef<Awaited<ReturnType<typeof readFileJob>>>()
-  /**
-   * Reactive conversion rows backed by the source requests.
-   */
   const items = ref<FileJobItem[]>([])
-  /**
-   * Localized error for job restoration or source host permission.
-   */
   const pageError = shallowRef('')
+  const active = shallowRef<{ id: number; controller: AbortController }>()
 
-  /**
-   * Rows still waiting for their first conversion attempt.
-   */
-  const pendingItems = computed(() =>
-    items.value.filter(item => item.state.status === 'pending'),
-  )
-
-  /**
-   * Optional origin access needed to fetch X's source media in this extension tab.
-   */
-  const permission = {
-    origins: [
-      jobType === 'image'
-        ? 'https://pbs.twimg.com/*'
-        : 'https://video.twimg.com/*',
-    ],
-  }
-  /**
-   * Logger for task page access and item failures.
-   */
-  const log = logger.withTag(jobType)
-
-  /**
-   * Aborts the current run when the user cancels or leaves the page.
-   */
-  function cancelJob() {
-    activeController.value?.abort()
-    activeItem?.abort()
-  }
-
-  /**
-   * Saves the selected items sequentially and records each result independently.
-   *
-   * @param selected - Pending rows or rows explicitly selected for another attempt.
-   * @param event - User gesture that lets the page request host permission when needed.
-   * @param retrying - Explicit request to restart a failed or cancelled item.
-   */
-  async function runJobItems(
-    selected: FileJobItem[],
-    event?: MouseEvent,
-    retrying = false,
-  ) {
-    const settings = job.value
-
-    if (
-      disposed
-      || isLoading.value
-      || !settings
-      || !selected.length
-      || activeController.value
-      || (event && !event.isTrusted)
-    ) {
+  async function run(item: FileJobItem, controller: AbortController) {
+    if (!job) {
       return
     }
 
-    pageError.value = ''
-    const runController = new AbortController()
-
-    activeController.value = runController
+    const id = item.queueId
+    const { signal } = controller
+    let lastProgress = 0
 
     try {
-      const granted = !event || (await browser.permissions.request(permission))
-
-      if (runController.signal.aborted) {
-        return
-      }
-
-      if (!granted) {
-        isPermissionNeeded.value = true
-        pageError.value = i18n.t(`${jobType}.permissionDenied`)
-
-        return
-      }
-
-      isPermissionNeeded.value = false
-
-      for (const item of selected) {
-        if (runController.signal.aborted) {
-          break
-        }
-
-        if (item.state.status === 'cancelled' && !retrying) {
-          continue
-        }
-
-        const id = item.queueId
-        const controller = new AbortController()
-
-        activeItem = controller
-        activeId = id
-        let lastProgress = 0
-
-        try {
-          if (id !== undefined) {
-            await waitForFileSlot(id, controller.signal, retrying)
-            controller.signal.throwIfAborted()
+      const result = await downloadFileJobItem(
+        item.request,
+        job,
+        signal,
+        progress => {
+          if (signal.aborted) {
+            return
           }
 
-          item.state = await downloadFileJobItem(
-            item.request,
-            settings,
-            item.state.status === 'duplicate',
-            controller.signal,
-            progress => {
-              if (
-                id !== undefined
-                && (typeof progress === 'string'
-                  || Date.now() - lastProgress > 300)
-              ) {
-                lastProgress = Date.now()
-                reportFileTask(id, fileProgress(progress))
-                  .then(result => {
-                    if (!result.ok) {
-                      controller.abort()
-                    }
-                  })
-                  .catch(() => controller.abort())
-              }
+          item.state = { status: 'active', progress }
 
-              item.state = { status: 'active', progress }
-            },
-          )
-        } catch (error) {
-          if (
-            controller.signal.aborted
-            || (error instanceof DOMException && error.name === 'AbortError')
-            || error instanceof BlobSaveCancelledError
-          ) {
-            item.state = { status: 'cancelled' }
-          } else {
-            log.warn('File download failed', error)
-            item.state = {
-              status: 'failed',
-              message: i18n.t(
-                error instanceof BlobSaveError
-                  ? `${jobType}.saveFailed`
-                  : `${jobType}.failed`,
-              ),
-            }
-          }
-        } finally {
-          activeItem = undefined
-          activeId = undefined
-        }
-
-        if (id !== undefined) {
-          const state = item.state
-
-          await reportFileTask(
-            id,
-            state.status === 'complete'
-              ? {
-                  state: 'complete',
-                  filename: state.filename,
-                  bytes: state.bytes,
+          if (isString(progress) || Date.now() - lastProgress > 300) {
+            lastProgress = Date.now()
+            reportFileTask(id, fileProgress(progress))
+              .then(ok => {
+                if (!ok) {
+                  controller.abort()
                 }
-              : state.status === 'cancelled'
-                ? { state: 'cancelled' }
-                : {
-                    state: 'interrupted',
-                    error:
-                      state.status === 'duplicate'
-                        ? 'duplicateDownload'
-                        : 'downloadFailed',
-                  },
-          )
+              })
+              .catch(() => controller.abort())
+          }
+        },
+      )
+
+      signal.throwIfAborted()
+      item.state = result
+    } catch (error) {
+      if (signal.aborted || error instanceof BlobSaveCancelledError) {
+        item.state = { status: 'cancelled' }
+      } else {
+        log.warn('GIF conversion failed', error)
+        item.state = {
+          status: 'failed',
+          message: i18n.t(
+            error instanceof BlobSaveError ? 'gif.saveFailed' : 'gif.failed',
+          ),
         }
       }
-    } catch (error) {
-      if (runController.signal.aborted) {
-        return
-      }
-
-      log.warn('Could not request media host permission', error)
-      pageError.value = i18n.t(`${jobType}.permissionDenied`)
     } finally {
-      activeController.value = undefined
+      active.value = undefined
     }
+
+    if (disposed) {
+      return
+    }
+
+    const state = item.state
+
+    await reportFileTask(
+      id,
+      state.status === 'complete'
+        ? { state: 'complete', filename: state.filename, bytes: state.bytes }
+        : state.status === 'cancelled'
+          ? { state: 'cancelled' }
+          : { state: 'interrupted', error: 'downloadFailed' },
+    )
   }
 
-  function start(event: MouseEvent) {
-    return runJobItems(pendingItems.value, event)
+  function fail(error: unknown) {
+    if (disposed) {
+      return
+    }
+
+    log.warn('Could not update GIF task', error)
+    pageError.value = i18n.t('gif.sourceUnavailable')
   }
 
-  function retry(index: number, event: MouseEvent) {
-    const item = items.value[index]
+  async function ready(item: FileJobItem, retry: boolean) {
+    item.state = { status: 'pending' }
 
     if (
-      item
-      && ['duplicate', 'failed', 'cancelled'].includes(item.state.status)
+      !(await readyFileTask(item.queueId, retry))
+      && !disposed
+      && item.state.status === 'pending'
     ) {
-      return runJobItems([item], event, true)
+      item.state = {
+        status: 'failed',
+        message: i18n.t('gif.sourceUnavailable'),
+      }
     }
   }
 
-  function handleAction(id: number, action: 'retry' | 'cancel') {
+  function handleAction(id: number, action: 'start' | 'cancel' | 'retry') {
     const item = items.value.find(row => row.queueId === id)
 
-    if (!item) {
+    if (!item || disposed) {
       return false
     }
 
     if (action === 'cancel') {
-      if (activeId === id) {
-        activeItem?.abort()
+      if (active.value?.id === id) {
+        active.value.controller.abort()
       }
 
       item.state = { status: 'cancelled' }
@@ -283,54 +161,127 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
       return true
     }
 
-    if (
-      activeController.value
-      || isPermissionNeeded.value
-      || !['cancelled', 'failed', 'duplicate'].includes(item.state.status)
-    ) {
+    if (isPermissionNeeded.value) {
       return false
     }
 
-    runJobItems([item], undefined, true)
+    if (action === 'retry') {
+      if (!['failed', 'cancelled'].includes(item.state.status)) {
+        return false
+      }
+
+      item.state = { status: 'pending' }
+
+      return true
+    }
+
+    if (active.value || item.state.status !== 'pending') {
+      return false
+    }
+
+    const controller = new AbortController()
+
+    active.value = { id, controller }
+    item.state = { status: 'active', progress: 'waiting' }
+    run(item, controller).catch(fail)
 
     return true
   }
 
+  async function registerPending() {
+    for (const item of items.value) {
+      if (disposed) {
+        return
+      }
+
+      if (item.state.status === 'pending') {
+        await ready(item, false)
+      }
+    }
+  }
+
+  async function authorize(event: MouseEvent) {
+    if (!event.isTrusted || isLoading.value || disposed) {
+      return false
+    }
+
+    if (!isPermissionNeeded.value) {
+      return true
+    }
+
+    isLoading.value = true
+
+    try {
+      const granted = await browser.permissions.request(permission)
+
+      if (disposed) {
+        return false
+      }
+
+      isPermissionNeeded.value = !granted
+      pageError.value = granted ? '' : i18n.t('gif.permissionDenied')
+
+      return granted
+    } catch {
+      pageError.value = i18n.t('gif.permissionDenied')
+
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function start(event: MouseEvent) {
+    if (await authorize(event)) {
+      await registerPending().catch(fail)
+    }
+  }
+
+  async function retry(index: number, event: MouseEvent) {
+    const item = items.value[index]
+
+    if (
+      item
+      && ['failed', 'cancelled'].includes(item.state.status)
+      && (await authorize(event))
+    ) {
+      await ready(item, true).catch(fail)
+    }
+  }
+
+  function cancelJob() {
+    active.value?.controller.abort()
+  }
+
   function dispose() {
-    stopListening?.()
     disposed = true
+    stopListening?.()
     cancelJob()
   }
 
   onScopeDispose(dispose)
-  useEventListener(window, 'pagehide', () => {
-    dispose()
-  })
+  useEventListener(window, 'pagehide', dispose)
   onMounted(async () => {
     try {
-      const restored = await readFileJob(jobType === 'image')
+      const restored = await readFileJob()
 
       if (disposed) {
         return
       }
 
       if (!restored) {
-        pageError.value = i18n.t(`${jobType}.sourceUnavailable`)
+        pageError.value = i18n.t('gif.sourceUnavailable')
 
         return
       }
 
-      job.value = restored
-
-      if (restored.queueIds) {
-        stopListening = listenForFileActions(handleAction)
-      }
-
+      job = restored
       items.value = restored.requests.map((request, index) => ({
-        queueId: restored.queueIds?.[index],
+        queueId: restored.queueIds[index]!,
         request,
         state: { status: 'pending' },
       }))
+      stopListening = listenForFileActions(handleAction)
       const granted = await browser.permissions.contains(permission)
 
       if (disposed) {
@@ -338,30 +289,28 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
       }
 
       isPermissionNeeded.value = !granted
-      isLoading.value = false
 
       if (granted) {
-        await runJobItems(pendingItems.value)
+        await registerPending()
       }
     } catch (error) {
-      if (disposed) {
-        return
-      }
-
-      log.warn('Could not load file task', error)
-      pageError.value = i18n.t(`${jobType}.sourceUnavailable`)
+      fail(error)
     } finally {
       isLoading.value = false
     }
   })
-  const isRunning = computed(() => Boolean(activeController.value))
+
+  const readonlyItems = readonly(items)
+  const isRunning = computed(() => Boolean(active.value))
   const canStart = computed(
-    () => !isLoading.value && pendingItems.value.length > 0,
+    () =>
+      !isLoading.value
+      && isPermissionNeeded.value
+      && items.value.some(item => item.state.status === 'pending'),
   )
-  const rows = readonly(items)
 
   return {
-    items: rows,
+    items: readonlyItems,
     isLoading,
     isPermissionNeeded,
     isRunning,

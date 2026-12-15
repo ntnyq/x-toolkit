@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import * as vue from 'vue'
 import { createRuntimeMessaging } from '../helpers/runtimeMessaging'
@@ -44,19 +45,25 @@ async function createInlineDownload(
   const { useDownloadSubmission } =
     await import('../../features/downloads/useDownloadSubmission')
   const state = scope.run(() =>
-    useDownloadSubmission(() => [
-      {
-        id: contextKey.value,
-        text: '',
-        media: [
+    useDownloadSubmission({
+      getPosts() {
+        return [
           {
-            id: '11',
-            hasHls: false,
-            variants: [{ url: request.url, width: 0, height: 0, bitrate: 0 }],
+            id: contextKey.value,
+            text: '',
+            media: [
+              {
+                id: '11',
+                hasHls: false,
+                variants: [
+                  { url: request.url, width: 0, height: 0, bitrate: 0 },
+                ],
+              },
+            ],
           },
-        ],
+        ]
       },
-    ]),
+    }),
   )
 
   expect.assert(state)
@@ -94,7 +101,7 @@ test('inline duplicates require explicit force and clear the prompt after accept
 test('inline pending clicks share one request and expose native errors', async ({
   onTestFinished,
 }) => {
-  const response = Promise.withResolvers<unknown>()
+  const response = createDeferred<unknown>()
   const harness = await createInlineDownload(() => response.promise)
 
   onTestFinished(() => harness.scope.stop())
@@ -116,7 +123,7 @@ test('old inline replies cannot reopen the panel or restore prompts after post c
     { ok: true, downloadId: 42 },
     new Error('Old post failed'),
   ]) {
-    const response = Promise.withResolvers<unknown>()
+    const response = createDeferred<unknown>()
     const harness = await createInlineDownload(() => response.promise)
 
     onTestFinished(() => harness.scope.stop())
@@ -146,7 +153,7 @@ test('disposed inline controls ignore late replies and reject new download attem
     { ok: true, downloadId: 42 },
     new Error('Closed control'),
   ]) {
-    const response = Promise.withResolvers<unknown>()
+    const response = createDeferred<unknown>()
     const harness = await createInlineDownload(() => response.promise)
     const pending = harness.state.submit(request)
 

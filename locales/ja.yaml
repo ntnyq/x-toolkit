@@ -59,7 +59,7 @@ download:
   cancelled: ダウンロードをキャンセルしました。
   created: $1 件をキューに追加しました.
   details: 詳細を表示
-  duplicateNotice: 選択した動画のうち $1 本はダウンロード済みです。もう一度ダウンロードしますか？
+  duplicateNotice: 選択した項目のうち $1 件はダウンロード済みです。もう一度ダウンロードしますか？
   highest: 最高画質でダウンロード
   interruptedHelp: ダウンロードが中断されました（$1）。再試行してください。リンクが無効な場合は元のポストを再読み込みしてください。
   label: ダウンロード
@@ -98,12 +98,12 @@ download:
   useHighest: 最高画質でダウンロード
   video: 動画をダウンロード
   videoError: 動画 $1：$2
-  videoProgress: 動画 $1 のダウンロード進捗
+  videoProgress: $1 のダウンロード進捗
   videos: メディアをダウンロード
 errors:
   actionFailed: 操作に失敗しました。再試行してください。
   downloadFailed: ダウンロードを開始できませんでした。再試行してください。
-  duplicateDownload: この動画はダウンロード済みです。再度保存するにはパネルを開いてください。
+  duplicateDownload: この項目はダウンロード済みです。再度保存するにはパネルを開いてください。
   fileError: ファイルエラー
   finishedDownload: このダウンロードはすでに終了しています。
   foreignDownload: この拡張機能以外で開始したダウンロードは操作できません。
@@ -144,12 +144,10 @@ filename:
 gif:
   downloadGif: GIF をダウンロード
   downloadMp4: MP4 をダウンロード
-  duplicate: この GIF はすでにダウンロードされています。
   encoding: GIF に変換中…
   failed: GIF に変換できませんでした。再試行するか、元のポストを再読み込みしてください。
   fetching: 元の動画を取得中…
   number: GIF $1
-  opened: GIF 変換ページを開きました。
   permissionDenied: 変換するには video.twimg.com へのアクセスを許可してください。
   permissionHelp: 変換を始めるには video.twimg.com へのアクセスを許可してください。GIF は端末上で作成されます。
   saveFailed: GIF を保存できませんでした。再試行してください。
@@ -165,14 +163,16 @@ guide:
   privacyHelp: 読み込み済みのメディア情報を端末内で処理します。API キーは不要で、ポスト、Cookie、ログイン情報を第三者の解析サービスへ送信することはありません。
   shortcutHelp: 'ツールバーのアイコンをクリックするか、Alt + O を押してもパネルを開けます。'
   stepOne: X のポストを開き、画像や動画が読み込まれるまで待ちます。
-  stepThree: 動画の進捗はパネルで確認し、画像は専用タブで保存します。
+  stepThree: ダウンロード履歴で進捗を確認し、メディアの種類で絞り込めます。
   stepTwo: ダウンロードボタンで保存します。パネルでは複数選択や画質の指定ができます。
   steps: 3 ステップでメディアを保存
   title: 使い方
   troubleshootingHelp: 画像を読み込むか動画を再生してから「再検出」を押してください。インストールや更新後は X を再読み込みしてください。閲覧制限のあるポストには、閲覧権限のあるアカウントでのログインが必要です。
   troubleshootingTitle: メディアが検出されない場合
 history:
+  all: すべて
   allAuthors: すべての投稿者
+  clearAllHelp: 以前のバージョンの通知を含め、終了した履歴と重複ダウンロードの通知をすべて消去しますか？保存済みのファイルと未完了のタスクは残ります。
   clearFinished: 終了分を消去
   clearHelp: 条件に一致する終了した拡張機能の履歴のみを消去します。ファイルと進行中・待機中・一時停止中の項目は残ります。消去した履歴の重複通知は表示されなくなります。
   cleared: 終了した履歴を消去しました。
@@ -180,18 +180,21 @@ history:
   empty: ダウンロード履歴はまだありません
   emptyHelp: ダウンロードを開始すると、ここに進捗と履歴が表示されます。
   filterAuthor: 投稿者で絞り込み
+  filterType: メディアの種類で絞り込む
+  gif: GIF
+  image: 画像
   noMatches: 条件に一致する履歴がありません。
+  photo: 画像
+  poster: カバー
   search: ダウンロードを検索
   searchPlaceholder: 履歴を検索…
   tab: 履歴
+  video: 動画
 image:
   download: 原寸画像を保存
-  duplicate: この画像は保存済みです。
   failed: 画像を取得できません。ポストを再読み込みして再試行してください。
-  fallback: 原寸画像が取得できないため $1 で保存しました。
   fetching: 画像を取得中…
   number: 画像 $1
-  opened: 画像のダウンロードページを開きました。
   original: 原寸
   permissionDenied: 画像を保存するには pbs.twimg.com へのアクセスを許可してください。
   permissionHelp: pbs.twimg.com へのアクセスを許可してください。原寸画像がない場合は取得可能な最大サイズで保存します。

@@ -1,3 +1,4 @@
+import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { effectScope, shallowRef } from 'vue'
 import { ReplaySegmentError } from '../../entrypoints/replay/replayErrors'
@@ -32,11 +33,11 @@ function setup(source?: HlsSource) {
     playlist: 'https://video.twimg.com/master.m3u8',
   }
   const state = scope.run(() =>
-    useReplayDownload(
-      () => source ?? replay,
+    useReplayDownload({
+      getSource: () => source ?? replay,
       quality,
-      () => normalizePreferences({}),
-    ),
+      getPreferences: () => normalizePreferences({}),
+    }),
   )
 
   expect.assert(state)
@@ -51,7 +52,7 @@ function setup(source?: HlsSource) {
 test('cancel or disposal during permission lookup prevents replay execution', async () => {
   for (const dispose of [true, false]) {
     const { state, scope } = setup()
-    const permission = Promise.withResolvers<boolean>()
+    const permission = createDeferred<boolean>()
 
     request.mockReturnValue(permission.promise)
     await state.startReplayDownload({ isTrusted: false } as MouseEvent)

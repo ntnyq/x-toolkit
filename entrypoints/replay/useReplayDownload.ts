@@ -1,3 +1,4 @@
+import { isUndefined } from '@ntnyq/utils'
 import { useEventListener } from '@vueuse/core'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
@@ -26,14 +27,33 @@ import type {
 } from '~/utils/replay/playlist'
 import type { ReplayProgress } from './downloadReplay'
 
-export function useReplayDownload(
-  getSource: () => HlsSource | undefined,
-  quality: Readonly<Ref<ReplayQualityPreference>>,
+interface UseReplayDownloadOptions {
+  /**
+   * Playlist source available when the download starts.
+   */
+  getSource: () => HlsSource | undefined
+  /**
+   * Quality preference watched to invalidate stale retry choices.
+   */
+  quality: Readonly<Ref<ReplayQualityPreference>>
+  /**
+   * File settings once preferences or the queued job have loaded.
+   */
   getPreferences: () =>
     | Pick<DownloadPreferences, 'filenameTemplate' | 'saveAs'>
-    | undefined,
-  getRendition?: () => ReplayRendition | undefined,
-) {
+    | undefined
+  /**
+   * Specific HLS rendition selected for a queued download.
+   */
+  getRendition?: () => ReplayRendition | undefined
+}
+
+export function useReplayDownload({
+  getSource,
+  quality,
+  getPreferences,
+  getRendition,
+}: UseReplayDownloadOptions) {
   let disposed = false
   /**
    * Rendition reported by the latest segment progress update.
@@ -153,15 +173,14 @@ export function useReplayDownload(
       } else if (cause instanceof ReplayFetchError) {
         errorMessage.value = i18n.t('replay.fetchFailed')
       } else if (cause instanceof ReplaySegmentError) {
-        errorMessage.value =
-          cause.segment === undefined
-            ? i18n.t('replay.unsupported')
-            : i18n.t(
-                retry && !cause.retry
-                  ? 'replay.renditionsFailed'
-                  : 'replay.segmentFailed',
-                [cause.segment],
-              )
+        errorMessage.value = isUndefined(cause.segment)
+          ? i18n.t('replay.unsupported')
+          : i18n.t(
+              retry && !cause.retry
+                ? 'replay.renditionsFailed'
+                : 'replay.segmentFailed',
+              [cause.segment],
+            )
 
         if (selected === quality.value) {
           renditionRetry.value = cause.retry

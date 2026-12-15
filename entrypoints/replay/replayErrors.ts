@@ -1,3 +1,4 @@
+import { isUndefined } from '@ntnyq/utils'
 import type { ReplayRenditionRetry } from '~/utils/replay/playlist'
 
 export {
@@ -10,6 +11,12 @@ export {
  */
 export class ReplayFetchError extends Error {
   override name = 'ReplayFetchError'
+  readonly status?: number
+
+  constructor(status?: number, options?: ErrorOptions) {
+    super(undefined, options)
+    this.status = status
+  }
 }
 
 /**
@@ -44,7 +51,7 @@ export class ReplaySegmentError extends Error {
     options: ErrorOptions,
   ) {
     super(
-      segment === undefined
+      isUndefined(segment)
         ? 'Could not assemble replay segments'
         : `Could not process replay segment ${segment}`,
       options,

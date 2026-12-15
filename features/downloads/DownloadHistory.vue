@@ -14,8 +14,13 @@ import {
   SelectValue,
 } from '~/components/ui/select'
 import DownloadProgress from './DownloadProgress.vue'
-import { filterDownloadHistory, isTerminalDownload } from './history'
+import {
+  filterDownloadHistory,
+  HISTORY_TYPES,
+  isTerminalDownload,
+} from './history'
 import { useDownloadQueue } from './useDownloadQueue'
+import type { HistoryType } from './history'
 import type { DownloadAction } from './types'
 
 const {
@@ -30,8 +35,10 @@ const {
 
 const isClearDialogOpen = shallowRef(false)
 const idsToClear = shallowRef<number[]>([])
+const includeLegacy = shallowRef(false)
 const query = shallowRef('')
 const author = shallowRef('')
+const mediaType = shallowRef<HistoryType>('all')
 
 const authorFilter = computed({
   get: () => (author.value ? `author:${author.value}` : 'all'),
@@ -46,7 +53,12 @@ const authors = computed(() =>
   ),
 )
 const filteredDownloads = computed(() =>
-  filterDownloadHistory(downloads.value, query.value, author.value),
+  filterDownloadHistory(
+    downloads.value,
+    query.value,
+    author.value,
+    mediaType.value,
+  ),
 )
 const terminalDownloadIds = computed(() =>
   filteredDownloads.value.filter(isTerminalDownload).map(item => item.id),
@@ -69,7 +81,7 @@ function handleRemove(id: number, event: MouseEvent) {
 
 async function handleClear(event: MouseEvent) {
   if (event.isTrusted) {
-    await clearHistory(idsToClear.value)
+    await clearHistory(idsToClear.value, includeLegacy.value)
 
     if (!requestError.value) {
       isClearDialogOpen.value = false
@@ -83,6 +95,7 @@ watch(
     if (!count) {
       query.value = ''
       author.value = ''
+      mediaType.value = 'all'
       isClearDialogOpen.value = false
     }
   },
@@ -91,6 +104,8 @@ watch(
 watch(isClearDialogOpen, value => {
   if (value) {
     idsToClear.value = [...terminalDownloadIds.value]
+    includeLegacy.value =
+      mediaType.value === 'all' && !author.value && !query.value.trim()
   }
 })
 </script>
@@ -154,6 +169,22 @@ watch(isClearDialogOpen, value => {
         </Select>
       </div>
       <div
+        :aria-label="i18n.t('history.filterType')"
+        role="group"
+        class="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1"
+      >
+        <button
+          @click="mediaType = type"
+          v-for="type in HISTORY_TYPES"
+          :key="type"
+          :aria-pressed="mediaType === type"
+          type="button"
+          class="min-h-7 rounded-md px-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs"
+        >
+          {{ i18n.t(`history.${type}`) }}
+        </button>
+      </div>
+      <div
         class="mt-1 flex flex-wrap items-center justify-between gap-2 border-b border-border"
       >
         <p class="text-xs text-muted-foreground">
@@ -163,7 +194,9 @@ watch(isClearDialogOpen, value => {
           @confirm="handleClear"
           v-model:open="isClearDialogOpen"
           :title="i18n.t('history.clearFinished')"
-          :description="i18n.t('history.clearHelp')"
+          :description="
+            i18n.t(includeLegacy ? 'history.clearAllHelp' : 'history.clearHelp')
+          "
           :disabled="isActionPending"
           :error="requestError"
         >

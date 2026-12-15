@@ -1,3 +1,4 @@
+import { convertToBytes, isUndefined, retry, STORAGE_UNITS } from '@ntnyq/utils'
 import { ReplayFormatError, ReplayLimitError } from '~/utils/replay/errors'
 import { decodeReplayPlaylist } from '~/utils/replay/playlist'
 import { startIdleTimeout } from './idleTimeout'
@@ -6,12 +7,12 @@ import { ReplayFetchError } from './replayErrors'
 /**
  * Maximum response body size in bytes for an HLS playlist.
  */
-const MAX_PLAYLIST_BYTES = 1024 * 1024
+const MAX_PLAYLIST_BYTES = STORAGE_UNITS.MB
 
 /**
  * Maximum response body size in bytes for one initialization or media segment.
  */
-const MAX_SEGMENT_BYTES = 16 * 1024 * 1024
+const MAX_SEGMENT_BYTES = convertToBytes(16, 'MB')
 
 /**
  * Maximum idle time in milliseconds per request attempt.
@@ -24,6 +25,72 @@ const REQUEST_IDLE_TIMEOUT_MS = 20_000
  */
 const RETRYABLE_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504])
 
+async function fetchOnce(url: string, maxBytes: number, signal: AbortSignal) {
+  const idleTimeout = startIdleTimeout(signal, REQUEST_IDLE_TIMEOUT_MS)
+
+  try {
+    const response = await fetch(url, {
+      signal: idleTimeout.signal,
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+    })
+
+    if (response.status !== 200 || !response.body) {
+      throw new ReplayFetchError(response.status)
+    }
+
+    idleTimeout.reset()
+
+    if (Number(response.headers.get('content-length')) > maxBytes) {
+      throw new ReplayLimitError()
+    }
+
+    const reader = response.body.getReader()
+    const chunks: Uint8Array[] = []
+    let receivedBytes = 0
+
+    while (true) {
+      const { value, done } = await reader.read()
+
+      if (done) {
+        break
+      }
+
+      idleTimeout.reset()
+      receivedBytes += value.byteLength
+
+      if (receivedBytes > maxBytes) {
+        throw new ReplayLimitError()
+      }
+
+      chunks.push(value)
+    }
+
+    const bytes = new Uint8Array(receivedBytes)
+    let offset = 0
+
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+
+    return bytes
+  } catch (error) {
+    if (
+      error instanceof ReplayLimitError
+      || error instanceof ReplayFetchError
+    ) {
+      throw error
+    }
+
+    throw new ReplayFetchError(undefined, { cause: error })
+  } finally {
+    idleTimeout.dispose()
+  }
+}
+
 /**
  * Streams a validated replay URL within a byte limit, retrying transient failures.
  *
@@ -35,81 +102,17 @@ const RETRYABLE_HTTP_STATUSES = new Set([408, 429, 500, 502, 503, 504])
  * @throws {ReplayLimitError} When the declared or received body exceeds the limit.
  */
 async function fetchBytes(url: string, maxBytes: number, signal: AbortSignal) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const idleTimeout = startIdleTimeout(signal, REQUEST_IDLE_TIMEOUT_MS)
-
-    try {
-      const response = await fetch(url, {
-        signal: idleTimeout.signal,
-        credentials: 'omit',
-        redirect: 'error',
-        referrerPolicy: 'no-referrer',
-        cache: 'no-store',
-      })
-
-      if (response.status !== 200 || !response.body) {
-        if (RETRYABLE_HTTP_STATUSES.has(response.status) && attempt < 2) {
-          continue
-        }
-
-        throw new ReplayFetchError()
-      }
-
-      idleTimeout.reset()
-
-      if (Number(response.headers.get('content-length')) > maxBytes) {
-        throw new ReplayLimitError()
-      }
-
-      const reader = response.body.getReader()
-      const chunks: Uint8Array[] = []
-      let receivedBytes = 0
-
-      while (true) {
-        const { value, done } = await reader.read()
-
-        if (done) {
-          break
-        }
-
-        idleTimeout.reset()
-        receivedBytes += value.byteLength
-
-        if (receivedBytes > maxBytes) {
-          throw new ReplayLimitError()
-        }
-
-        chunks.push(value)
-      }
-
-      const bytes = new Uint8Array(receivedBytes)
-      let offset = 0
-
-      for (const chunk of chunks) {
-        bytes.set(chunk, offset)
-        offset += chunk.byteLength
-      }
-
-      return bytes
-    } catch (error) {
-      signal.throwIfAborted()
-
-      if (
-        error instanceof ReplayLimitError
-        || error instanceof ReplayFetchError
-      ) {
-        throw error
-      }
-
-      if (attempt === 2) {
-        throw new ReplayFetchError()
-      }
-    } finally {
-      idleTimeout.dispose()
-    }
-  }
-
-  throw new ReplayFetchError()
+  return retry(() => fetchOnce(url, maxBytes, signal), {
+    signal,
+    maxAttempts: 3,
+    shouldRetry(error) {
+      return (
+        error instanceof ReplayFetchError
+        && (isUndefined(error.status)
+          || RETRYABLE_HTTP_STATUSES.has(error.status))
+      )
+    },
+  })
 }
 
 /**
@@ -128,24 +131,20 @@ export async function fetchReplayResource(
   validate: (bytes: Uint8Array) => void,
   retryMalformed = true,
 ) {
-  const bytes = await fetchBytes(url, MAX_SEGMENT_BYTES, signal)
+  return retry(
+    async () => {
+      const bytes = await fetchBytes(url, MAX_SEGMENT_BYTES, signal)
 
-  try {
-    validate(bytes)
+      validate(bytes)
 
-    return bytes
-  } catch (error) {
-    if (!retryMalformed || !(error instanceof ReplayFormatError)) {
-      throw error
-    }
-  }
-
-  // Retry malformed responses once before staging them.
-  const retryBytes = await fetchBytes(url, MAX_SEGMENT_BYTES, signal)
-
-  validate(retryBytes)
-
-  return retryBytes
+      return bytes
+    },
+    {
+      signal,
+      maxAttempts: retryMalformed ? 2 : 1,
+      shouldRetry: error => error instanceof ReplayFormatError,
+    },
+  )
 }
 
 /**

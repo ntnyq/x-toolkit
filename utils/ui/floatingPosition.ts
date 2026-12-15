@@ -53,11 +53,11 @@ export function normalizeFloatingPlacement(
 }
 
 /**
- * Keeps the entire button inside the viewport, including very small windows.
+ * Constrains the button position, reducing the inset when space is limited.
  *
  * @param position - Requested button coordinates.
  * @param viewport - Current viewport dimensions in CSS pixels.
- * @returns Coordinates with an inset from every available edge.
+ * @returns Nonnegative coordinates, using zero on any axis shorter than the button.
  */
 export function clampFloatingPosition(
   position: FloatingPosition,

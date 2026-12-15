@@ -1,3 +1,4 @@
+import { convertToBytes, createDeferred, raceWithSignal } from '@ntnyq/utils'
 import { normalizeVideoUrl } from '~/utils/video/variants'
 import { readBoundedBlob } from './readBlob'
 import type { GifEncoderRequest } from './messages'
@@ -5,7 +6,7 @@ import type { GifEncoderRequest } from './messages'
 /**
  * Maximum size of the MP4 input in bytes, enforced while reading the response.
  */
-const MAX_SOURCE_BYTES = 32 * 1024 * 1024
+const MAX_SOURCE_BYTES = convertToBytes(32, 'MB')
 /**
  * Maximum source video duration in seconds accepted by the converter.
  */
@@ -76,50 +77,35 @@ async function fetchSourceMp4(url: string, signal: AbortSignal) {
  * @param start - Starts the step after its listeners are in place.
  * @returns The successful completion event.
  */
-function waitForStep(
+async function waitForStep(
   target: EventTarget,
   name: string,
   signal: AbortSignal,
   start: () => void,
 ): Promise<Event> {
-  return new Promise((resolve, reject) => {
-    signal.throwIfAborted()
+  signal.throwIfAborted()
 
-    const timeout = setTimeout(fail, OPERATION_TIMEOUT_MS)
+  const step = createDeferred<Event>()
+  const fail = () =>
+    step.reject(new Error(`GIF conversion step failed: ${name}`))
+  const timeout = setTimeout(fail, OPERATION_TIMEOUT_MS)
 
-    function cleanup() {
-      clearTimeout(timeout)
-      target.removeEventListener(name, complete)
-      target.removeEventListener('error', fail)
-      signal.removeEventListener('abort', abort)
-    }
+  target.addEventListener(name, step.resolve, { once: true })
+  target.addEventListener('error', fail, { once: true })
 
-    function complete(event: Event) {
-      cleanup()
-      resolve(event)
-    }
-
-    function fail() {
-      cleanup()
-      reject(new Error(`GIF conversion step failed: ${name}`))
-    }
-
-    function abort() {
-      cleanup()
-      reject(signal.reason)
-    }
-
-    target.addEventListener(name, complete, { once: true })
-    target.addEventListener('error', fail, { once: true })
-    signal.addEventListener('abort', abort, { once: true })
-
-    try {
-      start()
-    } catch (error) {
-      cleanup()
-      reject(error)
-    }
+  const result = raceWithSignal(step.promise, signal).finally(() => {
+    clearTimeout(timeout)
+    target.removeEventListener(name, step.resolve)
+    target.removeEventListener('error', fail)
   })
+
+  try {
+    start()
+  } catch (error) {
+    step.reject(error)
+  }
+
+  return result
 }
 
 /**

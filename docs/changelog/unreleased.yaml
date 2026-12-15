@@ -4,14 +4,14 @@ changes:
     type: changelog.feature
     messages:
       en: Save original photos, article images and video covers. Select photos and videos together, and see the saved size if the original is unavailable.
-      zh_CN: 支持下载帖子原图、文章配图和视频封面，可混选图片与视频批量下载。原图不可用时，下载页会显示实际保存的尺寸档位。
-      zh_TW: 支援下載貼文原圖、文章圖片和影片封面，可同時選取圖片與影片批次下載。無法取得原圖時，下載頁會顯示實際儲存的尺寸。
+      zh_CN: 支持下载帖子原图、文章配图和视频封面，可混选图片与视频批量下载。原图不可用时，下载记录会显示实际保存的尺寸档位。
+      zh_TW: 支援下載貼文原圖、文章圖片和影片封面，可同時選取圖片與影片批次下載。無法取得原圖時，下載記錄會顯示實際儲存的尺寸。
       ja: ポストや記事の原寸画像と動画のカバーを保存できます。画像と動画をまとめて選択でき、原寸画像がない場合は保存したサイズを表示します。
       ko: 게시물과 아티클의 원본 이미지 및 동영상 커버를 저장할 수 있습니다. 이미지와 동영상을 함께 선택할 수 있으며 원본이 없으면 저장한 크기를 표시합니다.
     paths:
       - features/file-jobs/image.ts
       - utils/video/entities.ts
-      - features/file-jobs/FileJob.vue
+      - features/downloads/DownloadProgress.vue
       - features/media-selection/MediaRow.vue
       - features/media-selection/selection.ts
     commits: []
@@ -69,6 +69,20 @@ changes:
       - features/media-selection/MediaPostCard.vue
       - features/media-selection/PageMediaList.vue
     commits: []
+  - id: background-image-queue
+    type: changelog.improvement
+    messages:
+      en: Photos and covers download in the background after you grant access. Filter downloads by video, image or GIF and confirm repeat downloads in the panel.
+      zh_CN: 授权后，图片和封面在后台下载。下载记录可按视频、图片或 GIF 筛选，重复下载可直接在面板中确认。
+      zh_TW: 授權後，圖片和封面會在背景下載。下載記錄可依影片、圖片或 GIF 篩選，重複下載可直接在面板中確認。
+      ja: アクセスを許可すると、画像やカバーをバックグラウンドで保存できます。履歴を動画、画像、GIF で絞り込み、パネルで再ダウンロードを確認できます。
+      ko: 접근을 허용하면 이미지와 커버가 백그라운드에서 저장됩니다. 다운로드 기록을 동영상, 이미지, GIF로 필터링하고 패널에서 다시 다운로드할지 확인할 수 있습니다.
+    paths:
+      - entrypoints/background/downloadManager.ts
+      - entrypoints/background/imageDownload.ts
+      - features/downloads/DownloadHistory.vue
+      - features/downloads/useDownloadSubmission.ts
+    commits: []
   - id: download-history-details
     type: changelog.improvement
     messages:
@@ -124,7 +138,7 @@ changes:
       ja: ダウンロード履歴の一部が破損していると、保存済みの画像や GIF を再ダウンロードする際に確認が表示されないことがある問題を修正しました。
       ko: 다운로드 기록 일부가 손상되면 이미 저장한 이미지나 GIF의 중복 다운로드 알림이 표시되지 않는 문제를 수정했습니다.
     paths:
-      - features/file-jobs/fileJob.ts
+      - entrypoints/background/fileHistory.ts
       - schemas/fileJob/history.ts
       - tests/download/fileJob.test.ts
     commits: []

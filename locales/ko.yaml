@@ -59,7 +59,7 @@ download:
   cancelled: 다운로드를 취소했습니다.
   created: $1개를 대기열에 추가했습니다.
   details: 자세히 보기
-  duplicateNotice: 선택한 동영상 중 $1개는 이미 다운로드했습니다. 다시 다운로드할까요?
+  duplicateNotice: 선택한 항목 중 $1개는 이미 다운로드했습니다. 다시 다운로드할까요?
   highest: 최고 화질로 다운로드
   interruptedHelp: '다운로드가 중단되었습니다 ($1). 다시 시도하거나, 링크가 만료되었다면 원래 게시물을 새로고침하세요.'
   label: 다운로드
@@ -98,12 +98,12 @@ download:
   useHighest: 최고 화질로 다운로드
   video: 동영상 다운로드
   videoError: '동영상 $1: $2'
-  videoProgress: 동영상 $1 다운로드 진행 상황
+  videoProgress: $1 다운로드 진행 상황
   videos: 미디어 다운로드
 errors:
   actionFailed: 작업에 실패했습니다. 다시 시도하세요.
   downloadFailed: 다운로드를 시작하지 못했습니다. 다시 시도하세요.
-  duplicateDownload: 이미 다운로드한 동영상입니다. 다시 다운로드하려면 패널을 여세요.
+  duplicateDownload: 이미 다운로드한 항목입니다. 다시 다운로드하려면 패널을 여세요.
   fileError: 파일 오류
   finishedDownload: 이 다운로드는 이미 종료되었습니다.
   foreignDownload: 이 확장 프로그램에서 만든 다운로드만 관리할 수 있습니다.
@@ -144,12 +144,10 @@ filename:
 gif:
   downloadGif: GIF 다운로드
   downloadMp4: MP4 다운로드
-  duplicate: 이미 다운로드한 GIF입니다.
   encoding: GIF로 변환 중…
   failed: GIF를 변환할 수 없습니다. 다시 시도하거나 원본 게시물을 새로고침하세요.
   fetching: 원본 동영상을 가져오는 중…
   number: GIF $1
-  opened: GIF 변환 페이지를 열었습니다.
   permissionDenied: 이 GIF를 변환하려면 video.twimg.com에 대한 액세스를 허용하세요.
   permissionHelp: 변환을 시작하려면 video.twimg.com에 대한 액세스를 허용하세요. GIF는 기기에서 생성됩니다.
   saveFailed: GIF를 저장할 수 없습니다. 다시 시도하세요.
@@ -165,14 +163,16 @@ guide:
   privacyHelp: '확장 프로그램은 로드된 미디어 정보를 기기에서 읽습니다. API 키가 필요 없으며 게시물, 쿠키, 로그인 정보를 타사 다운로드 서비스로 보내지 않습니다.'
   shortcutHelp: '도구 모음의 확장 프로그램 아이콘을 누르거나 Alt + O로 다운로드 패널을 열 수 있습니다.'
   stepOne: X 게시물을 열고 이미지나 동영상이 로드될 때까지 기다리세요.
-  stepThree: 패널에서 동영상 진행률을 확인하고 이미지 탭에서 원본을 저장하세요.
+  stepThree: 다운로드 기록에서 진행 상황을 확인하고 미디어 유형별로 필터링하세요.
   stepTwo: 다운로드 버튼으로 저장하거나 패널에서 여러 항목과 동영상 화질을 선택하세요.
   steps: 세 단계로 미디어 저장
   title: 도움말
   troubleshootingHelp: 이미지가 로드될 때까지 기다리거나 동영상을 재생한 뒤 “다시 검색”을 누르세요. 설치나 업데이트 후에는 X를 새로고침해야 합니다. 제한된 게시물은 열람 권한이 있는 X 계정으로 로그인해야 합니다.
   troubleshootingTitle: 미디어이 검색되지 않나요?
 history:
+  all: 전체
   allAuthors: 모든 작성자
+  clearAllHelp: 이전 버전의 중복 알림을 포함해 종료된 기록과 중복 다운로드 알림을 모두 지울까요? 저장한 파일과 종료되지 않은 작업은 유지됩니다.
   clearFinished: 완료 기록 지우기
   clearHelp: '필터에 맞는 종료된 확장 프로그램 기록만 지웁니다. 파일과 진행 중, 대기 중, 일시 정지한 작업은 유지됩니다. 지운 기록은 중복 알림에 사용되지 않습니다.'
   cleared: 종료된 기록을 지웠습니다.
@@ -180,18 +180,21 @@ history:
   empty: 아직 다운로드 기록이 없습니다
   emptyHelp: 다운로드를 시작하면 여기에서 진행 상황과 기록을 확인할 수 있습니다.
   filterAuthor: 작성자 필터
+  filterType: 미디어 유형별 필터
+  gif: GIF
+  image: 이미지
   noMatches: 필터에 맞는 다운로드가 없습니다.
+  photo: 이미지
+  poster: 커버
   search: 다운로드 검색
   searchPlaceholder: 다운로드 검색…
   tab: 다운로드 기록
+  video: 동영상
 image:
   download: 원본 이미지 저장
-  duplicate: 이미 저장한 이미지입니다.
   failed: 이미지를 불러올 수 없습니다. 게시물을 새로고침한 후 다시 시도하세요.
-  fallback: 원본이 없어 $1 크기로 저장했습니다.
   fetching: 이미지를 가져오는 중…
   number: 이미지 $1
-  opened: 이미지 다운로드 페이지를 열었습니다.
   original: 원본
   permissionDenied: 이미지를 저장하려면 pbs.twimg.com 접근을 허용하세요.
   permissionHelp: pbs.twimg.com 접근을 허용하세요. 원본이 없으면 사용 가능한 가장 큰 크기로 저장합니다.

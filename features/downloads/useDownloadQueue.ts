@@ -185,14 +185,18 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
     }
   }
 
-  async function clearHistory(ids: number[]) {
+  async function clearHistory(ids: number[], includeLegacy = false) {
     if (disposed || !ids.length || isActionPending.value) {
       return
     }
 
     requestError.value = ''
     message.value = ''
-    const result = await runAction({ type: 'clear-downloads', ids })
+    const result = await runAction({
+      type: 'clear-downloads',
+      ids,
+      ...(includeLegacy ? { includeLegacy: true } : {}),
+    })
 
     if (disposed || !result) {
       return

@@ -1,4 +1,4 @@
-import { noop } from '@ntnyq/utils'
+import { isUndefined, noop } from '@ntnyq/utils'
 import {
   ReplayFormatError,
   ReplayLimitError,
@@ -203,7 +203,7 @@ export async function stageReplay(
       : validateReplayTransportSegment
     const canUseBackup =
       kind === 'video'
-      && track.transportTimeline !== undefined
+      && !isUndefined(track.transportTimeline)
       && backupPlaylists.length > 0
     const renditionSwitches: number[] = []
     let previousPlaylist = variant?.videoUrl

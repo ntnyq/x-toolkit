@@ -4,7 +4,7 @@ import { Button } from '~/components/ui/button'
 
 defineProps<{
   /**
-   * Completed videos awaiting an explicit repeat-download choice.
+   * Completed downloads awaiting an explicit repeat-download choice.
    */
   count: number
   /**
