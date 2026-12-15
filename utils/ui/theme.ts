@@ -1,40 +1,14 @@
-import { isString } from '@ntnyq/utils'
+import * as v from 'valibot'
+import { ThemeSchema } from '~/schemas/preference/theme'
 import {
   DEFAULT_THEME,
   DEFAULT_THEME_COLOR,
   MAX_RGB_CHANNEL,
   THEME_PRESETS,
 } from '../../constants/theme'
+import { parseThemeColor } from './themeColor'
 
-/**
- * Parses opaque RGB colors with integer channels, rejecting CSS expressions and alpha.
- *
- * @param value - User input in rgb(r, g, b), rgb(r g b), or r, g, b form.
- * @returns Canonical RGB CSS, or undefined when a channel or syntax is invalid.
- */
-export function parseThemeColor(value: unknown): string | undefined {
-  if (!isString(value)) {
-    return undefined
-  }
-
-  const input = value.trim()
-  const body = /^rgb\((.*)\)$/i.exec(input)?.[1] ?? input
-  const match =
-    /^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})$/.exec(body.trim())
-    ?? /^(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})$/.exec(body.trim())
-
-  if (!match) {
-    return undefined
-  }
-
-  const channels = match.slice(1).map(Number)
-
-  if (channels.some(channel => channel > MAX_RGB_CHANNEL)) {
-    return undefined
-  }
-
-  return `rgb(${channels.join(', ')})`
-}
+export { parseThemeColor }
 
 /**
  * Normalizes stored palette identifiers and custom colors, defaulting to Grok.
@@ -43,11 +17,7 @@ export function parseThemeColor(value: unknown): string | undefined {
  * @returns A known preset identifier or validated opaque RGB color.
  */
 export function normalizeTheme(value: unknown): string {
-  return (
-    THEME_PRESETS.find(preset => preset.id === value)?.id
-    ?? parseThemeColor(value)
-    ?? DEFAULT_THEME
-  )
+  return v.parse(ThemeSchema, value)
 }
 
 /**

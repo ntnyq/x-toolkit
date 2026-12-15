@@ -1,37 +1,14 @@
 import { orderBy } from '@ntnyq/utils'
+import * as v from 'valibot'
+import { CapturedMediaItemSchema } from '~/schemas/media/item'
 import {
   MAX_MEDIA_ID_LENGTH,
   MAX_MEDIA_PER_POST,
   MAX_VIDEO_VARIANTS,
 } from '../../constants/video'
 import { isRecord } from '../isRecord'
-import { isPostId, normalizeMediaId } from './identity'
-import { normalizeImageUrl } from './images'
-import { isVideoMediaKind, normalizeVariants } from './variants'
-import type { MediaAttribution, MediaItem, MediaPost } from '../../types/video'
-
-/**
- * Retains only identifiers suitable for links and filename expansion.
- */
-export function normalizeMediaAttribution(
-  value: Record<string, unknown>,
-): MediaAttribution {
-  const { sourcePostId, sourceAuthor } = value
-
-  return {
-    ...(isPostId(sourcePostId) ? { sourcePostId } : {}),
-    ...(typeof sourceAuthor === 'string' && /^\w{1,30}$/.test(sourceAuthor)
-      ? { sourceAuthor }
-      : {}),
-  }
-}
-
-/**
- * Reject malformed dimensions and durations before formatting them.
- */
-function isPositiveSafeInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
-}
+import { normalizeMediaId } from './identity'
+import type { MediaItem, MediaPost } from '../../types/video'
 
 /**
  * Validates media independently at both the page and extension boundaries.
@@ -44,47 +21,32 @@ export function normalizeMediaItem(
     return
   }
 
-  const { kind, durationMs, originalSize, altText, unavailableReason } = value
-  const imageUrl = normalizeImageUrl(value['imageUrl'])
+  const { id, kind, altText, unavailableReason } = value
   const isPhoto = kind === 'photo'
-  const variants = isPhoto ? [] : normalizeVariants(value['variants'])
-  const hasHls = !isPhoto && value['hasHls'] === true
-  const isUnavailable = typeof unavailableReason === 'string'
+  const result = v.safeParse(CapturedMediaItemSchema, {
+    id:
+      typeof id === 'string' && id
+        ? id.slice(0, MAX_MEDIA_ID_LENGTH)
+        : `auto-${index}`,
+    kind,
+    variants: isPhoto ? [] : value['variants'],
+    hasHls: !isPhoto && value['hasHls'] === true,
+    imageUrl: value['imageUrl'],
+    durationMs: value['durationMs'],
+    originalSize: value['originalSize'],
+    sourceAuthor: value['sourceAuthor'],
+    sourcePostId: value['sourcePostId'],
+    altText:
+      typeof altText === 'string' && altText
+        ? altText.slice(0, 1000)
+        : undefined,
+    unavailableReason:
+      typeof unavailableReason === 'string'
+        ? unavailableReason.slice(0, 160)
+        : undefined,
+  })
 
-  if (!isUnavailable && (isPhoto ? !imageUrl : !variants.length && !hasHls)) {
-    return
-  }
-
-  const id =
-    typeof value['id'] === 'string' && value['id']
-      ? value['id'].slice(0, MAX_MEDIA_ID_LENGTH)
-      : `auto-${index}`
-
-  return {
-    id,
-    variants,
-    hasHls,
-    ...normalizeMediaAttribution(value),
-    ...(isPhoto || isVideoMediaKind(kind) ? { kind } : {}),
-    ...(imageUrl ? { imageUrl } : {}),
-    ...(typeof altText === 'string' && altText
-      ? { altText: altText.slice(0, 1000) }
-      : {}),
-    ...(isPositiveSafeInteger(durationMs) ? { durationMs } : {}),
-    ...(isRecord(originalSize)
-    && isPositiveSafeInteger(originalSize['width'])
-    && isPositiveSafeInteger(originalSize['height'])
-      ? {
-          originalSize: {
-            width: originalSize['width'],
-            height: originalSize['height'],
-          },
-        }
-      : {}),
-    ...(isUnavailable
-      ? { unavailableReason: unavailableReason.slice(0, 160) }
-      : {}),
-  }
+  return result.success ? result.output : undefined
 }
 
 /**
@@ -189,12 +151,17 @@ export function mergePost(
     return post
   }
 
-  return {
-    ...previous,
+  const merged = {
     ...post,
     author: post.author ?? previous.author,
     createdAt: post.createdAt ?? previous.createdAt,
     text: previous.text.length > post.text.length ? previous.text : post.text,
     media: mergeMedia(previous.media, post.media),
   }
+
+  if (merged.broadcastId === undefined && previous.relatedBroadcastId) {
+    merged.relatedBroadcastId ??= previous.relatedBroadcastId
+  }
+
+  return merged
 }

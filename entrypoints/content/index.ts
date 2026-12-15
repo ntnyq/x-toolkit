@@ -1,10 +1,11 @@
 import '~/assets/tailwind.css'
+import * as v from 'valibot'
 import { createApp, h, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { X_MATCHES } from '~/constants/video'
+import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
-import { isRecord } from '~/utils/isRecord'
 import App from './App.vue'
 import { observeArticleControls } from './articleControls'
 import { createPageMedia } from './pageMedia'
@@ -56,20 +57,28 @@ export default defineContentScript({
     const onRuntimeMessage: Parameters<
       typeof browser.runtime.onMessage.addListener
     >[0] = (message: unknown, sender, respond) => {
-      if (sender.id !== browser.runtime.id || !isRecord(message)) {
+      if (sender.id !== browser.runtime.id) {
         return
       }
 
-      if (message['type'] === 'get-page-videos') {
+      const request = v.safeParse(ContentRequestSchema, message)
+
+      if (!request.success) {
+        return
+      }
+
+      if (request.output.type === 'get-page-videos') {
         pageMedia.scan()
         pageMedia.requestCachedMedia()
         respond(pageMedia.snapshot.value)
-      } else if (message['type'] === 'get-captured-broadcast-replay') {
+      } else if (request.output.type === 'get-captured-broadcast-replay') {
         // Reserve playlist URLs for the background-to-content handoff.
         if (!sender.tab) {
-          respond(pageMedia.findVisibleReplay(message['broadcastId']) ?? null)
+          respond(
+            pageMedia.findVisibleReplay(request.output.broadcastId) ?? null,
+          )
         }
-      } else if (message['type'] === 'toggle-panel') {
+      } else if (request.output.type === 'toggle-panel') {
         if (isOpen.value) {
           isOpen.value = false
         } else {

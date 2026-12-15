@@ -97,13 +97,24 @@ test('saves local image bytes, reports fallback sizes and confirms duplicates be
     signal,
   )
   expect(progress.mock.calls.flat()).toEqual(['waiting', 'fetching', 'saving'])
-  get.mockResolvedValue(set.mock.calls[0]?.[0])
+  const record = { ...saved, key: request.url }
+
+  expect(set).toHaveBeenCalledWith({ imageDownloadHistory: [record] })
+
+  get.mockResolvedValue({
+    imageDownloadHistory: [
+      { ...record, id: -1 },
+      { ...record, url: 'https://example.org/not-a-blob' },
+      record,
+    ],
+  })
   search.mockResolvedValue([
     { ...saved, exists: true, state: 'complete', byExtensionId: 'extension' },
   ])
   expect(
     await downloadFileJobItem(request, settings, false, signal, progress),
   ).toEqual({ status: 'duplicate' })
+  expect(search).toHaveBeenCalledWith({ id: saved.id })
   expect(fetch).toHaveBeenCalledTimes(2)
   expect(
     await downloadFileJobItem(request, settings, true, signal, progress),

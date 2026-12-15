@@ -1,15 +1,13 @@
-import { isArray, isString } from '@ntnyq/utils'
-import {
-  MAX_MEDIA_PER_POST,
-  MAX_POST_DATE_LENGTH,
-  MAX_POST_TEXT_LENGTH,
-  MAX_RESPONSE_NODES,
-} from '../../constants/video'
+import { isString } from '@ntnyq/utils'
+import * as v from 'valibot'
+import { MediaPostSchema, PostMetadataSchema } from '~/schemas/media/post'
+import { omitUndefined } from '~/schemas/shared/object'
+import { MAX_POST_TEXT_LENGTH, MAX_RESPONSE_NODES } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { readAuthor, readField, readPostEntities } from './entities'
-import { isBroadcastId, isPostId } from './identity'
-import { mergeMedia, mergePost, normalizeMediaItem } from './media'
-import type { MediaItem, MediaPost } from '../../types/video'
+import { isPostId } from './identity'
+import { mergePost } from './media'
+import type { MediaPost } from '../../types/video'
 
 /**
  * Validates a captured post, a broadcast card, or a standalone replay entry.
@@ -18,52 +16,9 @@ import type { MediaItem, MediaPost } from '../../types/video'
  * @returns The normalized post with up to 16 media entries, or undefined if it has no valid media or broadcast link.
  */
 export function normalizePost(value: unknown): MediaPost | undefined {
-  if (!isRecord(value) || !isArray(value['media'])) {
-    return
-  }
+  const result = v.safeParse(MediaPostSchema, value)
 
-  const id = value['id']
-  const broadcastId = value['broadcastId']
-  const relatedBroadcastId = value['relatedBroadcastId']
-  const text = isString(value['text'])
-    ? value['text'].slice(0, MAX_POST_TEXT_LENGTH)
-    : ''
-
-  if (isBroadcastId(broadcastId) && id === `broadcast-${broadcastId}`) {
-    return {
-      ...normalizePostMetadata(value),
-      id,
-      text,
-      broadcastId,
-      media: [],
-    }
-  }
-
-  if (!isPostId(id)) {
-    return
-  }
-
-  const media: MediaItem[] = []
-
-  for (const item of value['media'].slice(0, MAX_MEDIA_PER_POST)) {
-    const mediaItem = normalizeMediaItem(item, media.length + 1)
-
-    if (mediaItem) {
-      media.push(mediaItem)
-    }
-  }
-
-  if (!media.length && !isBroadcastId(relatedBroadcastId)) {
-    return
-  }
-
-  return {
-    ...normalizePostMetadata(value),
-    id,
-    text,
-    media: mergeMedia(media),
-    ...(isBroadcastId(relatedBroadcastId) ? { relatedBroadcastId } : {}),
-  }
+  return result.success ? result.output : undefined
 }
 
 /**
@@ -72,27 +27,8 @@ export function normalizePost(value: unknown): MediaPost | undefined {
  * @param value - Object containing candidate author and createdAt fields.
  * @returns Valid metadata only, with creation time converted to ISO 8601.
  */
-export function normalizePostMetadata(value: Record<string, unknown>): {
-  /**
-   * Validated author screen name without the @ prefix.
-   */
-  author?: string
-  /**
-   * Validated post creation time normalized to ISO 8601.
-   */
-  createdAt?: string
-} {
-  const author = value['author']
-  const createdAt = value['createdAt']
-
-  return {
-    ...(isString(author) && /^\w{1,30}$/.test(author) ? { author } : {}),
-    ...(isString(createdAt)
-    && createdAt.length <= MAX_POST_DATE_LENGTH
-    && Number.isFinite(Date.parse(createdAt))
-      ? { createdAt: new Date(createdAt).toISOString() }
-      : {}),
-  }
+export function normalizePostMetadata(value: Record<string, unknown>) {
+  return omitUndefined(v.parse(PostMetadataSchema, value))
 }
 
 /**

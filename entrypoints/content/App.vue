@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { onClickOutside } from '@vueuse/core'
+import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import IconButton from '~/components/shared/IconButton.vue'
@@ -7,7 +8,7 @@ import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import DownloadWorkspace from '~/features/media-selection/DownloadWorkspace.vue'
-import { isRecord } from '~/utils/isRecord'
+import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
 import type { PageMediaSnapshot } from '~/types/video'
@@ -112,9 +113,8 @@ async function openSettings() {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'open-settings',
     })
-    const { ok } = isRecord(response) ? response : { ok: false }
 
-    if (ok !== true) {
+    if (!v.is(AcknowledgementSchema, response)) {
       settingsError.value = i18n.t('errors.actionFailed')
     }
   } catch {

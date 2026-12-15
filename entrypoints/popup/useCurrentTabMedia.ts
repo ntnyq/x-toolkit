@@ -1,11 +1,11 @@
-import { isArray, isUndefined } from '@ntnyq/utils'
+import { isUndefined } from '@ntnyq/utils'
 import { useIntervalFn } from '@vueuse/core'
+import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { PAGE_MEDIA_REFRESH_INTERVAL_MS } from '~/constants/video'
-import { isRecord } from '~/utils/isRecord'
+import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import { isXUrl } from '~/utils/video/identity'
-import { normalizePost } from '~/utils/video/posts'
 import type { PageMediaSnapshot } from '~/types/video'
 
 /**
@@ -48,14 +48,13 @@ export function useCurrentTabMedia() {
         return
       }
 
-      if (!isRecord(result) || !isArray(result['posts'])) {
+      const parsed = v.safeParse(PageMediaSnapshotSchema, result)
+
+      if (!parsed.success) {
         throw new Error('invalid-response')
       }
 
-      snapshot.value = {
-        posts: result['posts'].flatMap(item => normalizePost(item) ?? []),
-        captureReady: result['captureReady'] === true,
-      }
+      snapshot.value = parsed.output
       requestError.value = ''
       isDisconnected.value = false
     } catch {

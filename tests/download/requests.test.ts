@@ -1,5 +1,8 @@
 import { expect, test } from 'vitest'
-import { normalizeDownloadBatch } from '../../features/downloads/requests'
+import {
+  normalizeDownloadBatch,
+  normalizeDownloadRequest,
+} from '../../features/downloads/requests'
 
 test('batch requests preserve unique cross-post media pairs and reject invalid requests', () => {
   const one = {
@@ -44,4 +47,29 @@ test('batch requests preserve unique cross-post media pairs and reject invalid r
       normalizeDownloadBatch({ type: 'download-videos', requests }),
     ).toBeUndefined()
   }
+})
+
+test('normalized requests omit discarded metadata and submission-only fields', () => {
+  const request = {
+    type: 'download-video',
+    postId: '123',
+    mediaIndex: 1,
+    url: 'https://video.twimg.com/video.mp4',
+  }
+  const raw = {
+    ...request,
+    force: true,
+    author: '@invalid',
+    sourcePostId: null,
+    sourceAuthor: undefined,
+    createdAt: 'invalid',
+    mediaId: 'auto-1',
+    kind: undefined,
+  }
+
+  expect(normalizeDownloadRequest(raw)).toStrictEqual(request)
+  expect(
+    normalizeDownloadBatch({ type: 'download-videos', requests: [raw] }),
+  ).toStrictEqual([request])
+  expect(raw.mediaId).toBe('auto-1')
 })

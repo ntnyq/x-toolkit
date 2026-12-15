@@ -1,5 +1,6 @@
 /* eslint-disable unicorn/no-this-outside-of-class -- Preserve native fetch/XHR receivers. */
 import { safeParse } from '@ntnyq/utils'
+import * as v from 'valibot'
 import { defineContentScript } from '#imports'
 import {
   MAX_CACHED_POSTS,
@@ -7,7 +8,7 @@ import {
   MIN_CAPTURE_REPLY_INTERVAL_MS,
   X_MATCHES,
 } from '~/constants/video'
-import { isRecord } from '~/utils/isRecord'
+import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
   extractBroadcastMediaKey,
@@ -301,9 +302,7 @@ export default defineContentScript({
       if (
         event.source !== window
         || event.origin !== location.origin
-        || !isRecord(event.data)
-        || event.data['channel'] !== MEDIA_CAPTURE_CHANNEL
-        || event.data['type'] !== 'ready'
+        || !v.is(CaptureReadyRequestSchema, event.data)
         || Date.now() - lastCaptureReplyMs < MIN_CAPTURE_REPLY_INTERVAL_MS
       ) {
         return

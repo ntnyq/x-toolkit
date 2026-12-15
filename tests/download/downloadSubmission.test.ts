@@ -487,3 +487,65 @@ test('conflicting results cannot enable a forced download', async ({
   expect(harness.calls).toHaveLength(1)
   expect(harness.state.requestError.value).toContain('123|1')
 })
+
+test('a malformed duplicate invalidates only its own pair in an out-of-order reply', async ({
+  onTestFinished,
+}) => {
+  const harness = await createSubmission(() => ({
+    ok: true,
+    results: [
+      { postId: '456', mediaIndex: 1, result: { ok: true, downloadId: -2 } },
+      {
+        postId: '123',
+        mediaIndex: 1,
+        result: { ok: false, error: 'duplicateDownload' },
+      },
+      null,
+      { postId: '123', mediaIndex: 1, result: { ok: true } },
+    ],
+  }))
+
+  onTestFinished(harness.stop)
+  await harness.state.submit([request, { ...request, postId: '456' }])
+  expect(harness.state.message.value).toBe('download.created:1')
+  expect(harness.state.requestError.value).toContain('123|1')
+  expect(harness.state.requestError.value).not.toContain('456|1')
+  expect(harness.state.duplicateRequests.value).toHaveLength(0)
+})
+
+test('extra replies preserve a full batch and late duplicates invalidate only their own pair', async ({
+  onTestFinished,
+}) => {
+  const requests = Array.from({ length: 100 }, (_, i) => ({
+    ...request,
+    postId: String(i + 1),
+  }))
+  const results = requests.map(({ postId, mediaIndex }, i) => ({
+    postId,
+    mediaIndex,
+    result: { ok: true, downloadId: i + 1 },
+  }))
+  const replies: unknown[] = [null, ...results]
+  const harness = await createSubmission(
+    () => ({
+      ok: true,
+      results: replies,
+    }),
+    requests.map(item => item.postId).join(','),
+  )
+
+  onTestFinished(harness.stop)
+  await harness.state.submit(requests)
+  expect(harness.state.message.value).toBe('download.created:100')
+  expect(harness.state.requestError.value).toBe('')
+
+  replies.push({
+    postId: '1',
+    mediaIndex: 1,
+    result: { ok: false, error: 'duplicateDownload' },
+  })
+  await harness.state.submit(requests)
+  expect(harness.state.message.value).toBe('download.created:99')
+  expect(harness.state.requestError.value).toContain('1|1')
+  expect(harness.state.duplicateRequests.value).toHaveLength(0)
+})

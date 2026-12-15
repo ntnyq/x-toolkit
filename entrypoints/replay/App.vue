@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
@@ -7,8 +8,7 @@ import { useTheme } from '~/composables/useTheme'
 import { QUALITY_OPTIONS } from '~/features/preferences/constants'
 import { normalizeQuality } from '~/features/preferences/preferences'
 import { useDownloadPreferences } from '~/features/preferences/useDownloadPreferences'
-import { isRecord } from '~/utils/isRecord'
-import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
+import { BroadcastReplayResponseSchema } from '~/schemas/replay/response'
 import { useReplayDownload } from './useReplayDownload'
 import type { BroadcastReplay } from '~/utils/replay/broadcast'
 import type {
@@ -112,11 +112,10 @@ async function loadReplay() {
       type: 'get-broadcast-replay-v1',
     })
 
-    const { ok, replay: captured } = isRecord(response) ? response : {}
+    const result = v.safeParse(BroadcastReplayResponseSchema, response)
 
-    if (ok === true) {
-      replay.value = normalizeBroadcastReplay(captured)
-    }
+    replay.value =
+      result.success && result.output.ok ? result.output.replay : undefined
   } catch {
     // Reloading the source tab can restore capture.
   } finally {

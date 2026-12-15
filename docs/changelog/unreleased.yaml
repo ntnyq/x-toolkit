@@ -115,3 +115,29 @@ changes:
     paths:
       - features/file-jobs/useFileJobRunner.ts
     commits: []
+  - id: file-history-duplicate-check
+    type: changelog.fix
+    messages:
+      en: Damaged history entries no longer prevent duplicate download warnings for images and GIFs with a valid download record.
+      zh_CN: 修复部分下载记录损坏时，已保存的图片和 GIF 可能缺少重复下载提醒的问题。
+      zh_TW: 修正部分下載記錄損毀時，已儲存的圖片和 GIF 可能未顯示重複下載提醒的問題。
+      ja: ダウンロード履歴の一部が破損していると、保存済みの画像や GIF を再ダウンロードする際に確認が表示されないことがある問題を修正しました。
+      ko: 다운로드 기록 일부가 손상되면 이미 저장한 이미지나 GIF의 중복 다운로드 알림이 표시되지 않는 문제를 수정했습니다.
+    paths:
+      - features/file-jobs/fileJob.ts
+      - schemas/fileJob/history.ts
+      - tests/download/fileJob.test.ts
+    commits: []
+  - id: download-action-feedback
+    type: changelog.fix
+    messages:
+      en: Retrying a download or clearing history no longer shows a success message when the extension receives an invalid response.
+      zh_CN: 修复重试下载或清除记录时，扩展收到无效响应却提示操作成功的问题。
+      zh_TW: 修正重試下載或清除記錄時，擴充功能收到無效回應卻顯示操作成功的問題。
+      ja: ダウンロードの再試行や履歴の削除で、応答が不正な場合に成功と表示される問題を修正しました。
+      ko: 다운로드를 다시 시도하거나 기록을 지울 때 잘못된 응답을 받아도 성공으로 표시되는 문제를 수정했습니다.
+    paths:
+      - features/downloads/useDownloadQueue.ts
+      - schemas/download/response.ts
+      - tests/download/downloadQueue.test.ts
+    commits: []

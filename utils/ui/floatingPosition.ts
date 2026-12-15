@@ -1,4 +1,6 @@
-import { clamp, isNumber, isString } from '@ntnyq/utils'
+import { clamp } from '@ntnyq/utils'
+import * as v from 'valibot'
+import { FloatingPositionSchema } from '~/schemas/preference/floatingPosition'
 import {
   FLOATING_BUTTON_SIZE_PX,
   FLOATING_EDGE_GAP_PX,
@@ -6,36 +8,21 @@ import {
   FLOATING_PANEL_MAX_HEIGHT_PX,
   FLOATING_PANEL_MAX_WIDTH_PX,
 } from '../../constants/floatingPosition'
-import { isRecord } from '../isRecord'
 
 /**
  * Viewport edge to which the floating launcher can dock.
  */
-export type FloatingEdge = 'left' | 'right' | 'top' | 'bottom'
+export type FloatingEdge = FloatingPlacement['edge']
 
 /**
  * Viewport-relative coordinates of the floating launcher's top-left corner.
  */
-export interface FloatingPosition {
-  /**
-   * Horizontal distance from the viewport's left edge in CSS pixels.
-   */
-  x: number
-  /**
-   * Vertical distance from the viewport's top edge in CSS pixels.
-   */
-  y: number
-}
+export type FloatingPosition = Pick<FloatingPlacement, 'x' | 'y'>
 
 /**
  * Persisted launcher coordinates and the edge used to restore docking after a resize.
  */
-export interface FloatingPlacement extends FloatingPosition {
-  /**
-   * Viewport edge selected by the last completed drag.
-   */
-  edge: FloatingEdge
-}
+export type FloatingPlacement = v.InferOutput<typeof FloatingPositionSchema>
 
 /**
  * Viewport dimensions used to constrain the launcher and panel.
@@ -52,16 +39,6 @@ interface FloatingViewport {
 }
 
 /**
- * Narrows an untrusted stored edge to one of the supported docking edges.
- *
- * @param value - Candidate edge from extension storage.
- * @returns Whether the value is a supported viewport edge.
- */
-function isFloatingEdge(value: unknown): value is FloatingEdge {
-  return isString(value) && ['left', 'right', 'top', 'bottom'].includes(value)
-}
-
-/**
  * Validates persisted launcher coordinates before using them in CSS.
  *
  * @param value - Untrusted extension storage value.
@@ -70,27 +47,9 @@ function isFloatingEdge(value: unknown): value is FloatingEdge {
 export function normalizeFloatingPlacement(
   value: unknown,
 ): FloatingPlacement | undefined {
-  if (!isRecord(value)) {
-    return
-  }
+  const result = v.safeParse(FloatingPositionSchema, value)
 
-  const { edge, x, y } = value
-
-  if (
-    !isFloatingEdge(edge)
-    || !isNumber(x)
-    || !Number.isFinite(x)
-    || !isNumber(y)
-    || !Number.isFinite(y)
-  ) {
-    return
-  }
-
-  return {
-    edge,
-    x,
-    y,
-  }
+  return result.success ? result.output : undefined
 }
 
 /**

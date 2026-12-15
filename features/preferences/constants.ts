@@ -1,6 +1,4 @@
 import type { DownloadRequest } from '~/features/downloads/types'
-import type { QualityPreference } from '~/types/video'
-import type { DownloadButtonPosition } from './types'
 
 /**
  * Filename template used when no valid custom template is stored.
@@ -19,32 +17,12 @@ export const DEFAULT_CONCURRENCY = 3
 export const MAX_CONCURRENCY = 6
 
 /**
- * Quality preference used when the saved choice is missing or invalid.
- */
-export const DEFAULT_QUALITY = 'highest' satisfies QualityPreference
-
-/**
- * Keeps the existing icon placement when no valid position has been saved.
- */
-export const DEFAULT_DOWNLOAD_BUTTON_POSITION =
-  'actionRow' satisfies DownloadButtonPosition
-
-/**
  * Available placements for the opt-in download icon, in display order.
  */
-export const DOWNLOAD_BUTTON_POSITION_OPTIONS: Array<{
-  /**
-   * Stored placement represented by this option.
-   */
-  value: DownloadButtonPosition
-  /**
-   * Translation key describing where the icon appears.
-   */
-  label: 'settings.positionActionRow' | 'settings.positionPostHeader'
-}> = [
+export const DOWNLOAD_BUTTON_POSITION_OPTIONS = [
   { label: 'settings.positionActionRow', value: 'actionRow' },
   { label: 'settings.positionPostHeader', value: 'postHeader' },
-]
+] as const
 
 /**
  * Maximum filename template length in UTF-16 code units.
@@ -59,25 +37,24 @@ export const MAX_FILENAME_STEM_BYTES = 200
 /**
  * Available quality preferences and their translation keys, in display order.
  */
-export const QUALITY_OPTIONS: Array<{
-  /**
-   * Stored quality preference represented by this option.
-   */
-  value: QualityPreference
-  /**
-   * Translation key used to display the quality option.
-   */
-  label:
-    | 'quality.highest'
-    | 'quality.prefer1080'
-    | 'quality.prefer720'
-    | 'quality.smallest'
-}> = [
+export const QUALITY_OPTIONS = [
   { label: 'quality.highest', value: 'highest' },
   { label: 'quality.prefer1080', value: '1080p' },
   { label: 'quality.prefer720', value: '720p' },
   { label: 'quality.smallest', value: 'smallest' },
-]
+] as const
+
+/**
+ * Quality preference used when the saved choice is missing or invalid.
+ */
+export const DEFAULT_QUALITY =
+  'highest' satisfies (typeof QUALITY_OPTIONS)[number]['value']
+
+/**
+ * Keeps the existing icon placement when no valid position has been saved.
+ */
+export const DEFAULT_DOWNLOAD_BUTTON_POSITION =
+  'actionRow' satisfies (typeof DOWNLOAD_BUTTON_POSITION_OPTIONS)[number]['value']
 
 /**
  * Replacement tokens accepted in a download filename template.

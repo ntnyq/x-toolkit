@@ -1,18 +1,10 @@
+import * as v from 'valibot'
 import {
-  filterFalsy,
-  isArray,
-  isInteger,
-  isNumber,
-  uniqueBy,
-} from '@ntnyq/utils'
-import { MAX_MEDIA_PER_POST } from '~/constants/video'
-import { isRecord } from '~/utils/isRecord'
-import { isPostId, normalizeMediaId } from '~/utils/video/identity'
-import { normalizeImageUrl } from '~/utils/video/images'
-import { normalizeMediaAttribution } from '~/utils/video/media'
-import { normalizePostMetadata } from '~/utils/video/posts'
-import { isVideoMediaKind, normalizeVideoUrl } from '~/utils/video/variants'
-import { MAX_DOWNLOAD_BATCH_SIZE } from './constants'
+  DownloadBatchSchema,
+  DownloadRequestSchema,
+  VideoDownloadRequestSchema,
+} from '~/schemas/download/request'
+import { normalizeMediaId } from '~/utils/video/identity'
 import type { MediaPost, VideoVariant } from '~/types/video'
 import type {
   DownloadRequest,
@@ -60,40 +52,9 @@ export function createVideoDownloadRequest(
 export function normalizeVideoDownloadRequest(
   value: unknown,
 ): VideoDownloadRequest | undefined {
-  if (
-    !isRecord(value)
-    || value['type'] !== 'download-video'
-    || !isPostId(value['postId'])
-  ) {
-    return
-  }
+  const result = v.safeParse(VideoDownloadRequestSchema, value)
 
-  const url = normalizeVideoUrl(value['url'])
-  const mediaIndex = value['mediaIndex']
-  const kind = value['kind']
-  const mediaId = normalizeMediaId(value['mediaId'])
-
-  if (
-    !url
-    || !isNumber(mediaIndex)
-    || !isInteger(mediaIndex)
-    || mediaIndex < 1
-    || mediaIndex > MAX_MEDIA_PER_POST
-    || (kind !== undefined && !isVideoMediaKind(kind))
-  ) {
-    return
-  }
-
-  return {
-    type: 'download-video',
-    postId: value['postId'],
-    url,
-    mediaIndex,
-    ...(mediaId ? { mediaId } : {}),
-    ...(kind ? { kind } : {}),
-    ...normalizePostMetadata(value),
-    ...normalizeMediaAttribution(value),
-  }
+  return result.success ? result.output : undefined
 }
 
 /**
@@ -128,34 +89,9 @@ export function createImageDownloadRequest(
 export function normalizeDownloadRequest(
   value: unknown,
 ): DownloadRequest | undefined {
-  if (!isRecord(value) || value['type'] !== 'download-image') {
-    return normalizeVideoDownloadRequest(value)
-  }
+  const result = v.safeParse(DownloadRequestSchema, value)
 
-  const { postId, mediaIndex, kind } = value
-  const url = normalizeImageUrl(value['url'])
-
-  if (
-    !url
-    || !isPostId(postId)
-    || !isNumber(mediaIndex)
-    || !isInteger(mediaIndex)
-    || mediaIndex < 1
-    || mediaIndex > MAX_MEDIA_PER_POST
-    || (kind !== 'photo' && kind !== 'poster')
-  ) {
-    return
-  }
-
-  return {
-    type: 'download-image',
-    kind,
-    postId,
-    mediaIndex,
-    url,
-    ...normalizePostMetadata(value),
-    ...normalizeMediaAttribution(value),
-  }
+  return result.success ? result.output : undefined
 }
 
 /**
@@ -167,32 +103,7 @@ export function normalizeDownloadRequest(
 export function normalizeDownloadBatch(
   value: unknown,
 ): DownloadRequest[] | undefined {
-  if (
-    !isRecord(value)
-    || value['type'] !== 'download-videos'
-    || !isArray(value['requests'])
-    || !value['requests'].length
-    || value['requests'].length > MAX_DOWNLOAD_BATCH_SIZE
-  ) {
-    return
-  }
+  const result = v.safeParse(DownloadBatchSchema, value)
 
-  const requests = Array.from(value['requests'], normalizeDownloadRequest)
-
-  if (requests.some(request => !request)) {
-    return
-  }
-
-  const validRequests = filterFalsy(requests)
-
-  if (
-    uniqueBy(
-      validRequests,
-      request => `${request.postId}:${request.mediaIndex}`,
-    ).length !== validRequests.length
-  ) {
-    return
-  }
-
-  return validRequests
+  return result.success ? result.output.requests : undefined
 }

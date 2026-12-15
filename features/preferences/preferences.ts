@@ -1,14 +1,8 @@
-import { isBoolean, isInteger, isNumber, isString } from '@ntnyq/utils'
-import { isRecord } from '~/utils/isRecord'
+import * as v from 'valibot'
 import {
-  DEFAULT_CONCURRENCY,
-  DEFAULT_DOWNLOAD_BUTTON_POSITION,
-  DEFAULT_FILENAME_TEMPLATE,
-  DEFAULT_QUALITY,
-  MAX_CONCURRENCY,
-  QUALITY_OPTIONS,
-} from './constants'
-import { validateFilenameTemplate } from './filename'
+  DownloadPreferencesSchema,
+  PreferenceFields,
+} from '~/schemas/preference/download'
 import type { QualityPreference } from '~/types/video'
 import type {
   DownloadButtonPosition,
@@ -17,31 +11,20 @@ import type {
 } from './types'
 
 /**
- * Accepts an integer transfer limit from 1 to 6, otherwise using the default.
- *
- * @param value - Untrusted concurrency setting.
- * @returns A supported transfer limit.
- */
-function normalizeConcurrency(value: unknown): number {
-  return isNumber(value)
-    && isInteger(value)
-    && value >= 1
-    && value <= MAX_CONCURRENCY
-    ? value
-    : DEFAULT_CONCURRENCY
-}
-
-/**
  * Resolves a stored quality value to a supported preference.
  *
  * @param value - Untrusted quality value from storage or a form control.
  * @returns The supported preference, falling back to highest quality.
  */
 export function normalizeQuality(value: unknown): QualityPreference {
-  return (
-    QUALITY_OPTIONS.find(option => option.value === value)?.value
-    ?? DEFAULT_QUALITY
-  )
+  return v.parse(PreferenceFields.quality, value)
+}
+
+/**
+ * Enable the toolbar icon only when storage contains an explicit opt-in.
+ */
+export function normalizeUseNewUi(value: unknown): boolean {
+  return v.parse(PreferenceFields.useNewUi, value)
 }
 
 /**
@@ -53,7 +36,7 @@ export function normalizeQuality(value: unknown): QualityPreference {
 export function normalizeDownloadButtonPosition(
   value: unknown,
 ): DownloadButtonPosition {
-  return value === 'postHeader' ? value : DEFAULT_DOWNLOAD_BUTTON_POSITION
+  return v.parse(PreferenceFields.downloadButtonPosition, value)
 }
 
 /**
@@ -63,7 +46,7 @@ export function normalizeDownloadButtonPosition(
  * @returns GIF only when explicitly selected; otherwise MP4.
  */
 export function normalizeGifDownloadFormat(value: unknown): GifDownloadFormat {
-  return value === 'gif' ? 'gif' : 'mp4'
+  return v.parse(PreferenceFields.gifDownloadFormat, value)
 }
 
 /**
@@ -73,21 +56,5 @@ export function normalizeGifDownloadFormat(value: unknown): GifDownloadFormat {
  * @returns Effective preferences with supported formats, limits, and UI settings.
  */
 export function normalizePreferences(value: unknown): DownloadPreferences {
-  const input = isRecord(value) ? value : {}
-  const template = input['filenameTemplate']
-
-  return {
-    concurrency: normalizeConcurrency(input['concurrency']),
-    downloadButtonPosition: normalizeDownloadButtonPosition(
-      input['downloadButtonPosition'],
-    ),
-    saveAs: isBoolean(input['saveAs']) ? input['saveAs'] : false,
-    useNewUi: input['useNewUi'] === true,
-    quality: normalizeQuality(input['quality']),
-    gifDownloadFormat: normalizeGifDownloadFormat(input['gifDownloadFormat']),
-    filenameTemplate:
-      isString(template) && !validateFilenameTemplate(template)
-        ? template
-        : DEFAULT_FILENAME_TEMPLATE,
-  }
+  return v.parse(DownloadPreferencesSchema, value)
 }

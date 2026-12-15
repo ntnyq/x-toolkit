@@ -1,46 +1,59 @@
-import { isArray, isNumber, isString } from '@ntnyq/utils'
+import { isArray } from '@ntnyq/utils'
+import * as v from 'valibot'
 import { browser } from '#imports'
-import { isRecord } from '~/utils/isRecord'
+import {
+  DownloadBatchResponseSchema,
+  DownloadBatchResultSchema,
+  DownloadResponseSchema,
+} from '~/schemas/download/response'
 import type { DownloadRequest } from './types'
 
 type Outcome =
   | { status: 'queued' | 'gif' | 'image' | 'duplicate' }
   | { status: 'failed'; error?: string }
 
-function classify(request: DownloadRequest, result: unknown): Outcome {
-  if (isRecord(result)) {
-    if (result['ok'] === false && isString(result['error'])) {
-      return result['error'] === 'duplicateDownload'
-        ? { status: 'duplicate' }
-        : { status: 'failed', error: result['error'] }
+type DownloadResponse = v.InferOutput<typeof DownloadResponseSchema>
+
+function getRequestKey({
+  postId,
+  mediaIndex,
+}: Pick<DownloadRequest, 'postId' | 'mediaIndex'>) {
+  return `${postId}:${mediaIndex}`
+}
+
+function classify(
+  request: DownloadRequest,
+  result?: DownloadResponse,
+): Outcome {
+  if (!result) {
+    return {
+      status: 'failed',
     }
+  }
 
-    if (result['ok'] === true) {
-      const conversion = result['conversion']
+  if (!result.ok) {
+    return result.error === 'duplicateDownload'
+      ? { status: 'duplicate' }
+      : { status: 'failed', error: result.error }
+  }
 
-      if (request.type === 'download-image') {
-        if (conversion === 'image') {
-          return {
-            status: 'image',
-          }
-        }
-      } else if (conversion === 'gif' && request.kind === 'animated_gif') {
-        return {
-          status: 'gif',
-        }
-      } else if (
-        conversion === undefined
-        && Number.isSafeInteger(result['downloadId'])
-      ) {
-        return {
-          status: 'queued',
-        }
-      }
+  if (request.type === 'download-image') {
+    return {
+      status: result.conversion === 'image' ? 'image' : 'failed',
+    }
+  }
+
+  if (result.conversion === undefined) {
+    return {
+      status: 'queued',
     }
   }
 
   return {
-    status: 'failed',
+    status:
+      result.conversion === 'gif' && request.kind === 'animated_gif'
+        ? 'gif'
+        : 'failed',
   }
 }
 
@@ -57,9 +70,16 @@ export async function sendSubmission(
       force,
     })
 
+    const parsed = v.safeParse(DownloadResponseSchema, result)
+
     return {
       ok: true,
-      results: [{ request: input, ...classify(input, result) }],
+      results: [
+        {
+          request: input,
+          ...classify(input, parsed.success ? parsed.output : undefined),
+        },
+      ],
     } as const
   }
 
@@ -69,42 +89,42 @@ export async function sendSubmission(
     force,
   })
 
-  if (
-    !isRecord(response)
-    || response['ok'] !== true
-    || !isArray(response['results'])
-  ) {
+  const parsed = v.safeParse(DownloadBatchResponseSchema, response)
+
+  if (!parsed.success) {
     return {
       ok: false,
-      error: isRecord(response) ? response['error'] : undefined,
+      error: undefined,
     } as const
   }
 
-  // Omitted or repeated pairs must not shift results onto another request.
-  const results = new Map<string, unknown>()
+  if (!parsed.output.ok) {
+    return parsed.output
+  }
 
-  for (const item of response['results']) {
-    if (
-      !isRecord(item)
-      || !isString(item['postId'])
-      || !isNumber(item['mediaIndex'])
-    ) {
+  // Bound stored results to submitted pairs while checking all replies for duplicates.
+  const requested = new Set(input.map(getRequestKey))
+  const results = new Map<string, DownloadResponse | undefined>()
+
+  for (const item of parsed.output.results) {
+    const entry = v.safeParse(DownloadBatchResultSchema, item)
+
+    if (!entry.success) {
       continue
     }
 
-    const key = `${item['postId']}:${item['mediaIndex']}`
+    const key = getRequestKey(entry.output)
 
-    results.set(key, results.has(key) ? undefined : item['result'])
+    if (requested.has(key)) {
+      results.set(key, results.has(key) ? undefined : entry.output.result)
+    }
   }
 
   return {
     ok: true,
     results: input.map(request => ({
       request,
-      ...classify(
-        request,
-        results.get(`${request.postId}:${request.mediaIndex}`),
-      ),
+      ...classify(request, results.get(getRequestKey(request))),
     })),
   } as const
 }

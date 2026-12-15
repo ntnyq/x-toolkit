@@ -1,8 +1,9 @@
 <script lang="ts" setup>
+import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
-import { isRecord } from '~/utils/isRecord'
+import { AcknowledgementSchema } from '~/schemas/shared/message'
 
 const props = defineProps<{
   /**
@@ -28,9 +29,7 @@ async function openReplay(event: MouseEvent) {
       broadcastId: props.broadcastId,
     })
 
-    const { ok } = isRecord(res) ? res : {}
-
-    hasError.value = ok !== true
+    hasError.value = !v.is(AcknowledgementSchema, res)
   } catch {
     hasError.value = true
   } finally {

@@ -1,26 +1,32 @@
-import {
-  isArray,
-  isBoolean,
-  isNumber,
-  isString,
-  isUndefined,
-} from '@ntnyq/utils'
+import { isUndefined } from '@ntnyq/utils'
+import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
-import { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
 import { downloadRecords } from '~/features/downloads/downloadRecords'
-import {
-  normalizeDownloadBatch,
-  normalizeDownloadRequest,
-} from '~/features/downloads/requests'
 import {
   concurrencySetting,
   readDownloadPreferences,
 } from '~/features/preferences/downloadPreferences'
+import {
+  ClearDownloadsRequestSchema,
+  DownloadActionRequestSchema,
+  GetDownloadsRequestSchema,
+} from '~/schemas/download/action'
+import { DownloadSubmissionSchema } from '~/schemas/download/request'
+import {
+  FileJobSchema,
+  GetFileJobRequestSchema,
+  matchesFileJobPage,
+} from '~/schemas/fileJob/request'
+import {
+  GetBroadcastReplayRequestSchema,
+  OpenBroadcastReplayRequestSchema,
+} from '~/schemas/replay/request'
+import { ForceSchema } from '~/schemas/shared/message'
+import { RecordSchema } from '~/schemas/shared/object'
 import { isAllowedSender } from '~/utils/extension/sender'
-import { isRecord } from '~/utils/isRecord'
 import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
-import { isBroadcastId, isPostId, isXUrl } from '~/utils/video/identity'
+import { isBroadcastId, isXUrl } from '~/utils/video/identity'
 import { normalizeVideoUrl } from '~/utils/video/variants'
 import { dispatchDownloads } from './dispatchDownloads'
 import { createDownloadManager } from './downloadManager'
@@ -31,6 +37,30 @@ import type { DownloadPreferences } from '~/features/preferences/types'
  * Logger for extension lifecycle, runtime messages, and background operations.
  */
 const log = logger.withTag('background')
+
+/**
+ * Payloads accepted from the popup or an X content script. Tab-bound job
+ * lookups have their own sender checks before this dispatch table.
+ */
+const popupAndContentSchemas = {
+  'open-settings': v.object({
+    type: v.literal('open-settings'),
+    force: ForceSchema,
+  }),
+  'open-broadcast-replay-v1': OpenBroadcastReplayRequestSchema,
+  'download-video': DownloadSubmissionSchema,
+  'download-image': DownloadSubmissionSchema,
+  'download-videos': DownloadSubmissionSchema,
+  'get-downloads': GetDownloadsRequestSchema,
+  'clear-downloads': ClearDownloadsRequestSchema,
+  'download-action': DownloadActionRequestSchema,
+}
+
+function isPopupOrContentRequestType(
+  type: unknown,
+): type is keyof typeof popupAndContentSchemas {
+  return typeof type === 'string' && Object.hasOwn(popupAndContentSchemas, type)
+}
 
 /**
  * Registers extension lifecycle handlers and dispatches validated download messages to their task owners.
@@ -201,63 +231,48 @@ export default defineBackground(() => {
 
   browser.runtime.onMessage.addListener(
     (message: unknown, sender, sendResponse) => {
-      if (!isRecord(message)) {
+      if (!v.is(RecordSchema, message)) {
         return
       }
 
       const type = message['type']
 
-      if (
-        !isString(type)
-        || ![
-          'open-broadcast-replay-v1',
-          'get-broadcast-replay-v1',
-          'get-gif-job',
-          'get-image-job',
-          'download-image',
-          'download-video',
-          'download-videos',
-          'get-downloads',
-          'download-action',
-          'clear-downloads',
-          'open-settings',
-        ].includes(type)
-      ) {
-        return
-      }
+      if (!isPopupOrContentRequestType(type)) {
+        if (v.is(GetBroadcastReplayRequestSchema, message)) {
+          const [url, route] = sender.url?.split('#', 2) ?? []
+          const [, tabId, broadcastId] =
+            route?.match(/^(\d{1,10})\/([\w-]+)$/) ?? []
 
-      if (type === 'get-broadcast-replay-v1') {
-        const [url, route] = sender.url?.split('#', 2) ?? []
-        const [, tabId, broadcastId] =
-          route?.match(/^(\d{1,10})\/([\w-]+)$/) ?? []
+          if (
+            sender.id !== browser.runtime.id
+            || url !== replayPageUrl
+            || !tabId
+            || !isBroadcastId(broadcastId)
+          ) {
+            sendResponse({ ok: false, error: 'invalidSender' })
 
-        if (
-          sender.id !== browser.runtime.id
-          || url !== replayPageUrl
-          || !tabId
-          || !isBroadcastId(broadcastId)
-        ) {
-          sendResponse({ ok: false, error: 'invalidSender' })
+            return
+          }
 
+          readCapturedReplay(Number(tabId), broadcastId)
+            .then(replay =>
+              sendResponse(replay ? { ok: true, replay } : { ok: false }),
+            )
+            .catch(() => sendResponse({ ok: false }))
+
+          return true
+        }
+
+        if (!v.is(GetFileJobRequestSchema, message)) {
           return
         }
 
-        readCapturedReplay(Number(tabId), broadcastId)
-          .then(replay =>
-            sendResponse(replay ? { ok: true, replay } : { ok: false }),
-          )
-          .catch(() => sendResponse({ ok: false }))
-
-        return true
-      }
-
-      if (type === 'get-gif-job' || type === 'get-image-job') {
         const tabId = sender.tab?.id
+        const isImageJob = type === 'get-image-job'
 
         if (
           sender.id !== browser.runtime.id
-          || sender.url
-            !== (type === 'get-image-job' ? imagePageUrl : gifPageUrl)
+          || sender.url !== (isImageJob ? imagePageUrl : gifPageUrl)
           || isUndefined(tabId)
         ) {
           sendResponse({ ok: false, error: 'invalidSender' })
@@ -265,12 +280,21 @@ export default defineBackground(() => {
           return
         }
 
-        const key =
-          type === 'get-image-job' ? `imageJob:${tabId}` : `gifJob:${tabId}`
+        const key = isImageJob ? `imageJob:${tabId}` : `gifJob:${tabId}`
 
         browser.storage.session
           .get(key)
-          .then(items => sendResponse({ ok: true, job: items[key] }))
+          .then(items => {
+            const job = v.safeParse(FileJobSchema, items[key])
+
+            if (!job.success || !matchesFileJobPage(job.output, isImageJob)) {
+              sendResponse({ ok: false })
+
+              return
+            }
+
+            sendResponse({ ok: true, job: job.output })
+          })
           .catch(() => sendResponse({ ok: false }))
 
         return true
@@ -285,11 +309,7 @@ export default defineBackground(() => {
         return
       }
 
-      const isDownload = [
-        'download-video',
-        'download-image',
-        'download-videos',
-      ].includes(type)
+      const schema = popupAndContentSchemas[type]
 
       /**
        * Validates a trusted sender's message payload and dispatches the requested operation.
@@ -297,19 +317,19 @@ export default defineBackground(() => {
        * @returns The operation response or an invalid-request result.
        * @throws When a manager operation fails; the outer listener converts it to an error response.
        */
-      async function handleMessage(message: Record<string, unknown>) {
-        const downloadAction = DOWNLOAD_ACTIONS.find(
-          action => action === message['action'],
-        )
+      async function handleMessage() {
+        const parsed = v.safeParse(schema, message)
 
-        if ('force' in message && !isBoolean(message['force'])) {
+        if (!parsed.success) {
           return {
             ok: false,
             error: 'invalidRequest',
           }
         }
 
-        if (type === 'open-settings') {
+        const request = parsed.output
+
+        if (request.type === 'open-settings') {
           await browser.runtime.openOptionsPage()
 
           return {
@@ -317,11 +337,8 @@ export default defineBackground(() => {
           }
         }
 
-        if (
-          type === 'open-broadcast-replay-v1'
-          && isBroadcastId(message['broadcastId'])
-        ) {
-          const broadcastId = message['broadcastId']
+        if (request.type === 'open-broadcast-replay-v1') {
+          const { broadcastId } = request
           const isPopup = sender.url === popupUrl
           const sourceTab = isPopup
             ? (
@@ -360,61 +377,37 @@ export default defineBackground(() => {
           }
         }
 
-        if (isDownload) {
-          const input =
-            type === 'download-videos'
-              ? normalizeDownloadBatch(message)
-              : normalizeDownloadRequest(message)
-
-          if (input) {
-            return dispatchDownloads(
-              input,
-              message['force'] === true,
-              manager,
-              openFileJob,
-            )
-          }
-        } else if (
-          type === 'get-downloads'
-          && (isUndefined(message['postId']) || isPostId(message['postId']))
-        ) {
+        if (request.type === 'get-downloads') {
           return {
             ok: true,
-            downloads: await manager.list(message['postId']),
+            downloads: await manager.list(request.postId),
           }
-        } else if (type === 'clear-downloads') {
-          const ids = isArray(message['ids'])
-            ? Array.from(message['ids'])
-            : message['ids']
-
-          if (
-            isUndefined(ids)
-            || (isArray(ids)
-              && ids.every(
-                (id): id is number => isNumber(id) && Number.isSafeInteger(id),
-              ))
-          ) {
-            return {
-              ok: true,
-              removed: await manager.clearHistory(ids),
-            }
-          }
-        } else if (
-          type === 'download-action'
-          && isNumber(message['downloadId'])
-          && Number.isSafeInteger(message['downloadId'])
-          && downloadAction
-        ) {
-          return manager.performAction(message['downloadId'], downloadAction)
         }
 
-        return {
-          ok: false,
-          error: 'invalidRequest',
+        if (request.type === 'clear-downloads') {
+          return {
+            ok: true,
+            removed: await manager.clearHistory(request.ids),
+          }
         }
+
+        if (request.type === 'download-action') {
+          return manager.performAction(request.downloadId, request.action)
+        }
+
+        const { force, ...submission } = request
+
+        return dispatchDownloads(
+          submission.type === 'download-videos'
+            ? submission.requests
+            : submission,
+          force === true,
+          manager,
+          openFileJob,
+        )
       }
 
-      handleMessage(message)
+      handleMessage()
         .then(sendResponse)
         .catch(error =>
           sendResponse({

@@ -1,7 +1,8 @@
 import { isUndefined, noop } from '@ntnyq/utils'
+import * as v from 'valibot'
 import { shallowRef } from 'vue'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
-import { isRecord } from '~/utils/isRecord'
+import { CaptureMessageSchema } from '~/schemas/media/capture'
 import {
   isFinishedBroadcast,
   normalizeBroadcastReplay,
@@ -13,7 +14,6 @@ import {
   isBroadcastId,
 } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
-import { normalizePost } from '~/utils/video/posts'
 import {
   readArticleBroadcastIds,
   readArticleMedia,
@@ -250,41 +250,38 @@ export function createPageMedia(ctx: ContentScriptContext) {
   observeEmbeddedPosts(ctx.signal, capturePost)
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
-    if (
-      event.source !== window
-      || event.origin !== location.origin
-      || !isRecord(event.data)
-      || event.data['channel'] !== MEDIA_CAPTURE_CHANNEL
-    ) {
+    if (event.source !== window || event.origin !== location.origin) {
       return
     }
 
-    if (event.data['type'] === 'capture-ready') {
+    const message = v.safeParse(CaptureMessageSchema, event.data)
+
+    if (!message.success) {
+      return
+    }
+
+    const { output } = message
+
+    if (output.type === 'capture-ready') {
       if (!snapshot.value.captureReady) {
         snapshot.value = { ...snapshot.value, captureReady: true }
         requestCachedMedia()
       }
-    } else if (event.data['type'] === 'post') {
-      const post = normalizePost(event.data['post'])
+    } else if (output.type === 'post') {
+      capturePost(output.post)
+    } else {
+      const { replay } = output
 
-      if (post && !post.broadcastId) {
-        capturePost(post)
+      replayByPostId.delete(replay.post.id)
+      replayByPostId.set(replay.post.id, replay)
+
+      const oldestReplayId = replayByPostId.keys().next().value
+
+      if (replayByPostId.size > MAX_CACHED_POSTS && oldestReplayId) {
+        replayByPostId.delete(oldestReplayId)
       }
-    } else if (event.data['type'] === 'broadcast-replay') {
-      const replay = normalizeBroadcastReplay(event.data['replay'])
 
-      if (replay) {
-        replayByPostId.delete(replay.post.id)
-        replayByPostId.set(replay.post.id, replay)
-
-        const oldestReplayId = replayByPostId.keys().next().value
-
-        if (replayByPostId.size > MAX_CACHED_POSTS && oldestReplayId) {
-          replayByPostId.delete(oldestReplayId)
-        }
-
-        scheduleScan()
-      }
+      scheduleScan()
     }
   })
   ctx.addEventListener(window, 'wxt:locationchange', requestCachedMedia)

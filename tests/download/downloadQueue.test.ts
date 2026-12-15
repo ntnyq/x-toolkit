@@ -274,3 +274,31 @@ test('late actions do not show success or failure on a newly selected post', asy
     expect(harness.state.isActionPending.value).toBe(false)
   }
 })
+
+test('rejects malformed action acknowledgements and still refreshes progress', async ({
+  onTestFinished,
+}) => {
+  const harness = await createQueue(message => {
+    if (message['type'] === 'get-downloads') {
+      return {
+        ok: true,
+        downloads: [download],
+      }
+    }
+
+    return message['type'] === 'clear-downloads'
+      ? { ok: true, removed: -1 }
+      : { ok: true, downloadId: 0.5 }
+  })
+
+  onTestFinished(harness.stop)
+  await vi.advanceTimersByTimeAsync(0)
+  await harness.state.performAction(42, 'retry')
+  expect(harness.state.requestError.value).toBe('errors.actionFailed:')
+  await harness.state.clearHistory([42])
+  expect(harness.state.requestError.value).toBe('errors.actionFailed:')
+  expect(harness.state.message.value).toBe('')
+  expect(
+    harness.calls.filter(call => call['type'] === 'get-downloads'),
+  ).toHaveLength(3)
+})

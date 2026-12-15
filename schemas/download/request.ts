@@ -1,0 +1,120 @@
+import * as v from 'valibot'
+import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
+import {
+  MediaAttributionSchema,
+  PostMetadataSchema,
+} from '~/schemas/media/post'
+import { PostIdSchema } from '~/schemas/shared/identity'
+import {
+  ImageUrlSchema,
+  MediaIndexSchema,
+  VideoMediaKindSchema,
+  VideoUrlSchema,
+} from '~/schemas/shared/media'
+import { ForceSchema } from '~/schemas/shared/message'
+import { omitUndefined, RecordSchema } from '~/schemas/shared/object'
+import { normalizeMediaId } from '~/utils/video/identity'
+
+/**
+ * Optional filename metadata may be lost without invalidating the media source.
+ * The post and its one-based media position are always required.
+ */
+const RequestEntries = {
+  postId: PostIdSchema,
+  mediaIndex: MediaIndexSchema,
+  ...PostMetadataSchema.entries,
+  ...MediaAttributionSchema.entries,
+}
+
+/**
+ * Native MP4 request. Older captures may omit the kind or supply a prefixed
+ * media key, but only the numeric ID can identify the same video across posts.
+ */
+const VideoRequestObjectSchema = v.object({
+  ...RequestEntries,
+  type: v.literal('download-video'),
+  url: VideoUrlSchema,
+  kind: v.optional(VideoMediaKindSchema),
+  mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
+})
+
+/**
+ * Photos and video posters use a separate image source and save path.
+ */
+const ImageRequestObjectSchema = v.object({
+  ...RequestEntries,
+  type: v.literal('download-image'),
+  url: ImageUrlSchema,
+  kind: v.picklist(['photo', 'poster']),
+})
+
+/**
+ * Only a single video request may be retained in a native download record.
+ */
+export const VideoDownloadRequestSchema = v.pipe(
+  RecordSchema,
+  VideoRequestObjectSchema,
+  v.transform(request => omitUndefined(request)),
+)
+
+/**
+ * A standalone photo or poster request for the image task page.
+ */
+export const ImageDownloadRequestSchema = v.pipe(
+  RecordSchema,
+  ImageRequestObjectSchema,
+  v.transform(request => omitUndefined(request)),
+)
+
+/**
+ * Select the source and kind rules from the request discriminator.
+ */
+export const DownloadRequestSchema = v.pipe(
+  RecordSchema,
+  v.variant('type', [VideoRequestObjectSchema, ImageRequestObjectSchema]),
+  v.transform(request => omitUndefined(request)),
+)
+
+/**
+ * Bound the input before parsing URLs. A repeated post and position would make
+ * it impossible to match a batch response to a single request.
+ */
+export const DownloadRequestsSchema = v.pipe(
+  v.custom<unknown[]>(Array.isArray),
+  v.nonEmpty(),
+  v.maxLength(MAX_DOWNLOAD_BATCH_SIZE),
+  v.array(DownloadRequestSchema),
+  v.check(
+    requests =>
+      new Set(
+        requests.map(request => `${request.postId}:${request.mediaIndex}`),
+      ).size === requests.length,
+  ),
+)
+
+/**
+ * A one-item batch still uses the batch message and response format.
+ */
+const BatchObjectSchema = v.object({
+  type: v.literal('download-videos'),
+  requests: DownloadRequestsSchema,
+  force: ForceSchema,
+})
+
+/**
+ * A complete batch message with all requests validated in input order.
+ */
+export const DownloadBatchSchema = v.pipe(RecordSchema, BatchObjectSchema)
+
+/**
+ * Keep the confirmation flag on the incoming message, outside stored requests.
+ */
+export const DownloadSubmissionSchema = v.pipe(
+  RecordSchema,
+  v.variant('type', [
+    v.object({ ...VideoRequestObjectSchema.entries, force: ForceSchema }),
+    v.object({ ...ImageRequestObjectSchema.entries, force: ForceSchema }),
+    BatchObjectSchema,
+  ]),
+  v.transform(request => omitUndefined(request)),
+)

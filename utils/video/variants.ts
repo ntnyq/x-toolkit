@@ -1,11 +1,16 @@
-import { isArray, isNumber, isString, orderBy } from '@ntnyq/utils'
-import { MAX_MEDIA_URL_LENGTH, MAX_VIDEO_VARIANTS } from '../../constants/video'
-import { isRecord } from '../isRecord'
+import { isArray, orderBy } from '@ntnyq/utils'
+import * as v from 'valibot'
+import { CapturedVariantSchema } from '~/schemas/media/variant'
+import { VideoMediaKindSchema } from '~/schemas/shared/media'
+import { MAX_VIDEO_VARIANTS } from '../../constants/video'
+import { normalizeVideoUrl } from './url'
 import type {
   QualityPreference,
   VideoMediaKind,
   VideoVariant,
 } from '../../types/video'
+
+export { normalizeVideoUrl }
 
 /**
  * Recognizes X's downloadable post media kinds.
@@ -14,44 +19,7 @@ import type {
  * @returns Whether the value is an X video or animated GIF identifier.
  */
 export function isVideoMediaKind(value: unknown): value is VideoMediaKind {
-  return isString(value) && ['animated_gif', 'video'].includes(value)
-}
-
-/**
- * Validates a video.twimg.com media URL and removes its fragment.
- *
- * @param value - Untrusted media URL, limited to 8192 characters.
- * @param extension - Required file extension; defaults to MP4, with HLS used for detection.
- * @returns The normalized HTTPS URL, or undefined when validation fails.
- */
-export function normalizeVideoUrl(
-  value: unknown,
-  extension: 'mp4' | 'm3u8' = 'mp4',
-): string | undefined {
-  if (!isString(value) || value.length > MAX_MEDIA_URL_LENGTH) {
-    return
-  }
-
-  try {
-    const url = new URL(value)
-
-    if (
-      url.protocol !== 'https:'
-      || url.hostname !== 'video.twimg.com'
-      || url.username
-      || url.password
-      || url.port
-      || !url.pathname.toLowerCase().endsWith(`.${extension}`)
-    ) {
-      return
-    }
-
-    url.hash = ''
-
-    if (url.href.length <= MAX_MEDIA_URL_LENGTH) {
-      return url.href
-    }
-  } catch {}
+  return v.is(VideoMediaKindSchema, value)
 }
 
 /**
@@ -105,23 +73,18 @@ export function normalizeVariants(value: unknown): VideoVariant[] {
   const variantByUrl = new Map<string, VideoVariant>()
 
   for (const item of value.slice(0, MAX_VIDEO_VARIANTS)) {
-    if (!isRecord(item)) {
+    const result = v.safeParse(CapturedVariantSchema, item)
+
+    if (!result.success) {
       continue
     }
 
-    const url = normalizeVideoUrl(item['url'])
-
-    if (!url) {
-      continue
-    }
-
+    const { url, bitrate } = result.output
     const size = new URL(url).pathname.match(/\/(\d{2,5})x(\d{2,5})\//)
-    const rawBitrate = item['bitrate'] ?? item['bit_rate']
-    const bitrate = isNumber(rawBitrate) ? rawBitrate : 0
 
     variantByUrl.set(url, {
       url,
-      bitrate: Number.isFinite(bitrate) && bitrate > 0 ? bitrate : 0,
+      bitrate,
       width: Number(size?.[1] ?? 0),
       height: Number(size?.[2] ?? 0),
     })

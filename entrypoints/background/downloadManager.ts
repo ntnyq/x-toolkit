@@ -1,20 +1,11 @@
-import {
-  differenceBy,
-  isArray,
-  isNumber,
-  isString,
-  isUndefined,
-  noop,
-} from '@ntnyq/utils'
+import { differenceBy, isArray, isUndefined, noop } from '@ntnyq/utils'
+import * as v from 'valibot'
 import {
   MAX_OUTSTANDING_DOWNLOADS,
   MAX_TERMINAL_RECORDS,
 } from '~/features/downloads/constants'
-import { isDownloadState } from '~/features/downloads/history'
-import { normalizeVideoDownloadRequest } from '~/features/downloads/requests'
 import { buildFilename } from '~/features/preferences/filename'
-import { normalizePreferences } from '~/features/preferences/preferences'
-import { isRecord } from '../../utils/isRecord'
+import { StoredDownloadRecordSchema } from '~/schemas/download/record'
 import { logger } from '../../utils/logger'
 import type {
   DownloadAction,
@@ -24,6 +15,7 @@ import type {
   EnqueueResult,
   VideoDownloadRequest,
 } from '~/features/downloads/types'
+import type { DownloadPreferences } from '~/features/preferences/types'
 
 /**
  * Subset of the browser download record used to reconcile an owned task.
@@ -81,10 +73,10 @@ interface DownloadManagerPorts {
   /**
    * Reads the download settings used when a new transfer starts.
    *
-   * @returns Unvalidated preferences for normalization by the manager.
+   * @returns Preferences normalized by the storage adapter.
    * @throws When reading preferences fails.
    */
-  readPreferences: () => Promise<unknown>
+  readPreferences: () => Promise<DownloadPreferences>
   /**
    * Starts a native browser download using the supplied save options.
    *
@@ -210,76 +202,30 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
     records = isArray(stored)
       ? stored.flatMap(value => {
-          if (
-            !isRecord(value)
-            || !isNumber(value['id'])
-            || !Number.isSafeInteger(value['id'])
-            || seenIds.has(value['id'])
-            || !isString(value['filename'])
-          ) {
+          const parsed = v.safeParse(StoredDownloadRecordSchema, value)
+
+          if (!parsed.success || seenIds.has(parsed.output.id)) {
             return []
           }
 
-          const request = normalizeVideoDownloadRequest(value['request'])
-
-          if (!request) {
-            return []
-          }
-
-          const id = value['id']
+          const { starting, ...record } = parsed.output
+          const { id } = record
 
           seenIds.add(id)
 
-          const storedState = value['state']
-          const state = isDownloadState(storedState)
-            ? storedState
-            : id >= 0
-              ? 'in_progress'
-              : 'interrupted'
-          const wasStarting = value['starting'] === true
+          const state =
+            record.state ?? (id >= 0 ? 'in_progress' : 'interrupted')
 
           return [
             {
-              id,
-              queueId:
-                isNumber(value['queueId'])
-                && Number.isSafeInteger(value['queueId'])
-                && value['queueId'] < 0
-                  ? value['queueId']
-                  : id < 0
-                    ? id
-                    : undefined,
-              request,
-              filename: value['filename'],
+              ...record,
+              queueId: record.queueId ?? (id < 0 ? id : undefined),
               state:
-                id < 0 && (wasStarting || state === 'in_progress')
+                id < 0 && (starting || state === 'in_progress')
                   ? 'interrupted'
                   : state,
-              startedAt:
-                isNumber(value['startedAt'])
-                && Number.isFinite(value['startedAt'])
-                  ? value['startedAt']
-                  : 0,
-              saveAs: value['saveAs'] === true,
-              bytesReceived:
-                isNumber(value['bytesReceived'])
-                && Number.isFinite(value['bytesReceived'])
-                  ? value['bytesReceived']
-                  : 0,
-              totalBytes:
-                isNumber(value['totalBytes'])
-                && Number.isFinite(value['totalBytes'])
-                  ? value['totalBytes']
-                  : -1,
-              error:
-                wasStarting && id < 0
-                  ? 'START_INTERRUPTED'
-                  : isString(value['error'])
-                    ? value['error']
-                    : undefined,
-              displayFilename: isString(value['displayFilename'])
-                ? value['displayFilename'].split(/[\\/]/).at(-1)
-                : undefined,
+              error: starting && id < 0 ? 'START_INTERRUPTED' : record.error,
+              displayFilename: record.displayFilename?.split(/[\\/]/).at(-1),
             } satisfies DownloadRecord,
           ]
         })
@@ -394,9 +340,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
     if (queued.length && isUndefined(concurrency)) {
       try {
-        concurrency = normalizePreferences(
-          await ports.readPreferences(),
-        ).concurrency
+        concurrency = (await ports.readPreferences()).concurrency
       } catch (error) {
         log.warn('Could not read the download queue limit', error)
       }
@@ -490,7 +434,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     await reconcile()
     pruneHistory()
     const owned = await loadDownloadRecords()
-    const preferences = normalizePreferences(await ports.readPreferences())
+    const preferences = await ports.readPreferences()
     const added = new Set<DownloadRecord>()
     let outstandingCount = owned.filter(isOutstanding).length
     const entries = requests.map(request => {

@@ -1,21 +1,6 @@
-import { isInteger, isNumber, isString, isUndefined } from '@ntnyq/utils'
-import { MAX_MEDIA_PER_POST } from '~/constants/video'
-import { isRecord } from '~/utils/isRecord'
-import { isPostId } from '~/utils/video/identity'
-import { DOWNLOAD_STATES } from './constants'
-import type { DownloadState, DownloadStatus } from './types'
-
-/**
- * Accepted state strings from the browser and the persisted queue.
- */
-const DOWNLOAD_STATE_SET = new Set<string>(DOWNLOAD_STATES)
-
-/**
- * Checks a state before using it in a record or progress update.
- */
-export function isDownloadState(value: unknown): value is DownloadState {
-  return isString(value) && DOWNLOAD_STATE_SET.has(value)
-}
+import * as v from 'valibot'
+import { DownloadStatusSchema } from '~/schemas/download/status'
+import type { DownloadStatus } from './types'
 
 /**
  * Validates progress received from the extension background before rendering it.
@@ -24,27 +9,7 @@ export function isDownloadState(value: unknown): value is DownloadState {
  * @returns Whether the value has the required status fields and a supported state.
  */
 export function isDownloadStatus(value: unknown): value is DownloadStatus {
-  return (
-    isRecord(value)
-    && isNumber(value['id'])
-    && Number.isSafeInteger(value['id'])
-    && isPostId(value['postId'])
-    && isString(value['filename'])
-    && (isUndefined(value['mediaId']) || isPostId(value['mediaId']))
-    && isNumber(value['mediaIndex'])
-    && isInteger(value['mediaIndex'])
-    && value['mediaIndex'] >= 1
-    && value['mediaIndex'] <= MAX_MEDIA_PER_POST
-    && isNumber(value['bytesReceived'])
-    && Number.isFinite(value['bytesReceived'])
-    && isNumber(value['totalBytes'])
-    && Number.isFinite(value['totalBytes'])
-    && isNumber(value['startedAt'])
-    && Number.isFinite(value['startedAt'])
-    && (isUndefined(value['author']) || isString(value['author']))
-    && (isUndefined(value['error']) || isString(value['error']))
-    && isDownloadState(value['state'])
-  )
+  return v.is(DownloadStatusSchema, value)
 }
 
 /**

@@ -51,6 +51,7 @@ function createReleaseFixture() {
     'scripts',
     'constants',
     'features',
+    'schemas',
     'types',
     'utils',
     'locales',

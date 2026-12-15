@@ -64,7 +64,7 @@ interface UiOptions {
  * @param position - Stored icon placement, including deliberately invalid fixture values.
  */
 async function createContent(
-  isToolbarButtonEnabled = false,
+  isToolbarButtonEnabled: unknown = false,
   deferFirstControl = false,
   position: unknown = 'actionRow',
 ) {
@@ -79,7 +79,7 @@ async function createContent(
   let postId = '123'
   let scan = () => {}
   let extensionId: string | undefined = 'test'
-  let changeSetting = (_value: boolean) => {}
+  let changeSetting = (_value: unknown) => {}
   let changePosition = (_value: unknown) => {}
   const headerRow = { style: { display: 'flex', flexDirection: 'row' } }
   let menu: ReturnType<typeof createMenu> | undefined
@@ -195,7 +195,7 @@ async function createContent(
       },
       toolbarButtonSetting: {
         getValue: async () => isToolbarButtonEnabled,
-        watch(callback: (value: boolean) => void) {
+        watch(callback: (value: unknown) => void) {
           changeSetting = callback
 
           return () => {
@@ -278,7 +278,7 @@ async function createContent(
       menu = isPresent ? createMenu() : undefined
       scan()
     },
-    changeUi: (value: boolean) => changeSetting(value),
+    changeUi: (value: unknown) => changeSetting(value),
     releaseControl: () => gate.resolve(),
     replacePost(id: string) {
       postId = id
@@ -339,6 +339,22 @@ test('the opted-in icon is appended inside the action row and isolates double-cl
   expect(content.rendered).toContain(
     '~/entrypoints/content/ToolbarDownloadButton.vue',
   )
+})
+
+test('invalid toolbar settings use the legacy control on startup and after storage changes', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent('true')
+
+  onTestFinished(() => content.stop())
+  expect(content.created[1]?.options.append).toBe('after')
+  content.changeUi(true)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[2]?.options.append).toBe('last')
+  content.changeUi(1)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[3]?.options.append).toBe('after')
+  expect(content.attached.size).toBe(1)
 })
 
 test('changing the setting remounts exactly one control and replaced action rows get a new anchor', async ({

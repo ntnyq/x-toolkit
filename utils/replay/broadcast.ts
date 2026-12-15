@@ -1,24 +1,16 @@
 import { isString } from '@ntnyq/utils'
+import * as v from 'valibot'
+import { BroadcastPostSchema } from '~/schemas/media/post'
+import { BroadcastReplaySchema } from '~/schemas/replay/broadcast'
 import { MAX_CACHED_POSTS } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { isBroadcastId, isXUrl } from '../video/identity'
-import { normalizePost } from '../video/posts'
 import { normalizeReplayUrl } from './url'
-import type { MediaPost } from '../../types/video'
 
 /**
  * A replay assembled from captured broadcast metadata and its playback source.
  */
-export interface BroadcastReplay {
-  /**
-   * Normalized display metadata with the owning broadcast identifier.
-   */
-  post: MediaPost & { broadcastId: string }
-  /**
-   * Validated HTTPS playlist URL from the replay media host.
-   */
-  playlist: string
-}
+export type BroadcastReplay = v.InferOutput<typeof BroadcastReplaySchema>
 
 /**
  * Checks whether X reports that a broadcast has finished.
@@ -54,19 +46,9 @@ export function extractBroadcastMediaKey(pathname: string): string | undefined {
 export function normalizeBroadcastReplay(
   value: unknown,
 ): BroadcastReplay | undefined {
-  if (!isRecord(value)) {
-    return
-  }
+  const result = v.safeParse(BroadcastReplaySchema, value)
 
-  const post = normalizePost(value['post'])
-  const playlist = normalizeReplayUrl(value['playlist'], 'playlist')
-
-  if (post?.broadcastId && playlist) {
-    return {
-      post: { ...post, broadcastId: post.broadcastId },
-      playlist,
-    }
-  }
+  return result.success ? result.output : undefined
 }
 
 /**
@@ -137,7 +119,7 @@ export function createBroadcastCapture(
     const user = isRecord(userResults) ? userResults['result'] : undefined
     const core = isRecord(user) ? user['core'] : undefined
     const startTimeMs = value['start_time']
-    const post = normalizePost({
+    const post = v.safeParse(BroadcastPostSchema, {
       id: `broadcast-${broadcastId}`,
       broadcastId,
       media: [],
@@ -151,8 +133,8 @@ export function createBroadcastCapture(
           : undefined,
     })
 
-    if (post) {
-      const broadcast = { mediaKey, post: { ...post, broadcastId } }
+    if (post.success) {
+      const broadcast = { mediaKey, post: post.output }
 
       upsertCacheEntry(broadcastById, broadcastId, broadcast)
       publishReplay(broadcast)

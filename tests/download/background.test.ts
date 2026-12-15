@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import * as requests from '../../features/downloads/requests'
+import { normalizePreferences } from '../../features/preferences/preferences'
 import { isRecord } from '../../utils/isRecord'
 import { defineBackground } from '../helpers/wxt'
 
@@ -306,12 +307,11 @@ async function createBackground(
     '../../features/preferences/downloadPreferences',
     () => ({
       async readDownloadPreferences() {
-        return {
+        return normalizePreferences({
           concurrency: 1,
-          saveAs: false,
           filenameTemplate: 'X-{postId}-{index}',
           gifDownloadFormat,
-        }
+        })
       },
       concurrencySetting: { watch() {} },
     }),
@@ -617,7 +617,7 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
   })
 
   expect(isRecord(wrongPage) && wrongPage['error']).toBe('invalidSender')
-  expect(isRecord(wrongTab) && wrongTab['job']).toBeUndefined()
+  expect(wrongTab).toStrictEqual({ ok: false })
   expect(JSON.stringify(isRecord(conversion) && conversion['job'])).toBe(
     JSON.stringify({
       requests: [
@@ -628,6 +628,52 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
       saveAs: false,
     }),
   )
+})
+
+test('background returns only normalized jobs belonging to the requesting task page', async () => {
+  const background = await createBackground()
+  const sender = {
+    id: 'test',
+    url: 'chrome-extension://test/image.html',
+    tab: { id: 8 },
+  }
+  const getJob = () => background.send({ type: 'get-image-job' }, sender)
+  const image = {
+    ...request,
+    type: 'download-image',
+    kind: 'photo',
+    url: 'https://pbs.twimg.com/media/sample.jpg',
+  }
+  const job = { requests: [image], saveAs: false, filenameTemplate: '{postId}' }
+
+  for (const invalid of [
+    { ...job, saveAs: 'false' },
+    { ...job, requests: [{ ...request, kind: 'animated_gif' }] },
+    { ...job, requests: [{ ...image, url: request.url }] },
+  ]) {
+    await background.browser.storage.session.set({ 'imageJob:8': invalid })
+    expect(await getJob()).toStrictEqual({ ok: false })
+  }
+
+  await background.browser.storage.session.set({
+    'imageJob:8': {
+      ...job,
+      extra: 'ignored',
+      requests: [{ ...image, force: true }],
+    },
+  })
+  expect(await getJob()).toStrictEqual({
+    ok: true,
+    job: {
+      ...job,
+      requests: [
+        {
+          ...image,
+          url: 'https://pbs.twimg.com/media/sample?format=jpg&name=orig',
+        },
+      ],
+    },
+  })
 })
 
 test('background never starts a download for untrusted senders or URLs', async () => {
@@ -716,6 +762,10 @@ test('validates management payloads and repeat confirmation before native effect
 
   for (const message of [
     { ...request, force: 'yes' },
+    { ...request, force: undefined },
+    { type: 'get-downloads', force: 1 },
+    { type: 'clear-downloads', force: null },
+    { type: 'open-settings', force: 'true' },
     { type: 'get-downloads', postId: 'invalid' },
     { type: 'download-action', downloadId: 42.5, action: 'pause' },
     { type: 'download-action', downloadId: 42, action: 'erase' },
@@ -750,6 +800,7 @@ test('ignores non-string message types without coercing them', async () => {
   const background = await createBackground()
   const sender = { id: 'test', url: popupUrl }
 
+  expect(await background.send({ type: 'constructor' }, sender)).toBeUndefined()
   expect(
     await background.send({ type: { toString: null, valueOf: null } }, sender),
   ).toBeUndefined()

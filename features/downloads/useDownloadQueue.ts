@@ -1,12 +1,20 @@
-import { isArray, isString } from '@ntnyq/utils'
 import { createSharedComposable, useIntervalFn } from '@vueuse/core'
+import * as v from 'valibot'
 import { computed, onScopeDispose, readonly, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import {
+  ClearDownloadsResponseSchema,
+  DownloadActionResponseSchema,
+  GetDownloadsResponseSchema,
+} from '~/schemas/download/response'
 import { localizeDownloadError } from '~/utils/i18n'
-import { isRecord } from '~/utils/isRecord'
 import { DOWNLOAD_REFRESH_INTERVAL_MS } from './constants'
 import { isDownloadStatus } from './history'
+import type {
+  ClearDownloadsRequestSchema,
+  DownloadActionRequestSchema,
+} from '~/schemas/download/action'
 import type { DownloadAction, DownloadStatus } from './types'
 
 const useSharedQueue = createSharedComposable(() => {
@@ -32,15 +40,13 @@ const useSharedQueue = createSharedComposable(() => {
         return
       }
 
-      if (
-        !isRecord(response)
-        || response['ok'] !== true
-        || !isArray(response['downloads'])
-      ) {
+      const parsed = v.safeParse(GetDownloadsResponseSchema, response)
+
+      if (!parsed.success || !parsed.output.ok) {
         throw new Error('invalid-response')
       }
 
-      downloads.value = response['downloads'].filter(isDownloadStatus)
+      downloads.value = parsed.output.downloads.filter(isDownloadStatus)
       progressError.value = ''
     } catch {
       if (!disposed) {
@@ -53,8 +59,8 @@ const useSharedQueue = createSharedComposable(() => {
 
   async function runAction(
     request:
-      | { type: 'clear-downloads'; ids: number[] }
-      | { type: 'download-action'; downloadId: number; action: DownloadAction },
+      | v.InferOutput<typeof ClearDownloadsRequestSchema>
+      | v.InferOutput<typeof DownloadActionRequestSchema>,
   ) {
     if (disposed || isActionPending.value) {
       return
@@ -65,17 +71,23 @@ const useSharedQueue = createSharedComposable(() => {
     try {
       const response: unknown = await browser.runtime.sendMessage(request)
 
-      if (!isRecord(response) || response['ok'] !== true) {
+      const parsed = v.safeParse(
+        request.type === 'clear-downloads'
+          ? ClearDownloadsResponseSchema
+          : DownloadActionResponseSchema,
+        response,
+      )
+
+      if (!parsed.success) {
         return {
-          error:
-            isRecord(response) && isString(response['error'])
-              ? localizeDownloadError(response['error'])
-              : i18n.t('errors.actionFailed'),
+          error: i18n.t('errors.actionFailed'),
         }
       }
 
       return {
-        error: '',
+        error: parsed.output.ok
+          ? ''
+          : localizeDownloadError(parsed.output.error),
       }
     } catch (error) {
       return {

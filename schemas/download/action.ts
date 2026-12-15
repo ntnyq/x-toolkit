@@ -1,0 +1,48 @@
+import * as v from 'valibot'
+import { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
+import { PostIdSchema } from '~/schemas/shared/identity'
+import { ForceSchema } from '~/schemas/shared/message'
+import { SafeIntegerSchema } from '~/schemas/shared/number'
+import { RecordSchema } from '~/schemas/shared/object'
+
+/**
+ * Operations supported by the background download manager.
+ */
+export const DownloadActionSchema = v.picklist(DOWNLOAD_ACTIONS)
+
+/**
+ * Target a queued or native download by its signed integer ID.
+ */
+export const DownloadActionRequestSchema = v.pipe(
+  RecordSchema,
+  v.object({
+    type: v.literal('download-action'),
+    force: ForceSchema,
+    action: DownloadActionSchema,
+    downloadId: SafeIntegerSchema,
+  }),
+)
+
+/**
+ * Omitting the post filter requests all extension-owned downloads.
+ */
+export const GetDownloadsRequestSchema = v.pipe(
+  RecordSchema,
+  v.object({
+    type: v.literal('get-downloads'),
+    force: ForceSchema,
+    postId: v.optional(PostIdSchema),
+  }),
+)
+
+/**
+ * An omitted list selects all terminal records. An empty list selects none.
+ */
+export const ClearDownloadsRequestSchema = v.pipe(
+  RecordSchema,
+  v.object({
+    type: v.literal('clear-downloads'),
+    force: ForceSchema,
+    ids: v.optional(v.array(SafeIntegerSchema)),
+  }),
+)

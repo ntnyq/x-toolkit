@@ -1,9 +1,11 @@
 import { expect, test, vi } from 'vitest'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
+import { normalizePreferences } from '../../features/preferences/preferences'
 import type {
   DownloadRecord,
   DownloadRequest,
 } from '../../features/downloads/types'
+import type { DownloadPreferences } from '../../features/preferences/types'
 
 /**
  * Valid source request reused across native download and queue scenarios.
@@ -20,9 +22,11 @@ const request: DownloadRequest = {
 /**
  * Creates an in-memory download manager with controllable native state and storage.
  *
+ * @param overrides - Stored settings to apply over the defaults.
  * @returns The manager, adapters, recorded calls, native records, and a failure selector.
  */
-function setup() {
+function setup(overrides: Partial<DownloadPreferences> = {}) {
+  const preferences = normalizePreferences(overrides)
   let saved: DownloadRecord[] = []
   let nextId = 1
   let failureUrl = ''
@@ -89,18 +93,7 @@ function setup() {
     async writeRecords(records: DownloadRecord[]) {
       saved = structuredClone(records)
     },
-    /**
-     * Provides deterministic download preferences for manager assertions.
-     *
-     * @returns Preferences using metadata tokens, highest quality, and no save dialog.
-     */
-    async readPreferences() {
-      return {
-        saveAs: false,
-        quality: 'highest',
-        filenameTemplate: '{author}_{date}_{postId}_{index}_{quality}',
-      }
-    },
+    readPreferences: async () => preferences,
     /**
      * Records a native download attempt and creates an active fixture record.
      *
@@ -208,15 +201,7 @@ test('uses metadata, filename template and saved saveAs preference', async () =>
 
 test('uses direct downloads by default and honors save-location choices for singles and batches', async () => {
   for (const saveAs of [undefined, false, true]) {
-    const { ports, calls } = setup()
-    const manager = createDownloadManager({
-      ...ports,
-      async readPreferences() {
-        return {
-          saveAs,
-        }
-      },
-    })
+    const { manager, calls } = setup({ saveAs })
 
     expect((await manager.enqueueDownload(request)).ok).toBe(true)
     const results = await manager.enqueueBatch(
@@ -268,11 +253,7 @@ test('keeps queue action IDs unique across a restart at the same clock time', as
   const { manager, ports, items } = setup()
   const singleSlot = {
     ...ports,
-    async readPreferences() {
-      return {
-        concurrency: 1,
-      }
-    },
+    readPreferences: async () => normalizePreferences({ concurrency: 1 }),
   }
 
   expect((await manager.enqueueDownload(request)).ok).toBe(true)
@@ -476,14 +457,9 @@ test('forgets erased browser records without controlling other downloads', async
 })
 
 test('persists cross-post queue admission before starting and respects concurrency', async () => {
-  const { ports, calls } = setup()
+  const { ports, calls } = setup({ concurrency: 2 })
   const manager = createDownloadManager({
     ...ports,
-    async readPreferences() {
-      return {
-        concurrency: 2,
-      }
-    },
     async download(options) {
       const saved = await ports.readRecords()
 
@@ -521,16 +497,7 @@ test('persists cross-post queue admission before starting and respects concurren
 })
 
 test('advances a durable queue after completion and worker restart without UI polling', async () => {
-  const { ports, items, calls } = setup()
-  const configured = {
-    ...ports,
-    async readPreferences() {
-      return {
-        concurrency: 1,
-      }
-    },
-  }
-  const manager = createDownloadManager(configured)
+  const { manager, ports, items, calls } = setup({ concurrency: 1 })
 
   await manager.enqueueBatch([
     request,
@@ -539,7 +506,7 @@ test('advances a durable queue after completion and worker restart without UI po
   ])
   expect(calls.length).toBe(1)
   items.get(1)!.state = 'complete'
-  const reopened = createDownloadManager(configured)
+  const reopened = createDownloadManager(ports)
 
   await reopened.refresh()
   expect(calls.length).toBe(2)
@@ -554,15 +521,7 @@ test('advances a durable queue after completion and worker restart without UI po
 })
 
 test('serializes simultaneous admission so distinct requests cannot exceed the transfer limit', async () => {
-  const { ports, calls } = setup()
-  const manager = createDownloadManager({
-    ...ports,
-    async readPreferences() {
-      return {
-        concurrency: 1,
-      }
-    },
-  })
+  const { manager, calls } = setup({ concurrency: 1 })
   const results = await Promise.all(
     Array.from({ length: 6 }, (_, index) =>
       manager.enqueueDownload({ ...request, postId: String(index + 1) }),
@@ -577,15 +536,7 @@ test('serializes simultaneous admission so distinct requests cannot exceed the t
 })
 
 test('pauses queued and native tasks and queues native resumes behind the concurrency limit', async () => {
-  const { ports, items, calls } = setup()
-  const manager = createDownloadManager({
-    ...ports,
-    async readPreferences() {
-      return {
-        concurrency: 1,
-      }
-    },
-  })
+  const { manager, items, calls } = setup({ concurrency: 1 })
 
   await manager.enqueueBatch([request, { ...request, postId: '456' }])
   const queued = (await manager.list()).find(
@@ -612,15 +563,7 @@ test('pauses queued and native tasks and queues native resumes behind the concur
 })
 
 test('cancels queued work without native calls and preserves active tasks when clearing history', async () => {
-  const { ports, calls } = setup()
-  const manager = createDownloadManager({
-    ...ports,
-    async readPreferences() {
-      return {
-        concurrency: 1,
-      }
-    },
-  })
+  const { manager, calls } = setup({ concurrency: 1 })
 
   await manager.enqueueBatch([
     request,
@@ -685,6 +628,57 @@ test('allows an explicit retry of a failed repeat while still prompting on new d
     ok: true,
     downloadId: 3,
   })
+})
+
+test('recovers damaged queue metadata while discarding invalid sources and repeated IDs', async () => {
+  const { ports, calls } = setup()
+  const record = {
+    id: -7,
+    request: { ...request, force: true, url: `${request.url}#preview` },
+    filename: 'video.mp4',
+    displayFilename: 'videos\\renamed.mp4',
+    state: 'invalid',
+    queueId: 42,
+    starting: 'true',
+    saveAs: 1,
+    startedAt: Number.NaN,
+    bytesReceived: '25',
+    totalBytes: Infinity,
+    error: {},
+  }
+  const manager = createDownloadManager({
+    ...ports,
+    async readRecords() {
+      return [
+        {
+          ...record,
+          request: { ...request, url: 'https://example.org/a.mp4' },
+        },
+        record,
+        { ...record, state: 'queued' },
+        { ...record, id: -8, filename: null },
+      ]
+    },
+  })
+
+  await manager.refresh()
+  expect(calls).toHaveLength(0)
+  const saved = await ports.readRecords()
+
+  expect(saved).toHaveLength(1)
+  expect(saved[0]).toMatchObject({
+    id: -7,
+    queueId: -7,
+    state: 'interrupted',
+    startedAt: 0,
+    bytesReceived: 0,
+    totalBytes: -1,
+    saveAs: false,
+    displayFilename: 'renamed.mp4',
+  })
+  expect(saved[0]?.request).toStrictEqual(request)
+  expect(saved[0]?.starting).toBeUndefined()
+  expect(saved[0]?.error).toBeUndefined()
 })
 
 test('recovers an ambiguous native-start handoff as an explicit retry instead of duplicating it', async () => {
@@ -843,7 +837,7 @@ test('keeps a native transfer manageable when the browser refuses to resume it',
 
 test('keeps admitted tasks and successful actions available during a preference read failure', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
-  const { ports, calls } = setup()
+  const { ports, calls } = setup({ concurrency: 1 })
   let reads = 0
   let canRead = true
   const manager = createDownloadManager({
@@ -855,9 +849,7 @@ test('keeps admitted tasks and successful actions available during a preference 
         throw new Error('temporary preference read failure')
       }
 
-      return {
-        concurrency: 1,
-      }
+      return ports.readPreferences()
     },
   })
 

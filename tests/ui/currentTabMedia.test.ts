@@ -11,27 +11,74 @@ const tabs = vi.hoisted(() => ({
 vi.mock('#imports', () => ({
   browser: { tabs },
 }))
+
+function createPopup() {
+  let mount!: () => Promise<void>
+
+  stubGlobals({
+    shallowRef,
+    onScopeDispose,
+    onMounted(fn: typeof mount) {
+      mount = fn
+    },
+  })
+  const scope = effectScope()
+  const state = scope.run(() => useCurrentTabMedia())
+
+  expect.assert(state)
+
+  return {
+    mount,
+    scope,
+    state,
+  }
+}
+
+test('the popup keeps usable posts and disconnects only when the snapshot itself is invalid', async ({
+  onTestFinished,
+}) => {
+  tabs.query.mockResolvedValue([{ id: 1, url: 'https://x.com/home' }])
+  tabs.sendMessage
+    .mockReset()
+    .mockResolvedValueOnce({
+      captureReady: true,
+      posts: [
+        { id: 'invalid' },
+        { id: '123', media: [null, { hasHls: true }] },
+      ],
+    })
+    .mockResolvedValueOnce({ posts: null })
+
+  const { mount, scope, state } = createPopup()
+
+  onTestFinished(() => scope.stop())
+  await mount()
+  expect(state.isDisconnected.value).toBe(false)
+  expect(state.snapshot.value).toStrictEqual({
+    captureReady: true,
+    posts: [
+      {
+        id: '123',
+        text: '',
+        media: [{ id: 'auto-1', hasHls: true, variants: [] }],
+      },
+    ],
+  })
+
+  await state.refresh()
+  expect(state.isDisconnected.value).toBe(true)
+  expect(state.snapshot.value.posts).toHaveLength(0)
+})
+
 test.each(['query', 'sendMessage'])(
   'stops applying tab updates after disposal during %s',
   async stage => {
-    let mount!: () => Promise<void>
-
-    stubGlobals({
-      shallowRef,
-      onScopeDispose,
-      onMounted(fn: typeof mount) {
-        mount = fn
-      },
-    })
-    const scope = effectScope()
     const pending = Promise.withResolvers<unknown>()
     const active = [{ id: 1, url: 'https://x.com/home' }]
 
     tabs.query.mockResolvedValue(stage === 'query' ? pending.promise : active)
     tabs.sendMessage.mockReset().mockReturnValue(pending.promise)
-    const state = scope.run(() => useCurrentTabMedia())
-
-    expect.assert(state)
+    const { mount, scope, state } = createPopup()
     const loading = mount()
 
     await Promise.resolve()

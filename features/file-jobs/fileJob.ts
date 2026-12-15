@@ -1,14 +1,16 @@
+import * as v from 'valibot'
 import { browser } from '#imports'
-import { normalizeDownloadBatch } from '~/features/downloads/requests'
+import { buildFilename } from '~/features/preferences/filename'
+import { FileHistoryRecordSchema } from '~/schemas/fileJob/history'
 import {
-  buildFilename,
-  validateFilenameTemplate,
-} from '~/features/preferences/filename'
+  FileJobResponseSchema,
+  matchesFileJobPage,
+} from '~/schemas/fileJob/request'
 import { saveBlob } from '~/utils/download/saveBlob'
-import { isRecord } from '~/utils/isRecord'
 import { logger } from '~/utils/logger'
 import { fetchBestAvailableImage } from './image'
 import type { DownloadRequest } from '~/features/downloads/types'
+import type { FileJobSchema } from '~/schemas/fileJob/request'
 
 /**
  * Local storage key for GIF download history.
@@ -56,37 +58,16 @@ export async function readFileJob(isImageJob: boolean) {
     type: isImageJob ? 'get-image-job' : 'get-gif-job',
   })
 
-  if (
-    !isRecord(response)
-    || response['ok'] !== true
-    || !isRecord(response['job'])
-  ) {
+  const result = v.safeParse(FileJobResponseSchema, response)
+
+  if (!result.success || !result.output.ok) {
     return
   }
 
-  const { requests, saveAs, filenameTemplate } = response['job']
-  const normalizedRequests = normalizeDownloadBatch({
-    type: 'download-videos',
-    requests,
-  })
+  const { job } = result.output
 
-  if (
-    !normalizedRequests?.every(request =>
-      isImageJob
-        ? request.type === 'download-image'
-        : request.kind === 'animated_gif',
-    )
-    || typeof saveAs !== 'boolean'
-    || typeof filenameTemplate !== 'string'
-    || validateFilenameTemplate(filenameTemplate)
-  ) {
-    return
-  }
-
-  return {
-    requests: normalizedRequests,
-    saveAs,
-    filenameTemplate,
+  if (matchesFileJobPage(job, isImageJob)) {
+    return job
   }
 }
 
@@ -98,7 +79,15 @@ export async function readFileJob(isImageJob: boolean) {
 async function readFileHistory(historyKey: string) {
   const history = (await browser.storage.local.get(historyKey))[historyKey]
 
-  return Array.isArray(history) ? history.filter(isRecord) : []
+  if (!Array.isArray(history)) {
+    return []
+  }
+
+  return history.flatMap(item => {
+    const result = v.safeParse(FileHistoryRecordSchema, item)
+
+    return result.success ? [result.output] : []
+  })
 }
 
 async function convertGif(
@@ -129,7 +118,10 @@ async function convertGif(
  */
 export async function downloadFileJobItem(
   request: DownloadRequest,
-  settings: { filenameTemplate: string; saveAs: boolean },
+  settings: Pick<
+    v.InferOutput<typeof FileJobSchema>,
+    'filenameTemplate' | 'saveAs'
+  >,
   force: boolean,
   signal: AbortSignal,
   onProgress: (progress: FileJobProgress) => void,
@@ -153,18 +145,17 @@ export async function downloadFileJobItem(
       return []
     })
     const previous = history.find(
-      item =>
-        item['key'] === mediaKey || (!isImageJob && item['key'] === legacyKey),
+      item => item.key === mediaKey || (!isImageJob && item.key === legacyKey),
     )
 
-    if (!force && previous && typeof previous['id'] === 'number') {
-      const [native] = await browser.downloads.search({ id: previous['id'] })
+    if (!force && previous) {
+      const [native] = await browser.downloads.search({ id: previous.id })
 
       if (
         native?.state === 'complete'
         && native.exists
         && native.byExtensionId === browser.runtime.id
-        && native.url === previous['url']
+        && native.url === previous.url
       ) {
         return {
           status: 'duplicate',
@@ -193,9 +184,7 @@ export async function downloadFileJobItem(
       .set({
         [historyKey]: [
           { key: mediaKey, ...saved },
-          ...history.filter(
-            item => item['key'] !== mediaKey && item !== previous,
-          ),
+          ...history.filter(item => item.key !== mediaKey && item !== previous),
         ].slice(0, MAX_FILE_HISTORY_ENTRIES),
       })
       .catch(error => log.warn('Could not record file download', error))

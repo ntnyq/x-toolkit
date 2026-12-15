@@ -5,7 +5,10 @@ import {
   downloadButtonPositionSetting,
   toolbarButtonSetting,
 } from '~/features/preferences/downloadPreferences'
-import { normalizeDownloadButtonPosition } from '~/features/preferences/preferences'
+import {
+  normalizeDownloadButtonPosition,
+  normalizeUseNewUi,
+} from '~/features/preferences/preferences'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { logger } from '~/utils/logger'
 import InlineDownloadButton from './InlineDownloadButton.vue'
@@ -69,7 +72,7 @@ export async function observeArticleControls(
   let hasPositionChanged = false
   const stopToolbarWatcher = toolbarButtonSetting.watch(value => {
     hasToolbarSettingChanged = true
-    const nextToolbarButtonEnabled = value === true
+    const nextToolbarButtonEnabled = normalizeUseNewUi(value)
 
     if (nextToolbarButtonEnabled === isToolbarButtonEnabled || ctx.isInvalid) {
       return
@@ -101,7 +104,7 @@ export async function observeArticleControls(
       .getValue()
       .then(value => {
         if (!hasToolbarSettingChanged) {
-          isToolbarButtonEnabled = value === true
+          isToolbarButtonEnabled = normalizeUseNewUi(value)
         }
       })
       .catch(error => {
