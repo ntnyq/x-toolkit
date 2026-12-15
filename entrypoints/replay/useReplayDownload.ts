@@ -18,7 +18,7 @@ import {
   ReplayStalledError,
 } from './replayErrors'
 import type { Ref } from 'vue'
-import type { DownloadPreferences } from '~/features/preferences/types'
+import type { DownloadSaveOptions } from '~/features/downloads/types'
 import type { HlsSource } from '~/schemas/replay/video'
 import type {
   ReplayQualityPreference,
@@ -39,9 +39,7 @@ interface UseReplayDownloadOptions {
   /**
    * File settings once preferences or the queued job have loaded.
    */
-  getPreferences: () =>
-    | Pick<DownloadPreferences, 'filenameTemplate' | 'saveAs'>
-    | undefined
+  getPreferences: () => DownloadSaveOptions | undefined
   /**
    * Specific HLS rendition selected for a queued download.
    */
@@ -132,21 +130,22 @@ export function useReplayDownload({
         return
       }
 
-      const saved = await downloadReplay(
-        source,
-        selected,
-        settings,
-        downloadController.signal,
-        state => {
+      const saved = await downloadReplay(source, {
+        quality: selected,
+        filenameTemplate: settings.filenameTemplate,
+        saveAs: settings.saveAs,
+        directory: settings.directory,
+        signal: downloadController.signal,
+        retry,
+        rendition: getRendition?.(),
+        onProgress(state) {
           progress.value = state
 
           if (state.phase === 'fetching') {
             activeRendition.value = state.rendition
           }
         },
-        retry,
-        getRendition?.(),
-      )
+      })
 
       progress.value = { phase: 'complete' }
 

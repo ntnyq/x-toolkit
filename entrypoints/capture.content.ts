@@ -8,6 +8,10 @@ import {
   MIN_CAPTURE_REPLY_INTERVAL_MS,
   X_MATCHES,
 } from '~/constants/video'
+import {
+  extractProfile,
+  profileRoute,
+} from '~/features/archive/sources/pageCapture'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
@@ -103,7 +107,36 @@ export default defineContentScript({
      * @param url - URL of the observed X request.
      * @param payload - Parsed JSON response body from an eligible fetch or XHR request.
      */
-    function publishCapturedMedia(url: string, payload: unknown) {
+    function publishCapturedMedia(
+      url: string,
+      payload: unknown,
+      route?: string,
+    ) {
+      if (
+        route
+        && route === profileRoute(location.href)
+        && /\/(?:UserByScreenName|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
+          new URL(url, location.href).pathname,
+        )
+      ) {
+        const result = extractProfile(payload, route)
+
+        if (result) {
+          for (let i = 0; i < Math.max(1, result.posts.length); i += 100) {
+            window.postMessage(
+              {
+                channel: MEDIA_CAPTURE_CHANNEL,
+                type: 'profile',
+                route,
+                profile: result.profile,
+                posts: result.posts.slice(i, i + 100),
+              },
+              location.origin,
+            )
+          }
+        }
+      }
+
       broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
 
       for (const captured of extractMediaPosts(payload)) {
@@ -142,6 +175,8 @@ export default defineContentScript({
       const url = input instanceof Request ? input.url : String(input)
 
       if (isCaptureUrl(url)) {
+        const route = profileRoute(location.href)
+
         promise
           .then(async response => {
             const responseUrl = response.url || url
@@ -157,7 +192,11 @@ export default defineContentScript({
               return
             }
 
-            publishCapturedMedia(responseUrl, await response.clone().json())
+            publishCapturedMedia(
+              responseUrl,
+              await response.clone().json(),
+              route,
+            )
           })
           .catch(() => {
             // Best-effort capture must never alter the page's requests.
@@ -233,6 +272,7 @@ export default defineContentScript({
        * Releases observers after completion, failure, reopening, or a failed send.
        */
       const url = request.url
+      const route = profileRoute(location.href)
       const cleanup = () => {
         this.removeEventListener('load', onLoad)
         this.removeEventListener('loadend', cleanup)
@@ -264,7 +304,7 @@ export default defineContentScript({
           }
 
           if (this.responseType === 'json') {
-            publishCapturedMedia(responseUrl, this.response)
+            publishCapturedMedia(responseUrl, this.response, route)
           } else if (
             (!this.responseType || this.responseType === 'text')
             && shouldParseJson(
@@ -275,7 +315,7 @@ export default defineContentScript({
             const result = safeParse(this.responseText)
 
             if (result.success) {
-              publishCapturedMedia(responseUrl, result.value)
+              publishCapturedMedia(responseUrl, result.value, route)
             }
           }
         } catch {

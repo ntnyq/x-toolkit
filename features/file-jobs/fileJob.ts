@@ -3,14 +3,27 @@ import { browser } from '#imports'
 import { buildFilename } from '~/features/preferences/filename'
 import { FileJobResponseSchema } from '~/schemas/fileJob/request'
 import { saveBlob } from '~/utils/download/saveBlob'
-import type { DownloadRequest } from '~/features/downloads/types'
-import type { FileJobSchema } from '~/schemas/fileJob/request'
+import type {
+  DownloadRequest,
+  DownloadSaveOptions,
+} from '~/features/downloads/types'
 
 export type FileJobProgress =
   | 'waiting'
   | 'fetching'
   | 'saving'
   | { completed: number; total: number }
+
+interface FileJobDownloadOptions extends DownloadSaveOptions {
+  /**
+   * Cancels conversion and saving for this item.
+   */
+  signal: AbortSignal
+  /**
+   * Reports phase changes and GIF encoding progress.
+   */
+  onProgress: (progress: FileJobProgress) => void
+}
 
 export async function readFileJob() {
   const response: unknown = await browser.runtime.sendMessage({
@@ -28,12 +41,13 @@ export async function readFileJob() {
  */
 export async function downloadFileJobItem(
   request: DownloadRequest,
-  settings: Pick<
-    v.InferOutput<typeof FileJobSchema>,
-    'filenameTemplate' | 'saveAs'
-  >,
-  signal: AbortSignal,
-  onProgress: (progress: FileJobProgress) => void,
+  {
+    filenameTemplate,
+    saveAs,
+    directory = '',
+    signal,
+    onProgress,
+  }: FileJobDownloadOptions,
 ) {
   if (request.type !== 'download-video' || request.kind !== 'animated_gif') {
     throw new Error('invalidRequest')
@@ -46,18 +60,21 @@ export async function downloadFileJobItem(
   const output = await encodeGif(request.url, signal, (completed, total) =>
     onProgress({ completed, total }),
   )
-  const filename = buildFilename(
-    request,
-    settings.filenameTemplate,
-    output,
-    'gif',
-  )
+  const filename = buildFilename(request, filenameTemplate, {
+    dimensions: output,
+    extension: 'gif',
+  })
 
   onProgress('saving')
-  await saveBlob(output.file, filename, settings.saveAs, signal)
+  const saved = await saveBlob(output.file, {
+    filename: directory + filename,
+    saveAs,
+    signal,
+  })
 
   return {
     status: 'complete',
+    savedId: saved?.id,
     bytes: output.file.size,
     filename,
   } as const

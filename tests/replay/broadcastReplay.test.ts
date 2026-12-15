@@ -198,26 +198,26 @@ mid.m3u8
 #EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=360x640,CODECS="av01.0.04M.08"
 alternate-codec.m3u8
 `
-  const full = selectReplayVariant(master, playlist, 'highest')
-  const capped = selectReplayVariant(master, playlist, '720p')
+  const full = selectReplayVariant(master, playlist, { quality: 'highest' })
+  const capped = selectReplayVariant(master, playlist, { quality: '720p' })
 
   expect(full?.height).toBe(1920)
   expect(capped?.videoUrl).toBe('https://video.twimg.com/replay/mid.m3u8')
   expect(capped?.audioUrl).toBe('https://video.twimg.com/replay/main.m3u8')
   expect(capped?.audioRequired).toBe(true)
-  expect(selectReplayVariant(master, playlist, 'smallest')?.width).toBe(720)
+  expect(
+    selectReplayVariant(master, playlist, { quality: 'smallest' })?.width,
+  ).toBe(720)
   expect(() =>
-    selectReplayVariant(
-      master.replace('DEFAULT=YES', 'DEFAULT=NO'),
-      playlist,
-      'highest',
-    ),
+    selectReplayVariant(master.replace('DEFAULT=YES', 'DEFAULT=NO'), playlist, {
+      quality: 'highest',
+    }),
   ).toThrow(ReplayFormatError)
   expect(() =>
     selectReplayVariant(
       master.replace('large.m3u8', '//example.com/large.m3u8'),
       playlist,
-      'highest',
+      { quality: 'highest' },
     ),
   ).toThrow(ReplayFormatError)
 })
@@ -234,12 +234,15 @@ unsupported.m3u8
 #EXT-X-STREAM-INF:BANDWIDTH=300000,RESOLUTION=320x180
 small.m3u8
 `
-  const first = selectReplayVariant(master, playlist, 'smallest')
+  const first = selectReplayVariant(master, playlist, { quality: 'smallest' })
 
-  const exact = selectReplayVariant(master, playlist, 'highest', undefined, {
-    width: 320,
-    height: 180,
-    bitrate: 300000,
+  const exact = selectReplayVariant(master, playlist, {
+    quality: 'highest',
+    rendition: {
+      width: 320,
+      height: 180,
+      bitrate: 300000,
+    },
   })
 
   expect(exact?.segmentPlaylistUrls).toEqual([])
@@ -254,12 +257,18 @@ small.m3u8
     bitrate: 600000,
   })
 
-  const second = selectReplayVariant(master, playlist, 'smallest', first?.retry)
+  const second = selectReplayVariant(master, playlist, {
+    quality: 'smallest',
+    retry: first?.retry,
+  })
 
   expect(second?.videoUrl).toBe(new URL('medium.m3u8', playlist).href)
   expect(second?.audioUrl).toBe(new URL('fallback-audio.m3u8', playlist).href)
 
-  const third = selectReplayVariant(master, playlist, 'smallest', second?.retry)
+  const third = selectReplayVariant(master, playlist, {
+    quality: 'smallest',
+    retry: second?.retry,
+  })
 
   expect(third?.videoUrl).toBe(new URL('large.m3u8', playlist).href)
   expect(third?.retry).toBeUndefined()
@@ -267,8 +276,7 @@ small.m3u8
     selectReplayVariant(
       master.replace('medium.m3u8', 'updated.m3u8'),
       playlist,
-      'smallest',
-      first?.retry,
+      { quality: 'smallest', retry: first?.retry },
     ),
   ).toThrow(ReplayFormatError)
 })
@@ -281,7 +289,7 @@ preferred.m3u8
 playable.m3u8
 `
 
-  const selected = selectReplayVariant(master, playlist, 'highest')
+  const selected = selectReplayVariant(master, playlist, { quality: 'highest' })
 
   expect(selected?.videoUrl).toBe(new URL('playable.m3u8', playlist).href)
   expect(selected?.retry).toBeUndefined()
@@ -358,7 +366,9 @@ parts/0002.m4s
 `
 
 test('keeps initialization and media segments in playlist order', () => {
-  expect(selectReplayVariant(media, playlist, 'highest')).toBeUndefined()
+  expect(
+    selectReplayVariant(media, playlist, { quality: 'highest' }),
+  ).toBeUndefined()
   expect(parseReplayTrack(media, playlist)).toStrictEqual({
     init: 'https://video.twimg.com/replay/init.mp4?key=example',
     segments: [
@@ -436,9 +446,15 @@ test('selects and parses the finished Periscope transport stream layout', () => 
     '#EXT-X-ENDLIST',
   ].join('\n')
 
-  expect(selectReplayVariant(master, url, 'highest')?.videoUrl).toBe(videoUrl)
-  expect(selectReplayVariant(master, url, '480p')?.height).toBe(480)
-  expect(selectReplayVariant(master, url, '360p')?.height).toBe(320)
+  expect(
+    selectReplayVariant(master, url, { quality: 'highest' })?.videoUrl,
+  ).toBe(videoUrl)
+  expect(selectReplayVariant(master, url, { quality: '480p' })?.height).toBe(
+    480,
+  )
+  expect(selectReplayVariant(master, url, { quality: '360p' })?.height).toBe(
+    320,
+  )
   expect(parseReplayTrack(media, videoUrl)).toStrictEqual({
     segments: [
       'https://prod-fastly-p.video.pscp.tv/replay/one.ts',
@@ -505,15 +521,18 @@ test('ordinary X masters retain per-quality audio groups and reject vanished exa
   const exact = { width: 480, height: 270, bitrate: 197772 }
 
   expect(
-    selectReplayVariant(master, url, 'highest', undefined, exact),
+    selectReplayVariant(master, url, { quality: 'highest', rendition: exact }),
   ).toMatchObject({
     ...exact,
     audioUrl: 'https://video.twimg.com/amplify_video/99/pl/mp4a/32000/a.m3u8',
   })
   expect(() =>
-    selectReplayVariant(master, url, 'highest', undefined, {
-      ...exact,
-      bitrate: 197773,
+    selectReplayVariant(master, url, {
+      quality: 'highest',
+      rendition: {
+        ...exact,
+        bitrate: 197773,
+      },
     }),
   ).toThrow()
 })

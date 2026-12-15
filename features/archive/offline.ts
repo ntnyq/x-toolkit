@@ -1,0 +1,101 @@
+import style from './offline.css?raw'
+import { i18n } from '#i18n'
+import { formats } from '~/schemas/archive/model'
+import type { Media, StoredPost, Task } from '~/schemas/archive/model'
+
+const escape = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+
+function relativePath(path: string) {
+  return `../../../${path.split('/').slice(1).map(encodeURIComponent).join('/')}`
+}
+
+export function offlineRow(post: StoredPost, items: Media[]) {
+  const date = post.createdAt?.slice(0, 10) ?? ''
+  const text = post.text?.trim()
+  const caption = escape(text?.slice(0, 100) || post.id)
+  const links = items
+    .map(item =>
+      item.file
+        ? `<a href="${relativePath(item.file.path)}">${escape(item.file.path)}</a>`
+        : `<div>${i18n.t(`archive.${item.format}`)} · ${i18n.t(`archive.${item.status}`)}</div>`,
+    )
+    .join('')
+  const file =
+    items.find(item => item.file && !item.file.path.endsWith('.mp4'))?.file
+    ?? items.find(item => item.file)?.file
+  const path = file && relativePath(file.path)
+  const preview = path
+    ? path.endsWith('.mp4')
+      ? `<video src="${path}" controls preload="none"></video>`
+      : `<a href="${path}"><img src="${path}" loading="lazy" alt="${i18n.t('archive.preview')}"></a>`
+    : i18n.t(items.length ? 'archive.notSaved' : 'archive.posts')
+
+  return `<article data-date="${date}" data-type="${items.map(item => item.format).join(' ')}">
+ <figure>${preview}</figure>
+ <details><summary>${caption}</summary>${text ? `<p>${escape(text)}</p>` : ''}${links}</details>
+ <small>${date} · ${i18n.t(`archive.${post.kind}`)}${text ? ` · ${post.id}` : ''}</small></article>`
+}
+
+export function offlineHeader(task: Task) {
+  const { profile, checkpoint: cp, counts } = task
+  const title = i18n.t('archive.offline')
+
+  return `<!doctype html><html lang="${i18n.t('extension.language')}"><head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; media-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+ <title>@${profile.author} · ${title}</title><style>${style}</style></head><body>
+ <header><strong>X Toolkit</strong><span>${title}</span><button id="theme" aria-label="${i18n.t('archive.dark')}" data-light="${i18n.t('archive.light')}" data-dark="${i18n.t('archive.dark')}">◐</button></header>
+ <section><h1>@${profile.author}</h1><span>${i18n.t('archive.localFiles')}</span></section>
+ <p>${cp.earliest?.slice(0, 10) ?? ''} – ${cp.latest?.slice(0, 10) ?? ''} · ${i18n.t('archive.posts')} ${cp.selected} · ${i18n.t('archive.localFiles')} ${counts.saved + counts.skipped}</p>
+ <form><input type="date" aria-label="${i18n.t('archive.from')}"> – <input type="date" aria-label="${i18n.t('archive.to')}">
+ <select aria-label="${i18n.t('archive.formats')}"><option value="">${i18n.t('archive.allFormats')}</option>
+ ${formats.map(key => `<option value="${key}">${i18n.t(`archive.${key}`)}</option>`).join('')}</select>
+ <button type="reset">${i18n.t('archive.clear')}</button></form>
+ <dialog><button aria-label="${i18n.t('archive.close')}">×</button><img alt="${i18n.t('archive.preview')}"><p></p></dialog>
+ <p id="empty" hidden>${i18n.t('archive.empty')}</p><main>`
+}
+
+export const offlineFooter = `</main><script>
+const dialog=document.querySelector('dialog')
+dialog.querySelector('button').onclick=()=>dialog.close()
+document.querySelector('main').onclick=event=>{
+ const link=event.target.closest('figure a')
+ if(!link)return
+ event.preventDefault()
+ dialog.querySelector('img').src=link.href
+ const article=link.closest('article')
+ dialog.querySelector('p').textContent=(article.querySelector('p')||article.querySelector('summary')).textContent
+ dialog.showModal()
+}
+const form=document.querySelector('form')
+function filter(){
+ const [from,to,kind]=form.elements
+ let count=0
+ for(const el of document.querySelectorAll('article')){
+  const date=el.dataset.date
+  el.hidden=Boolean(from.value&&date<from.value||to.value&&(!date||date>to.value)||kind.value&&!el.dataset.type.split(' ').includes(kind.value))
+  if(!el.hidden) count++
+ }
+ document.getElementById('empty').hidden=count>0
+}
+form.oninput=filter
+form.onreset=event=>{
+ event.preventDefault()
+ for(const field of form.querySelectorAll('input,select')) field.value=''
+ filter()
+}
+filter()
+const theme=document.getElementById('theme')
+let dark=matchMedia('(prefers-color-scheme:dark)').matches
+function update(){
+ document.documentElement.style.colorScheme=dark?'dark':'light'
+ theme.ariaLabel=theme.title=dark?theme.dataset.light:theme.dataset.dark
+}
+theme.onclick=()=>{dark=!dark;update()}
+update()
+</script></body></html>`

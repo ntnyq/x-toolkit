@@ -68,7 +68,10 @@ function readPageBroadcastReplay(broadcastId: string) {
  * @param ctx - WXT context controlling page events and resource invalidation.
  * @returns The snapshot and operations for observing, scanning, and requesting captured posts.
  */
-export function createPageMedia(ctx: ContentScriptContext) {
+export function createPageMedia(
+  ctx: ContentScriptContext,
+  onProfile?: (payload: unknown) => void,
+) {
   const replayByPostId = new Map<string, BroadcastReplay>()
   const postById = new Map<
     string,
@@ -267,7 +270,7 @@ export function createPageMedia(ctx: ContentScriptContext) {
     scheduleScan()
   }
 
-  observeEmbeddedPosts(ctx.signal, capturePost)
+  observeEmbeddedPosts({ signal: ctx.signal, onPost: capturePost, onProfile })
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
     if (event.source !== window || event.origin !== location.origin) {

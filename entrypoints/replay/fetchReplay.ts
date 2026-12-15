@@ -119,17 +119,24 @@ async function fetchBytes(url: string, maxBytes: number, signal: AbortSignal) {
  * Fetches and validates an initialization segment or media segment.
  *
  * @param url - Media URL resolved and validated by the playlist parser.
- * @param signal - Signal used to cancel the request and any retries.
- * @param validate - Validator for the expected media format.
- * @param retryMalformed - Whether a format error triggers one additional fetch.
+ * @param options - Request cancellation, validation, and retry settings.
+ * @param options.signal - Signal used to cancel the request and any retries.
+ * @param options.validate - Validator for the expected media format.
+ * @param options.retryMalformed - Whether a format error triggers one additional fetch.
  * @returns The validated media bytes.
  * @throws {ReplayFormatError} When validation fails after any allowed retry.
  */
 export async function fetchReplayResource(
   url: string,
-  signal: AbortSignal,
-  validate: (bytes: Uint8Array) => void,
-  retryMalformed = true,
+  {
+    signal,
+    validate,
+    retryMalformed = true,
+  }: {
+    signal: AbortSignal
+    validate: (bytes: Uint8Array) => void
+    retryMalformed?: boolean
+  },
 ) {
   return retry(
     async () => {

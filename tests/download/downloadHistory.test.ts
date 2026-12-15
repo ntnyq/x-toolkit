@@ -123,16 +123,16 @@ test('searches filenames, authors and post IDs without mutating or reordering hi
   const original = structuredClone(history)
 
   expect(
-    filterDownloadHistory(history, '  DEMO  ').map(item => item.id),
+    filterDownloadHistory(history, { query: '  DEMO  ' }).map(item => item.id),
   ).toStrictEqual([42, 44])
   expect(
-    filterDownloadHistory(history, 'alice').map(item => item.id),
+    filterDownloadHistory(history, { query: 'alice' }).map(item => item.id),
   ).toStrictEqual([42])
   expect(
-    filterDownloadHistory(history, '456').map(item => item.id),
+    filterDownloadHistory(history, { query: '456' }).map(item => item.id),
   ).toStrictEqual([43])
-  expect(filterDownloadHistory(history, '  ')).toStrictEqual(history)
-  expect(filterDownloadHistory(history, 'absent')).toStrictEqual([])
+  expect(filterDownloadHistory(history, { query: '  ' })).toStrictEqual(history)
+  expect(filterDownloadHistory(history, { query: 'absent' })).toStrictEqual([])
   expect(history).toStrictEqual(original)
 })
 
@@ -143,11 +143,13 @@ test('combines text search with an exact case-insensitive author filter', () => 
     { ...download, id: 44, author: undefined },
   ]
 
-  expect(filterDownloadHistory(history, 'demo', '@aLiCe')).toStrictEqual([
-    download,
-  ])
-  expect(filterDownloadHistory(history, 'absent', 'Alice')).toStrictEqual([])
-  expect(filterDownloadHistory(history, '', 'Ali')).toStrictEqual([])
+  expect(
+    filterDownloadHistory(history, { query: 'demo', author: '@aLiCe' }),
+  ).toStrictEqual([download])
+  expect(
+    filterDownloadHistory(history, { query: 'absent', author: 'Alice' }),
+  ).toStrictEqual([])
+  expect(filterDownloadHistory(history, { author: 'Ali' })).toStrictEqual([])
 })
 
 test('keeps dimensions and extensions visible without changing the original filename', () => {
@@ -203,13 +205,27 @@ test('combines media group, author and text filters and validates the saved imag
     { ...download, id: -4, format: 'gif', filename: 'movie.gif' },
   ]
 
-  expect(filterDownloadHistory(rows, '', '', 'video')).toEqual(rows.slice(0, 2))
-  expect(filterDownloadHistory(rows, '', '', 'image')).toEqual(rows.slice(2, 4))
-  expect(filterDownloadHistory(rows, 'cover', '@alice', 'image')).toEqual([
-    rows[3],
-  ])
-  expect(filterDownloadHistory(rows, 'cover', 'Bob', 'image')).toEqual([])
-  expect(filterDownloadHistory(rows, '', '', 'gif')).toEqual([rows[4]])
+  expect(filterDownloadHistory(rows, { type: 'video' })).toEqual(
+    rows.slice(0, 2),
+  )
+  expect(filterDownloadHistory(rows, { type: 'image' })).toEqual(
+    rows.slice(2, 4),
+  )
+  expect(
+    filterDownloadHistory(rows, {
+      query: 'cover',
+      author: '@alice',
+      type: 'image',
+    }),
+  ).toEqual([rows[3]])
+  expect(
+    filterDownloadHistory(rows, {
+      query: 'cover',
+      author: 'Bob',
+      type: 'image',
+    }),
+  ).toEqual([])
+  expect(filterDownloadHistory(rows, { type: 'gif' })).toEqual([rows[4]])
   expect(rows.every(isDownloadStatus)).toBe(true)
   expect(isDownloadStatus({ ...rows[3], imageSize: 'invalid' })).toBe(false)
 })

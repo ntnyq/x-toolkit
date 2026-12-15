@@ -8,13 +8,9 @@ import {
 } from '~/utils/replay/storage'
 import { assembleReplay } from './assembleReplay'
 import { stageReplay } from './stageReplay'
-import type { DownloadPreferences } from '~/features/preferences/types'
+import type { DownloadSaveOptions } from '~/features/downloads/types'
 import type { HlsSource } from '~/schemas/replay/video'
-import type {
-  ReplayQualityPreference,
-  ReplayRendition,
-  ReplayRenditionRetry,
-} from '~/utils/replay/playlist'
+import type { ReplaySelectionOptions } from '~/utils/replay/playlist'
 import type { ReplayFetchingProgress } from './stageReplay'
 
 /**
@@ -28,6 +24,18 @@ const REPLAY_WORKSPACE_NAME = 'broadcast-replay'
 export type ReplayProgress =
   | { phase: 'waiting' | 'validating' | 'assembling' | 'saving' }
   | ReplayFetchingProgress
+
+interface ReplayDownloadOptions
+  extends DownloadSaveOptions, ReplaySelectionOptions {
+  /**
+   * Cancels the task and its active operations.
+   */
+  signal: AbortSignal
+  /**
+   * Reports phase changes and media segment counts.
+   */
+  onProgress: (progress: ReplayProgress) => void
+}
 
 /**
  * Reads the input size budget from the browser's origin storage estimate.
@@ -68,25 +76,26 @@ async function removeTemporaryFiles(root: FileSystemDirectoryHandle) {
  * The exclusive lock protects the temporary files until the native download settles.
  *
  * @param source - Validated media metadata and captured playlist URL.
- * @param quality - Preferred playback quality for rendition selection.
- * @param preferences - Filename template and browser save prompt preferences.
- * @param signal - Signal used to cancel the task and its active operations.
- * @param onProgress - Callback for phase changes and media segment counts.
- * @param retry - Exact alternative rendition to try after a previous failure.
- * @param rendition - Exact quality selected in the media list.
- * @returns A promise that resolves after the browser reports a completed download.
+ * @param options - Rendition selection, save settings, cancellation, and progress reporting.
+ * @returns The filename, size in bytes, and browser download ID when available.
  * @throws {ReplayStorageError} When temporary storage is unavailable or insufficient.
  * @throws When the task is aborted or a playlist, media, or save operation fails.
  */
 export async function downloadReplay(
   source: HlsSource,
-  quality: ReplayQualityPreference,
-  preferences: Pick<DownloadPreferences, 'saveAs' | 'filenameTemplate'>,
-  signal: AbortSignal,
-  onProgress: (progress: ReplayProgress) => void,
-  retry?: ReplayRenditionRetry,
-  rendition?: ReplayRendition,
+  options: ReplayDownloadOptions,
 ) {
+  const {
+    quality,
+    filenameTemplate,
+    saveAs,
+    directory = '',
+    signal,
+    onProgress,
+    retry,
+    rendition,
+  } = options
+
   onProgress({ phase: 'waiting' })
 
   return navigator.locks.request(
@@ -107,12 +116,12 @@ export async function downloadReplay(
           throw new ReplayStorageError()
         }
 
-        const directory = await root.getDirectoryHandle(REPLAY_WORKSPACE_NAME, {
+        const workspace = await root.getDirectoryHandle(REPLAY_WORKSPACE_NAME, {
           create: true,
         })
 
         const { video, audio, audioRequired, variant, stagedBytes } =
-          await stageReplay(source.playlist, directory, {
+          await stageReplay(source.playlist, workspace, {
             quality,
             inputBudgetBytes,
             signal,
@@ -128,7 +137,10 @@ export async function downloadReplay(
         }
 
         onProgress({ phase: 'assembling' })
-        const result = await assembleReplay(video, audio, directory, signal, {
+        const result = await assembleReplay(video, {
+          audio,
+          directory: workspace,
+          signal,
           audioRequired,
           retry: variant?.retry,
         })
@@ -143,15 +155,20 @@ export async function downloadReplay(
                   createdAt: source.post.createdAt,
                 }
               : source,
-            preferences.filenameTemplate,
-            variant,
+            filenameTemplate,
+            { dimensions: variant },
           )
 
           onProgress({ phase: 'saving' })
-          await saveBlob(result.file, filename, preferences.saveAs, signal)
+          const saved = await saveBlob(result.file, {
+            filename: directory + filename,
+            saveAs,
+            signal,
+          })
 
           return {
             filename,
+            ...(saved ? { savedId: saved.id } : {}),
             bytes: result.file.size,
           }
         } finally {

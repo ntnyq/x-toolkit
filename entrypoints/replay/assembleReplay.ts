@@ -17,10 +17,10 @@ const REMUX_IDLE_TIMEOUT_MS = 15 * TIME_UNITS.MINUTE
  * Assembles the staged tracks in a Worker and validates the resulting MP4.
  *
  * @param video - Staged video input, which may also contain audio.
- * @param audio - Staged input for a separate audio rendition, if present.
- * @param directory - OPFS workspace for the Worker output.
- * @param signal - Signal used to cancel assembly.
- * @param options - Output validation and rendition retry settings.
+ * @param options - Additional tracks, workspace, cancellation, and validation settings.
+ * @param options.audio - Staged input for a separate audio rendition, if present.
+ * @param options.directory - OPFS workspace for the Worker output.
+ * @param options.signal - Signal used to cancel assembly.
  * @param options.audioRequired - Whether the MP4 must contain an audio track.
  * @param options.retry - Alternative rendition to attach to MPEG-TS processing errors.
  * @returns The validated Worker result, which the caller must dispose after saving.
@@ -29,13 +29,19 @@ const REMUX_IDLE_TIMEOUT_MS = 15 * TIME_UNITS.MINUTE
  */
 export async function assembleReplay(
   video: RemuxInput,
-  audio: RemuxInput | undefined,
-  directory: FileSystemDirectoryHandle,
-  signal: AbortSignal,
   {
+    audio,
+    directory,
+    signal,
     audioRequired,
     retry,
-  }: { audioRequired: boolean; retry?: ReplayRenditionRetry },
+  }: {
+    audio?: RemuxInput
+    directory: FileSystemDirectoryHandle
+    signal: AbortSignal
+    audioRequired: boolean
+    retry?: ReplayRenditionRetry
+  },
 ) {
   const isVideoTransportStream = !(video instanceof Blob)
   const isAudioTransportStream = !isUndefined(audio) && !(audio instanceof Blob)

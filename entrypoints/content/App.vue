@@ -7,6 +7,7 @@ import IconButton from '~/components/shared/IconButton.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
+import ArchiveButton from '~/features/archive/ArchiveButton.vue'
 import DownloadWorkspace from '~/features/media-selection/DownloadWorkspace.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
@@ -17,6 +18,7 @@ import type { PageMediaSnapshot } from '~/types/video'
  * State supplied by the content script that owns the floating download panel.
  */
 interface Props {
+  profile?: string
   /**
    * Videos associated with posts on the current page.
    */
@@ -158,6 +160,10 @@ watch(
         class="animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none xvd-panel-shadow max-h-[inherit] w-full flex flex-col overflow-hidden overscroll-contain border border-border rounded-2xl bg-background"
       >
         <SurfaceHeader :title="i18n.t('extension.name')">
+          <ArchiveButton
+            v-if="profile"
+            :profile
+          />
           <IconButton
             @click="openSettings"
             :label="i18n.t('common.settings')"

@@ -1,8 +1,10 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
+import { createTask } from '~/features/archive/task'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
 import { fileTasks } from '../../entrypoints/background/fileTasks'
 import { normalizePreferences } from '../../features/preferences/preferences'
+import type { Media } from '~/schemas/archive/model'
 import type {
   DownloadRecord,
   DownloadRequest,
@@ -607,10 +609,12 @@ test('warns about completed media across quality URLs and requires explicit repe
     ok: false,
     error: 'duplicateDownload',
   })
-  expect(await manager.enqueueDownload(request, true)).toStrictEqual({
-    ok: true,
-    downloadId: 2,
-  })
+  expect(await manager.enqueueDownload(request, { force: true })).toStrictEqual(
+    {
+      ok: true,
+      downloadId: 2,
+    },
+  )
   expect(calls.length).toBe(2)
 })
 
@@ -619,7 +623,7 @@ test('allows an explicit retry of a failed repeat while still prompting on new d
 
   await manager.enqueueDownload(request)
   items.get(1)!.state = 'complete'
-  await manager.enqueueDownload(request, true)
+  await manager.enqueueDownload(request, { force: true })
   items.get(2)!.state = 'interrupted'
 
   expect(await manager.enqueueDownload(request)).toStrictEqual({
@@ -919,8 +923,7 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
 
   await manager.enqueueBatch(
     [hls, { ...hls, postId: '456' }, { ...request, postId: '789' }],
-    false,
-    7,
+    { sourceTabId: 7 },
   )
   expect(calls).toHaveLength(1)
   const [mp4, second, first] = await manager.list()
@@ -929,17 +932,19 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
   expect(second?.state).toBe('queued')
   expect(first?.state).toBe('in_progress')
   expect.assert(first && second)
-  expect(await manager.claimHls(first.id, 41)).toMatchObject({ sourceTabId: 7 })
+  expect(await manager.claimHls({ id: first.id, tabId: 41 })).toMatchObject({
+    sourceTabId: 7,
+  })
   const restored = createDownloadManager(options)
 
-  expect(await restored.claimHls(first.id, 41)).toBeUndefined()
+  expect(await restored.claimHls({ id: first.id, tabId: 41 })).toBeUndefined()
   expect(await restored.performAction(first.id, 'pause')).toEqual({
     ok: false,
     error: 'pauseUnavailable',
   })
   expect(await restored.performAction(first.id, 'cancel')).toEqual({ ok: true })
   expect(cancelHls).toHaveBeenCalledWith(first.id)
-  expect(await restored.claimHls(second.id, 42)).toBeDefined()
+  expect(await restored.claimHls({ id: second.id, tabId: 42 })).toBeDefined()
   expect(await restored.performAction(first.id, 'retry')).toMatchObject({
     ok: true,
   })
@@ -1004,7 +1009,7 @@ test('a poster reuses one queue ID, cancels independently of its video and ignor
   const result = await manager.enqueueDownload(poster)
 
   expect.assert(result.ok)
-  expect(await manager.enqueueDownload(poster, true)).toEqual(result)
+  expect(await manager.enqueueDownload(poster, { force: true })).toEqual(result)
   await manager.enqueueDownload(request)
   expect(await manager.performAction(result.downloadId, 'pause')).toMatchObject(
     { ok: false },
@@ -1012,7 +1017,7 @@ test('a poster reuses one queue ID, cancels independently of its video and ignor
   expect(await manager.performAction(result.downloadId, 'cancel')).toEqual({
     ok: true,
   })
-  expect(save.mock.calls[0]?.[3].aborted).toBe(true)
+  expect(save.mock.calls[0]?.[1].signal.aborted).toBe(true)
   first.resolve(image)
   expect(await manager.list()).toMatchObject([
     { state: 'in_progress' },
@@ -1075,8 +1080,11 @@ test('only one ready GIF occupies a slot and later videos cannot skip a ready GI
   const [, second, first] = await manager.list()
 
   expect.assert(first && second)
-  await manager.readyGif(8, first.id, false)
-  await manager.readyGif(8, second.id, false)
+  expect(await manager.readyGif({ id: first.id, tabId: 9, retry: false })).toBe(
+    false,
+  )
+  await manager.readyGif({ id: first.id, tabId: 8, retry: false })
+  await manager.readyGif({ id: second.id, tabId: 8, retry: false })
   expect(files.gifAction).not.toHaveBeenCalled()
   items.get(1)!.state = 'complete'
   await manager.refresh(1)
@@ -1085,12 +1093,12 @@ test('only one ready GIF occupies a slot and later videos cannot skip a ready GI
   await manager.refresh(2)
   expect(files.gifAction).toHaveBeenCalledOnce()
   expect(items.has(3)).toBe(true)
-  await manager.updateTask(
-    8,
-    first.id,
-    { state: 'complete', filename: 'done.gif', bytes: 4 },
-    'gif',
-  )
+  await manager.updateTask({
+    id: first.id,
+    tabId: 8,
+    update: { state: 'complete', filename: 'done.gif', bytes: 4 },
+    format: 'gif',
+  })
   expect(files.gifAction).toHaveBeenCalledWith(second.id, 'start')
 })
 
@@ -1135,4 +1143,68 @@ test('restart preserves terminal task states even when an old task tab still exi
     { id: -2, state: 'interrupted' },
     { id: -1, state: 'cancelled' },
   ])
+})
+
+test('archive holds its receipt across a restart and manual queue history clearing', async () => {
+  const { manager, ports, items, calls } = setup()
+  const task = createTask(
+    {
+      type: 'archive-create',
+      source: 'page',
+      profile: { author: 'ntnyq', userId: '12' },
+      options: {
+        scope: { mode: 'all' },
+        kinds: ['original'],
+        formats: ['video'],
+        layout: 'month',
+        skip: true,
+        stream: false,
+        text: false,
+      },
+      budget: 1,
+    },
+    normalizePreferences({ saveAs: true, filenameTemplate: '{postId}' }),
+  )
+  const submission = crypto.randomUUID()
+  const item: Media = {
+    schemaVersion: 1,
+    taskId: task.id,
+    postId: '123',
+    index: 1,
+    format: 'video',
+    status: 'queued',
+    key: `12:${'a'.repeat(64)}`,
+    attempts: 1,
+    sort: 'test',
+    directory: 'X-Toolkit/ntnyq/2026/10/',
+    submission,
+  }
+
+  await manager.enqueueArchive(task, [item], [request])
+  expect(calls[0]).toMatchObject({
+    filename: 'X-Toolkit/ntnyq/2026/10/123.mp4',
+    saveAs: true,
+  })
+  await manager.enqueueDownload(request)
+  expect((await manager.performAction(1, 'cancel', { submission })).ok).toBe(
+    false,
+  )
+  const native = items.get(1)
+
+  if (!native) {
+    throw new Error('native download missing')
+  }
+
+  native.state = 'complete'
+  const restored = createDownloadManager(ports)
+
+  await restored.refresh()
+  expect(await restored.clearHistory()).toBe(0)
+  expect((await restored.archiveSnapshot()).records[0]).toMatchObject({
+    id: 1,
+    state: 'complete',
+    archiveRefs: [submission],
+  })
+  await restored.acknowledge(new Set([submission]))
+  expect(await restored.clearHistory()).toBe(1)
 })

@@ -1,0 +1,562 @@
+<script lang="ts" setup>
+import {
+  Archive,
+  ArrowUpRight,
+  Braces,
+  CalendarDays,
+  CircleAlert,
+  CircleCheck,
+  CircleX,
+  Download,
+  Ellipsis,
+  ExternalLink,
+  FileArchive,
+  FileCheck2,
+  FileJson,
+  FileOutput,
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  Globe,
+  History,
+  Info,
+  PanelsTopLeft,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Square,
+  Trash2,
+} from '@lucide/vue'
+import { i18n } from '#i18n'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '~/components/ui/alert-dialog'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '~/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '~/components/ui/dropdown-menu'
+import { Progress } from '~/components/ui/progress'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '~/components/ui/tooltip'
+import { states } from '~/schemas/archive/model'
+import { formatBytes } from '~/utils/formatBytes'
+import ArchiveIcon from './ArchiveIcon.vue'
+import { archivePhase, mediaCount } from './presentation'
+import type { VNode } from 'vue'
+import type { actions } from '~/schemas/archive/messages'
+import type { Profile, Task } from '~/schemas/archive/model'
+
+interface Props {
+  /** Current archive. */
+  task: Task
+  /** Records used to calculate the account deletion scope. */
+  tasks: Task[]
+  /** Operation in progress. */
+  busy: boolean
+  /** Profile available for a new incremental task. */
+  profile?: Profile
+  /** The original package is available in this tab. */
+  connected: boolean
+}
+
+const props = defineProps<Props>()
+
+const emit = defineEmits<{
+  action: [action: (typeof actions)[number]]
+  export: []
+  focus: []
+  failed: []
+  increment: []
+}>()
+
+defineSlots<{
+  default: () => VNode[]
+}>()
+
+const modal = shallowRef<'settings' | 'export'>()
+const danger = shallowRef<'cancel' | 'delete' | 'deleteAccount'>()
+
+const cp = computed(() => props.task.checkpoint)
+const counts = computed(() => props.task.counts)
+const phase = computed(() => archivePhase(props.task))
+const collecting = computed(() =>
+  ['scanning', 'paused'].includes(props.task.scan),
+)
+const running = computed(() =>
+  ['downloading', 'paused'].includes(props.task.download),
+)
+const inactive = computed(() => idle(props.task))
+const accountTasks = computed(() =>
+  props.tasks.filter(t => t.profile.userId === props.task.profile.userId),
+)
+const affected = computed(() =>
+  danger.value === 'deleteAccount' ? accountTasks.value : [props.task],
+)
+const retryCount = computed(
+  () => counts.value.failed + counts.value.unavailable,
+)
+const total = computed(
+  () => mediaCount(props.task) - counts.value.skipped - counts.value.excluded,
+)
+const percent = computed(() =>
+  Math.round((counts.value.saved * 100) / (total.value || 1)),
+)
+const more = computed(
+  () => props.task.scan !== 'cancelled' && !collecting.value && !running.value,
+)
+const needsLocal = computed(
+  () => props.task.source === 'local' && !props.connected,
+)
+const showExportIcon = computed(
+  () =>
+    inactive.value
+    && (collecting.value
+      || running.value
+      || (more.value
+        && (counts.value.waiting
+          || phase.value === 'ready'
+          || retryCount.value))),
+)
+const sourceIcon = computed(
+  () =>
+    ({
+      page: PanelsTopLeft,
+      local: FileArchive,
+      timeline: Braces,
+      search: Braces,
+    })[props.task.source],
+)
+const scanHint = computed(() => {
+  const { scan, reason, source } = props.task
+
+  if (scan === 'paused') {
+    return i18n.t(`archive.${reason}`)
+  }
+
+  return i18n.t(
+    source === 'page'
+      ? 'archive.scroll'
+      : source === 'local'
+        ? 'archive.choose'
+        : 'archive.scanning',
+  )
+})
+
+const settings = ['text', 'skip', 'stream'] as const
+const outputs = [
+  ['archive.json', 'manifest', FileJson],
+  ['posts.jsonl', 'posts', FileText],
+  ['media.csv', 'media', FileSpreadsheet],
+  ['failed.csv', 'attention', CircleAlert],
+  ['index.html', 'offline', Globe],
+] as const
+
+function idle(t: Task) {
+  return (
+    t.scan !== 'scanning' && t.download !== 'downloading' && !t.counts.queued
+  )
+}
+
+function exportFiles() {
+  modal.value = undefined
+  emit('export')
+}
+
+function confirmAction() {
+  if (danger.value) {
+    emit('action', danger.value)
+  }
+
+  danger.value = undefined
+}
+</script>
+
+<template>
+  <div class="profile">
+    <div class="summary">
+      <div class="titleline">
+        <h1>@{{ task.profile.author }}</h1>
+        <ArchiveIcon
+          @click="emit('focus')"
+          v-if="task.source === 'page'"
+          :icon="ArrowUpRight"
+          :label="i18n.t('archive.focus')"
+          :disabled="busy"
+          size="icon-sm"
+        />
+        <ArchiveIcon
+          v-else
+          :icon="ArrowUpRight"
+          :href="`https://x.com/${task.profile.author}`"
+          :label="i18n.t('common.openX')"
+          as="a"
+          target="_blank"
+          rel="noopener noreferrer"
+          size="icon-sm"
+        />
+        <Badge
+          :class="[phase]"
+          class="phase"
+          ><i
+            :class="[phase]"
+            class="dot"
+          />{{ i18n.t(`archive.${phase}`) }}</Badge
+        >
+      </div>
+      <div class="meta">
+        <span
+          ><component :is="sourceIcon" />{{
+            i18n.t(`archive.${task.source}`)
+          }}</span
+        >
+        <template v-if="cp.earliest"
+          ><i /><span
+            ><CalendarDays />{{ cp.earliest.slice(0, 10) }} –
+            {{ cp.latest?.slice(0, 10) }}</span
+          ></template
+        >
+      </div>
+    </div>
+    <div class="actions">
+      <ArchiveIcon
+        @click="emit('action', 'pause')"
+        v-if="task.scan === 'scanning'"
+        :disabled="busy"
+        :icon="Pause"
+        :label="i18n.t('archive.pause')"
+      />
+      <ArchiveIcon
+        @click="emit('action', 'resume')"
+        v-if="task.scan === 'paused'"
+        :disabled="busy || needsLocal"
+        :icon="Play"
+        :label="i18n.t('archive.resume')"
+      />
+      <ArchiveIcon
+        @click="emit('action', 'refill')"
+        v-if="more && task.source !== 'local'"
+        :disabled="busy"
+        :icon="RefreshCw"
+        :label="i18n.t('archive.refill')"
+      />
+      <ArchiveIcon
+        @click="emit('action', 'check')"
+        v-if="more && (counts.saved || counts.skipped)"
+        :disabled="busy"
+        :icon="FileCheck2"
+        :label="i18n.t('archive.check')"
+      />
+      <ArchiveIcon
+        @click="modal = 'export'"
+        v-if="showExportIcon"
+        :disabled="busy"
+        :icon="FileOutput"
+        :label="i18n.t('archive.export')"
+      />
+      <DropdownMenu
+        ><Tooltip
+          ><TooltipTrigger as-child
+            ><DropdownMenuTrigger as-child
+              ><Button
+                :disabled="busy"
+                :aria-label="i18n.t('common.more')"
+                size="icon"
+                variant="ghost"
+                ><Ellipsis /></Button></DropdownMenuTrigger></TooltipTrigger
+          ><TooltipContent>{{ i18n.t('common.more') }}</TooltipContent></Tooltip
+        >
+        <DropdownMenuContent
+          align="end"
+          class="min-w-52"
+        >
+          <DropdownMenuItem @select="modal = 'settings'"
+            ><SlidersHorizontal />{{
+              i18n.t('archive.settings')
+            }}</DropdownMenuItem
+          >
+          <DropdownMenuItem
+            @select="emit('increment')"
+            v-if="
+              more
+              && profile?.userId === task.profile.userId
+              && task.source !== 'local'
+            "
+            ><History />{{ i18n.t('archive.increment') }}</DropdownMenuItem
+          >
+          <DropdownMenuItem
+            @select="emit('action', 'retry')"
+            v-if="more && retryCount && counts.waiting"
+            :disabled="needsLocal"
+            ><RotateCcw />{{ i18n.t('archive.retry') }} ({{
+              retryCount
+            }})</DropdownMenuItem
+          >
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            @select="danger = 'cancel'"
+            v-if="collecting || running || phase === 'ready'"
+            ><CircleX />{{ i18n.t('archive.cancel') }}</DropdownMenuItem
+          >
+          <template v-if="inactive"
+            ><DropdownMenuItem
+              @select="danger = 'delete'"
+              variant="destructive"
+              ><Trash2 />{{ i18n.t('archive.delete') }}</DropdownMenuItem
+            ><DropdownMenuItem
+              @select="danger = 'deleteAccount'"
+              :disabled="!accountTasks.every(idle)"
+              variant="destructive"
+              ><Archive />{{
+                i18n.t('archive.deleteAccount')
+              }}</DropdownMenuItem
+            ></template
+          >
+        </DropdownMenuContent></DropdownMenu
+      >
+      <ArchiveIcon
+        @click="
+          emit('action', task.download === 'paused' ? 'start' : 'suspend')
+        "
+        v-if="running"
+        :disabled="busy || (task.download === 'paused' && needsLocal)"
+        :class="{ primary: !collecting }"
+        :variant="collecting ? 'outline' : 'default'"
+        :icon="task.download === 'paused' ? Play : Pause"
+        :label="
+          i18n.t(
+            task.download === 'paused'
+              ? 'archive.resumeDownload'
+              : 'archive.suspend',
+          )
+        "
+      />
+      <ArchiveIcon
+        @click="emit('action', 'finish')"
+        v-if="collecting"
+        :disabled="busy"
+        :icon="Square"
+        :label="i18n.t('archive.finish')"
+        variant="default"
+        class="primary"
+      />
+      <ArchiveIcon
+        @click="emit('action', 'start')"
+        v-else-if="more && (counts.waiting || phase === 'ready')"
+        :disabled="busy || needsLocal || !counts.waiting"
+        :icon="Download"
+        :label="i18n.t('download.selected', [counts.waiting])"
+        :caption="counts.waiting"
+        variant="default"
+        class="primary"
+      />
+      <ArchiveIcon
+        @click="emit('action', 'retry')"
+        v-else-if="more && retryCount"
+        :disabled="busy || needsLocal"
+        :icon="RotateCcw"
+        :label="`${i18n.t('archive.retry')} (${retryCount})`"
+        :caption="retryCount"
+        variant="default"
+        class="primary"
+      />
+      <ArchiveIcon
+        @click="modal = 'export'"
+        v-else-if="inactive && !running"
+        :disabled="busy"
+        :icon="FileOutput"
+        :label="i18n.t('archive.export')"
+        variant="default"
+        class="primary"
+      />
+    </div>
+  </div>
+  <div
+    v-if="collecting"
+    class="hint"
+    role="status"
+  >
+    <Info /><span
+      >{{ scanHint }}
+      {{ cp.retryAt ? new Date(cp.retryAt).toLocaleString() : '' }}
+      {{ i18n.t('archive.posts') }} {{ cp.position }}</span
+    >
+    <ArchiveIcon
+      @click="emit('focus')"
+      v-if="task.source === 'page'"
+      :icon="ExternalLink"
+      :label="i18n.t('archive.focus')"
+      :disabled="busy"
+      variant="outline"
+    />
+  </div>
+  <template v-if="task.source === 'timeline' || task.source === 'search'">
+    <p class="muted mt-4">
+      {{ i18n.t('archive.requests') }} {{ cp.used }} / {{ cp.budget }} ·
+      {{ i18n.t('archive.windows') }} {{ cp.windows }}
+    </p>
+    <slot v-if="task.scan === 'paused' || more" />
+  </template>
+  <slot v-if="needsLocal && inactive && phase !== 'cancelled'" />
+  <div
+    v-if="running"
+    class="meter"
+  >
+    <div>
+      <b>{{ i18n.t('archive.saved') }} {{ counts.saved }} / {{ total }}</b
+      ><span>{{ formatBytes(task.bytes) }}</span><strong>{{ percent }}%</strong>
+    </div>
+    <Progress
+      :model-value="percent"
+      :aria-label="i18n.t('download.progress')"
+    />
+  </div>
+  <div
+    v-if="phase === 'done' || phase === 'attention'"
+    :class="[phase === 'done' ? 'success' : 'warn']"
+    class="hint"
+    role="status"
+  >
+    <component :is="phase === 'done' ? CircleCheck : CircleAlert" />
+    <span
+      >{{
+        states
+          .filter(s => s === 'saved' || counts[s])
+          .map(s => `${i18n.t(`archive.${s}`)} ${counts[s]}`)
+          .join(' · ')
+      }}
+      · {{ formatBytes(task.bytes) }}</span
+    >
+    <Button
+      @click="emit('failed')"
+      v-if="counts.failed"
+      size="sm"
+      variant="outline"
+      >{{ i18n.t('archive.onlyFailed') }}</Button
+    >
+    <span
+      v-else
+      class="folder"
+      ><FolderOpen />X-Toolkit/{{ task.profile.author }}/</span
+    >
+  </div>
+  <Dialog
+    @update:open="modal = undefined"
+    :open="!!modal"
+    ><DialogContent>
+      <DialogTitle>{{
+        i18n.t(modal === 'export' ? 'archive.export' : 'archive.settings')
+      }}</DialogTitle>
+      <DialogDescription
+        >@{{ task.profile.author }} · {{ i18n.t(`archive.${task.source}`) }} ·
+        {{ i18n.t('archive.posts') }} {{ cp.selected }} ·
+        {{ i18n.t('archive.media') }} {{ mediaCount(task) }}</DialogDescription
+      >
+      <template v-if="modal === 'export'">
+        <div
+          v-for="[file, key, icon] in outputs"
+          :key="file"
+          class="output"
+        >
+          <component :is="icon" /><b>{{ file }}</b
+          ><span>{{ i18n.t(`archive.${key}`) }}</span>
+        </div>
+        <div class="hint"><Info />{{ i18n.t('archive.offlineHint') }}</div>
+        <div class="buttons">
+          <Button
+            @click="modal = undefined"
+            variant="outline"
+            >{{ i18n.t('common.cancel') }}</Button
+          ><Button
+            @click="exportFiles"
+            :disabled="busy || !inactive"
+            ><Download />{{ i18n.t('archive.exportFiles') }}</Button
+          >
+        </div>
+      </template>
+      <template v-else>
+        <p>
+          {{ i18n.t('archive.matched', [cp.selected, cp.position]) }} ·
+          {{ i18n.t('archive.undated') }} {{ cp.undated }}
+        </p>
+        <p>
+          {{ i18n.t(`archive.${task.scan}`) }} /
+          {{ i18n.t(`archive.${task.download}`) }} ·
+          {{ i18n.t(`archive.${task.reason}`) }}
+        </p>
+        <p>
+          {{ i18n.t(`archive.${task.options.scope.mode}`) }}
+          <template v-if="task.options.scope.mode === 'latest'">{{
+            task.options.scope.limit
+          }}</template
+          ><template v-if="task.options.scope.mode === 'dateRange'"
+            >{{ task.options.scope.start }} – {{ task.options.scope.end }} ·
+            {{ task.options.scope.zone }}</template
+          >
+        </p>
+        <p>
+          {{
+            [...task.options.kinds, ...task.options.formats]
+              .map(key => i18n.t(`archive.${key}`))
+              .join(' · ')
+          }}
+        </p>
+        <p>{{ i18n.t(`archive.${task.options.layout}`) }}</p>
+        <p
+          v-for="key in settings"
+          :key
+        >
+          {{ task.options[key] ? '✓' : '–' }} {{ i18n.t(`archive.${key}`) }}
+        </p>
+      </template>
+    </DialogContent></Dialog
+  >
+  <AlertDialog
+    @update:open="danger = undefined"
+    :open="!!danger"
+    ><AlertDialogContent>
+      <AlertDialogTitle
+        >{{ danger && i18n.t(`archive.${danger}`) }} · @{{
+          task.profile.author
+        }}</AlertDialogTitle
+      >
+      <AlertDialogDescription>{{
+        danger === 'cancel'
+          ? i18n.t('archive.cancelHint')
+          : i18n.t('archive.remove', [
+              affected.length,
+              affected.reduce((sum, t) => sum + t.checkpoint.position, 0),
+            ])
+      }}</AlertDialogDescription>
+      <AlertDialogFooter
+        ><AlertDialogCancel>{{ i18n.t('common.cancel') }}</AlertDialogCancel
+        ><AlertDialogAction
+          @click="confirmAction"
+          class="bg-destructive text-white hover:bg-destructive/90"
+          >{{ danger && i18n.t(`archive.${danger}`) }}</AlertDialogAction
+        ></AlertDialogFooter
+      >
+    </AlertDialogContent></AlertDialog
+  >
+</template>

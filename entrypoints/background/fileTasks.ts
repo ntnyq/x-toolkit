@@ -68,6 +68,7 @@ export const fileTasks = {
   async openGifs(
     gifs: Map<number, DownloadRequest>,
     { filenameTemplate, saveAs }: DownloadPreferences,
+    directories?: string[],
   ) {
     const { id } = await browser.tabs.create({
       url: 'about:blank',
@@ -85,6 +86,7 @@ export const fileTasks = {
         [key]: {
           requests: [...gifs.values()],
           queueIds: [...gifs.keys()],
+          directories,
           filenameTemplate,
           saveAs,
         },

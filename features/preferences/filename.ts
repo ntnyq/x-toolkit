@@ -51,9 +51,10 @@ export function validateFilenameTemplate(
  *
  * @param request - Validated download request with optional post metadata.
  * @param template - Filename pattern containing supported replacement tokens.
- * @param dimensions - Selected rendition dimensions used in place of dimensions inferred from the media URL.
- * @param extension - Output file extension, defaulting to MP4.
- * @param imageSize - Image rendition actually saved, including any fallback size.
+ * @param options - Overrides for the selected media output.
+ * @param options.dimensions - Selected rendition dimensions used in place of dimensions inferred from the media URL.
+ * @param options.extension - Output file extension, defaulting to MP4.
+ * @param options.imageSize - Image rendition actually saved, including any fallback size.
  * @returns A sanitized filename with no directory segments.
  */
 export function buildFilename(
@@ -62,9 +63,15 @@ export function buildFilename(
     url?: string
   },
   template: string,
-  dimensions?: Pick<VideoVariant, 'width' | 'height'>,
-  extension: 'gif' | 'mp4' | 'jpg' | 'png' | 'webp' = 'mp4',
-  imageSize?: string,
+  {
+    dimensions,
+    extension = 'mp4',
+    imageSize,
+  }: {
+    dimensions?: Pick<VideoVariant, 'width' | 'height'>
+    extension?: 'gif' | 'mp4' | 'jpg' | 'png' | 'webp'
+    imageSize?: string
+  } = {},
 ): string {
   const variant = dimensions ?? normalizeVariants([{ url: request.url }])[0]
   const tokenValues: Record<string, string> = {

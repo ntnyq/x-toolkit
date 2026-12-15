@@ -1,6 +1,7 @@
 import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
+import { createArchiveManager } from '~/features/archive/archiveManager'
 import { downloadRecords } from '~/features/downloads/downloadRecords'
 import {
   createImageDownloadRequest,
@@ -141,17 +142,22 @@ export default defineBackground(() => {
   const queueUrl = (id: number) =>
     `${browser.runtime.getURL('/replay.html')}#queue/${id}`
 
+  let wakeArchive: (() => void) | undefined
   const manager = createDownloadManager({
     files: fileTasks,
-    async openHls(id, sourceTabId, request) {
-      if (
-        !(await readCapturedVideo(sourceTabId, request).catch(() => undefined))
-      ) {
+    async openHls(request, { id, sourceTabId, broadcastId }) {
+      const source = await (
+        broadcastId
+          ? readCapturedReplay(sourceTabId, broadcastId)
+          : readCapturedVideo(sourceTabId, request)
+      ).catch(() => undefined)
+
+      if (!source) {
         throw new Error('sourceUnavailable')
       }
 
       const granted = await browser.permissions.contains({
-        origins: ['https://video.twimg.com/*'],
+        origins: [`https://${new URL(source.playlist).hostname}/*`],
       })
       const tab = await browser.tabs.create({
         url: queueUrl(id),
@@ -164,7 +170,7 @@ export default defineBackground(() => {
 
       return tab.id
     },
-    async ownsHlsTab(id, tabId) {
+    async ownsHlsTab({ id, tabId }) {
       return (
         (await browser.tabs.get(tabId).catch(() => undefined))?.url
         === queueUrl(id)
@@ -189,7 +195,10 @@ export default defineBackground(() => {
      * @returns A promise resolving after the storage write.
      * @throws When writing extension storage fails.
      */
-    writeRecords: records => downloadRecords.setValue(records),
+    async writeRecords(records) {
+      await downloadRecords.setValue(records)
+      wakeArchive?.()
+    },
     readPreferences: readDownloadPreferences,
     /**
      * Forwards validated save options to the native downloads API.
@@ -237,6 +246,20 @@ export default defineBackground(() => {
       .catch(error => log.warn('Could not refresh download queue', error))
   }
 
+  const archive = createArchiveManager(manager, error =>
+    log.warn('Archive operation failed', error),
+  )
+
+  wakeArchive = archive.wake
+  archive.disconnect()
+  browser.tabs.onUpdated?.addListener((id, change) => {
+    if (change.status === 'loading' || change.url) {
+      archive.disconnect(
+        id,
+        change.status === 'loading' ? undefined : change.url,
+      )
+    }
+  })
   browser.downloads.onChanged.addListener(delta => refreshQueue(delta.id))
   browser.downloads.onErased.addListener(id => refreshQueue(id))
   concurrencySetting.watch(() => refreshQueue())
@@ -246,6 +269,10 @@ export default defineBackground(() => {
   const replayPageUrl = browser.runtime.getURL('/replay.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
+    archive.disconnect(tabId)
+    browser.storage.session
+      .remove(`archivePage:${tabId}`)
+      .catch(() => undefined)
     manager
       .releaseTab(tabId)
       .catch(error => log.warn('Could not release tab tasks', error))
@@ -296,6 +323,15 @@ export default defineBackground(() => {
 
       const type = message['type']
 
+      if (
+        isString(type)
+        && (type === 'open-archive' || type.startsWith('archive-'))
+      ) {
+        archive.handle(message, sender).then(sendResponse)
+
+        return true
+      }
+
       if (!isPopupOrContentRequestType(type)) {
         if (type === 'image-access-granted') {
           const tabId = sender.tab?.id
@@ -340,8 +376,13 @@ export default defineBackground(() => {
           const task = file.output
           const result =
             task.type === 'ready-file-task'
-              ? manager.readyGif(tabId, task.id, task.retry)
-              : manager.updateTask(tabId, task.id, task.update, 'gif')
+              ? manager.readyGif({ id: task.id, tabId, retry: task.retry })
+              : manager.updateTask({
+                  id: task.id,
+                  tabId,
+                  update: task.update,
+                  format: 'gif',
+                })
 
           result
             .then(ok => sendResponse({ ok }))
@@ -373,11 +414,15 @@ export default defineBackground(() => {
           async function handleTask(owner: number) {
             if (payload.type === 'update-hls-job') {
               return {
-                ok: await manager.updateTask(owner, id, payload.update),
+                ok: await manager.updateTask({
+                  id,
+                  tabId: owner,
+                  update: payload.update,
+                }),
               }
             }
 
-            const job = await manager.claimHls(id, owner)
+            const job = await manager.claimHls({ id, tabId: owner })
 
             if (!job) {
               return {
@@ -385,15 +430,20 @@ export default defineBackground(() => {
               }
             }
 
-            const video = await readCapturedVideo(
-              job.sourceTabId,
-              job.request,
+            const video = await (
+              job.broadcastId
+                ? readCapturedReplay(job.sourceTabId, job.broadcastId)
+                : readCapturedVideo(job.sourceTabId, job.request)
             ).catch(() => undefined)
 
             if (!video) {
-              await manager.updateTask(owner, id, {
-                state: 'interrupted',
-                error: 'sourceUnavailable',
+              await manager.updateTask({
+                id,
+                tabId: owner,
+                update: {
+                  state: 'interrupted',
+                  error: 'sourceUnavailable',
+                },
               })
 
               return {
@@ -408,6 +458,7 @@ export default defineBackground(() => {
                 quality: job.request.quality,
                 rendition: job.request.rendition,
                 filenameTemplate: job.filenameTemplate,
+                directory: job.directory,
                 saveAs: job.saveAs,
               },
             }
@@ -658,11 +709,9 @@ export default defineBackground(() => {
               !isUndefined(tabId)
               && (await readCapturedVideo(tabId, source).catch(() => undefined))
             ) {
-              return manager.performAction(
-                request.downloadId,
-                request.action,
-                tabId,
-              )
+              return manager.performAction(request.downloadId, request.action, {
+                retryTabId: tabId,
+              })
             }
           }
         }
@@ -682,15 +731,14 @@ export default defineBackground(() => {
         if (submission.type === 'download-videos') {
           return {
             ok: true,
-            results: await manager.enqueueBatch(
-              submission.requests,
+            results: await manager.enqueueBatch(submission.requests, {
               force,
               sourceTabId,
-            ),
+            }),
           }
         }
 
-        return manager.enqueueDownload(submission, force, sourceTabId)
+        return manager.enqueueDownload(submission, { force, sourceTabId })
       }
 
       handleMessage()

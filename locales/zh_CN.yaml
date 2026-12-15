@@ -1,3 +1,148 @@
+archive:
+  account: 归档 @$1 的主页
+  all: 全部可获取的帖子
+  allAccounts: 全部账号
+  allFormats: 全部类型
+  allStates: 全部状态
+  animated_gif: 动图
+  attention: 待处理
+  auth: 请检查接口权限与授权
+  author: 作者
+  auto: 收集到的媒体将自动加入下载队列。
+  back: 返回任务
+  budget: 请求或计费额度已用尽
+  cancel: 取消任务
+  cancelHint: 取消后无法继续此任务，已保存的文件会保留。
+  cancelled: 已取消
+  check: 核对文件
+  choose: 选择 X 的 ZIP 文件或解压目录。仅读取账号、帖子和关联媒体，导入和保存时请保持本页打开。
+  clear: 清除筛选
+  close: 关闭
+  closed: 请打开对应的 X 主页，等帖子加载后从该页重新进入归档。
+  completed: 已结束
+  create: 开始收集
+  cursor: 游标失效或重复
+  dark: 切换到深色模式
+  dateRange: 日期区间
+  delete: 删除任务记录
+  deleteAccount: 清理账号记录
+  deselect: 取消选择
+  details: 任务详情
+  done: 已完成
+  downloading: 正在下载
+  duplicate: 重复文件
+  empty: 没有符合条件的内容
+  end: 来源已读完
+  excluded: 未选择
+  export: 导出清单与离线索引
+  exportFiles: 导出 5 个文件
+  failed: 失败
+  finish: 结束收集
+  focus: 返回收集页
+  folder: 目录结构
+  forget: 清除接口授权
+  format: 作者 / 媒体类型
+  formats: 媒体类型
+  from: 起始日
+  grid: 网格视图
+  guide: 选择来源和归档范围，收集结束后可跨页选择媒体、下载并导出清单。
+  help: 操作说明
+  history: 归档记录
+  import: 打开归档清单
+  importLocal: 开始导入
+  increment: 新建增量归档
+  incremental: 自上次归档以来
+  inherit: 沿用 $1 的归档设置
+  invalid: 请检查筛选条件、来源与文件格式。
+  latest: 最近 N 条
+  light: 切换到浅色模式
+  limit: 已达来源或容量上限
+  list: 列表视图
+  local: 本人数据包
+  localFiles: 本地文件
+  manifest: 归档清单
+  manifestHint: 清单以只读模式打开。选择文件夹图标可查看保存路径。
+  manual: 请手动浏览主页。仅收集该标签页加载的帖子。保存 HLS 和回放时请保留来源页面。
+  matched: 符合条件 $1 条 / 已浏览 $2 条
+  media: 媒体
+  month: 作者 / 年 / 月
+  network: 网络异常
+  newTask: 新建归档
+  next: 下一项
+  nextPage: 下一页
+  notSaved: 未下载
+  offline: 离线归档
+  offlineHint: 请保留下载目录结构，从 manifests 下的任务文件夹打开 index.html，离线查看已保存的媒体。
+  older: 更早
+  onlyFailed: 只看失败项
+  openPost: 打开原帖
+  original: 原创
+  package: 选择 X 数据包
+  page: 页面收集
+  paid: '自动翻页可能产生 X 开发者账号费用。时间线最多覆盖最近 3,200 条，全历史搜索需要相应权限。请求上限不限制费用。'
+  path: 查看文件路径
+  pause: 暂停收集
+  paused: 已暂停
+  pending: 待确认
+  photo: 图片
+  pickFolder: 选择目录
+  pickZip: 选择 ZIP
+  post: 作者 / 帖子
+  postTypes: 帖子类型
+  poster: 封面
+  posts: 帖子
+  preferences: 保存选项
+  prevPage: 上一页
+  preview: 媒体预览
+  previous: 上一项
+  prompt: 当前设置将逐项询问保存位置。
+  queued: 队列中
+  quote: 引用帖
+  range: 归档范围
+  rate: 限流至
+  readOnly: 只读
+  ready: 待下载
+  recent: 过去 30 天
+  refill: 补录来源
+  remove: 删除 $1 个任务及 $2 条帖子记录？已保存的文件会保留。
+  replay: 直播回放
+  reply: 回复
+  repost: 转帖
+  requests: 请求上限
+  resume: 继续收集
+  resumeDownload: 继续下载
+  retry: 重试失败项
+  review: 待核对
+  running: 任务运行中
+  saved: 已保存
+  scanPaused: 收集已暂停
+  scanning: 正在收集
+  scope: 帖子范围
+  scroll: 请回到原主页标签页继续滚动，收集完毕后选择「结束收集」。
+  search: X API · 全历史搜索
+  select: 选择此项
+  selectAfter: 收集结束后，可以逐项选择要下载的媒体。
+  selectPage: 全选本页
+  settings: 任务设置
+  skip: 跳过已归档文件
+  skipped: 已跳过
+  source: 来源
+  start: 下载所选
+  storage: 存储异常，请清理空间或检查归档记录。
+  stream: 边收集边下载
+  suspend: 暂停下载
+  text: 保存正文和纯文本帖子
+  timeline: X API · 用户时间线
+  title: 主页归档
+  to: 结束日
+  today: 今天
+  toggleHistory: 切换归档记录
+  unavailable: 待重新获取
+  undated: 日期缺失
+  user: 手动停止
+  video: 视频
+  waiting: 待下载
+  windows: 已完成区间
 changelog:
   currentVersion: 当前版本
   description: 查看各版本的新功能、改进和问题修复。

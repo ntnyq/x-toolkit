@@ -21,7 +21,7 @@ import type { FileJobProgress } from './fileJob'
 type FileJobItemState =
   | { status: 'pending' | 'cancelled' }
   | { status: 'failed'; message: string }
-  | { status: 'complete'; filename: string; bytes: number }
+  | { status: 'complete'; filename: string; bytes: number; savedId?: number }
   | { status: 'active'; progress: FileJobProgress }
 
 interface FileJobItem {
@@ -62,11 +62,12 @@ export function useFileJobRunner() {
     let lastProgress = 0
 
     try {
-      const result = await downloadFileJobItem(
-        item.request,
-        job,
+      const result = await downloadFileJobItem(item.request, {
+        filenameTemplate: job.filenameTemplate,
+        saveAs: job.saveAs,
+        directory: job.directories?.[job.queueIds.indexOf(id)],
         signal,
-        progress => {
+        onProgress(progress) {
           if (signal.aborted) {
             return
           }
@@ -84,7 +85,7 @@ export function useFileJobRunner() {
               .catch(() => controller.abort())
           }
         },
-      )
+      })
 
       signal.throwIfAborted()
       item.state = result
@@ -113,7 +114,12 @@ export function useFileJobRunner() {
     await reportFileTask(
       id,
       state.status === 'complete'
-        ? { state: 'complete', filename: state.filename, bytes: state.bytes }
+        ? {
+            state: 'complete',
+            filename: state.filename,
+            bytes: state.bytes,
+            savedId: state.savedId,
+          }
         : state.status === 'cancelled'
           ? { state: 'cancelled' }
           : { state: 'interrupted', error: 'downloadFailed' },

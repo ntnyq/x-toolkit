@@ -28,6 +28,14 @@ Image and GIF sources are kept in extension session storage. Image sources are r
 
 The extension queries the browser for the state, filename, and byte counts of its recorded download IDs. It verifies the download's extension ID and original URL before using the result. Settings and records are not synchronized through the extension's storage.sync API.
 
+### Profile archives
+
+When you start a task, the extension stores its target account ID and name, settings, post IDs and relationships, dates, media fingerprints, collection checkpoints, file paths relative to the downloads folder, status, size and available download IDs in extension-local IndexedDB. Post text is optional. Session storage holds temporary media sources for pending work and retries, subject to capacity limits. Delete a task or clear an account under My archives to remove records. The extension retains archive data until deletion or uninstall and retains file indexes referenced by other tasks. Clearing ordinary download history leaves the archive intact. Exported files and browser history are managed separately.
+
+Page collection observes public profile responses as you browse. Online previews load images from pbs.twimg.com using temporary session URLs. Local import reads selected X archive files on your device, excludes direct messages and saves matched attachments locally. Neither method needs API credentials. Offline indexes make no network requests. Manifest files can contain account names, post links, file information and any selected text. Review them before sharing.
+
+If you explicitly enable X API collection, the extension sends your developer application's Bearer Token, the target ID or author query, time range and pagination parameters directly to api.x.com over HTTPS. X may charge your developer account. The token stays in memory for the active operation. Clearing API access stops collection and removes the optional host permission. Revoke credentials with X. Follow the [X Developer Policy](https://docs.x.com/developer-terms/policy) when retaining API content, including updating or deleting affected local records and exports when source content changes or is removed.
+
 ### Network requests and sharing
 
 The extension has no developer-operated data collection server and contains no advertising or analytics tracking. It does not upload post information, local preferences, or download records to the developer or to third-party parsing/download services. The developer does not sell this data or use it for advertising, profiling, or credit decisions.
@@ -81,6 +89,14 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 图片和 GIF 来源地址保存在扩展会话存储中。图片保存成功或移除记录后会清理对应的来源地址。失败或取消的图片可在本次会话中重试。GIF 来源地址在关闭转换页时清理。扩展在本地记录图片实际保存的尺寸档位，并保存原图地址或 GIF 标识的 SHA-256 摘要用于查重。旧版扩展为每种格式分别保留最多 250 条记录，包含图片地址或 GIF 标识、浏览器下载 ID 和本地 Blob 地址。扩展兼容读取这些记录，文件保存成功后清理匹配的旧记录。
 
 扩展按自身记录的下载 ID 向浏览器查询状态、文件名和字节数，并核对下载所属的扩展 ID 和原始地址后才使用查询结果。设置和任务记录不会通过扩展的 storage.sync API 同步。
+
+### 主页归档
+
+主动启动任务后，扩展在本地 IndexedDB 中保存目标账号 ID 和用户名、设置、帖子 ID 与关联关系、日期、媒体摘要、检查点、文件相对路径、状态、大小和可用的下载 ID。正文按选择保存。会话存储在容量限制内保留待下载和重试所需的临时媒体来源。记录保留至你在“归档记录”中删除任务、清理账号或卸载扩展。其他任务引用的文件索引会保留。清理普通下载记录会保留归档。导出文件和浏览器历史由你单独管理。
+
+页面收集读取手动浏览时加载的主页响应。在线预览使用当前会话的临时地址从 pbs.twimg.com 加载图片。本地导入在设备上解析所选 X 数据包中的帖子与关联附件，排除私信。两种方式都无需 API 凭据。离线索引不发起网络请求。清单可能包含用户名、原帖链接、文件信息和勾选保存的正文，分享前请检查内容。
+
+主动选择 X 官方接口后，扩展通过 HTTPS 将你提供的应用 Bearer Token、目标 ID 或作者查询条件、时间范围和分页参数直接发往 api.x.com。X 可能向开发者账号收费。令牌仅在任务运行期间保存在内存中。清除接口授权可停止接口收集并移除可选主机权限，令牌可在 X 开发者控制台撤销。保留接口数据时请遵守 [X 开发者政策](https://docs.x.com/developer-terms/policy)，包括在原内容变更或移除时及时更新或删除受影响的本地记录和导出文件。
 
 ### 网络请求与信息共享
 

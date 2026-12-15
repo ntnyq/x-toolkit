@@ -1,3 +1,148 @@
+archive:
+  account: Archive @$1
+  all: All available
+  allAccounts: All accounts
+  allFormats: All types
+  allStates: All statuses
+  animated_gif: GIFs
+  attention: Needs attention
+  auth: Check API access and authorization
+  author: Author
+  auto: Collected media will be queued automatically.
+  back: Back to tasks
+  budget: Request or credit limit reached
+  cancel: Cancel task
+  cancelHint: Cancel this task? Saved files will be kept. You cannot resume this task.
+  cancelled: Cancelled
+  check: Verify files
+  choose: Choose your X ZIP or extracted archive folder. Only posts and linked media are read. Keep this page open while importing and saving.
+  clear: Clear filters
+  close: Close
+  closed: 'Open the matching X profile, wait for posts to load, then reopen the archive from there.'
+  completed: Finished
+  create: Start collection
+  cursor: Invalid or repeated cursor
+  dark: Switch to dark mode
+  dateRange: Date range
+  delete: Delete record
+  deleteAccount: Clear account history
+  deselect: Deselect
+  details: Task details
+  done: Completed
+  downloading: Downloading
+  duplicate: Duplicate
+  empty: No matching items
+  end: End of source
+  excluded: Deselected
+  export: Export manifest and offline index
+  exportFiles: Export 5 files
+  failed: Failed
+  finish: Finish collection
+  focus: Return to collection tab
+  folder: Folder
+  forget: Clear API access
+  format: Author / Media type
+  formats: Media types
+  from: Start date
+  grid: Grid view
+  guide: Choose a source and filters. After collection, select media across pages, download and export the manifest.
+  help: How to archive
+  history: My archives
+  import: Open manifest (read-only)
+  importLocal: Start import
+  increment: New incremental archive
+  incremental: Since last archive
+  inherit: Using settings from $1
+  invalid: 'Check the settings, source and file format.'
+  latest: Latest N posts
+  light: Switch to light mode
+  limit: Source or size limit reached
+  list: List view
+  local: Your X data archive
+  localFiles: Local files
+  manifest: Archive manifest
+  manifestHint: Read-only manifest. Use the folder icon to view saved paths.
+  manual: Scroll the profile manually. Only posts loaded in that tab can be collected. Keep the tab open for HLS and replays.
+  matched: $1 matched / $2 browsed
+  media: Media
+  month: Author / Year / Month
+  network: Network error
+  newTask: New archive
+  next: Next
+  nextPage: Next page
+  notSaved: Not downloaded
+  offline: Offline archive
+  offlineHint: Keep the folder structure. Open index.html in the task folder under manifests to browse saved media offline.
+  older: Earlier
+  onlyFailed: Show failed
+  openPost: Open original post
+  original: Originals
+  package: Select your X archive
+  page: Page capture
+  paid: 'Automatic paging may incur charges on your X developer account. Timeline covers up to 3,200 recent posts. Full history requires separate access. The request limit does not cap the cost.'
+  path: View file path
+  pause: Pause collection
+  paused: Paused
+  pending: Awaiting confirmation
+  photo: Photos
+  pickFolder: Choose folder
+  pickZip: Choose ZIP
+  post: Author / Post
+  postTypes: Post types
+  poster: Covers
+  posts: Posts
+  preferences: Save options
+  prevPage: Previous page
+  preview: Media preview
+  previous: Previous
+  prompt: Your settings prompt for each file.
+  queued: In queue
+  quote: Quotes
+  range: Archive scope
+  rate: Rate limited until
+  readOnly: Read only
+  ready: Ready
+  recent: Past 30 days
+  refill: Collect again
+  remove: 'Tasks to delete: $1. Post records: $2. Saved files will be kept.'
+  replay: Live replays
+  reply: Replies
+  repost: Reposts
+  requests: Request limit
+  resume: Resume collection
+  resumeDownload: Resume download
+  retry: Retry failed items
+  review: Verify manually
+  running: Task in progress
+  saved: Saved
+  scanPaused: Collection paused
+  scanning: Collecting
+  scope: Post range
+  scroll: Scroll the original profile tab, then choose Finish collection.
+  search: X API · Full history
+  select: Select
+  selectAfter: Choose media to download after collection.
+  selectPage: Select page
+  settings: Task settings
+  skip: Skip archived files
+  skipped: Skipped
+  source: Source
+  start: Download selected
+  storage: Storage error. Free space or check the archive.
+  stream: Download while collecting
+  suspend: Pause downloads
+  text: Save text and text-only posts
+  timeline: X API · Timeline
+  title: Profile archive
+  to: End date
+  today: Today
+  toggleHistory: Toggle archive history
+  unavailable: Revisit source
+  undated: Undated
+  user: Stopped manually
+  video: Videos
+  waiting: Waiting
+  windows: Completed intervals
 changelog:
   currentVersion: Current version
   description: New features, improvements and fixes in each release.

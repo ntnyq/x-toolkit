@@ -28,15 +28,21 @@ const RE_EMBEDDED_RESULT =
  * Decode only the serialized JSON strings in X's result records.
  * Never execute page scripts or traverse unrelated parts of the page state.
  */
-export function extractEmbeddedPosts(script: string): MediaPost[] {
-  if (script.length > 2_000_000 || !RE_MEDIA_FIELD.test(script)) {
+export function extractEmbeddedPosts(
+  script: string,
+  onProfile?: (payload: unknown) => void,
+): MediaPost[] {
+  if (
+    script.length > 2_000_000
+    || (!onProfile && !RE_MEDIA_FIELD.test(script))
+  ) {
     return []
   }
 
   const posts: MediaPost[] = []
 
   for (const [, literal] of script.matchAll(RE_EMBEDDED_RESULT)) {
-    if (!literal || !RE_MEDIA_FIELD.test(literal)) {
+    if (!literal || (!onProfile && !RE_MEDIA_FIELD.test(literal))) {
       continue
     }
 
@@ -53,6 +59,7 @@ export function extractEmbeddedPosts(script: string): MediaPost[] {
         : undefined
 
     if (isRecord(data)) {
+      onProfile?.({ data })
       posts.push(...extractMediaPosts(PUBLIC_RESULT_KEYS.map(key => data[key])))
     }
   }
@@ -64,16 +71,23 @@ export function extractEmbeddedPosts(script: string): MediaPost[] {
  * X removes its stream scripts during parsing, before the first debounced DOM scan.
  * Observe only the initial document on public post and profile routes.
  */
-export function observeEmbeddedPosts(
-  signal: AbortSignal,
-  onPost: (post: MediaPost) => void,
-) {
+export function observeEmbeddedPosts({
+  signal,
+  onPost,
+  onProfile,
+}: {
+  signal: AbortSignal
+  onPost: (post: MediaPost) => void
+  onProfile?: (payload: unknown) => void
+}) {
   if (document.readyState !== 'loading') {
     return
   }
 
   const path = location.pathname
-  const isProfilePage = /^\/\w{1,30}\/?$/.test(path)
+  const isProfilePage = /^\/\w{1,30}(?:\/(?:media|with_replies))?\/?$/.test(
+    path,
+  )
   const isPostPage =
     /^\/(?:\w{1,30}|i\/web)\/status(?:es)?\/\d+(?:\/(?:photo|video)\/\d+)?\/?$/.test(
       path,
@@ -100,7 +114,7 @@ export function observeEmbeddedPosts(
     }
 
     for (const script of scripts) {
-      for (const post of extractEmbeddedPosts(script.textContent)) {
+      for (const post of extractEmbeddedPosts(script.textContent, onProfile)) {
         onPost(post)
       }
     }

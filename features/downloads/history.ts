@@ -29,16 +29,23 @@ export type HistoryType = (typeof HISTORY_TYPES)[number]
  * Searches local download metadata and optionally matches an exact author.
  *
  * @param downloads - Download records to search.
- * @param query - Case-insensitive search text for filenames, post IDs, and authors.
- * @param author - Optional exact author filter with or without the @ prefix.
- * @param type - Media group, combining MP4 and HLS as videos.
+ * @param filters - Search text, exact author, and media group.
+ * @param filters.query - Case-insensitive search text for filenames, post IDs, and authors.
+ * @param filters.author - Optional exact author filter with or without the @ prefix.
+ * @param filters.type - Media group, combining MP4 and HLS as videos.
  * @returns Matching records in their original order.
  */
 export function filterDownloadHistory(
   downloads: DownloadStatus[],
-  query: string,
-  author = '',
-  type: HistoryType = 'all',
+  {
+    query = '',
+    author = '',
+    type = 'all',
+  }: {
+    query?: string
+    author?: string
+    type?: HistoryType
+  },
 ): DownloadStatus[] {
   const normalizedQuery = query.trim().toLowerCase()
   const normalizedAuthor = author.replace(/^@/, '').toLowerCase()

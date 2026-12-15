@@ -1,4 +1,5 @@
 import type { InferOutput } from 'valibot'
+import type { DownloadPreferences } from '~/features/preferences/types'
 import type { DownloadActionSchema } from '~/schemas/download/action'
 import type { DownloadRecordSchema } from '~/schemas/download/record'
 import type {
@@ -12,6 +13,19 @@ import type {
   DownloadStateSchema,
   DownloadStatusSchema,
 } from '~/schemas/download/status'
+
+/**
+ * File naming and destination settings shared by image, GIF, and replay tasks.
+ */
+export interface DownloadSaveOptions extends Pick<
+  DownloadPreferences,
+  'filenameTemplate' | 'saveAs'
+> {
+  /**
+   * Relative directory prefix including the trailing slash.
+   */
+  directory?: string
+}
 
 /**
  * Operation requested for a browser download or queue entry.

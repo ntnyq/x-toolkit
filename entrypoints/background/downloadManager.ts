@@ -25,8 +25,42 @@ import type {
   ImageDownloadRequest,
 } from '~/features/downloads/types'
 import type { DownloadPreferences } from '~/features/preferences/types'
+import type { Media, Task } from '~/schemas/archive/model'
 import type { TaskUpdate } from '~/schemas/download/task'
 import type { fileTasks } from './fileTasks'
+
+interface TaskOwner {
+  /**
+   * Queue record managed by the task page.
+   */
+  id: number
+  /**
+   * Browser tab that owns the task.
+   */
+  tabId: number
+}
+
+interface EnqueueOptions {
+  /**
+   * Whether another completed download was explicitly confirmed.
+   */
+  force?: boolean
+  /**
+   * Original X tab used for HLS source lookup.
+   */
+  sourceTabId?: number
+}
+
+interface QueueAdmissionOptions extends EnqueueOptions {
+  /**
+   * Preserve the previous encoding on retry after a preference change.
+   */
+  retryFormat?: 'gif' | 'mp4'
+  /**
+   * Archive settings and media in the same order as the requests.
+   */
+  archive?: { settings: Task['settings']; items: Media[] }
+}
 
 /**
  * Subset of the browser download record used to reconcile an owned task.
@@ -71,11 +105,10 @@ interface DownloadManagerPorts {
    */
   files?: typeof fileTasks
   openHls?: (
-    id: number,
-    tabId: number,
     request: HlsDownloadRequest,
+    options: { id: number; sourceTabId: number; broadcastId?: string },
   ) => Promise<number>
-  ownsHlsTab?: (id: number, tabId: number) => Promise<boolean>
+  ownsHlsTab?: (owner: TaskOwner) => Promise<boolean>
   cancelHls?: (id: number) => Promise<void>
   /**
    * Reads persisted records for downloads owned by this extension.
@@ -297,7 +330,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const owned =
         !isUndefined(taskTabId)
         && (request.type === 'download-hls'
-          ? await ports.ownsHlsTab?.(record.id, taskTabId)
+          ? await ports.ownsHlsTab?.({ id: record.id, tabId: taskTabId })
           : await files?.ownsTab(taskTabId, false))
 
       if (!owned) {
@@ -393,7 +426,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    */
   function pruneHistory() {
     const owned = records ?? []
-    const terminal = owned.filter(record => !isOutstanding(record))
+    const terminal = owned.filter(
+      record => !isOutstanding(record) && !record.archiveRefs?.length,
+    )
 
     if (terminal.length <= MAX_TERMINAL_RECORDS) {
       return false
@@ -437,28 +472,29 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     let size: DownloadRecord['imageSize']
 
     try {
-      const result = await files.downloadImage(
-        request,
-        record.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE,
-        record.saveAs ?? false,
-        controller.signal,
-        () => {
+      const result = await files.downloadImage(request, {
+        filenameTemplate: record.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE,
+        saveAs: record.saveAs ?? false,
+        directory: record.directory,
+        signal: controller.signal,
+        onSaving() {
           if (!controller.signal.aborted) {
             record.progress = { phase: 'saving' }
           }
         },
-        (received, total) => {
+        onProgress(received, total) {
           if (!controller.signal.aborted) {
             record.bytesReceived = received
             record.totalBytes = total
           }
         },
-      )
+      })
 
       size = result.size
       update = {
         state: 'complete',
         filename: result.filename,
+        savedId: result.savedId,
         bytes: result.bytes,
       }
     } catch (error) {
@@ -586,14 +622,18 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           }
         } else if (record.request.type === 'download-hls') {
           if (!ports.openHls || isUndefined(record.sourceTabId)) {
-            throw new Error('invalidRequest')
+            throw new Error(
+              record.archiveRefs?.length
+                ? 'sourceUnavailable'
+                : 'invalidRequest',
+            )
           }
 
-          record.taskTabId = await ports.openHls(
-            record.id,
-            record.sourceTabId,
-            record.request,
-          )
+          record.taskTabId = await ports.openHls(record.request, {
+            id: record.id,
+            sourceTabId: record.sourceTabId,
+            broadcastId: record.broadcastId,
+          })
         } else if (record.id >= 0) {
           await ports.resume(record.id)
         } else {
@@ -655,21 +695,22 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * Admits requests after active deduplication and completed-download checks.
    *
    * @param requests - Validated requests in FIFO order.
-   * @param force - Whether the user explicitly confirmed another completed download.
-   * @param sourceTabId - Original X tab used for HLS source lookup.
-   * @param retryFormat - Retain the previous encoding on retry after a preference change.
+   * @param options - Confirmation, source tab, retry format, and archive settings.
    * @returns Ordered results paired with both post and media identifiers.
    */
   async function enqueue(
     requests: DownloadRequest[],
-    force: boolean,
-    sourceTabId?: number,
-    retryFormat?: 'gif' | 'mp4',
+    options: QueueAdmissionOptions,
   ) {
+    const { force = false, sourceTabId, retryFormat, archive } = options
+
     await reconcile()
     pruneHistory()
     const owned = await loadDownloadRecords()
-    const preferences = await ports.readPreferences()
+    const preferences = {
+      ...(await ports.readPreferences()),
+      ...archive?.settings,
+    }
     const added = new Set<DownloadRecord>()
     let outstandingCount = owned.filter(isOutstanding).length
     const images = new Map<number, ImageDownloadRequest>()
@@ -680,7 +721,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       error?: string
     }[] = []
 
-    for (const request of requests) {
+    for (const [index, request] of requests.entries()) {
+      const item = archive?.items[index]
       const gif =
         request.kind === 'animated_gif'
         && (retryFormat ?? preferences.gifDownloadFormat) === 'gif'
@@ -695,6 +737,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           ? await fileKey(request)
           : undefined
       const matching = owned.filter(record => {
+        if (record.broadcastId !== item?.broadcastId) {
+          return false
+        }
+
+        if (item?.broadcastId) {
+          return true
+        }
+
         const previous = record.request
 
         if (key) {
@@ -733,6 +783,15 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const matchingRecord = matching.find(isOutstanding)
 
       if (matchingRecord) {
+        if (item?.submission) {
+          matchingRecord.archiveRefs = [
+            ...(matchingRecord.archiveRefs ?? []),
+            item.submission,
+          ]
+        } else if (matchingRecord.archiveOwned) {
+          matchingRecord.archiveOwned = false
+        }
+
         entries.push({ request, record: matchingRecord })
         continue
       }
@@ -788,12 +847,25 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         ...(key
           ? { fileKey: key, filenameTemplate: preferences.filenameTemplate }
           : {}),
-        filename: buildFilename(
-          request,
-          preferences.filenameTemplate,
-          request.type === 'download-hls' ? request.rendition : undefined,
-          gif ? 'gif' : request.type === 'download-image' ? 'jpg' : 'mp4',
-        ),
+        ...(item?.submission
+          ? {
+              archiveRefs: [item.submission],
+              archiveOwned: true,
+              directory: item.directory,
+              broadcastId: item.broadcastId,
+            }
+          : {}),
+        filename:
+          (item?.directory ?? '')
+          + buildFilename(request, preferences.filenameTemplate, {
+            dimensions:
+              request.type === 'download-hls' ? request.rendition : undefined,
+            extension: gif
+              ? 'gif'
+              : request.type === 'download-image'
+                ? 'jpg'
+                : 'mp4',
+          }),
         ...(request.type === 'download-hls'
           ? { sourceTabId, filenameTemplate: preferences.filenameTemplate }
           : {}),
@@ -867,7 +939,17 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         return waiting?.taskTabId ?? files.openAccess()
       })
-      await prepareGroup(gifs, () => files.openGifs(gifs, preferences))
+      await prepareGroup(gifs, () =>
+        files.openGifs(
+          gifs,
+          preferences,
+          archive
+            ? [...added]
+                .filter(record => gifs.has(record.id))
+                .map(record => record.directory ?? '')
+            : undefined,
+        ),
+      )
       await persist()
     }
 
@@ -891,19 +973,17 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * Starts or queues one media item with explicit completed-download confirmation.
    *
    * @param request - Validated media request.
-   * @param force - Whether another completed download was explicitly confirmed.
-   * @param sourceTabId - Original X tab used for HLS source lookup.
+   * @param options - Repeat download confirmation and source tab for HLS lookup.
    * @returns The accepted queue/native ID or a structured admission failure.
    */
   function enqueueDownload(
     request: DownloadRequest,
-    force = false,
-    sourceTabId?: number,
+    options: EnqueueOptions = {},
   ): Promise<EnqueueResult> {
     return runSerially(async () => {
       try {
         return (
-          (await enqueue([request], force, sourceTabId))[0]?.result ?? {
+          (await enqueue([request], options))[0]?.result ?? {
             ok: false,
             error: 'downloadFailed',
           }
@@ -921,16 +1001,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * Admits a cross-post batch atomically before starting eligible transfers.
    *
    * @param requests - Validated unique post and media pairs.
-   * @param force - Whether completed items were explicitly selected for another download.
-   * @param sourceTabId - Original X tab used for HLS source lookup.
+   * @param options - Repeat download confirmation and source tab for HLS lookup.
    * @returns Results in input order, including queued IDs and individual failures.
    */
   function enqueueBatch(
     requests: DownloadRequest[],
-    force = false,
-    sourceTabId?: number,
+    options: EnqueueOptions = {},
   ) {
-    return runSerially(() => enqueue(requests, force, sourceTabId))
+    return runSerially(() => enqueue(requests, options))
   }
 
   /**
@@ -1019,13 +1097,18 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    *
    * @param id - Stable queue ID or accepted native download ID.
    * @param action - Pause, resume, cancellation, or explicit retry operation.
-   * @param retryTabId - Current X tab when it has recaptured the selected video.
+   * @param options - Source lookup and archive ownership constraints.
+   * @param options.retryTabId - Current X tab when it has recaptured the selected video.
+   * @param options.submission - Archive submission that must exclusively own the record.
    * @returns The action outcome, with a new ID when retry creates another task.
    */
   function performAction(
     id: number,
     action: DownloadAction,
-    retryTabId?: number,
+    {
+      retryTabId,
+      submission,
+    }: { retryTabId?: number; submission?: string } = {},
   ): Promise<EnqueueResult | { ok: true }> {
     return runSerially(async () => {
       await reconcile()
@@ -1033,7 +1116,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         record => record.id === id || record.queueId === id,
       )
 
-      if (!record) {
+      if (
+        !record
+        || (submission
+          && (!record.archiveOwned
+            || record.archiveRefs?.length !== 1
+            || record.archiveRefs[0] !== submission))
+      ) {
         return {
           ok: false,
           error: 'foreignDownload',
@@ -1070,7 +1159,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
               }
             }
 
-            return (await enqueue([image], true))[0]!.result
+            return (await enqueue([image], { force: true }))[0]!.result
           }
 
           if (
@@ -1113,12 +1202,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         return (
           (
-            await enqueue(
-              [record.request],
-              true,
-              retryTabId ?? record.sourceTabId,
-              'mp4',
-            )
+            await enqueue([record.request], {
+              force: true,
+              sourceTabId: retryTabId ?? record.sourceTabId,
+              retryFormat: 'mp4',
+            })
           )[0]?.result ?? {
             ok: false,
             error: 'downloadFailed',
@@ -1210,6 +1298,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const retained = owned.filter(
         record =>
           isOutstanding(record)
+          || !!record.archiveRefs?.length
           || (selected
             && !selected.has(record.id)
             && (isUndefined(record.queueId) || !selected.has(record.queueId))),
@@ -1260,7 +1349,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   /**
    * The task tab can claim its source once, even after a background restart.
    */
-  function claimHls(id: number, tabId: number) {
+  function claimHls({ id, tabId }: TaskOwner) {
     return runSerially(async () => {
       const record = (await loadDownloadRecords()).find(item => item.id === id)
 
@@ -1281,6 +1370,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       return {
         request: record.request,
         sourceTabId: record.sourceTabId,
+        directory: record.directory,
+        broadcastId: record.broadcastId,
         filenameTemplate: record.filenameTemplate,
         saveAs: record.saveAs,
       }
@@ -1326,7 +1417,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     )
   }
 
-  function readyGif(tabId: number, id: number, retry: boolean) {
+  function readyGif({ id, tabId, retry }: TaskOwner & { retry: boolean }) {
     return runSerially(async () => {
       const owned = await loadDownloadRecords()
       const record = owned.find(
@@ -1387,12 +1478,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     })
   }
 
-  function updateTask(
-    tabId: number,
-    id: number,
-    update: TaskUpdate,
-    format: 'gif' | 'hls' = 'hls',
-  ) {
+  function updateTask({
+    id,
+    tabId,
+    update,
+    format = 'hls',
+  }: TaskOwner & { update: TaskUpdate; format?: 'gif' | 'hls' }) {
     return runSerially(async () => {
       const record = (await loadDownloadRecords()).find(
         item => item.id === id && item.taskTabId === tabId,
@@ -1437,6 +1528,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
     if (update.state === 'complete') {
       record.displayFilename = update.filename
+      record.savedId = update.savedId
       record.bytesReceived = update.bytes
       record.totalBytes = update.bytes
       removeImageSources([record])
@@ -1478,11 +1570,64 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         }
       }
 
-      return (await enqueue([request], true, undefined, 'gif'))[0]!.result
+      return (await enqueue([request], { force: true, retryFormat: 'gif' }))[0]!
+        .result
     })
   }
 
+  // Hold terminal records until the separate archive transaction acknowledges each submission.
+  function archiveSnapshot() {
+    return runSerially(async () => {
+      const owned = await loadDownloadRecords()
+
+      return {
+        outstanding: owned.filter(isOutstanding).length,
+        records: structuredClone(
+          owned.filter(record => record.archiveRefs?.length),
+        ),
+      }
+    })
+  }
+
+  function acknowledge(submissions: Set<string>) {
+    return runSerially(async () => {
+      for (const record of await loadDownloadRecords()) {
+        if (!record.archiveRefs) {
+          continue
+        }
+
+        record.archiveRefs = record.archiveRefs.filter(
+          id => !submissions.has(id),
+        )
+
+        if (!record.archiveRefs.length) {
+          delete record.archiveRefs
+        }
+      }
+
+      pruneHistory()
+      await persist()
+    })
+  }
+
+  function enqueueArchive(
+    task: Task,
+    items: Media[],
+    requests: DownloadRequest[],
+  ) {
+    return runSerially(() =>
+      enqueue(requests, {
+        force: items.every(item => item.force),
+        sourceTabId: task.tabId,
+        archive: { settings: task.settings, items },
+      }),
+    )
+  }
+
   return {
+    archiveSnapshot,
+    acknowledge,
+    enqueueArchive,
     retrySource,
     claimHls,
     updateTask,

@@ -59,12 +59,11 @@ test.each([true, false])(
     }
 
     await expect(
-      fetchReplayResource(
-        segment,
-        new AbortController().signal,
+      fetchReplayResource(segment, {
+        signal: new AbortController().signal,
         validate,
         retryMalformed,
-      ),
+      }),
     ).rejects.toBeInstanceOf(ReplayFormatError)
     expect(fetch).toHaveBeenCalledTimes(retryMalformed ? 2 : 1)
   },
@@ -83,7 +82,10 @@ test('cancelling a segment aborts the active request and prevents further attemp
 
       return raceWithSignal(createDeferred<Response>().promise, signal)
     })
-  const request = fetchReplayResource(segment, controller.signal, noop)
+  const request = fetchReplayResource(segment, {
+    signal: controller.signal,
+    validate: noop,
+  })
   const signal = await started.promise
 
   controller.abort()

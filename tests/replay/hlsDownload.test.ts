@@ -76,13 +76,19 @@ test('videos and broadcasts use one workspace and retain distinct filename ident
   })
   assemble.mockResolvedValue({ file, dispose })
 
-  async function run(source: HlsSource, filename: string) {
+  async function run(source: HlsSource, filename: string, directory?: string) {
     const { signal } = new AbortController()
     const phases: string[] = []
 
-    await downloadReplay(source, '720p', preferences, signal, state =>
-      phases.push(state.phase),
-    )
+    const result = await downloadReplay(source, {
+      filenameTemplate: preferences.filenameTemplate,
+      saveAs: preferences.saveAs,
+      directory,
+      quality: '720p',
+      signal,
+      onProgress: state => phases.push(state.phase),
+    })
+
     expect(request).toHaveBeenLastCalledWith(
       'broadcast-replay',
       { signal },
@@ -93,11 +99,20 @@ test('videos and broadcasts use one workspace and retain distinct filename ident
       {},
       expect.objectContaining({ quality: '720p', signal }),
     )
-    expect(save).toHaveBeenLastCalledWith(file, filename, true, signal)
+    expect(assemble).toHaveBeenLastCalledWith(
+      file,
+      expect.objectContaining({ directory: {}, signal }),
+    )
+    expect(save).toHaveBeenLastCalledWith(file, {
+      filename: (directory ?? '') + filename,
+      saveAs: true,
+      signal,
+    })
+    expect(result.filename).toBe(filename)
     expect(phases).toEqual(['waiting', 'validating', 'assembling', 'saving'])
   }
 
-  await run(video, 'author_123_3_creator_987_720x1280.mp4')
+  await run(video, 'author_123_3_creator_987_720x1280.mp4', 'archive/')
   await run(broadcast, 'host_replay1_1_host_replay1_720x1280.mp4')
   expect(dispose).toHaveBeenCalledTimes(2)
   expect(removeEntry).toHaveBeenCalledTimes(4)
@@ -120,13 +135,13 @@ test('cancelling while waiting for the HLS lock leaves the active workspace unto
     storage: { getDirectory },
   })
   const progress = vi.fn()
-  const pending = downloadReplay(
-    video,
-    'highest',
-    preferences,
-    controller.signal,
-    progress,
-  )
+  const pending = downloadReplay(video, {
+    filenameTemplate: preferences.filenameTemplate,
+    saveAs: preferences.saveAs,
+    quality: 'highest',
+    signal: controller.signal,
+    onProgress: progress,
+  })
 
   expect(progress).toHaveBeenCalledWith({ phase: 'waiting' })
   controller.abort()

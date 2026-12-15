@@ -91,14 +91,14 @@ test('captures a transient script once and stops observing at DOM readiness or i
 
   for (const pathname of ['/messages', '/i/chat/456', '/messages/123']) {
     vi.stubGlobal('location', { pathname })
-    observeEmbeddedPosts(new AbortController().signal, onPost)
+    observeEmbeddedPosts({ signal: new AbortController().signal, onPost })
   }
 
   expect(observe).not.toHaveBeenCalled()
   const controller = new AbortController()
 
   vi.stubGlobal('location', { pathname: '/example/status/123/video/1' })
-  observeEmbeddedPosts(controller.signal, onPost)
+  observeEmbeddedPosts({ signal: controller.signal, onPost })
   expect(observe).toHaveBeenCalledOnce()
   deliver()
   expect(onPost).toHaveBeenCalledExactlyOnceWith(
@@ -111,7 +111,7 @@ test('captures a transient script once and stops observing at DOM readiness or i
   vi.stubGlobal('location', { pathname: '/example' })
   const next = new AbortController()
 
-  observeEmbeddedPosts(next.signal, onPost)
+  observeEmbeddedPosts({ signal: next.signal, onPost })
   next.abort()
   expect(disconnect).toHaveBeenCalledTimes(2)
 })

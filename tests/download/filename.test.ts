@@ -9,14 +9,12 @@ test('generates the GIF extension and inserts the converted dimensions in the fi
   const request = { postId: '123', mediaIndex: 1 }
 
   expect(
-    buildFilename(
-      request,
-      '{postId}_{quality}.mp4',
-      { width: 480, height: 270 },
-      'gif',
-    ),
+    buildFilename(request, '{postId}_{quality}.mp4', {
+      dimensions: { width: 480, height: 270 },
+      extension: 'gif',
+    }),
   ).toBe('123_480x270.gif')
-  expect(buildFilename(request, '{postId}.gif', undefined, 'gif')).toBe(
+  expect(buildFilename(request, '{postId}.gif', { extension: 'gif' })).toBe(
     '123.gif',
   )
   expect(buildFilename(request, '{postId}.mp4')).toBe('123.mp4')

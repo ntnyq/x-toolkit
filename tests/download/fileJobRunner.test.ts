@@ -62,6 +62,9 @@ beforeEach(() => {
   report.mockResolvedValue(true)
   read.mockResolvedValue({
     queueIds: [-1, -2],
+    filenameTemplate: '{postId}',
+    saveAs: true,
+    directories: ['first/', 'second/'],
     requests: [
       { postId: '123', mediaIndex: 1 },
       { postId: '123', mediaIndex: 2 },
@@ -127,13 +130,23 @@ test('GIFs register once after a trusted permission gesture and wait for the man
   ])
   expect(save).not.toHaveBeenCalled()
   save.mockImplementationOnce(
-    (_item, _settings, signal: AbortSignal) =>
+    (_item, { signal }: { signal: AbortSignal }) =>
       new Promise((_resolve, reject) =>
         signal.addEventListener('abort', () => reject(signal.reason)),
       ),
   )
   expect(action(-1, 'start')).toBe(true)
   expect(action(-2, 'start')).toBe(false)
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ mediaIndex: 1 }),
+    expect.objectContaining({
+      filenameTemplate: '{postId}',
+      saveAs: true,
+      directory: 'first/',
+      signal: expect.any(AbortSignal),
+      onProgress: expect.any(Function),
+    }),
+  )
   job.cancelJob()
   await vi.waitFor(() =>
     expect(report).toHaveBeenCalledWith(-1, { state: 'cancelled' }),

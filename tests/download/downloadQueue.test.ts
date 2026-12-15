@@ -141,7 +141,7 @@ test('history clearing sends only terminal IDs selected by the active filters', 
   onTestFinished(() => harness.stop())
   await vi.advanceTimersByTimeAsync(0)
   const ids = downloadHistory
-    .filterDownloadHistory(harness.state.downloads.value, '', 'Alice')
+    .filterDownloadHistory(harness.state.downloads.value, { author: 'Alice' })
     .filter(downloadHistory.isTerminalDownload)
     .map(item => item.id)
 

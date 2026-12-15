@@ -93,7 +93,10 @@ test('segment retry uses the exact candidate and expires when quality changes', 
   await state.startReplayDownload(click)
   expect(state.renditionRetry.value).toEqual(retry)
   await state.retry(click)
-  expect(download.mock.calls[1]?.[5]).toEqual(retry)
+  expect(download).toHaveBeenLastCalledWith(
+    expect.anything(),
+    expect.objectContaining({ quality: 'highest', retry }),
+  )
   quality.value = '360p'
   await state.retry(click)
   expect(state.renditionRetry.value).toBeUndefined()

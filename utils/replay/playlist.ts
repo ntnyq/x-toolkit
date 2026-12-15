@@ -119,6 +119,24 @@ export interface ReplayRenditionRetry {
 }
 
 /**
+ * Selects a rendition for an initial download or a retry.
+ */
+export interface ReplaySelectionOptions {
+  /**
+   * Preferred playback quality when no exact rendition is requested.
+   */
+  quality: ReplayQualityPreference
+  /**
+   * Exact alternative to try after a previous failure.
+   */
+  retry?: ReplayRenditionRetry
+  /**
+   * Exact rendition selected in the media list.
+   */
+  rendition?: ReplayRendition
+}
+
+/**
  * Audio choice advertised by a replay master playlist.
  */
 interface AudioRendition {
@@ -390,9 +408,7 @@ export function listReplayVariants(body: string, url: string) {
  *
  * @param body - Decoded master or media playlist text.
  * @param url - Playlist URL used to resolve child playlist references.
- * @param quality - Requested playback quality preference.
- * @param retry - Exact alternative selected on a previous failure, if available.
- * @param rendition - Exact user selection rechecked against the current master.
+ * @param options - Quality preference, exact selection, or retry candidate.
  * @returns The selected variant with audio and an available alternative, or undefined for a direct media playlist.
  * @throws {ReplayFormatError} When the playlist is invalid or the variant or audio selection is unsupported.
  * @throws {ReplayLimitError} When the master playlist declares too many variants or renditions.
@@ -400,10 +416,9 @@ export function listReplayVariants(body: string, url: string) {
 export function selectReplayVariant(
   body: string,
   url: string,
-  quality: ReplayQualityPreference,
-  retry?: ReplayRenditionRetry,
-  rendition?: ReplayRendition,
+  options: ReplaySelectionOptions,
 ) {
+  const { quality, retry, rendition } = options
   const compatible = listReplayVariants(body, url)
 
   if (!compatible) {

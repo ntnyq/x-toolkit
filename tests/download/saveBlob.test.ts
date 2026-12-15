@@ -18,12 +18,11 @@ vi.mock('#imports', () => ({
 test('a download that completed before listener registration releases both listeners and its URL', async () => {
   downloads.search.mockResolvedValueOnce([{ state: 'complete' }])
   const revoke = vi.spyOn(URL, 'revokeObjectURL')
-  const result = await saveBlob(
-    new Blob(['file']),
-    'file.mp4',
-    false,
-    new AbortController().signal,
-  )
+  const result = await saveBlob(new Blob(['file']), {
+    filename: 'file.mp4',
+    saveAs: false,
+    signal: new AbortController().signal,
+  })
 
   expect(result.id).toBe(42)
   expect(revoke).toHaveBeenCalledWith(result.url)
@@ -44,12 +43,11 @@ test('an erased transfer fails even if the earlier status lookup is still pendin
 
     return lookup.promise
   })
-  const pending = saveBlob(
-    new Blob(['file']),
-    'file.mp4',
-    false,
-    new AbortController().signal,
-  )
+  const pending = saveBlob(new Blob(['file']), {
+    filename: 'file.mp4',
+    saveAs: false,
+    signal: new AbortController().signal,
+  })
 
   await started.promise
   const erased = downloads.onErased.addListener.mock.lastCall?.[0]
@@ -70,12 +68,11 @@ test('cancelling an active save waits for native cancellation and propagates the
     return [{ state: 'in_progress' }]
   })
 
-  const pending = saveBlob(
-    new Blob(['file']),
-    'file.mp4',
-    false,
-    controller.signal,
-  )
+  const pending = saveBlob(new Blob(['file']), {
+    filename: 'file.mp4',
+    saveAs: false,
+    signal: controller.signal,
+  })
 
   await started.promise
   controller.abort()

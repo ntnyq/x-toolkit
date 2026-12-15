@@ -1,3 +1,148 @@
+archive:
+  account: '@$1 のプロフィールを保存'
+  all: 取得可能なすべて
+  allAccounts: すべてのアカウント
+  allFormats: すべての種類
+  allStates: すべての状態
+  animated_gif: GIF
+  attention: 要確認
+  auth: API 権限と認証を確認してください
+  author: 投稿者
+  auto: 収集したメディアは自動的にキューに追加されます。
+  back: タスクに戻る
+  budget: リクエストまたは残高の上限
+  cancel: タスクをキャンセル
+  cancelHint: キャンセルすると再開できません。保存済みファイルは残ります。
+  cancelled: キャンセル済み
+  check: ファイルを確認
+  choose: X の ZIP または展開したフォルダーを選択します。アカウント、投稿と関連メディアのみを読み込みます。保存完了までページを閉じないでください。
+  clear: 絞り込みを解除
+  close: 閉じる
+  closed: 対象の X プロフィールで投稿の読み込みを待ち、再度保存画面を開いてください。
+  completed: 終了
+  create: 収集を開始
+  cursor: 無効または重複したカーソル
+  dark: ダークモードに切り替え
+  dateRange: 期間指定
+  delete: 履歴を削除
+  deleteAccount: アカウントの履歴を削除
+  deselect: 選択解除
+  details: タスクの詳細
+  done: 完了
+  downloading: ダウンロード中
+  duplicate: 重複
+  empty: 該当する項目はありません
+  end: 取得完了
+  excluded: 選択解除
+  export: 一覧とオフライン索引を出力
+  exportFiles: 5 ファイルを書き出す
+  failed: 失敗
+  finish: 収集を終了
+  focus: 収集タブに戻る
+  folder: フォルダー
+  forget: API 認証を解除
+  format: 投稿者 / メディア種類
+  formats: メディアの種類
+  from: 開始日
+  grid: グリッド表示
+  guide: 取得元と範囲を選びます。収集後は複数ページのメディアを選択して保存し、一覧を書き出せます。
+  help: 使い方
+  history: 保存履歴
+  import: 一覧を開く（読み取り専用）
+  importLocal: インポート開始
+  increment: 差分アーカイブを作成
+  incremental: 前回の保存以降
+  inherit: $1 の設定を使用
+  invalid: 設定、取得元とファイル形式を確認してください。
+  latest: 最新 N 件
+  light: ライトモードに切り替え
+  limit: 取得元または容量の上限
+  list: リスト表示
+  local: 自分の X アーカイブ
+  localFiles: ローカルファイル
+  manifest: アーカイブ一覧
+  manifestHint: 読み取り専用です。フォルダーアイコンで保存先を確認できます。
+  manual: プロフィールを手動でスクロールしてください。表示した投稿のみ収集します。HLS とリプレイの保存中はタブを開いておいてください。
+  matched: 該当 $1 件 / 閲覧 $2 件
+  media: メディア
+  month: 投稿者 / 年 / 月
+  network: 通信エラー
+  newTask: 新規作成
+  next: 次へ
+  nextPage: 次のページ
+  notSaved: 未保存
+  offline: オフラインアーカイブ
+  offlineHint: フォルダー構成を保持し、manifests 内のタスクフォルダーから index.html を開くとオフラインで閲覧できます。
+  older: それ以前
+  onlyFailed: 失敗のみ表示
+  openPost: 元のポストを開く
+  original: オリジナル
+  package: X データを選択
+  page: ページから収集
+  paid: '自動ページ送りで X 開発者アカウントに料金が発生する場合があります。タイムラインは最新 3,200 件まで、全期間検索には別途権限が必要です。リクエスト数の上限は料金の上限ではありません。'
+  path: 保存先を表示
+  pause: 収集を一時停止
+  paused: 一時停止中
+  pending: 確認待ち
+  photo: 画像
+  pickFolder: フォルダーを選択
+  pickZip: ZIP を選択
+  post: 投稿者 / 投稿
+  postTypes: ポストの種類
+  poster: カバー
+  posts: 投稿
+  preferences: 保存設定
+  prevPage: 前のページ
+  preview: メディアのプレビュー
+  previous: 前へ
+  prompt: ファイルごとに保存先を確認します。
+  queued: キュー内
+  quote: 引用
+  range: 収集範囲
+  rate: 制限解除時刻
+  readOnly: 読み取り専用
+  ready: 保存待ち
+  recent: 過去 30 日間
+  refill: 再収集
+  remove: タスク $1 件と投稿記録 $2 件を削除しますか？保存したファイルは残ります。
+  replay: ライブ再生
+  reply: 返信
+  repost: リポスト
+  requests: リクエスト上限
+  resume: 収集を再開
+  resumeDownload: 保存を再開
+  retry: 失敗した項目を再試行
+  review: 要確認
+  running: 実行中
+  saved: 保存済み
+  scanPaused: 収集を一時停止中
+  scanning: 収集中
+  scope: 投稿の範囲
+  scroll: 元のプロフィールタブでスクロールし、収集が終わったら終了してください。
+  search: X API · 全期間検索
+  select: 選択
+  selectAfter: 収集後に保存するメディアを選べます。
+  selectPage: ページ内をすべて選択
+  settings: タスク設定
+  skip: 保存済みをスキップ
+  skipped: スキップ済み
+  source: 取得元
+  start: 選択項目を保存
+  storage: 空き容量と保存記録を確認してください。
+  stream: 収集と同時に保存
+  suspend: 保存を一時停止
+  text: 本文とテキストのみの投稿も保存
+  timeline: X API · タイムライン
+  title: プロフィールの保存
+  to: 終了日
+  today: 今日
+  toggleHistory: 履歴を切り替え
+  unavailable: 再取得が必要
+  undated: 日付なし
+  user: 手動停止
+  video: 動画
+  waiting: 待機中
+  windows: 完了した期間
 changelog:
   currentVersion: 現在のバージョン
   description: 各バージョンの新機能、改善点、不具合の修正を確認できます。

@@ -50,7 +50,9 @@ test('concurrent Chrome saves share one offscreen document and close it after th
   saveBlobUrl
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise)
-  const run = (mediaIndex: number) =>
+  const onSaving = vi.fn()
+  const onProgress = vi.fn()
+  const run = (mediaIndex: number, directory?: string) =>
     downloadImage(
       {
         type: 'download-image',
@@ -59,21 +61,36 @@ test('concurrent Chrome saves share one offscreen document and close it after th
         postId: '123',
         mediaIndex,
       },
-      '{postId}_{index}_{quality}',
-      true,
-      new AbortController().signal,
-      vi.fn(),
-      vi.fn(),
+      {
+        filenameTemplate: '{postId}_{index}_{quality}',
+        saveAs: true,
+        directory,
+        signal: new AbortController().signal,
+        onSaving,
+        onProgress,
+      },
     )
-  const saves = [run(1), run(2)]
+  const saves = [run(1), run(2, 'archive/')]
 
   await vi.waitFor(() => expect(saveBlobUrl).toHaveBeenCalledTimes(2))
   expect(createDocument).toHaveBeenCalledOnce()
+  expect(onProgress).toHaveBeenCalledWith(5, -1)
+  expect(onSaving).toHaveBeenCalledTimes(2)
   expect(saveBlobUrl).toHaveBeenCalledWith(
     'blob:chrome-extension://test/fixture',
-    '123_1_original.webp',
-    true,
-    expect.any(AbortSignal),
+    {
+      filename: '123_1_original.webp',
+      saveAs: true,
+      signal: expect.any(AbortSignal),
+    },
+  )
+  expect(saveBlobUrl).toHaveBeenCalledWith(
+    'blob:chrome-extension://test/fixture',
+    {
+      filename: 'archive/123_2_original.webp',
+      saveAs: true,
+      signal: expect.any(AbortSignal),
+    },
   )
   first.resolve()
   await Promise.race(saves)

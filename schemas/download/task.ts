@@ -35,6 +35,7 @@ export const TaskUpdateSchema = v.variant('state', [
     state: v.literal('complete'),
     filename: v.pipe(v.string(), v.nonEmpty(), v.maxLength(256)),
     bytes: CountSchema,
+    savedId: v.optional(CountSchema),
   }),
   v.object({
     state: v.literal('interrupted'),

@@ -4,6 +4,7 @@ import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { PAGE_MEDIA_REFRESH_INTERVAL_MS } from '~/constants/video'
+import { profileRoute } from '~/features/archive/sources/pageCapture'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import { isXUrl } from '~/utils/video/identity'
 import type { PageMediaSnapshot } from '~/types/video'
@@ -22,6 +23,7 @@ export function useCurrentTabMedia() {
   const requestError = shallowRef('')
   const isDisconnected = shallowRef(false)
 
+  const profile = shallowRef<string>()
   let tabId: number | undefined
   let isRefreshing = false
   let disposed = false
@@ -115,6 +117,7 @@ export function useCurrentTabMedia() {
         return
       }
 
+      profile.value = profileRoute(tab.url)
       tabId = tab.id
       await refresh()
     } catch {
@@ -133,6 +136,7 @@ export function useCurrentTabMedia() {
 
   return {
     snapshot,
+    profile,
     isLoading,
     requestError,
     isDisconnected,

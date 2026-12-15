@@ -1,3 +1,148 @@
+archive:
+  account: '@$1 프로필 보관'
+  all: 가능한 모든 항목
+  allAccounts: 모든 계정
+  allFormats: 모든 유형
+  allStates: 모든 상태
+  animated_gif: GIF
+  attention: 확인 필요
+  auth: API 권한과 인증을 확인하세요
+  author: 작성자
+  auto: 수집한 미디어가 대기열에 자동으로 추가됩니다.
+  back: 작업으로 돌아가기
+  budget: 요청 또는 잔액 한도 도달
+  cancel: 작업 취소
+  cancelHint: 취소하면 재개할 수 없습니다. 저장한 파일은 유지됩니다.
+  cancelled: 취소됨
+  check: 파일 확인
+  choose: 'X ZIP 파일 또는 압축을 푼 폴더를 선택하세요. 계정, 게시물과 관련 미디어만 읽습니다. 저장이 끝날 때까지 이 페이지를 열어 두세요.'
+  clear: 필터 지우기
+  close: 닫기
+  closed: 해당 X 프로필에서 게시물을 불러온 뒤 보관함을 다시 여세요.
+  completed: 종료
+  create: 수집 시작
+  cursor: 잘못되거나 중복된 커서
+  dark: 다크 모드로 전환
+  dateRange: 날짜 범위
+  delete: 기록 삭제
+  deleteAccount: 계정 기록 삭제
+  deselect: 선택 해제
+  details: 작업 세부 정보
+  done: 완료
+  downloading: 다운로드 중
+  duplicate: 중복
+  empty: 조건에 맞는 항목 없음
+  end: 수집 완료
+  excluded: 선택 해제
+  export: 목록과 오프라인 색인 내보내기
+  exportFiles: 파일 5개 내보내기
+  failed: 실패
+  finish: 수집 종료
+  focus: 수집 탭으로 돌아가기
+  folder: 폴더
+  forget: API 인증 삭제
+  format: 작성자 / 미디어 유형
+  formats: 미디어 유형
+  from: 시작일
+  grid: 그리드 보기
+  guide: 출처와 범위를 선택하세요. 수집 후 여러 페이지에서 미디어를 선택하고 다운로드한 뒤 목록을 내보낼 수 있습니다.
+  help: 사용 방법
+  history: 내 보관함
+  import: 목록 열기(읽기 전용)
+  importLocal: 가져오기 시작
+  increment: 증분 보관 만들기
+  incremental: 마지막 보관 이후
+  inherit: $1 설정 사용
+  invalid: '설정, 출처와 파일 형식을 확인하세요.'
+  latest: 최근 N개
+  light: 라이트 모드로 전환
+  limit: 출처 또는 용량 한도 도달
+  list: 목록 보기
+  local: 내 X 데이터 보관 파일
+  localFiles: 로컬 파일
+  manifest: 보관 목록
+  manifestHint: 읽기 전용입니다. 폴더 아이콘을 선택하면 저장 경로를 볼 수 있습니다.
+  manual: 프로필을 직접 스크롤하세요. 해당 탭에서 불러온 게시물만 수집합니다. HLS 및 다시보기 저장 중에는 탭을 열어 두세요.
+  matched: 조건 일치 $1개 / 조회 $2개
+  media: 미디어
+  month: 작성자 / 연도 / 월
+  network: 네트워크 오류
+  newTask: 새 보관 작업
+  next: 다음
+  nextPage: 다음 페이지
+  notSaved: 다운로드 안 됨
+  offline: 오프라인 보관
+  offlineHint: 폴더 구조를 유지하고 manifests 아래 작업 폴더에서 index.html을 열면 오프라인으로 볼 수 있습니다.
+  older: 이전
+  onlyFailed: 실패만 보기
+  openPost: 원본 게시물 열기
+  original: 원본
+  package: X 데이터 선택
+  page: 페이지 수집
+  paid: '자동 페이지 이동 시 X 개발자 계정에 비용이 발생할 수 있습니다. 타임라인은 최근 3,200개까지 제공되며 전체 검색은 별도 권한이 필요합니다. 요청 수 제한은 비용을 제한하지 않습니다.'
+  path: 파일 경로 보기
+  pause: 수집 일시 중지
+  paused: 일시 중지
+  pending: 확인 대기
+  photo: 사진
+  pickFolder: 폴더 선택
+  pickZip: ZIP 선택
+  post: 작성자 / 게시물
+  postTypes: 게시물 유형
+  poster: 표지
+  posts: 게시물
+  preferences: 저장 옵션
+  prevPage: 이전 페이지
+  preview: 미디어 미리보기
+  previous: 이전
+  prompt: 파일마다 저장 위치를 묻습니다.
+  queued: 대기열
+  quote: 인용
+  range: 보관 범위
+  rate: 요청 제한 해제 시간
+  readOnly: 읽기 전용
+  ready: 다운로드 대기
+  recent: 지난 30일
+  refill: 다시 수집
+  remove: 작업 $1개와 게시물 기록 $2개를 삭제할까요? 저장된 파일은 유지됩니다.
+  replay: 라이브 다시보기
+  reply: 답글
+  repost: 재게시
+  requests: 요청 한도
+  resume: 수집 계속
+  resumeDownload: 다운로드 계속
+  retry: 실패 항목 재시도
+  review: 확인 필요
+  running: 작업 진행 중
+  saved: 저장됨
+  scanPaused: 수집 일시 중지됨
+  scanning: 수집 중
+  scope: 게시물 범위
+  scroll: 원래 프로필 탭을 스크롤한 후 수집을 종료하세요.
+  search: X API · 전체 기록 검색
+  select: 선택
+  selectAfter: 수집 후 다운로드할 미디어를 선택할 수 있습니다.
+  selectPage: 이 페이지 전체 선택
+  settings: 작업 설정
+  skip: 보관된 파일 건너뛰기
+  skipped: 건너뜀
+  source: 출처
+  start: 선택 항목 다운로드
+  storage: 저장 공간과 보관 기록을 확인하세요.
+  stream: 수집하며 다운로드
+  suspend: 다운로드 일시 중지
+  text: 본문과 텍스트 전용 게시물 저장
+  timeline: X API · 타임라인
+  title: 프로필 보관
+  to: 종료일
+  today: 오늘
+  toggleHistory: 보관 기록 전환
+  unavailable: 다시 가져오기
+  undated: 날짜 없음
+  user: 직접 중지
+  video: 동영상
+  waiting: 대기 중
+  windows: 완료 구간
 changelog:
   currentVersion: 현재 버전
   description: 각 버전의 새 기능, 개선 사항 및 오류 수정을 확인하세요.

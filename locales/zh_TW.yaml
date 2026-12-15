@@ -1,3 +1,148 @@
+archive:
+  account: 封存 @$1 的個人檔案
+  all: 所有可取得的結果
+  allAccounts: 所有帳號
+  allFormats: 所有類型
+  allStates: 所有狀態
+  animated_gif: 動圖
+  attention: 待處理
+  auth: 請檢查介面權限與授權
+  author: 作者
+  auto: 收集到的媒體會自動加入下載佇列。
+  back: 返回工作
+  budget: 請求或計費額度已用完
+  cancel: 取消工作
+  cancelHint: 取消後無法繼續此工作，已儲存的檔案會保留。
+  cancelled: 已取消
+  check: 核對檔案
+  choose: 選擇 X 的 ZIP 檔或解壓縮目錄。僅讀取帳戶、貼文和關聯媒體，匯入和儲存時請保持本頁開啟。
+  clear: 清除篩選
+  close: 關閉
+  closed: 請開啟對應的 X 個人頁面，待貼文載入後從該頁重新進入封存。
+  completed: 已結束
+  create: 開始收集
+  cursor: 游標失效或重複
+  dark: 切換至深色模式
+  dateRange: 日期區間
+  delete: 刪除記錄
+  deleteAccount: 清除帳戶記錄
+  deselect: 取消選取
+  details: 工作詳細資料
+  done: 已完成
+  downloading: 正在下載
+  duplicate: 重複檔案
+  empty: 沒有符合條件的內容
+  end: 來源已讀完
+  excluded: 未選取
+  export: 匯出清單與離線索引
+  exportFiles: 匯出 5 個檔案
+  failed: 失敗
+  finish: 結束收集
+  focus: 返回收集頁
+  folder: 資料夾
+  forget: 清除介面授權
+  format: 作者 / 媒體類型
+  formats: 媒體類型
+  from: 開始日
+  grid: 格狀檢視
+  guide: 選擇來源與封存範圍，收集結束後可跨頁選取媒體、下載並匯出清單。
+  help: 操作說明
+  history: 我的封存
+  import: 開啟清單（唯讀）
+  importLocal: 開始匯入
+  increment: 新增增量封存
+  incremental: 自上次封存以來
+  inherit: 沿用 $1 的封存設定
+  invalid: 請檢查篩選條件、來源與檔案格式。
+  latest: 最近 N 篇
+  light: 切換至淺色模式
+  limit: 已達來源或容量上限
+  list: 清單檢視
+  local: 個人 X 資料封存檔
+  localFiles: 本機檔案
+  manifest: 封存清單
+  manifestHint: 清單以唯讀模式開啟。選取資料夾圖示可檢視儲存路徑。
+  manual: 請手動瀏覽個人頁面。僅收集該分頁載入的貼文。儲存 HLS 和重播時請保留來源頁面。
+  matched: 符合條件 $1 則 / 已瀏覽 $2 則
+  media: 媒體
+  month: 作者 / 年 / 月
+  network: 網路異常
+  newTask: 新增封存
+  next: 下一項
+  nextPage: 下一頁
+  notSaved: 未下載
+  offline: 離線封存
+  offlineHint: 請保留下載目錄結構，從 manifests 下的工作資料夾開啟 index.html，離線檢視已儲存的媒體。
+  older: 更早
+  onlyFailed: 僅顯示失敗項目
+  openPost: 開啟原始貼文
+  original: 原創
+  package: 選擇 X 資料包
+  page: 頁面收集
+  paid: '自動翻頁可能產生 X 開發者帳戶費用。時間軸最多涵蓋最近 3,200 篇，完整歷史搜尋需要相應權限。請求上限不限制費用。'
+  path: 檢視檔案路徑
+  pause: 暫停收集
+  paused: 已暫停
+  pending: 待確認
+  photo: 圖片
+  pickFolder: 選擇資料夾
+  pickZip: 選擇 ZIP
+  post: 作者 / 貼文
+  postTypes: 貼文類型
+  poster: 封面
+  posts: 貼文
+  preferences: 儲存選項
+  prevPage: 上一頁
+  preview: 媒體預覽
+  previous: 上一項
+  prompt: 目前設定將逐項詢問儲存位置。
+  queued: 佇列中
+  quote: 引用貼文
+  range: 封存範圍
+  rate: 限流至
+  readOnly: 唯讀
+  ready: 待下載
+  recent: 過去 30 天
+  refill: 補充來源
+  remove: 刪除 $1 個工作及 $2 筆貼文記錄？已儲存的檔案會保留。
+  replay: 直播重播
+  reply: 回覆
+  repost: 轉發
+  requests: 請求上限
+  resume: 繼續收集
+  resumeDownload: 繼續下載
+  retry: 重試失敗項目
+  review: 待核對
+  running: 工作執行中
+  saved: 已儲存
+  scanPaused: 收集已暫停
+  scanning: 正在收集
+  scope: 貼文範圍
+  scroll: 請回到原個人檔案分頁繼續捲動，完成後選擇「結束收集」。
+  search: X API · 完整歷史搜尋
+  select: 選取此項
+  selectAfter: 收集結束後，可以逐項選擇要下載的媒體。
+  selectPage: 全選本頁
+  settings: 工作設定
+  skip: 略過已封存檔案
+  skipped: 已略過
+  source: 來源
+  start: 下載所選項目
+  storage: 儲存異常，請清理空間或檢查封存記錄。
+  stream: 邊收集邊下載
+  suspend: 暫停下載
+  text: 儲存內文和純文字貼文
+  timeline: X API · 使用者時間軸
+  title: 個人檔案封存
+  to: 結束日
+  today: 今天
+  toggleHistory: 切換封存記錄
+  unavailable: 待重新取得
+  undated: 缺少日期
+  user: 手動停止
+  video: 影片
+  waiting: 等待中
+  windows: 已完成區間
 changelog:
   currentVersion: 目前版本
   description: 查看各版本的新功能、改進與問題修正。

@@ -53,12 +53,11 @@ const authors = computed(() =>
   ),
 )
 const filteredDownloads = computed(() =>
-  filterDownloadHistory(
-    downloads.value,
-    query.value,
-    author.value,
-    mediaType.value,
-  ),
+  filterDownloadHistory(downloads.value, {
+    query: query.value,
+    author: author.value,
+    type: mediaType.value,
+  }),
 )
 const terminalDownloadIds = computed(() =>
   filteredDownloads.value.filter(isTerminalDownload).map(item => item.id),

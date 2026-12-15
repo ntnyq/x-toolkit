@@ -1,5 +1,6 @@
 import { unique } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { DirectorySchema } from '~/schemas/archive/model'
 import { DownloadRequestsSchema } from '~/schemas/download/request'
 import { TaskUpdateSchema } from '~/schemas/download/task'
 import { FilenameTemplateSchema } from '~/schemas/preference/download'
@@ -27,6 +28,7 @@ export const FileJobSchema = v.pipe(
       ),
     ),
     queueIds: v.array(v.pipe(SafeIntegerSchema, v.maxValue(-1))),
+    directories: v.optional(v.array(DirectorySchema)),
     filenameTemplate: FilenameTemplateSchema,
     saveAs: v.boolean(),
   }),

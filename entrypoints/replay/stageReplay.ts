@@ -20,9 +20,8 @@ import { fetchReplayPlaylist, fetchReplayResource } from './fetchReplay'
 import { ReplayFetchError, ReplaySegmentError } from './replayErrors'
 import type { RemuxInput } from 'media-remux'
 import type {
-  ReplayQualityPreference,
   ReplayRendition,
-  ReplayRenditionRetry,
+  ReplaySelectionOptions,
   ReplayTrack,
 } from '~/utils/replay/playlist'
 
@@ -75,23 +74,18 @@ export async function stageReplay(
     onProgress,
     rendition,
     retry,
-  }: {
-    quality: ReplayQualityPreference
+  }: ReplaySelectionOptions & {
     inputBudgetBytes: number
     signal: AbortSignal
     onProgress: (progress: ReplayFetchingProgress) => void
-    rendition?: ReplayRendition
-    retry?: ReplayRenditionRetry
   },
 ) {
   const master = await fetchReplayPlaylist(playlistUrl, signal)
-  const variant = selectReplayVariant(
-    master,
-    playlistUrl,
+  const variant = selectReplayVariant(master, playlistUrl, {
     quality,
     retry,
     rendition,
-  )
+  })
   const videoTrack = variant
     ? parseReplayTrack(
         await fetchReplayPlaylist(variant.videoUrl, signal),
@@ -155,12 +149,11 @@ export async function stageReplay(
         const url = segmentUrlsByPlaylist.get(playlist)?.[index]
 
         if (url && url !== videoTrack.segments[index]) {
-          const bytes = await fetchReplayResource(
-            url,
+          const bytes = await fetchReplayResource(url, {
             signal,
-            validateReplayTransportSegment,
-            false,
-          )
+            validate: validateReplayTransportSegment,
+            retryMalformed: false,
+          })
 
           return {
             bytes,
@@ -226,13 +219,16 @@ export async function stageReplay(
 
     try {
       if (track.init) {
-        const bytes = await fetchReplayResource(track.init, signal, bytes =>
-          validateReplayMp4InitSegment(
-            bytes,
-            kind,
-            !audioTrack && audioRequired,
-          ),
-        )
+        const bytes = await fetchReplayResource(track.init, {
+          signal,
+          validate(bytes) {
+            return validateReplayMp4InitSegment(
+              bytes,
+              kind,
+              !audioTrack && audioRequired,
+            )
+          },
+        })
 
         await write(bytes)
       }
@@ -243,12 +239,11 @@ export async function stageReplay(
           let bytes: Uint8Array<ArrayBuffer>
 
           try {
-            bytes = await fetchReplayResource(
-              url,
+            bytes = await fetchReplayResource(url, {
               signal,
-              validateSegment,
-              !canUseBackup,
-            )
+              validate: validateSegment,
+              retryMalformed: !canUseBackup,
+            })
           } catch (error) {
             if (
               !canUseBackup
@@ -265,12 +260,11 @@ export async function stageReplay(
               playlist = backup.playlist
             } else if (error instanceof ReplayFormatError) {
               // Preserve the normal retry for a transient malformed response.
-              bytes = await fetchReplayResource(
-                url,
+              bytes = await fetchReplayResource(url, {
                 signal,
-                validateSegment,
-                false,
-              )
+                validate: validateSegment,
+                retryMalformed: false,
+              })
             } else {
               throw error
             }

@@ -39,6 +39,19 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 - **Find past downloads** — search by filename, post ID, or author, filter by author, and get a reminder before downloading completed videos again.
 - **Make it yours** — customize filename templates, save-location prompts, appearance, and the floating button's position. The interface follows your browser's language and supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean.
 
+## Profile archives
+
+1. Open a profile, its Media tab or its Replies tab on X. Once posts load, click the archive icon in the floating panel or popup. Verify the account, then choose post types, dates, media and folders. Defaults include photos, videos and GIFs from original posts. Select text, covers and replays separately.
+2. Start **Page capture** and use **Return to collection tab** to scroll the original tab manually. The extension collects identifiable posts already loaded and continues as you browse. Coverage depends on what X shows in that tab. Closing the source or switching profiles pauses collection. Open the archive from the same profile to resume. Latest N is resolved after collection, and date ranges include the entire last day in your chosen time zone.
+3. Use the square icon to finish collection. Review thumbnails in grid or list view. **Select page** applies to the current filtered page. The download icon shows the selected count across all pages. Click it to start saving, or opt into saving during collection. Online archives share the normal queue in batches of up to 50, with up to 100 outstanding archive items. Keep the relevant post or replay visible for HLS verification and grant access when prompted.
+4. Hover over an icon or focus it with Tab to see its action. Retrying one item immediately submits only that item. Under **My archives**, check progress, revisit expired sources and verify files before confirming another download. **Since last archive** reuses filters and skips confirmed matching files for the same account by default. Clearing regular download history preserves the archive index. Removing a task or clearing account history keeps your downloaded files.
+
+**Optional sources and export**
+
+- **X API** uses your own [OAuth 2.0 app-only Bearer Token](https://docs.x.com/fundamentals/authentication/guides/v2-authentication-mapping) and optional access to `api.x.com`. Explicitly select a timeline or full-history search and a request budget to enable automatic pagination. The timeline covers up to 3,200 recent posts. Full-history search uses time windows and requires eligible access. X may bill your developer account per resource read. A request limit does not cap charges. Resume after the displayed rate reset or provide credentials again after a background restart. Clearing access stops API collection, clears in-memory credentials and removes the optional permission. Revoke tokens in the X developer console.
+- **Your X data archive** accepts a ZIP or extracted folder containing `data/account.js`, `data/tweets.js` and `data/tweets_media/`. Keep the page open during import and saving. Select the same package again to resume. Import reads posts, matching long notes and linked attachments only. Limits are 64 MiB per post data file, 256 MiB total metadata, 512 MiB per attachment, 32 GiB of eligible entries and 150,000 files inspected. Attachments retain their format. Missing files are listed separately.
+- **Export manifest and offline index** creates `archive.json`, `posts.jsonl`, `media.csv`, `failed.csv` and `index.html` under `X-Toolkit/account/manifests/task-id/`. Post text is opt-in. Keep the folder structure to browse offline by date or type. Changing names or save locations may break relative links. Opening an existing manifest provides a read-only view without scheduling downloads.
+
 ## 🚀 Quick Start
 
 1. Open a post and wait for its images or video to load.
@@ -88,7 +101,7 @@ These screenshots use mocked pages and browser APIs; they illustrate the interfa
 
 ## 🔒 Privacy and Permissions
 
-No API key, backend, or third-party video extraction service is required. Preferences and extension download records stay in local storage. Direct downloads accept only HTTPS MP4 URLs from `video.twimg.com`. HLS video and replay tasks request optional access to their media host, fetch the playlist and segments, and package them locally.
+Regular downloads, page capture and local imports require no API key, backend or third-party extraction service. Preferences and extension download records stay in local storage. Direct downloads accept only HTTPS MP4 URLs from `video.twimg.com`. HLS video and replay tasks request optional access to their media host, fetch the playlist and segments, and package them locally.
 
 Read the [privacy policy](docs/PRIVACY.md) for details.
 
@@ -101,12 +114,13 @@ Read the [privacy policy](docs/PRIVACY.md) for details.
 | `storage`                                          | Save preferences, filename templates, and extension download records |
 | `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
+| `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected           |
 | `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |
 | `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN               |
 | `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN      |
 | `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect media and add download controls on X / Twitter                |
 
-The extension extracts images and video variants from fetch and XHR responses requested by X and from public post data embedded in post and profile pages as they load. It does not call X's private APIs or read or forward authentication tokens. Direct MP4 URLs exposed by the page's video player can also be used.
+The extension extracts images and video variants from fetch and XHR responses requested by X and from public post data embedded in post and profile pages as they load. It does not call X's private APIs or read or forward page login tokens. Direct MP4 URLs exposed by the page's video player can also be used.
 
 The isolated content script validates captured records and mounts the Vue interface inside a Shadow DOM. The background script validates the sender, post ID, and download URL again before using the browser's downloads API.
 

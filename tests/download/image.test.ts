@@ -56,9 +56,7 @@ test('tries smaller renditions in order and uses the returned format and size in
         author: 'artist',
       },
       '{sourceAuthor}_{sourcePostId}_{index}_{quality}.mp4',
-      undefined,
-      result.extension,
-      result.size,
+      { extension: result.extension, imageSize: result.size },
     ),
   ).toBe('artist_123_2_large.png')
 })

@@ -6,8 +6,27 @@ import {
 } from '~/features/file-jobs/image'
 import { buildFilename } from '~/features/preferences/filename'
 import { saveBlob, saveBlobUrl } from '~/utils/download/saveBlob'
-import type { ImageDownloadRequest } from '~/features/downloads/types'
+import type {
+  DownloadSaveOptions,
+  ImageDownloadRequest,
+} from '~/features/downloads/types'
 import type { ByteProgress } from '~/features/file-jobs/readBlob'
+import type { BlobSaveOptions } from '~/utils/download/saveBlob'
+
+interface ImageDownloadOptions extends DownloadSaveOptions {
+  /**
+   * Cancels both the image transfer and the browser save.
+   */
+  signal: AbortSignal
+  /**
+   * Called just before the browser starts saving the image.
+   */
+  onSaving: () => void
+  /**
+   * Reports bytes received while fetching the image.
+   */
+  onProgress: ByteProgress
+}
 
 interface BlobClient {
   /**
@@ -61,14 +80,9 @@ async function openBlobDocument() {
   return client
 }
 
-async function saveImage(
-  file: Blob,
-  filename: string,
-  saveAs: boolean,
-  signal: AbortSignal,
-) {
+async function saveImage(file: Blob, options: BlobSaveOptions) {
   if (isFunction(URL.createObjectURL)) {
-    return saveBlob(file, filename, saveAs, signal)
+    return saveBlob(file, options)
   }
 
   users++
@@ -77,7 +91,7 @@ async function saveImage(
   try {
     const client = await (documentPromise ??= openBlobDocument())
 
-    signal.throwIfAborted()
+    options.signal.throwIfAborted()
     const { promise, resolve, reject } = createDeferred<string>()
     const timeout = setTimeout(
       () => reject(new Error('downloadFailed')),
@@ -109,7 +123,7 @@ async function saveImage(
       clearTimeout(timeout)
     }
 
-    return await saveBlobUrl(url, filename, saveAs, signal)
+    return await saveBlobUrl(url, options)
   } finally {
     port1.postMessage('release')
     port1.close()
@@ -124,11 +138,14 @@ async function saveImage(
 
 export async function downloadImage(
   request: ImageDownloadRequest,
-  template: string,
-  saveAs: boolean,
-  signal: AbortSignal,
-  onSaving: () => void,
-  onProgress: ByteProgress,
+  {
+    filenameTemplate,
+    saveAs,
+    directory = '',
+    signal,
+    onSaving,
+    onProgress,
+  }: ImageDownloadOptions,
 ) {
   if (!(await browser.permissions.contains(IMAGE_PERMISSION))) {
     throw new Error('imagePermissionDenied')
@@ -147,19 +164,21 @@ export async function downloadImage(
     )
 
     signal.throwIfAborted()
-    const filename = buildFilename(
-      request,
-      template,
-      undefined,
+    const filename = buildFilename(request, filenameTemplate, {
       extension,
-      size === 'orig' ? 'original' : size,
-    )
+      imageSize: size === 'orig' ? 'original' : size,
+    })
 
     onSaving()
-    await saveImage(file, filename, saveAs, signal)
+    const saved = await saveImage(file, {
+      filename: directory + filename,
+      saveAs,
+      signal,
+    })
 
     return {
       filename,
+      ...(saved ? { savedId: saved.id } : {}),
       bytes: file.size,
       size,
     }

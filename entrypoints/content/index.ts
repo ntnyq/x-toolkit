@@ -5,6 +5,8 @@ import { createApp, h, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { X_MATCHES } from '~/constants/video'
+import { observeProfile } from '~/features/archive/sources/pageBridge'
+import { profileRoute } from '~/features/archive/sources/pageCapture'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import App from './App.vue'
@@ -29,7 +31,9 @@ export default defineContentScript({
    * @throws When the floating panel's shadow UI cannot be created.
    */
   async main(ctx) {
-    const pageMedia = createPageMedia(ctx)
+    const archive = observeProfile(ctx)
+    const pageMedia = createPageMedia(ctx, archive.embedded)
+    const route = shallowRef(profileRoute(globalThis.location?.href))
     const isOpen = shallowRef(false)
     const selectedPostId = shallowRef<string>()
 
@@ -59,6 +63,24 @@ export default defineContentScript({
       typeof browser.runtime.onMessage.addListener
     >[0] = (message: unknown, sender, respond) => {
       if (sender.id !== browser.runtime.id) {
+        return
+      }
+
+      if (
+        !sender.tab
+        && v.is(v.object({ type: v.literal('get-profile') }), message)
+      ) {
+        respond(archive.current() ?? null)
+
+        return
+      }
+
+      if (
+        !sender.tab
+        && v.is(v.object({ type: v.literal('bind-profile') }), message)
+      ) {
+        respond(archive.bind(message))
+
         return
       }
 
@@ -129,6 +151,7 @@ export default defineContentScript({
           render() {
             return h(App, {
               snapshot: pageMedia.snapshot.value,
+              profile: route.value,
               isOpen: isOpen.value,
               selectedPostId: selectedPostId.value,
               /**
@@ -179,6 +202,7 @@ export default defineContentScript({
     }
 
     ctx.addEventListener(window, 'wxt:locationchange', () => {
+      route.value = profileRoute(globalThis.location?.href)
       selectedPostId.value = undefined
     })
   },

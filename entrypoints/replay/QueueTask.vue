@@ -205,7 +205,7 @@ onMounted(async () => {
 
     job.value = parsed.output.job
     const granted = await browser.permissions.contains({
-      origins: ['https://video.twimg.com/*'],
+      origins: [`https://${new URL(job.value.video.playlist).hostname}/*`],
     })
 
     if (granted) {
@@ -245,8 +245,13 @@ window.addEventListener(
         v-if="job"
         class="text-sm"
       >
-        {{ job.video.author || job.video.postId }} ·
-        {{ i18n.t('video.number', [job.video.mediaIndex]) }}
+        <template v-if="'post' in job.video">{{
+          job.video.post.broadcastId
+        }}</template
+        ><template v-else
+          >{{ job.video.author || job.video.postId }} ·
+          {{ i18n.t('video.number', [job.video.mediaIndex]) }}</template
+        >
       </p>
       <p
         v-if="failure"

@@ -3,27 +3,38 @@ import { browser } from '#imports'
 import { BlobSaveCancelledError, BlobSaveError } from './blobSaveErrors'
 
 /**
+ * Browser settings for saving a Blob or an existing Blob URL.
+ */
+export interface BlobSaveOptions {
+  /**
+   * Suggested filename including any relative directory.
+   */
+  filename: string
+  /**
+   * Whether to ask the user where to save the file.
+   */
+  saveAs: boolean
+  /**
+   * Cancels the native download.
+   */
+  signal: AbortSignal
+}
+
+/**
  * Saves a Blob through the browser and holds its Blob URL until the download settles.
  *
  * @param file - Encoded file to save.
- * @param filename - Suggested filename for the native download.
- * @param saveAs - Whether to ask the user where to save the file.
- * @param signal - Signal used to cancel the native download.
+ * @param options - Suggested filename, save prompt, and cancellation signal.
  * @returns The native download ID and source URL. The URL is revoked before the promise settles.
  * @throws The original abort reason if the signal cancels the save.
  * @throws {BlobSaveCancelledError} When the user cancels via the browser.
  * @throws {BlobSaveError} When the browser cannot start or complete the download.
  */
-export async function saveBlob(
-  file: Blob,
-  filename: string,
-  saveAs: boolean,
-  signal: AbortSignal,
-) {
+export async function saveBlob(file: Blob, options: BlobSaveOptions) {
   const url = URL.createObjectURL(file)
 
   try {
-    return await saveBlobUrl(url, filename, saveAs, signal)
+    return await saveBlobUrl(url, options)
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -33,20 +44,15 @@ export async function saveBlob(
  * Saves a file from a caller-owned Blob URL and waits for the native download to finish.
  *
  * @param url - Local Blob URL to keep valid until this promise settles, then release.
- * @param filename - Suggested filename. The browser resolves conflicts by choosing a unique name.
- * @param saveAs - Whether to prompt for a save location.
- * @param signal - Signal used to cancel the native download.
+ * @param options - Suggested filename, save prompt, and cancellation signal.
  * @returns The completed download's native ID and the supplied URL.
  * @throws The original abort reason if the signal cancels the save.
  * @throws {BlobSaveCancelledError} When the browser reports user cancellation.
  * @throws {BlobSaveError} When the browser cannot start, track, or finish the download.
  */
-export async function saveBlobUrl(
-  url: string,
-  filename: string,
-  saveAs: boolean,
-  signal: AbortSignal,
-) {
+export async function saveBlobUrl(url: string, options: BlobSaveOptions) {
+  const { filename, saveAs, signal } = options
+
   signal.throwIfAborted()
 
   let downloadId: number

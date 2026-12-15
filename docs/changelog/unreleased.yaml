@@ -184,3 +184,30 @@ changes:
       - utils/video/posts.ts
       - entrypoints/content/embeddedPosts.ts
     commits: []
+  - id: profile-archive
+    type: changelog.feature
+    messages:
+      en: Collect posts while browsing a profile, filter by date and media type, then download in batches. Resume tasks and skip files saved in earlier archives.
+      zh_CN: 浏览主页时可持续收集帖子，按日期和媒体类型筛选后分批下载。支持继续任务并跳过已归档的文件。
+      zh_TW: 瀏覽個人頁面時可持續收集貼文，依日期和媒體類型篩選後分批下載。支援繼續工作並略過已封存的檔案。
+      ja: プロフィールを閲覧しながら投稿を収集し、日付とメディアの種類で絞り込んで一括保存できます。中断した作業を再開し、保存済みのファイルをスキップできます。
+      ko: 프로필을 탐색하면서 게시물을 수집하고 날짜와 미디어 유형으로 필터링하여 일괄 저장할 수 있습니다. 중단된 작업을 이어서 진행하고 이미 저장한 파일을 건너뛸 수 있습니다.
+    paths:
+      - entrypoints/archive/App.vue
+      - features/archive/archiveManager.ts
+      - features/archive/archiveScheduler.ts
+      - features/archive/sources/pageCapture.ts
+    commits: []
+  - id: archive-sources-and-export
+    type: changelog.feature
+    messages:
+      en: Import your X archive locally or use your own X API access for automatic paging, which may incur charges. Export post text, file lists and a browsable offline index.
+      zh_CN: 支持在本地导入本人 X 数据包，或使用自己的 X API 权限自动翻页，接口可能收费。可导出帖子正文、文件清单和离线浏览索引。
+      zh_TW: 支援在本機匯入個人 X 資料封存檔，或使用自己的 X API 權限自動翻頁，介面可能收費。可匯出貼文內文、檔案清單和離線瀏覽索引。
+      ja: 自分の X アーカイブを端末で読み込むか、自分の X API 権限で自動的にページを取得できます。API 利用には料金が発生する場合があります。本文、ファイル一覧、オフライン閲覧用の索引を書き出せます。
+      ko: 내 X 데이터 파일을 로컬에서 가져오거나 내 X API 권한으로 페이지를 자동으로 불러올 수 있습니다. API 사용 시 요금이 부과될 수 있습니다. 게시물 본문, 파일 목록과 오프라인 색인을 내보낼 수 있습니다.
+    paths:
+      - features/archive/sources/localArchive.ts
+      - features/archive/sources/officialApi.ts
+      - features/archive/archiveExport.ts
+    commits: []

@@ -59,6 +59,7 @@ export default defineConfig({
       optional_host_permissions: [
         ...REPLAY_HOST_PERMISSIONS,
         'https://pbs.twimg.com/*',
+        'https://api.x.com/*',
       ],
       permissions: [
         'storage',

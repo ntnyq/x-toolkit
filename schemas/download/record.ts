@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { DirectorySchema } from '~/schemas/archive/model'
 import { FilenameTemplateSchema } from '~/schemas/preference/download'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
@@ -14,6 +15,11 @@ import { ImageSizeSchema, TaskProgressSchema } from './task'
  * A stored task needs a valid identity, source and fallback filename.
  */
 const RecordEntries = {
+  archiveRefs: v.optional(v.array(v.pipe(v.string(), v.uuid()))),
+  archiveOwned: v.optional(v.boolean()),
+  directory: v.optional(DirectorySchema),
+  broadcastId: v.optional(v.pipe(v.string(), v.regex(/^[\w-]{1,40}$/))),
+  savedId: v.optional(SafeIntegerSchema),
   id: SafeIntegerSchema,
   request: v.union([
     VideoDownloadRequestSchema,

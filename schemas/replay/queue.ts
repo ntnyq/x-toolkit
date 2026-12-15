@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { MAX_VIDEO_VARIANTS } from '~/constants/video'
+import { DirectorySchema } from '~/schemas/archive/model'
 import { TaskUpdateSchema } from '~/schemas/download/task'
 import { VideoVariantSchema } from '~/schemas/media/variant'
 import {
@@ -7,6 +8,7 @@ import {
   QualityPreferenceSchema,
 } from '~/schemas/preference/download'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
+import { BroadcastReplaySchema } from './broadcast'
 import { HlsVideoIdentitySchema, HlsVideoSchema } from './video'
 
 /**
@@ -29,7 +31,8 @@ export const HlsChoicesSchema = v.pipe(
 )
 
 export const HlsJobSchema = v.object({
-  video: HlsVideoSchema,
+  directory: v.optional(DirectorySchema),
+  video: v.union([HlsVideoSchema, BroadcastReplaySchema]),
   quality: QualityPreferenceSchema,
   rendition: v.optional(HlsRenditionSchema),
   filenameTemplate: FilenameTemplateSchema,
