@@ -8,9 +8,12 @@ import { useTheme } from '~/composables/useTheme'
 import { QUALITY_OPTIONS } from '~/features/preferences/constants'
 import { normalizeQuality } from '~/features/preferences/preferences'
 import { useDownloadPreferences } from '~/features/preferences/useDownloadPreferences'
-import { BroadcastReplayResponseSchema } from '~/schemas/replay/response'
+import {
+  BroadcastReplayResponseSchema,
+  HlsVideoResponseSchema,
+} from '~/schemas/replay/response'
 import { useReplayDownload } from './useReplayDownload'
-import type { BroadcastReplay } from '~/utils/replay/broadcast'
+import type { HlsSource } from '~/schemas/replay/video'
 import type {
   ReplayQualityPreference,
   ReplayRendition,
@@ -25,10 +28,7 @@ const { themeStyle } = useTheme()
  */
 const { preferences, isReady, preferenceError } = useDownloadPreferences()
 
-/**
- * Validated broadcast and playlist restored for this replay tab.
- */
-const replay = shallowRef<BroadcastReplay>()
+const source = shallowRef<HlsSource>()
 /**
  * Quality chosen for this replay; falls back to the saved quality until changed.
  */
@@ -39,11 +39,30 @@ const selectedQuality = shallowRef<ReplayQualityPreference>()
 const isLoading = shallowRef(true)
 const sourceError = shallowRef('')
 
+const postLink = computed(() => {
+  const item = source.value
+
+  if (!item) {
+    return
+  }
+
+  if ('post' in item) {
+    return {
+      href: `https://x.com/i/broadcasts/${item.post.broadcastId}`,
+      label: item.post.text || item.post.broadcastId,
+    }
+  }
+
+  return {
+    href: `https://x.com/i/status/${item.postId}`,
+    label: `${item.author ? `@${item.author}` : item.postId} · ${i18n.t('video.number', [item.mediaIndex])}`,
+  }
+})
 /**
  * Host of the captured playlist, used to request optional origin access.
  */
 const replayHost = computed(() =>
-  replay.value ? new URL(replay.value.playlist).hostname : '',
+  source.value ? new URL(source.value.playlist).hostname : '',
 )
 /**
  * Effective quality for the next download, including a page-local override if set.
@@ -62,7 +81,7 @@ const {
   startReplayDownload,
   retry,
 } = useReplayDownload(
-  () => replay.value,
+  () => source.value,
   quality,
   () => (isReady.value ? preferences.value : undefined),
 )
@@ -79,6 +98,9 @@ const progressLabel = computed(() => {
 
   return state ? i18n.t(`replay.${state.phase}`) : ''
 })
+
+const isVideo = location.hash.startsWith('#video/')
+const title = i18n.t(isVideo ? 'video.downloadHls' : 'replay.title')
 
 /**
  * Additional resolution caps offered for replay downloads.
@@ -101,28 +123,37 @@ function formatRendition({ width, height, bitrate }: ReplayRendition) {
 }
 
 /**
- * Restores and validates the replay associated with this extension tab.
+ * The background resolves the source from this task tab’s URL.
  */
-async function loadReplay() {
+async function loadSource() {
   isLoading.value = true
   sourceError.value = ''
 
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'get-broadcast-replay-v1',
+      type: isVideo ? 'get-hls-video-v1' : 'get-broadcast-replay-v1',
     })
 
-    const result = v.safeParse(BroadcastReplayResponseSchema, response)
+    if (isVideo) {
+      const result = v.safeParse(HlsVideoResponseSchema, response)
 
-    replay.value =
-      result.success && result.output.ok ? result.output.replay : undefined
+      source.value =
+        result.success && result.output.ok ? result.output.video : undefined
+    } else {
+      const result = v.safeParse(BroadcastReplayResponseSchema, response)
+
+      source.value =
+        result.success && result.output.ok ? result.output.replay : undefined
+    }
   } catch {
     // Reloading the source tab can restore capture.
   } finally {
     isLoading.value = false
 
-    if (!replay.value) {
-      sourceError.value = i18n.t('replay.sourceUnavailable')
+    if (!source.value) {
+      sourceError.value = i18n.t(
+        isVideo ? 'video.sourceUnavailable' : 'replay.sourceUnavailable',
+      )
     }
   }
 }
@@ -141,8 +172,10 @@ function selectQuality(event: Event) {
   }
 }
 
-onMounted(async () => {
-  await loadReplay()
+onMounted(() => {
+  document.title = `${title} · ${i18n.t('extension.name')}`
+
+  return loadSource()
 })
 </script>
 
@@ -156,16 +189,16 @@ onMounted(async () => {
     >
       <header class="space-y-2">
         <h1 class="text-xl font-semibold">
-          {{ i18n.t('replay.title') }}
+          {{ title }}
         </h1>
         <a
-          v-if="replay"
-          :href="`https://x.com/i/broadcasts/${replay.post.broadcastId}`"
+          v-if="postLink"
+          :href="postLink.href"
           target="_blank"
           rel="noreferrer"
           class="block break-words text-sm text-muted-foreground underline-offset-4 hover:underline"
         >
-          {{ replay.post.text || replay.post.broadcastId }}
+          {{ postLink.label }}
         </a>
       </header>
       <p
@@ -175,7 +208,7 @@ onMounted(async () => {
       >
         {{ i18n.t('replay.validating') }}
       </p>
-      <template v-if="replay">
+      <template v-if="source">
         <p class="text-sm text-muted-foreground">
           {{ i18n.t('replay.instructions', [replayHost]) }}
         </p>
@@ -210,7 +243,7 @@ onMounted(async () => {
             :disabled="isRunning || !isReady"
           >
             <UiIcon name="download" />
-            {{ i18n.t('replay.download') }}
+            {{ i18n.t(isVideo ? 'download.video' : 'replay.download') }}
           </Button>
           <Button
             @click="cancel"
@@ -262,8 +295,8 @@ onMounted(async () => {
         }}
       </Button>
       <Button
-        @click="loadReplay"
-        v-if="!isLoading && !replay"
+        @click="loadSource"
+        v-if="!isLoading && !source"
         variant="outline"
       >
         {{ i18n.t('common.refresh') }}

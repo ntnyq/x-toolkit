@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { HlsVideoSchema } from '~/schemas/replay/video'
 import { RecordSchema } from '~/schemas/shared/object'
 import { BroadcastReplaySchema } from './broadcast'
 
@@ -9,6 +10,14 @@ export const BroadcastReplayResponseSchema = v.pipe(
   RecordSchema,
   v.variant('ok', [
     v.object({ ok: v.literal(true), replay: BroadcastReplaySchema }),
+    v.object({ ok: v.literal(false), error: v.optional(v.string()) }),
+  ]),
+)
+
+export const HlsVideoResponseSchema = v.pipe(
+  RecordSchema,
+  v.variant('ok', [
+    v.object({ ok: v.literal(true), video: HlsVideoSchema }),
     v.object({ ok: v.literal(false), error: v.optional(v.string()) }),
   ]),
 )

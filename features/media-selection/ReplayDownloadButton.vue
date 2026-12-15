@@ -1,9 +1,7 @@
 <script lang="ts" setup>
-import * as v from 'valibot'
 import { i18n } from '#i18n'
-import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
-import { AcknowledgementSchema } from '~/schemas/shared/message'
+import { useOpenHlsTask } from './useOpenHlsTask'
 
 const props = defineProps<{
   /**
@@ -12,29 +10,13 @@ const props = defineProps<{
   broadcastId: string
 }>()
 
-const isPending = shallowRef(false)
-const hasError = shallowRef(false)
+const { isPending, hasError, openTask } = useOpenHlsTask()
 
-async function openReplay(event: MouseEvent) {
-  if (!event.isTrusted || isPending.value) {
-    return
-  }
-
-  isPending.value = true
-  hasError.value = false
-
-  try {
-    const res: unknown = await browser.runtime.sendMessage({
-      type: 'open-broadcast-replay-v1',
-      broadcastId: props.broadcastId,
-    })
-
-    hasError.value = !v.is(AcknowledgementSchema, res)
-  } catch {
-    hasError.value = true
-  } finally {
-    isPending.value = false
-  }
+function openReplay(event: MouseEvent) {
+  return openTask(event, {
+    type: 'open-broadcast-replay-v1',
+    broadcastId: props.broadcastId,
+  })
 }
 </script>
 

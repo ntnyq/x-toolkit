@@ -4,8 +4,7 @@ import { i18n } from '#i18n'
 import IconButton from '~/components/shared/IconButton.vue'
 import { useTheme } from '~/composables/useTheme'
 import DuplicateDownloadNotice from '~/features/downloads/DuplicateDownloadNotice.vue'
-import { useDownloadSubmission } from '~/features/downloads/useDownloadSubmission'
-import { createQuickDownloadRequests } from '~/features/media-selection/selection'
+import { useQuickDownload } from '~/features/media-selection/hlsChoices'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
 
@@ -25,20 +24,20 @@ const { themeStyle } = useTheme()
 const {
   isPending,
   requestError,
-  submit,
+  submitQuick,
+  quickRequests,
   duplicateRequests,
   confirmDuplicates,
   dismissDuplicates,
-} = useDownloadSubmission(() => (props.post ? [props.post] : []))
+} = useQuickDownload(
+  () => props.post,
+  () => 'highest',
+)
 
 const { start: openPanelLater, stop: cancelPanelOpen } = useTimeoutFn(
   () => emit('open'),
   400,
   { immediate: false },
-)
-
-const highestQualityRequests = computed(() =>
-  createQuickDownloadRequests(props.post, 'highest'),
 )
 
 function handleClick(event: MouseEvent) {
@@ -62,13 +61,13 @@ async function handleDoubleClick(event: MouseEvent) {
     return
   }
 
-  if (!highestQualityRequests.value.length) {
+  if (!quickRequests.value.length) {
     emit('open')
 
     return
   }
 
-  await submit(highestQualityRequests.value)
+  await submitQuick('batch')
 }
 
 function confirmDuplicate(event: MouseEvent) {

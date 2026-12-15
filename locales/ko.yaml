@@ -55,7 +55,7 @@ common:
   unknownSize: 크기 알 수 없음
 download:
   again: 다시 다운로드
-  cancelVideo: 동영상 $1 취소
+  cancelMedia: $1 취소
   cancelled: 다운로드를 취소했습니다.
   created: $1개를 대기열에 추가했습니다.
   details: 자세히 보기
@@ -74,12 +74,12 @@ download:
   queued: 다운로드 대기열에 추가했습니다. 패널에서 진행 상태를 확인하세요.
   quick: 빠른 다운로드
   reload: 다운로드를 시작하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도하세요.
+  removeMediaRecord: $1 기록 삭제
   removeRecord: 기록 삭제
-  removeVideoRecord: 동영상 $1 기록 삭제
   resumeVideo: 동영상 $1 재개
   resumed: 재개할 다운로드를 대기열에 추가했습니다.
   retried: 다운로드를 다시 시작했습니다.
-  retryVideo: 동영상 $1 다시 시도
+  retryMedia: $1 다시 시도
   saveVideo: 동영상 $1 저장
   selected: 선택한 미디어 $1개 다운로드
   selection: 선택 항목 저장
@@ -160,7 +160,7 @@ gif:
   waiting: 변환 대기 중…
 guide:
   description: 다운로드 설정 및 사용 안내
-  formatsHelp: 원본 이미지, MP4 동영상, 동영상 형식으로 저장된 GIF, 호환 형식으로 제공되는 암호화되지 않은 X 라이브 다시보기를 지원합니다. blob 주소는 직접 저장할 수 있는 MP4가 아닙니다.
+  formatsHelp: 원본 이미지, MP4 및 HLS 동영상, 동영상 형식으로 저장된 GIF, 호환 형식으로 제공되는 암호화되지 않은 X 라이브 다시보기를 지원합니다. blob 주소는 직접 저장할 수 있는 MP4가 아닙니다.
   languageHelp: '화면 언어는 브라우저 언어 설정을 따릅니다. 영어, 중국어 간체, 중국어 번체, 일본어, 한국어를 지원합니다.'
   privacyHelp: '확장 프로그램은 로드된 미디어 정보를 기기에서 읽습니다. API 키가 필요 없으며 게시물, 쿠키, 로그인 정보를 타사 다운로드 서비스로 보내지 않습니다.'
   shortcutHelp: '도구 모음의 확장 프로그램 아이콘을 누르거나 Alt + O로 다운로드 패널을 열 수 있습니다.'
@@ -227,6 +227,7 @@ panel:
 popup:
   tagline: 이미지, 동영상, GIF 및 라이브 다시보기
 quality:
+  auto: 자동
   bitrate: 비트 전송률
   estimatedSize: 예상 크기
   highest: 최고 화질
@@ -242,16 +243,15 @@ replay:
   actualQuality: '다운로드 화질: $1'
   assembling: MP4로 패키징하는 중…
   bitrate: $1 kbps
-  busy: 다른 다시보기를 다운로드 중입니다. 완료될 때까지 기다리거나 먼저 취소하세요.
-  cancelled: 다시보기 다운로드를 취소했습니다.
-  complete: 다시보기를 MP4로 저장했습니다.
+  cancelled: 다운로드를 취소했습니다.
+  complete: 동영상을 MP4로 저장했습니다.
   download: 다시보기 다운로드
-  failed: 다시보기를 처리할 수 없습니다. 다시 시도하세요.
-  fetchFailed: 다시보기를 가져올 수 없습니다. X에서 다시 재생해 소스를 갱신하세요.
+  failed: 동영상을 처리할 수 없습니다. 다시 시도하세요.
+  fetchFailed: 동영상을 가져올 수 없습니다. X에서 다시 재생해 소스를 갱신하세요.
   fetching: 세그먼트 다운로드 중 ($1 / $2)…
   instructions: 화질을 선택하고 브라우저가 요청하면 $1 접속을 허용하세요. MP4 저장이 끝날 때까지 이 탭을 열어 두세요.
-  limit: 다시보기 재생 목록 또는 세그먼트가 처리 한도를 초과합니다.
-  permissionDenied: 다시보기를 다운로드하려면 다시보기의 미디어 서버에 대한 접근을 허용하세요.
+  limit: 재생 목록 또는 세그먼트가 처리 한도를 초과합니다.
+  permissionDenied: 동영상을 다운로드하려면 미디어 서버 접근을 허용하세요.
   preferResolution: $1 우선
   quality: 화질
   renditionsFailed: 사용 가능한 모든 화질에서 실패했습니다. 마지막 화질의 세그먼트 $1을 처리할 수 없습니다.
@@ -263,12 +263,13 @@ replay:
   storage: 브라우저에서 충분한 임시 저장 공간을 확보할 수 없습니다. 화질을 낮추거나 공간을 확보하세요.
   title: 라이브 다시보기
   tryRendition: $1 화질로 다시 시도
-  unfinished: 다시보기 재생 목록이 아직 완성되지 않았습니다.
-  unsupported: 이 다시보기의 HLS 형식은 지원하지 않습니다. 종료된 암호화되지 않은 H.264/AAC fMP4 또는 MPEG-TS 다시보기를 지원합니다.
-  validating: 다시보기 확인 중…
+  unfinished: 재생 목록이 아직 완성되지 않았습니다.
+  unsupported: 지원하지 않는 HLS 형식입니다. 완성된 비암호화 H.264/AAC 동영상(fMP4 또는 MPEG-TS)만 지원합니다.
+  validating: 재생 목록 확인 중…
+  waiting: 이전 HLS 다운로드가 완료될 때까지 기다리는 중…
 selection:
   all: 다운로드 가능한 미디어 모두 선택 ($1 / $2)
-  available: $1개 다운로드 가능
+  available: $1개 선택 가능
   batchLimitExceeded: 한 번에 최대 $1개를 선택하세요. 선택한 $2개는 유지됩니다.
   clear: 선택 해제
   page: 전체 선택
@@ -327,10 +328,11 @@ theme:
   teal: 틸
   title: 모양
 video:
-  hlsShort: HLS 전용 · 미지원
-  hlsUnsupported: 이 동영상은 HLS 세그먼트로만 제공됩니다. 현재 버전에서는 병합 다운로드를 지원하지 않습니다.
+  downloadHls: HLS 동영상 다운로드
+  hlsShort: 소스를 사용할 수 없음
   number: 동영상 $1
   post: 게시물
+  sourceUnavailable: X에서 동영상을 재생한 후 다운로드 패널을 다시 여세요.
 welcome:
   description: X 도구 모음이 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.
   example: 다운로드 예시

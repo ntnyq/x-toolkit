@@ -1,9 +1,9 @@
 import { safeParse } from '@ntnyq/utils'
-import { MAX_MEDIA_PER_POST, MAX_VIDEO_VARIANTS } from '../../constants/video'
+import { MAX_MEDIA_PER_POST } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { extractBroadcastIdFromUrl } from './identity'
 import { mergeMedia, normalizeMediaItem } from './media'
-import { isVideoMediaKind, normalizeVideoUrl } from './variants'
+import { isVideoMediaKind } from './variants'
 import type { MediaItem } from '../../types/video'
 
 /**
@@ -104,15 +104,22 @@ function readMedia(items: unknown, isArticleMedia = false): MediaItem[] {
       continue
     }
 
-    const kind = isArticleMedia ? 'photo' : item['type']
+    const info = item['media_info']
+    const isArticleVideo =
+      isArticleMedia && readField(info, '__typename') === 'ApiVideo'
+    const kind = isArticleMedia
+      ? isArticleVideo
+        ? 'video'
+        : 'photo'
+      : item['type']
 
     if (kind !== 'photo' && !isVideoMediaKind(kind)) {
       continue
     }
 
-    const videoInfo = item['video_info']
+    const videoInfo = isArticleVideo ? info : item['video_info']
     const variants = readField(videoInfo, 'variants')
-    const imageInfo = item['media_info']
+    const imageInfo = isArticleVideo ? readField(info, 'preview_image') : info
     const availability = item['ext_media_availability']
     const reason = readField(availability, 'reason')
     const mediaItem = normalizeMediaItem(
@@ -120,13 +127,6 @@ function readMedia(items: unknown, isArticleMedia = false): MediaItem[] {
         id: item['id_str'] ?? item['media_key'] ?? item['media_id'],
         kind,
         variants,
-        hasHls:
-          Array.isArray(variants)
-          && variants
-            .slice(0, MAX_VIDEO_VARIANTS)
-            .some(variant =>
-              normalizeVideoUrl(readField(variant, 'url'), 'm3u8'),
-            ),
         imageUrl:
           item['media_url_https'] ?? readField(imageInfo, 'original_img_url'),
         durationMs: readField(videoInfo, 'duration_millis'),
@@ -181,7 +181,13 @@ export function readPostEntities(
       readMedia(readField(legacy, 'extended_entities', 'media')),
       readMedia(readField(legacy, 'entities', 'media')),
       readMedia(card.items),
-      readMedia([readField(article, 'cover_media')], true),
+      readMedia(
+        [
+          readField(article, 'cover_media')
+            ?? readField(article, 'cover_media_results', 'result'),
+        ],
+        true,
+      ),
       readMedia(readField(article, 'media_entities'), true),
     ),
   }

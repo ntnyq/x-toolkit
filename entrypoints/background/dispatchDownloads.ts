@@ -2,7 +2,7 @@ import { isArray } from '@ntnyq/utils'
 import { readDownloadPreferences } from '~/features/preferences/downloadPreferences'
 import type {
   DownloadRequest,
-  VideoDownloadRequest,
+  QueuedVideoRequest,
 } from '~/features/downloads/types'
 import type { DownloadPreferences } from '~/features/preferences/types'
 import type { createDownloadManager } from './downloadManager'
@@ -19,6 +19,7 @@ export async function dispatchDownloads(
     requests: DownloadRequest[],
     preferences: DownloadPreferences,
   ) => Promise<void>,
+  sourceTabId?: number,
 ) {
   const requests = isArray(input) ? input : [input]
 
@@ -34,7 +35,7 @@ export async function dispatchDownloads(
   const preferences = await readDownloadPreferences()
   const images: DownloadRequest[] = []
   const gifs: DownloadRequest[] = []
-  const videos: VideoDownloadRequest[] = []
+  const videos: QueuedVideoRequest[] = []
   const routes = requests.map(request => {
     if (request.type === 'download-image') {
       images.push(request)
@@ -53,12 +54,12 @@ export async function dispatchDownloads(
 
     videos.push(request)
 
-    return 'mp4'
+    return 'video'
   })
 
   if (!isArray(input)) {
     if (videos[0]) {
-      return manager.enqueueDownload(videos[0], force)
+      return manager.enqueueDownload(videos[0], force, sourceTabId)
     }
 
     await openFileJob(requests, preferences)
@@ -72,23 +73,24 @@ export async function dispatchDownloads(
   if (videos.length === requests.length) {
     return {
       ok: true,
-      results: await manager.enqueueBatch(videos, force),
+      results: await manager.enqueueBatch(videos, force, sourceTabId),
     }
   }
 
   // File jobs and native admission fail independently.
-  const [image, gif, mp4] = await Promise.allSettled([
+  const [image, gif, video] = await Promise.allSettled([
     images.length ? openFileJob(images, preferences) : undefined,
     gifs.length ? openFileJob(gifs, preferences) : undefined,
-    videos.length ? manager.enqueueBatch(videos, force) : [],
+    videos.length ? manager.enqueueBatch(videos, force, sourceTabId) : [],
   ])
   const failure = { ok: false, error: 'actionFailed' }
   let index = 0
   const results = requests.map(({ postId, mediaIndex }, i) => {
     const conversion = routes[i]
 
-    if (conversion === 'mp4') {
-      const item = mp4.status === 'fulfilled' ? mp4.value[index++] : undefined
+    if (conversion === 'video') {
+      const item =
+        video.status === 'fulfilled' ? video.value[index++] : undefined
 
       return item ?? { postId, mediaIndex, result: failure }
     }

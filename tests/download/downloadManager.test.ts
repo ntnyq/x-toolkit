@@ -894,3 +894,162 @@ test('identifies completed videos by stable media ID across positions and shared
   })
   expect(calls).toHaveLength(2)
 })
+
+test('HLS uses one workspace, survives worker restart and handles cancellation, retry and tab closure', async () => {
+  const { ports, calls } = setup({ concurrency: 2 })
+  let tabId = 40
+  const cancelHls = vi.fn()
+  const options = {
+    ...ports,
+    openHls: async () => ++tabId,
+    cancelHls,
+    ownsHlsTab: async () => true,
+  }
+  const hls = {
+    type: 'download-hls',
+    postId: '123',
+    mediaIndex: 1,
+    mediaId: 'auto-1',
+    kind: 'video',
+    quality: 'highest',
+  } as const
+  const manager = createDownloadManager(options)
+
+  await manager.enqueueBatch(
+    [hls, { ...hls, postId: '456' }, { ...request, postId: '789' }],
+    false,
+    7,
+  )
+  expect(calls).toHaveLength(1)
+  const [mp4, second, first] = await manager.list()
+
+  expect(mp4?.state).toBe('in_progress')
+  expect(second?.state).toBe('queued')
+  expect(first?.state).toBe('in_progress')
+  expect.assert(first && second)
+  expect(await manager.claimHls(first.id, 41)).toMatchObject({ sourceTabId: 7 })
+  const restored = createDownloadManager(options)
+
+  expect(await restored.claimHls(first.id, 41)).toBeUndefined()
+  expect(await restored.performAction(first.id, 'pause')).toEqual({
+    ok: false,
+    error: 'pauseUnavailable',
+  })
+  expect(await restored.performAction(first.id, 'cancel')).toEqual({ ok: true })
+  expect(cancelHls).toHaveBeenCalledWith(first.id)
+  expect(await restored.claimHls(second.id, 42)).toBeDefined()
+  expect(await restored.performAction(first.id, 'retry')).toMatchObject({
+    ok: true,
+  })
+  await restored.releaseTab(42)
+  expect((await restored.list()).map(row => row.state)).toEqual([
+    'in_progress',
+    'in_progress',
+    'interrupted',
+    'cancelled',
+  ])
+  expect(await restored.clearHistory()).toBe(2)
+  expect(calls).toHaveLength(1)
+})
+
+test('file tasks share available slots and retain separate records from the video at the same position', async () => {
+  const { ports, items } = setup({ concurrency: 1 })
+  const fileAction = vi.fn(async () => true)
+  const manager = createDownloadManager({ ...ports, fileAction })
+  const [id] = await manager.trackFiles(
+    8,
+    [
+      {
+        type: 'download-image',
+        kind: 'poster',
+        postId: '123',
+        mediaIndex: 1,
+        url: 'https://pbs.twimg.com/media/image.png',
+      },
+    ],
+    '{postId}',
+  )
+
+  expect.assert(id)
+  await manager.enqueueDownload(request)
+  const update = {
+    state: 'in_progress',
+    progress: { phase: 'waiting' },
+  } as const
+
+  expect(await manager.updateTask(7, id, update, 'image')).toBe(false)
+  expect(await manager.updateTask(8, id, update, 'gif')).toBe(false)
+  expect(await manager.updateTask(8, id, update, 'image')).toBe('waiting')
+  items.get(1)!.state = 'complete'
+  await manager.refresh(1)
+  expect(await manager.updateTask(8, id, update, 'image')).toBe(true)
+  expect(await manager.performAction(id, 'cancel')).toEqual({ ok: true })
+  expect(await manager.updateTask(8, id, update, 'image')).toBe(false)
+  expect(await manager.performAction(id, 'retry')).toEqual({ ok: true })
+  expect(fileAction.mock.calls).toEqual([
+    [id, 'cancel'],
+    [id, 'retry'],
+  ])
+  expect(await manager.updateTask(8, id, update, 'image')).toBe(true)
+  await manager.updateTask(
+    8,
+    id,
+    { state: 'complete', filename: 'image.png', bytes: 30 },
+    'image',
+  )
+  expect(await manager.list()).toMatchObject([
+    { state: 'complete' },
+    {
+      state: 'complete',
+      format: 'image',
+      filename: 'image.png',
+      bytesReceived: 30,
+    },
+  ])
+  expect(JSON.stringify(await ports.readRecords())).not.toContain(
+    'pbs.twimg.com',
+  )
+})
+
+test('restart preserves terminal task states even when an old task tab still exists', async () => {
+  const { ports } = setup()
+
+  await ports.writeRecords([
+    {
+      id: -1,
+      taskTabId: 12,
+      state: 'cancelled',
+      filename: 'sample.mp4',
+      request: {
+        type: 'download-hls',
+        postId: '123',
+        mediaIndex: 1,
+        mediaId: '555',
+        kind: 'video',
+        quality: 'highest',
+      },
+    },
+    {
+      id: -2,
+      taskTabId: 13,
+      state: 'interrupted',
+      filename: 'sample.jpg',
+      request: {
+        type: 'file-task',
+        postId: '123',
+        mediaIndex: 2,
+        kind: 'photo',
+      },
+    },
+  ])
+  const manager = createDownloadManager({
+    ...ports,
+    ownsHlsTab: async () => true,
+    ownsFileTab: async () => true,
+  })
+
+  expect(await manager.list()).toMatchObject([
+    { id: -2, state: 'interrupted' },
+    { id: -1, state: 'cancelled' },
+  ])
+})

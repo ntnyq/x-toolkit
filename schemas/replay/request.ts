@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { HlsVideoIdentitySchema } from '~/schemas/replay/video'
 import { BroadcastIdSchema } from '~/schemas/shared/identity'
 import { ForceSchema } from '~/schemas/shared/message'
 import { RecordSchema } from '~/schemas/shared/object'
@@ -23,4 +24,17 @@ export const GetBroadcastReplayRequestSchema = v.pipe(
   v.object({
     type: v.literal('get-broadcast-replay-v1'),
   }),
+)
+
+export const OpenHlsVideoRequestSchema = v.pipe(
+  RecordSchema,
+  v.strictObject({
+    type: v.literal('open-hls-video-v1'),
+    ...HlsVideoIdentitySchema.entries,
+  }),
+)
+
+export const GetHlsVideoRequestSchema = v.pipe(
+  RecordSchema,
+  v.strictObject({ type: v.literal('get-hls-video-v1') }),
 )

@@ -87,6 +87,7 @@ test('saves local image bytes, reports fallback sizes and confirms duplicates be
     await downloadFileJobItem(request, settings, false, signal, progress),
   ).toEqual({
     status: 'complete',
+    bytes: expect.any(Number),
     filename: '123_1_4096x4096.png',
     size: '4096x4096',
   })

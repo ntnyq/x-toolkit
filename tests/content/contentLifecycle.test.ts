@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root'
+import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
 import { resolveArticlePostId } from '../../entrypoints/content/articleMedia'
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
 import { createDisposableShadowRootUi } from '../../entrypoints/content/shadowUi'
@@ -67,6 +68,7 @@ test('uses the current permalink on public post pages without a timestamp elemen
  */
 function createContext() {
   const invalidationCallbacks = new Set<() => void>()
+  let receive: (event: Partial<MessageEvent<unknown>>) => void = () => {}
   const ctx = {
     isInvalid: false,
     /**
@@ -92,7 +94,11 @@ function createContext() {
     /**
      * Accepts page event registration without installing real DOM listeners.
      */
-    addEventListener() {},
+    addEventListener(_target: unknown, type: string, listener: typeof receive) {
+      if (type === 'message') {
+        receive = listener
+      }
+    },
     /**
      * Schedules a timer with the per-timer invalidation behavior of the WXT fixture.
      *
@@ -122,6 +128,13 @@ function createContext() {
 
   return {
     ctx,
+    capture(post: unknown) {
+      receive({
+        origin: location.origin,
+        source: window,
+        data: { channel: MEDIA_CAPTURE_CHANNEL, type: 'post', post },
+      })
+    },
     invalidationCallbacks,
     invalidate,
   }
@@ -503,4 +516,38 @@ test('reads the original photo from its own permalink and skips quotes and other
       ],
     },
   ])
+})
+
+test('only the matching visible video exposes a playlist to the background, including after navigation', () => {
+  const { capture, pageMedia, location, invalidate } = createPageHarness(
+    'https://x.com/author/status/123',
+  )
+  const identity = { postId: '123', mediaIndex: 1, mediaId: '13_555' }
+  const hlsUrl = 'https://video.twimg.com/master.m3u8?tag=1'
+  const video = { id: '13_555', kind: 'video', hlsUrl, sourcePostId: '789' }
+
+  capture({ id: '123', media: [video] })
+  expect(pageMedia.findVisibleHlsVideo(identity)).toMatchObject({
+    ...identity,
+    playlist: hlsUrl,
+    sourcePostId: '789',
+  })
+  expect(pageMedia.snapshot.value.posts[0]?.media[0]).toMatchObject({
+    hasHls: true,
+  })
+  expect(JSON.stringify(pageMedia.snapshot.value)).not.toContain('m3u8')
+  expect(
+    pageMedia.findVisibleHlsVideo({ ...identity, mediaIndex: 2 }),
+  ).toBeUndefined()
+  expect(
+    pageMedia.findVisibleHlsVideo({ ...identity, mediaId: '556' }),
+  ).toBeUndefined()
+
+  location.href = 'https://x.com/home'
+  expect(pageMedia.findVisibleHlsVideo(identity)).toBeUndefined()
+  location.href = 'https://x.com/author/status/123'
+  capture({ id: '123', media: [{ ...video, unavailableReason: '' }] })
+  capture({ id: '123', media: [video] })
+  expect(pageMedia.findVisibleHlsVideo(identity)).toBeUndefined()
+  invalidate()
 })

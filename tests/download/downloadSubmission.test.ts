@@ -15,12 +15,12 @@ vi.mock('../../utils/i18n', () => ({
 /**
  * Valid media request for testing batch results and repeat confirmation.
  */
-const request: DownloadRequest = {
+const request = {
   type: 'download-video',
   postId: '123',
   mediaIndex: 1,
   url: 'https://video.twimg.com/video.mp4',
-}
+} satisfies DownloadRequest
 
 async function createSubmission(
   respond: RuntimeMessageResponder,

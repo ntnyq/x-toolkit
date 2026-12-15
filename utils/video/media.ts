@@ -1,14 +1,42 @@
 import { orderBy } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { CapturedMediaItemSchema } from '~/schemas/media/item'
+import { HlsVideoUrlSchema } from '~/schemas/shared/media'
 import {
   MAX_MEDIA_ID_LENGTH,
   MAX_MEDIA_PER_POST,
+  MAX_MEDIA_URL_LENGTH,
   MAX_VIDEO_VARIANTS,
 } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { normalizeMediaId } from './identity'
 import type { MediaItem, MediaPost } from '../../types/video'
+
+/**
+ * Keep the first usable master or media playlist from the latest capture.
+ */
+function readVideoPlaylist(variants: unknown) {
+  if (Array.isArray(variants)) {
+    for (const variant of variants.slice(0, MAX_VIDEO_VARIANTS)) {
+      const url = isRecord(variant) ? variant['url'] : undefined
+
+      // Normalized popup snapshots contain only MP4 variants.
+      if (
+        typeof url !== 'string'
+        || url.length > MAX_MEDIA_URL_LENGTH
+        || !/\.m3u8(?:[?#]|$)/i.test(url)
+      ) {
+        continue
+      }
+
+      const parsed = v.safeParse(HlsVideoUrlSchema, url)
+
+      if (parsed.success) {
+        return parsed.output
+      }
+    }
+  }
+}
 
 /**
  * Validates media independently at both the page and extension boundaries.
@@ -23,6 +51,10 @@ export function normalizeMediaItem(
 
   const { id, kind, altText, unavailableReason } = value
   const isPhoto = kind === 'photo'
+  const playlist =
+    !isPhoto && !value['hlsUrl']
+      ? readVideoPlaylist(value['variants'])
+      : undefined
   const result = v.safeParse(CapturedMediaItemSchema, {
     id:
       typeof id === 'string' && id
@@ -30,7 +62,11 @@ export function normalizeMediaItem(
         : `auto-${index}`,
     kind,
     variants: isPhoto ? [] : value['variants'],
-    hasHls: !isPhoto && value['hasHls'] === true,
+    hasHls: !isPhoto && (value['hasHls'] === true || !!playlist),
+    hlsUrl:
+      kind === 'video' && typeof unavailableReason !== 'string'
+        ? (value['hlsUrl'] ?? playlist)
+        : undefined,
     imageUrl: value['imageUrl'],
     durationMs: value['durationMs'],
     originalSize: value['originalSize'],
@@ -75,7 +111,8 @@ function isSameMedia(a: MediaItem, b: MediaItem) {
   }
 
   return (
-    (a.imageUrl
+    (a.hlsUrl && a.hlsUrl === b.hlsUrl)
+    || (a.imageUrl
       && b.imageUrl
       && a.imageUrl.split('?')[0] === b.imageUrl.split('?')[0])
     || a.variants.some(variant =>
@@ -124,7 +161,7 @@ export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
     // Legacy entities may present the same video as a still photo.
     const shouldKeepVideo = item.kind === 'photo' && previous.kind !== 'photo'
 
-    media[index] = {
+    const merged = {
       ...(shouldKeepVideo ? item : previous),
       ...(shouldKeepVideo ? previous : item),
       id: getStableMediaId(previous.id) ? previous.id : item.id,
@@ -135,6 +172,12 @@ export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
         { directions: 'desc' },
       ).slice(0, MAX_VIDEO_VARIANTS),
     }
+
+    if (merged.kind !== 'video' || merged.unavailableReason !== undefined) {
+      delete merged.hlsUrl
+    }
+
+    media[index] = merged
   }
 
   return media

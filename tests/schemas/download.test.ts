@@ -22,10 +22,12 @@ import type {
   DownloadRequest,
   DownloadStatus,
   EnqueueResult,
+  HlsDownloadRequest,
   ImageDownloadRequest,
   VideoDownloadRequest,
 } from '~/features/downloads/types'
 import type { StoredDownloadRecordSchema } from '~/schemas/download/record'
+import type { FileTaskIdentitySchema } from '~/schemas/download/request'
 
 const video = {
   type: 'download-video',
@@ -43,14 +45,16 @@ const image = {
 
 test('download requests and restored records fit the manager contracts', () => {
   expectTypeOf<DownloadRequest>().toEqualTypeOf<
-    VideoDownloadRequest | ImageDownloadRequest
+    VideoDownloadRequest | ImageDownloadRequest | HlsDownloadRequest
   >()
   expectTypeOf<
     v.InferOutput<typeof StoredDownloadRecordSchema>
   >().toExtend<DownloadRecord>()
-  expectTypeOf<
-    DownloadRecord['request']
-  >().toEqualTypeOf<VideoDownloadRequest>()
+  expectTypeOf<DownloadRecord['request']>().toEqualTypeOf<
+    | VideoDownloadRequest
+    | HlsDownloadRequest
+    | v.InferOutput<typeof FileTaskIdentitySchema>
+  >()
   expectTypeOf<DownloadStatus['createdAt']>().toEqualTypeOf<
     string | undefined
   >()

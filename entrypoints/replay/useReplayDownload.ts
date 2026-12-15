@@ -10,7 +10,6 @@ import {
 } from '~/utils/replay/errors'
 import { downloadReplay } from './downloadReplay'
 import {
-  ReplayBusyError,
   ReplayCancelledError,
   ReplayFetchError,
   ReplaySaveError,
@@ -19,7 +18,7 @@ import {
 } from './replayErrors'
 import type { Ref } from 'vue'
 import type { DownloadPreferences } from '~/features/preferences/types'
-import type { BroadcastReplay } from '~/utils/replay/broadcast'
+import type { HlsSource } from '~/schemas/replay/video'
 import type {
   ReplayQualityPreference,
   ReplayRendition,
@@ -28,9 +27,12 @@ import type {
 import type { ReplayProgress } from './downloadReplay'
 
 export function useReplayDownload(
-  getReplay: () => BroadcastReplay | undefined,
+  getSource: () => HlsSource | undefined,
   quality: Readonly<Ref<ReplayQualityPreference>>,
-  getPreferences: () => DownloadPreferences | undefined,
+  getPreferences: () =>
+    | Pick<DownloadPreferences, 'filenameTemplate' | 'saveAs'>
+    | undefined,
+  getRendition?: () => ReplayRendition | undefined,
 ) {
   let disposed = false
   /**
@@ -69,13 +71,13 @@ export function useReplayDownload(
    * @param event - Trusted click that permits requesting optional host access.
    * @param retry - Validated fallback candidate to try after a segment failure.
    */
-  async function run(event: MouseEvent, retry?: ReplayRenditionRetry) {
-    const source = getReplay()
+  async function run(event?: MouseEvent, retry?: ReplayRenditionRetry) {
+    const source = getSource()
     const settings = getPreferences()
 
     if (
       disposed
-      || !event.isTrusted
+      || (event && !event.isTrusted)
       || !source
       || !settings
       || activeController.value
@@ -95,9 +97,12 @@ export function useReplayDownload(
 
     try {
       // The optional host permission request must run inside a user gesture.
-      const granted = await browser.permissions.request({
+      const permission = {
         origins: [`https://${new URL(source.playlist).hostname}/*`],
-      })
+      }
+      const granted = event
+        ? await browser.permissions.request(permission)
+        : await browser.permissions.contains(permission)
 
       downloadController.signal.throwIfAborted()
 
@@ -107,7 +112,7 @@ export function useReplayDownload(
         return
       }
 
-      await downloadReplay(
+      const saved = await downloadReplay(
         source,
         selected,
         settings,
@@ -120,8 +125,12 @@ export function useReplayDownload(
           }
         },
         retry,
+        getRendition?.(),
       )
+
       progress.value = { phase: 'complete' }
+
+      return saved
     } catch (error) {
       const cause: unknown = downloadController.signal.aborted
         ? downloadController.signal.reason
@@ -159,14 +168,16 @@ export function useReplayDownload(
         }
       } else if (cause instanceof ReplaySaveError) {
         errorMessage.value = i18n.t('replay.saveFailed')
-      } else if (cause instanceof ReplayBusyError) {
-        errorMessage.value = i18n.t('replay.busy')
       } else {
         errorMessage.value = i18n.t('replay.failed')
       }
     } finally {
       activeController.value = undefined
     }
+  }
+
+  function startAuthorizedDownload() {
+    return run()
   }
 
   function startReplayDownload(event: MouseEvent) {
@@ -207,6 +218,7 @@ export function useReplayDownload(
     errorMessage,
     cancel,
     startReplayDownload,
+    startAuthorizedDownload,
     retry,
   }
 }

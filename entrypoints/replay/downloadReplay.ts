@@ -7,12 +7,12 @@ import {
   isReplayQuotaError,
 } from '~/utils/replay/storage'
 import { assembleReplay } from './assembleReplay'
-import { ReplayBusyError } from './replayErrors'
 import { stageReplay } from './stageReplay'
 import type { DownloadPreferences } from '~/features/preferences/types'
-import type { BroadcastReplay } from '~/utils/replay/broadcast'
+import type { HlsSource } from '~/schemas/replay/video'
 import type {
   ReplayQualityPreference,
+  ReplayRendition,
   ReplayRenditionRetry,
 } from '~/utils/replay/playlist'
 import type { ReplayFetchingProgress } from './stageReplay'
@@ -26,7 +26,7 @@ const REPLAY_WORKSPACE_NAME = 'broadcast-replay'
  * Progress reported to the replay task page.
  */
 export type ReplayProgress =
-  | { phase: 'validating' | 'assembling' | 'saving' }
+  | { phase: 'waiting' | 'validating' | 'assembling' | 'saving' }
   | ReplayFetchingProgress
 
 /**
@@ -64,36 +64,37 @@ async function removeTemporaryFiles(root: FileSystemDirectoryHandle) {
 }
 
 /**
- * Downloads a captured HLS replay, assembles an MP4, and saves it through the browser.
+ * Downloads a captured HLS video or replay, assembles an MP4, and saves it through the browser.
  * The exclusive lock protects the temporary files until the native download settles.
  *
- * @param replay - Validated replay metadata and captured playlist URL.
+ * @param source - Validated media metadata and captured playlist URL.
  * @param quality - Preferred playback quality for rendition selection.
  * @param preferences - Filename template and browser save prompt preferences.
  * @param signal - Signal used to cancel the task and its active operations.
  * @param onProgress - Callback for phase changes and media segment counts.
  * @param retry - Exact alternative rendition to try after a previous failure.
+ * @param rendition - Exact quality selected in the media list.
  * @returns A promise that resolves after the browser reports a completed download.
- * @throws {ReplayBusyError} When another replay task holds the lock.
  * @throws {ReplayStorageError} When temporary storage is unavailable or insufficient.
  * @throws When the task is aborted or a playlist, media, or save operation fails.
  */
 export async function downloadReplay(
-  replay: BroadcastReplay,
+  source: HlsSource,
   quality: ReplayQualityPreference,
-  preferences: DownloadPreferences,
+  preferences: Pick<DownloadPreferences, 'saveAs' | 'filenameTemplate'>,
   signal: AbortSignal,
   onProgress: (progress: ReplayProgress) => void,
   retry?: ReplayRenditionRetry,
+  rendition?: ReplayRendition,
 ) {
+  onProgress({ phase: 'waiting' })
+
   return navigator.locks.request(
     REPLAY_WORKSPACE_NAME,
-    { ifAvailable: true },
-    async lock => {
-      if (!lock) {
-        throw new ReplayBusyError()
-      }
-
+    { signal },
+    async () => {
+      signal.throwIfAborted()
+      onProgress({ phase: 'validating' })
       const root = await navigator.storage.getDirectory()
 
       // A previously closed or crashed task page may have left temporary files.
@@ -110,14 +111,14 @@ export async function downloadReplay(
           create: true,
         })
 
-        onProgress({ phase: 'validating' })
         const { video, audio, audioRequired, variant, stagedBytes } =
-          await stageReplay(replay.playlist, directory, {
+          await stageReplay(source.playlist, directory, {
             quality,
             inputBudgetBytes,
             signal,
             onProgress,
             retry,
+            rendition,
           })
 
         const remainingBudgetBytes = await readStorageBudget(true)
@@ -134,18 +135,25 @@ export async function downloadReplay(
 
         try {
           const filename = buildFilename(
-            {
-              postId: replay.post.broadcastId,
-              mediaIndex: 1,
-              author: replay.post.author,
-              createdAt: replay.post.createdAt,
-            },
+            'post' in source
+              ? {
+                  postId: source.post.broadcastId,
+                  mediaIndex: 1,
+                  author: source.post.author,
+                  createdAt: source.post.createdAt,
+                }
+              : source,
             preferences.filenameTemplate,
             variant,
           )
 
           onProgress({ phase: 'saving' })
           await saveBlob(result.file, filename, preferences.saveAs, signal)
+
+          return {
+            filename,
+            bytes: result.file.size,
+          }
         } finally {
           await result.dispose().catch(noop)
         }

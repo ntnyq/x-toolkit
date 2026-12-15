@@ -66,6 +66,13 @@ const mediaLabel = computed(() =>
   ),
 )
 const hasPoster = computed(() => Boolean(thumbnailUrl.value && !isPhoto.value))
+const hasActions = computed(() =>
+  Boolean(
+    props.row.media.sourcePostId
+    || props.row.media.sourceAuthor
+    || hasPoster.value,
+  ),
+)
 const gifFormat = computed(() =>
   props.gifDownloadFormat === 'gif' ? 'GIF' : 'MP4',
 )
@@ -85,7 +92,9 @@ const mediaDetails = computed(() => {
   return props.row.variant
     ? isGif.value
       ? gifFormat.value
-      : 'MP4'
+      : 'hls' in props.row.variant
+        ? 'HLS'
+        : 'MP4'
     : i18n.t('video.hlsShort')
 })
 const downloadLabel = computed(() =>
@@ -167,30 +176,36 @@ function handleCheck(value: boolean | 'indeterminate') {
           </p>
         </div>
       </div>
+      <span
+        v-if="row.loadingChoices && row.canDownload"
+        role="status"
+        class="px-2 text-xs text-muted-foreground"
+        >{{ i18n.t('common.loading') }}</span
+      >
       <QualityOptions
         @select="emit('select', $event)"
-        v-if="row.variant && row.canDownload"
+        v-else-if="row.variant && row.canDownload"
         :label="qualityLabel"
         :selected="row.variant"
-        :variants="row.media.variants"
+        :variants="row.variants"
         :duration-ms="sizeEstimateDurationMs"
         :disabled
       />
       <div class="col-start-3 row-start-1 -mr-1 flex shrink-0 items-center">
         <span
           v-if="!row.canDownload && !isUnavailable"
-          :title="i18n.t('video.hlsUnsupported')"
+          :title="i18n.t('video.sourceUnavailable')"
           class="px-2 text-muted-foreground"
         >
           <UiIcon
             name="help"
             class="size-4"
           />
-          <span class="sr-only">{{ i18n.t('video.hlsUnsupported') }}</span>
+          <span class="sr-only">{{ i18n.t('video.sourceUnavailable') }}</span>
         </span>
         <MediaActions
           @poster="handleDownload($event, true)"
-          v-if="row.media.sourcePostId || row.media.sourceAuthor || hasPoster"
+          v-if="hasActions"
           :has-poster
           :source-author="row.media.sourceAuthor"
           :source-post-id="row.media.sourcePostId"

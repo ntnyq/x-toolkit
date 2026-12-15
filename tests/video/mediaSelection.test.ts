@@ -300,3 +300,52 @@ test('post summaries omit unavailable media and preserve empty broadcast groups'
   selection.setAllChecked(true, '123')
   expect(selection.groups.value[0]?.checked).toBe(true)
 })
+
+test('combined quality selection applies saved caps, preserves MP4 ties and submits the exact HLS bitrate', () => {
+  const post = createPost('123')
+  const media = post.media[0]!
+
+  media.kind = 'video'
+  media.hasHls = true
+  const low = { width: 720, height: 1280, bitrate: 900000 }
+  const high = { width: 2160, height: 3840, bitrate: 8000000 }
+  const choices = new Map([
+    [
+      '123:1:shared-media-0',
+      [
+        low,
+        { ...low, bitrate: 800000 },
+        high,
+        { width: 1920, height: 1080, bitrate: 4000000 },
+      ],
+    ],
+  ])
+  const best = createQuickDownloadRequests(post, 'highest', choices)
+
+  expect(best).toMatchObject([{ type: 'download-hls', rendition: high }])
+  expect(createQuickDownloadRequests(post, '1080p', choices)[0]?.type).toBe(
+    'download-video',
+  )
+  expect(createQuickDownloadRequests(post, '720p', choices)).toMatchObject([
+    { type: 'download-hls', rendition: low },
+  ])
+  expect(createQuickDownloadRequests(post, 'smallest', choices)[0]?.type).toBe(
+    'download-video',
+  )
+  const rows = createMediaSelectionRows(
+    [post],
+    'highest',
+    { variantUrlByKey: { '123:1': 'hls:720x1280:800000' }, excludedKeys: [] },
+    choices,
+  )
+
+  expect(rows[0]?.variants).toHaveLength(6)
+  const selected = createSelectedDownloadRequests(rows)
+
+  expect(selected).toMatchObject([
+    { type: 'download-hls', rendition: { ...low, bitrate: 800000 } },
+  ])
+  expect(
+    normalizeDownloadBatch({ type: 'download-videos', requests: selected }),
+  ).toMatchObject([{ type: 'download-hls' }])
+})

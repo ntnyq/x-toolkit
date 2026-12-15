@@ -16,7 +16,7 @@ const PUBLIC_RESULT_KEYS = [
  * Skip scripts unrelated to post media before decoding nested JSON.
  */
 const RE_MEDIA_FIELD =
-  /video_info|media_url_https|original_img_url|unified_card|ext_media_availability/
+  /video_info|ApiVideo|media_url_https|original_img_url|unified_card|ext_media_availability/
 
 /**
  * Serialized result string in an embedded response.

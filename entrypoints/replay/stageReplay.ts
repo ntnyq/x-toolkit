@@ -58,6 +58,7 @@ export interface ReplayFetchingProgress {
  * @param options.inputBudgetBytes - Maximum combined size of the staged tracks in bytes.
  * @param options.signal - Signal used to cancel fetching and staging.
  * @param options.onProgress - Callback invoked before staging and after each media segment.
+ * @param options.rendition - Exact selection from the combined quality menu.
  * @param options.retry - Alternative rendition to select after a previous failure.
  * @returns Staged tracks, selected rendition, audio requirement, and total staged bytes.
  * @throws {ReplayLimitError} When a resource or the combined segment count exceeds its limit.
@@ -72,17 +73,25 @@ export async function stageReplay(
     inputBudgetBytes,
     signal,
     onProgress,
+    rendition,
     retry,
   }: {
     quality: ReplayQualityPreference
     inputBudgetBytes: number
     signal: AbortSignal
     onProgress: (progress: ReplayFetchingProgress) => void
+    rendition?: ReplayRendition
     retry?: ReplayRenditionRetry
   },
 ) {
   const master = await fetchReplayPlaylist(playlistUrl, signal)
-  const variant = selectReplayVariant(master, playlistUrl, quality, retry)
+  const variant = selectReplayVariant(
+    master,
+    playlistUrl,
+    quality,
+    retry,
+    rendition,
+  )
   const videoTrack = variant
     ? parseReplayTrack(
         await fetchReplayPlaylist(variant.videoUrl, signal),

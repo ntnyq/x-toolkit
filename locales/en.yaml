@@ -55,7 +55,7 @@ common:
   unknownSize: Unknown size
 download:
   again: Download again
-  cancelVideo: Cancel video $1
+  cancelMedia: Cancel $1
   cancelled: Download cancelled.
   created: $1 added to queue.
   details: Details
@@ -74,12 +74,12 @@ download:
   queued: Added to the download queue. Open the panel to track progress.
   quick: Quick download
   reload: Download did not start. Reload the page and try again.
+  removeMediaRecord: Remove record for $1
   removeRecord: Remove record
-  removeVideoRecord: Remove record for video $1
   resumeVideo: Resume video $1
   resumed: Download queued to continue.
   retried: Download restarted.
-  retryVideo: Retry video $1
+  retryMedia: Retry $1
   saveVideo: Save video $1
   selected: Download selected media ($1)
   selection: Download selected
@@ -160,7 +160,7 @@ gif:
   waiting: Waiting for the converter…
 guide:
   description: Download settings and getting started
-  formatsHelp: Supports original images, MP4 videos, GIFs stored as video, and completed, unencrypted X live replays in compatible formats. A blob URL is not a directly downloadable MP4.
+  formatsHelp: Supports original images, MP4 and HLS videos, GIFs stored as video, and completed, unencrypted X live replays in compatible formats. A blob URL is not a directly downloadable MP4.
   languageHelp: 'The interface follows your browser language. Available in English, Simplified Chinese, Traditional Chinese, Japanese and Korean.'
   privacyHelp: 'The extension reads loaded media information locally. No API key is needed, and posts, cookies and login details are never sent to third-party download services.'
   shortcutHelp: 'You can also click the toolbar icon or press Alt + O to open the download panel.'
@@ -227,6 +227,7 @@ panel:
 popup:
   tagline: Images, videos, GIFs and live replays
 quality:
+  auto: Auto
   bitrate: Bitrate
   estimatedSize: Est. size
   highest: Best quality
@@ -242,16 +243,15 @@ replay:
   actualQuality: 'Download quality: $1'
   assembling: Packaging MP4…
   bitrate: $1 kbps
-  busy: Another replay is already downloading. Wait for it to finish or cancel it first.
-  cancelled: Replay download canceled.
-  complete: Replay saved as MP4.
+  cancelled: Download canceled.
+  complete: Video saved as MP4.
   download: Download replay
-  failed: Could not prepare the replay. Try again.
-  fetchFailed: Could not fetch the replay. Play it again on X to refresh the source.
+  failed: Could not process the video. Try again.
+  fetchFailed: Could not fetch the video. Play it again on X to refresh the source.
   fetching: Downloading segments ($1 / $2)…
   instructions: Choose a quality and allow access to $1 if prompted. Keep this tab open until the MP4 is saved.
-  limit: The replay playlist or one of its parts exceeds a technical limit.
-  permissionDenied: Allow access to the replay’s media server to download the replay.
+  limit: The playlist or a segment exceeds the processing limit.
+  permissionDenied: Allow access to the media server to download this video.
   preferResolution: Prefer $1
   quality: Quality
   renditionsFailed: All available qualities failed. Could not process segment $1 at the last quality.
@@ -263,12 +263,13 @@ replay:
   storage: The browser could not provide enough temporary storage. Try a lower quality or free up space.
   title: Live replay
   tryRendition: Retry at $1
-  unfinished: The replay playlist is not complete yet.
-  unsupported: This replay uses an unsupported HLS format. Completed, unencrypted H.264/AAC replays in fMP4 or MPEG-TS are supported.
-  validating: Checking replay…
+  unfinished: The playlist is not complete yet.
+  unsupported: Unsupported HLS format. Only completed, unencrypted H.264/AAC videos in fMP4 or MPEG-TS are supported.
+  validating: Checking playlist…
+  waiting: Waiting for the previous HLS download to finish…
 selection:
   all: Select all available media ($1 / $2)
-  available: $1 available
+  available: $1 selectable
   batchLimitExceeded: Select at most $1 items per batch. Your $2 selections are preserved.
   clear: Clear selection
   page: Select all
@@ -327,10 +328,11 @@ theme:
   teal: Teal
   title: Appearance
 video:
-  hlsShort: HLS only · unsupported
-  hlsUnsupported: This video is only available as HLS segments. Merging them is not supported yet.
+  downloadHls: Download HLS video
+  hlsShort: Source unavailable
   number: Video $1
   post: Post
+  sourceUnavailable: Play the video on X, then reopen the download panel.
 welcome:
   description: X Toolkit is installed. Reload any open X pages to get started.
   example: Download preview

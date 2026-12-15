@@ -109,8 +109,13 @@ export function selectPreferredVariant(
   variants: VideoVariant[],
   preference: QualityPreference,
 ): VideoVariant | undefined {
-  const sortedVariants = normalizeVariants(variants)
+  return preferSortedVariant(normalizeVariants(variants), preference)
+}
 
+/** Applies the saved preference to a validated, descending quality list. */
+export function preferSortedVariant<
+  T extends Pick<VideoVariant, 'width' | 'height' | 'bitrate'>,
+>(sortedVariants: T[], preference: QualityPreference) {
   if (preference === 'highest') {
     return sortedVariants[0]
   }
@@ -147,7 +152,7 @@ export function selectPreferredVariant(
  * @returns A resolution or fallback label, followed by Mbps when bitrate is available.
  */
 export function formatVariant(
-  variant: VideoVariant,
+  variant: Omit<VideoVariant, 'url'> & { url?: string },
   originalLabel = 'Original MP4',
 ): string {
   const size =
@@ -163,7 +168,10 @@ export function formatVariant(
 /**
  * Estimates the MP4 size from bitrate in bits per second and duration in milliseconds.
  */
-export function estimateVariantBytes(variant: VideoVariant, durationMs = 0) {
+export function estimateVariantBytes(
+  variant: Pick<VideoVariant, 'bitrate'>,
+  durationMs = 0,
+) {
   const bytes = (durationMs * variant.bitrate) / 8000
 
   return bytes > 0 && Number.isFinite(bytes) ? Math.round(bytes) : undefined

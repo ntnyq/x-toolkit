@@ -11,12 +11,12 @@ vi.mock('../../utils/i18n', () => ({
 /**
  * Valid single-video request sent through the composable's mocked runtime.
  */
-const request: DownloadRequest = {
+const request = {
   type: 'download-video',
   postId: '123',
   mediaIndex: 1,
   url: 'https://video.twimg.com/video.mp4',
-}
+} satisfies DownloadRequest
 /**
  * Background rejection that requires a separate repeat confirmation.
  */

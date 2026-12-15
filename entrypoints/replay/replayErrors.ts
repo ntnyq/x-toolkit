@@ -6,13 +6,6 @@ export {
 } from '~/utils/download/blobSaveErrors'
 
 /**
- * Signals that another page already holds the replay task lock.
- */
-export class ReplayBusyError extends Error {
-  override name = 'ReplayBusyError'
-}
-
-/**
  * Signals that a replay playlist or media resource could not be fetched.
  */
 export class ReplayFetchError extends Error {

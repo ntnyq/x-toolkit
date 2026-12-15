@@ -8,6 +8,11 @@ import type { MediaPost } from '../../types/video'
 
 const useDownloadSubmission = vi.hoisted(() => vi.fn())
 
+const sendMessage = vi.hoisted(() => vi.fn())
+
+vi.mock('#imports', () => ({
+  browser: { runtime: { sendMessage } },
+}))
 vi.mock('vue', async importOriginal => ({
   ...(await importOriginal<typeof vue>()),
   useSSRContext() {
@@ -249,4 +254,28 @@ test('missing MP4 data opens detection and duplicate downloads still require a t
   expect(button.confirmations).toBe(0)
   await button.state.confirmDuplicate(click())
   expect(button.confirmations).toBe(1)
+})
+
+test('double-clicks during HLS inspection submit the highest quality only once', async ({
+  onTestFinished,
+}) => {
+  const button = createButton({
+    ...post,
+    media: [{ ...post.media[0]!, kind: 'video', hasHls: true }],
+  })
+  const rendition = { width: 3840, height: 2160, bitrate: 8000000 }
+
+  onTestFinished(() => button.scope.stop())
+  sendMessage.mockResolvedValueOnce([rendition])
+  await Promise.all([
+    button.state.handleDoubleClick(click(2)),
+    button.state.handleDoubleClick(click(2)),
+  ])
+  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
+    type: 'get-hls-choices',
+    postId: '123',
+    mediaIndex: 1,
+    mediaId: '1',
+  })
+  expect(button.calls).toMatchObject([[{ type: 'download-hls', rendition }]])
 })

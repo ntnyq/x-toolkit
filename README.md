@@ -33,9 +33,9 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 - **Save original images** — download photos, article covers and inline images. Use **Download cover** to save a video poster separately.
 - **Inspect media** — preview thumbnails, video duration and the original author. The panel merges media from posts and X cards, and links to the source post when available.
 - **Save live replays** — use **Download replay** on a broadcast page or timeline card to save a supported replay as MP4.
-- **Choose your quality** — download the best available MP4, prefer 1080p or 720p, save space, or choose a quality for each video. Save animations as GIF or MP4.
-- **Download in batches** — select up to 100 photos, videos and GIFs across posts.
-- **Manage your queue** — run 1–6 transfers at once (default: 3), follow progress, and pause, resume, cancel, or retry downloads.
+- **Choose your quality** — compare MP4 and HLS by resolution and bitrate in one menu. Choose the highest quality, prefer 1080p or 720p, save space, or select a version manually. Save animations as GIF or MP4.
+- **Download in batches** — mix up to 100 images, MP4 videos, HLS videos and GIFs across posts.
+- **Manage your queue** — run 1–6 transfers at once (default 3). Track progress, cancel or retry tasks, and pause or resume direct MP4 downloads.
 - **Find past downloads** — search by filename, post ID, or author, filter by author, and get a reminder before downloading completed videos again.
 - **Make it yours** — customize filename templates, save-location prompts, appearance, and the floating button's position. The interface follows your browser's language and supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean.
 
@@ -57,7 +57,7 @@ Files go to your browser's download folder by default. Enable **Choose a save lo
 - Manual quality choices apply to both individual and batch downloads. Portrait resolution is measured by the shorter edge. Live replays use a dedicated download tab with its own quality selector.
 - Waiting tasks survive background restarts. Paused transfers release a queue slot; resuming waits for an available slot. Closing the panel does not stop downloads, and lowering concurrency leaves existing transfers running.
 - **History & queue** is also available from the popup on non-X tabs. Controls only affect downloads created by this extension.
-- **Clear finished records** removes records matching the current filters and their duplicate reminders. It keeps saved files, browser download history, and queued, active, or paused tasks. Individual finished records can also be removed.
+- **Clear finished records** removes records matching the current filters and their video duplicate reminders. Image and GIF reminders use separate records. It keeps saved files, browser download history, and queued, active, or paused tasks. Individual finished records can also be removed.
 - Duplicate reminders use the video ID to recognize completed downloads across posts. When the ID is missing, the extension uses the post ID and media position. Confirming a repeat does not submit successful new downloads from the same selection again. Concurrent clicks reuse an existing active or queued task.
 
 </details>
@@ -88,7 +88,7 @@ These screenshots use mocked pages and browser APIs; they illustrate the interfa
 
 ## 🔒 Privacy and Permissions
 
-No API key, backend, or third-party video extraction service is required. Preferences and extension download records stay in local storage. Direct downloads accept only HTTPS MP4 URLs from `video.twimg.com`. A replay task requests optional access to its media host, fetches HLS resources, and packages them locally.
+No API key, backend, or third-party video extraction service is required. Preferences and extension download records stay in local storage. Direct downloads accept only HTTPS MP4 URLs from `video.twimg.com`. HLS video and replay tasks request optional access to their media host, fetch the playlist and segments, and package them locally.
 
 Read the [privacy policy](docs/PRIVACY.md) for details.
 
@@ -119,6 +119,10 @@ While a panel is open, progress is polled once per second. When the total size i
 
 **No videos found?** Play the video and choose **Scan again**. If it still does not appear, reload X: requests completed before installation cannot be captured.
 
+**HLS video in a post?** The highest quality setting compares pixel count, then bitrate, and prefers MP4 on a tie. If the playlist cannot be inspected, the menu offers automatic HLS selection and defaults to MP4 when available.
+
+Keep the original post visible until each HLS task starts. Allow access to `video.twimg.com` in the task tab when prompted and leave it open until the MP4 is saved. HLS videos and live replays share one workspace and run one at a time. Post videos require a completed, unencrypted H.264 playlist on `video.twimg.com` with fMP4 or MPEG-TS segments and optional AAC audio.
+
 **Live replay?** On the X broadcast page, wait for the player to load, then open the download panel or popup and choose **Download replay**. If the replay is missing, reload the X page and try starting playback. Support covers completed, unencrypted H.264/AAC replays in fMP4 or MPEG-TS on `video.twimg.com` or `prod-fastly-p.video.pscp.tv`. The extension budgets temporary files using the storage quota reported by your browser. Keep the replay task tab open until the browser saves the MP4.
 
 <details>
@@ -127,7 +131,7 @@ While a panel is open, progress is polled once per second. When the total size i
 - A `blob:` URL belongs to the player and is not a complete video download URL. The extension looks for the original MP4 in page responses.
 - Restricted posts must already be accessible in your signed-in session. The extension does not bypass access restrictions.
 - X may change response formats or page structure, requiring parser or selector updates.
-- Retry uses the original video URL. If it has expired, reload the original post and scan again.
+- Direct MP4 retries reuse the original URL. Reload the post if the URL has expired. To retry an HLS download or a closed image or GIF task, open the original post and retry from its queue.
 - A task marked **Paused** can be resumed or cancelled from the panel.
 - If the background stops during an uncertain native download handoff, the task fails with `START_INTERRUPTED`. Check the browser's download list before retrying to avoid a duplicate transfer.
 - See the [HLS feasibility notes](docs/hls-feasibility.md) for the original format and browser compatibility assessment.

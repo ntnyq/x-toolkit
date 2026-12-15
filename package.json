@@ -29,7 +29,7 @@
     "zip:firefox": "wxt zip -b firefox"
   },
   "dependencies": {
-    "@lucide/vue": "^1.91.0",
+    "@lucide/vue": "^1.92.0",
     "@ntnyq/gifkit": "^0.2.0",
     "@ntnyq/utils": "^0.27.1",
     "@vueuse/core": "^15.1.0",

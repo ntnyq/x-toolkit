@@ -4,7 +4,7 @@ import {
   createVideoDownloadRequest,
 } from '~/features/downloads/requests'
 import { normalizeMediaId } from '~/utils/video/identity'
-import { selectPreferredVariant } from '~/utils/video/variants'
+import { preferSortedVariant } from '~/utils/video/variants'
 import type {
   DownloadRequest,
   DownloadStatus,
@@ -15,6 +15,15 @@ import type {
   QualityPreference,
   VideoVariant,
 } from '~/types/video'
+import type { ReplayRendition } from '~/utils/replay/playlist'
+
+export type QualityChoice =
+  | VideoVariant
+  | (ReplayRendition & { hls: true; url?: never })
+
+export function choiceKey(choice: QualityChoice) {
+  return choice.url ?? `hls:${choice.width}x${choice.height}:${choice.bitrate}`
+}
 
 /**
  * Manual quality choices and batch selection exclusions for the current page.
@@ -55,13 +64,16 @@ export interface MediaSelectionRow {
    */
   checked: boolean
   /**
-   * Includes original photos and playable MP4 renditions.
+   * Includes original photos and available MP4 or HLS videos.
    */
   canDownload: boolean
   /**
-   * Effective manual quality choice or preferred MP4 version.
+   * Effective manual quality choice or preferred video version.
    */
-  variant?: VideoVariant
+  variant?: QualityChoice
+  variants: QualityChoice[]
+  loadingChoices: boolean
+  quality: QualityPreference
 }
 
 /**
@@ -84,17 +96,18 @@ export interface MediaSelectionScope {
 
 /**
  * Resolves current-page media against a shared selection and quality state.
- * HLS-only media remains visible but cannot be selected or submitted.
  *
  * @param posts - Captured posts currently visible in the download surface.
  * @param quality - Saved quality preference for rows without a manual choice.
  * @param selection - Manual quality choices and explicit exclusions.
+ * @param choices - HLS metadata indexed by post, position and captured media ID.
  * @returns Ordered media rows with identities scoped to each owning post.
  */
 export function createMediaSelectionRows(
   posts: MediaPost[],
   quality: QualityPreference,
   selection: MediaSelectionState,
+  choices: ReadonlyMap<string, ReplayRendition[]> = new Map(),
 ): MediaSelectionRow[] {
   const excludedKeys = new Set(selection.excludedKeys)
 
@@ -102,11 +115,36 @@ export function createMediaSelectionRows(
     post.media.map((media, offset) => {
       const mediaIndex = offset + 1
       const key = `${post.id}:${mediaIndex}`
+      const variants: QualityChoice[] = [...media.variants]
+
+      if (
+        media.kind === 'video'
+        && media.hasHls
+        && media.unavailableReason === undefined
+      ) {
+        const renditions = choices.get(`${key}:${media.id}`)
+
+        for (const rendition of renditions?.length
+          ? renditions
+          : [{ width: 0, height: 0, bitrate: 0 }]) {
+          variants.push({ ...rendition, hls: true })
+        }
+      }
+
+      variants.sort(
+        (a, b) =>
+          b.width * b.height - a.width * a.height || b.bitrate - a.bitrate,
+      )
       const variant =
         media.unavailableReason === undefined
-          ? (media.variants.find(
-              variant => variant.url === selection.variantUrlByKey[key],
-            ) ?? selectPreferredVariant(media.variants, quality))
+          ? (variants.find(
+              item => choiceKey(item) === selection.variantUrlByKey[key],
+            )
+            ?? preferSortedVariant(
+              variants.filter(item => item.url || item.bitrate),
+              quality,
+            )
+            ?? variants[0])
           : undefined
 
       const canDownload =
@@ -120,6 +158,12 @@ export function createMediaSelectionRows(
         media,
         mediaIndex,
         variant,
+        variants,
+        loadingChoices:
+          media.kind === 'video'
+          && media.hasHls
+          && !choices.has(`${key}:${media.id}`),
+        quality,
         checked: canDownload && !excludedKeys.has(key),
       }
     }),
@@ -184,6 +228,26 @@ export function createSelectedDownloadRequests(
 
     const { variant } = row
 
+    if (variant && 'hls' in variant) {
+      const { width, height, bitrate } = variant
+
+      return [
+        {
+          type: 'download-hls',
+          postId: row.post.id,
+          mediaIndex: row.mediaIndex,
+          mediaId: row.media.id,
+          kind: 'video',
+          quality: row.quality,
+          ...(bitrate ? { rendition: { width, height, bitrate } } : {}),
+          author: row.post.author,
+          createdAt: row.post.createdAt,
+          sourceAuthor: row.media.sourceAuthor,
+          sourcePostId: row.media.sourcePostId,
+        },
+      ]
+    }
+
     return variant
       ? [createVideoDownloadRequest(row.post, row.mediaIndex, variant)]
       : []
@@ -196,16 +260,22 @@ export function createSelectedDownloadRequests(
 export function createQuickDownloadRequests(
   post: MediaPost | undefined,
   quality: QualityPreference,
+  choices?: ReadonlyMap<string, ReplayRendition[]>,
 ) {
   if (!post) {
     return []
   }
 
   return createSelectedDownloadRequests(
-    createMediaSelectionRows([post], quality, {
-      variantUrlByKey: {},
-      excludedKeys: [],
-    }),
+    createMediaSelectionRows(
+      [post],
+      quality,
+      {
+        variantUrlByKey: {},
+        excludedKeys: [],
+      },
+      choices,
+    ),
   )
 }
 
@@ -226,13 +296,19 @@ export function matchRowDownloads(
 
     matches.set(
       row.key,
-      row.media.kind === 'photo'
-        ? []
-        : tasks.filter(item =>
-            mediaId && item.mediaId
-              ? mediaId === item.mediaId
-              : item.mediaIndex === row.mediaIndex,
-          ),
+      tasks.filter(item => {
+        if (item.format === 'image') {
+          return item.mediaIndex === row.mediaIndex
+        }
+
+        if (row.media.kind === 'photo') {
+          return false
+        }
+
+        return mediaId && item.mediaId
+          ? mediaId === item.mediaId
+          : item.mediaIndex === row.mediaIndex
+      }),
     )
   }
 

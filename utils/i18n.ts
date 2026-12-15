@@ -21,6 +21,8 @@ export function localizeDownloadError(error: unknown): string {
     case 'resumeUnavailable':
     case 'queueFull':
       return i18n.t(`errors.${error}`)
+    case 'sourceUnavailable':
+      return i18n.t('video.sourceUnavailable')
     case 'USER_CANCELED':
       return i18n.t('download.cancelled')
     default:

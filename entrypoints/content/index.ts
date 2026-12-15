@@ -71,6 +71,10 @@ export default defineContentScript({
         pageMedia.scan()
         pageMedia.requestCachedMedia()
         respond(pageMedia.snapshot.value)
+      } else if (request.output.type === 'get-captured-hls-video') {
+        if (!sender.tab) {
+          respond(pageMedia.findVisibleHlsVideo(request.output) ?? null)
+        }
       } else if (request.output.type === 'get-captured-broadcast-replay') {
         // Reserve playlist URLs for the background-to-content handoff.
         if (!sender.tab) {

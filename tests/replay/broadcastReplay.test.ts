@@ -236,6 +236,14 @@ small.m3u8
 `
   const first = selectReplayVariant(master, playlist, 'smallest')
 
+  const exact = selectReplayVariant(master, playlist, 'highest', undefined, {
+    width: 320,
+    height: 180,
+    bitrate: 300000,
+  })
+
+  expect(exact?.segmentPlaylistUrls).toEqual([])
+  expect(exact?.retry).toBeUndefined()
   expect(first?.videoUrl).toBe(new URL('small.m3u8', playlist).href)
   expect(first?.segmentPlaylistUrls).toStrictEqual([
     new URL('large.m3u8', playlist).href,
@@ -481,4 +489,31 @@ test('recognizes quota failures from the browser and media worker', () => {
   expect(isReplayQuotaError(new DOMException('Aborted', 'AbortError'))).toBe(
     false,
   )
+})
+
+test('ordinary X masters retain per-quality audio groups and reject vanished exact choices', () => {
+  const url = 'https://video.twimg.com/amplify_video/99/pl/master.m3u8?tag=21'
+  const master = `#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-INDEPENDENT-SEGMENTS
+#EXT-X-MEDIA:NAME="Audio",TYPE=AUDIO,GROUP-ID="audio-32000",AUTOSELECT=YES,URI="/amplify_video/99/pl/mp4a/32000/a.m3u8"
+#EXT-X-MEDIA:NAME="Audio",TYPE=AUDIO,GROUP-ID="audio-64000",AUTOSELECT=YES,URI="/amplify_video/99/pl/mp4a/64000/b.m3u8"
+#EXT-X-STREAM-INF:AVERAGE-BANDWIDTH=140696,BANDWIDTH=197772,RESOLUTION=480x270,CODECS="mp4a.40.2,avc1.4D401E",AUDIO="audio-32000"
+/amplify_video/99/pl/avc1/480x270/low.m3u8
+#EXT-X-STREAM-INF:AVERAGE-BANDWIDTH=391618,BANDWIDTH=527572,RESOLUTION=640x360,CODECS="mp4a.40.2,avc1.4D401F",AUDIO="audio-64000"
+/amplify_video/99/pl/avc1/640x360/high.m3u8`
+  const exact = { width: 480, height: 270, bitrate: 197772 }
+
+  expect(
+    selectReplayVariant(master, url, 'highest', undefined, exact),
+  ).toMatchObject({
+    ...exact,
+    audioUrl: 'https://video.twimg.com/amplify_video/99/pl/mp4a/32000/a.m3u8',
+  })
+  expect(() =>
+    selectReplayVariant(master, url, 'highest', undefined, {
+      ...exact,
+      bitrate: 197773,
+    }),
+  ).toThrow()
 })

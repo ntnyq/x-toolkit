@@ -1,12 +1,10 @@
 import '~/assets/tailwind.css'
-import { i18n } from '#i18n'
 import { localizeDocument } from '~/utils/i18n'
 import App from './App.vue'
+import QueueTask from './QueueTask.vue'
 
 localizeDocument()
 
-document.title = `${i18n.t('replay.title')} · ${i18n.t('extension.name')}`
-
-const app = createApp(App)
+const app = createApp(location.hash.startsWith('#queue/') ? QueueTask : App)
 
 app.mount('#app')

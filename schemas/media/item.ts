@@ -1,7 +1,11 @@
 import * as v from 'valibot'
 import { MAX_MEDIA_ID_LENGTH, MAX_VIDEO_VARIANTS } from '~/constants/video'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
-import { ImageUrlSchema, VideoMediaKindSchema } from '~/schemas/shared/media'
+import {
+  HlsVideoUrlSchema,
+  ImageUrlSchema,
+  VideoMediaKindSchema,
+} from '~/schemas/shared/media'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { omitUndefined, RecordSchema } from '~/schemas/shared/object'
 import { normalizeVariants } from '~/utils/video/variants'
@@ -29,6 +33,7 @@ const ItemSchema = v.object({
   id: v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_MEDIA_ID_LENGTH)),
   kind: v.optional(v.union([VideoMediaKindSchema, v.literal('photo')])),
   hasHls: v.boolean(),
+  hlsUrl: v.optional(HlsVideoUrlSchema),
   variants: v.pipe(
     v.array(VideoVariantSchema),
     v.maxLength(MAX_VIDEO_VARIANTS),
@@ -54,6 +59,10 @@ const ItemSchema = v.object({
 const SourceCheck = v.check<v.InferOutput<typeof ItemSchema>>(item => {
   const unavailable = item.unavailableReason !== undefined
 
+  if (item.hlsUrl && (!item.hasHls || item.kind !== 'video' || unavailable)) {
+    return false
+  }
+
   if (item.kind === 'photo') {
     return (
       !item.hasHls && !item.variants.length && (unavailable || !!item.imageUrl)
@@ -76,11 +85,16 @@ export const CapturedMediaItemSchema = v.pipe(
   v.object({
     ...ItemSchema.entries,
     kind: v.fallback(ItemSchema.entries.kind, undefined),
+    hlsUrl: v.fallback(ItemSchema.entries.hlsUrl, undefined),
     imageUrl: v.fallback(ItemSchema.entries.imageUrl, undefined),
     durationMs: v.fallback(ItemSchema.entries.durationMs, undefined),
     originalSize: v.fallback(ItemSchema.entries.originalSize, undefined),
     variants: v.pipe(v.unknown(), v.transform(normalizeVariants)),
   }),
+  v.transform(item => ({
+    ...item,
+    hasHls: item.hasHls || !!item.hlsUrl,
+  })),
   SourceCheck,
   v.transform(item => omitUndefined(item)),
 )

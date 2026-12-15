@@ -9,6 +9,7 @@ import { useDownloadQueue } from '~/features/downloads/useDownloadQueue'
 import { useDownloadSubmission } from '~/features/downloads/useDownloadSubmission'
 import { useDownloadPreferences } from '~/features/preferences/useDownloadPreferences'
 import BatchDownloadBar from './BatchDownloadBar.vue'
+import { useHlsChoices } from './hlsChoices'
 import MediaPostCard from './MediaPostCard.vue'
 import MediaRow from './MediaRow.vue'
 import { matchRowDownloads } from './selection'
@@ -29,6 +30,7 @@ defineSlots<{
   tools?: () => VNode[]
 }>()
 
+const choices = useHlsChoices(() => props.posts)
 const { preferences, isReady, preferenceError } = useDownloadPreferences()
 const {
   groups,
@@ -46,6 +48,7 @@ const {
 } = usePageMediaSelection(
   () => props.posts,
   () => preferences.value.quality,
+  choices,
 )
 const {
   downloads,
@@ -66,7 +69,6 @@ const {
   submit,
 } = useDownloadSubmission(() => props.posts, refresh)
 
-const hasPostMedia = computed(() => props.posts.some(post => post.media.length))
 const selectionLabel = computed(() => {
   const row = onlySelectedRow.value
 
@@ -86,7 +88,11 @@ const selectionLabel = computed(() => {
 })
 const isDisabled = computed(() => !isReady.value || isPending.value)
 const isBatchDisabled = computed(
-  () => isDisabled.value || !selectedCount.value || isOverLimit.value,
+  () =>
+    isDisabled.value
+    || !selectedCount.value
+    || isOverLimit.value
+    || rows.value.some(row => row.checked && row.loadingChoices),
 )
 const rowDownloads = computed(() =>
   matchRowDownloads(rows.value, downloads.value),
@@ -130,20 +136,20 @@ function handleConfirmDuplicates(event: MouseEvent) {
       class="mx-3.5 flex min-h-10 shrink-0 items-center justify-between gap-2 border-b border-border"
     >
       <Label
-        v-if="hasPostMedia"
+        v-if="downloadableCount"
         class="flex items-center gap-2 text-xs"
       >
         <Checkbox
           @update:model-value="handleSelectAll"
           :model-value="checked"
-          :disabled="isDisabled || !downloadableCount"
+          :disabled="isDisabled"
         />
         {{ i18n.t('selection.page') }}
       </Label>
       <div
         class="ml-auto flex items-center gap-1 text-xs text-muted-foreground"
       >
-        <span v-if="hasPostMedia">{{
+        <span v-if="downloadableCount">{{
           i18n.t('selection.available', [downloadableCount])
         }}</span
         ><slot name="tools" />
@@ -210,7 +216,7 @@ function handleConfirmDuplicates(event: MouseEvent) {
           :key="row.key"
           :row
           :gif-download-format="preferences.gifDownloadFormat"
-          :disabled="isDisabled"
+          :disabled="isDisabled || row.loadingChoices"
           :single="isSingleItem && !!downloadableCount"
         >
           <DownloadProgress
@@ -223,7 +229,7 @@ function handleConfirmDuplicates(event: MouseEvent) {
           v-if="groups.length === 1"
           #tools
         >
-          <span v-if="hasPostMedia && group.rows.length > 1">{{
+          <span v-if="downloadableCount && group.rows.length > 1">{{
             i18n.t('selection.available', [downloadableCount])
           }}</span>
           <slot name="tools" />

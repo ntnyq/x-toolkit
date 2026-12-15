@@ -4,8 +4,7 @@ import IconButton from '~/components/shared/IconButton.vue'
 import { Button } from '~/components/ui/button'
 import { useTheme } from '~/composables/useTheme'
 import DuplicateDownloadNotice from '~/features/downloads/DuplicateDownloadNotice.vue'
-import { useDownloadSubmission } from '~/features/downloads/useDownloadSubmission'
-import { createQuickDownloadRequests } from '~/features/media-selection/selection'
+import { useQuickDownload } from '~/features/media-selection/hlsChoices'
 import { useDownloadPreferences } from '~/features/preferences/useDownloadPreferences'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
@@ -27,15 +26,16 @@ const { themeStyle } = useTheme()
 const {
   isPending,
   requestError,
-  submit,
+  submitQuick,
+  quickRequests,
   duplicateRequests,
   confirmDuplicates,
   dismissDuplicates,
-} = useDownloadSubmission(() => (props.post ? [props.post] : []))
-
-const quickRequests = computed(() =>
-  createQuickDownloadRequests(props.post, preferences.value.quality),
+} = useQuickDownload(
+  () => props.post,
+  () => preferences.value.quality,
 )
+
 const quickLabel = computed(() => {
   if (props.post?.broadcastId) {
     return i18n.t('replay.download')
@@ -71,15 +71,13 @@ async function handleQuickDownload(event: MouseEvent) {
     return
   }
 
-  const request = quickRequests.value[0]
-
-  if (!props.post || quickRequests.value.length !== 1 || !request) {
+  if (quickRequests.value.length !== 1) {
     emit('open')
 
     return
   }
 
-  await submit(request)
+  await submitQuick('single')
 }
 
 async function confirmDuplicate(event: MouseEvent) {

@@ -314,29 +314,12 @@ function resolveVariantAudio(variant: ReplayVariant, audio: AudioRendition[]) {
 }
 
 /**
- * Selects a compatible H.264 variant and resolves its default or sole audio rendition.
- *
- * @param body - Decoded master or media playlist text.
- * @param url - Playlist URL used to resolve child playlist references.
- * @param quality - Requested playback quality preference.
- * @param retry - Exact alternative selected on a previous failure, if available.
- * @returns The selected variant with audio and an available alternative, or undefined for a direct media playlist.
- * @throws {ReplayFormatError} When the playlist is invalid or the variant or audio selection is unsupported.
- * @throws {ReplayLimitError} When the master playlist declares too many variants or renditions.
+ * Lists compatible video renditions together with their resolved audio tracks.
  */
-export function selectReplayVariant(
-  body: string,
-  url: string,
-  quality: ReplayQualityPreference,
-  retry?: ReplayRenditionRetry,
-) {
+export function listReplayVariants(body: string, url: string) {
   const lines = readPlaylistLines(body)
 
   if (!lines.some(line => line.startsWith('#EXT-X-STREAM-INF:'))) {
-    if (retry) {
-      throwReplayFormatError()
-    }
-
     return
   }
 
@@ -419,10 +402,64 @@ export function selectReplayVariant(
   const compatible = variants.flatMap(
     variant => resolveVariantAudio(variant, audio) ?? [],
   )
+
+  if (!compatible.length) {
+    throwReplayFormatError()
+  }
+
+  return compatible
+}
+
+/**
+ * Selects a compatible H.264 variant and resolves its default or sole audio rendition.
+ *
+ * @param body - Decoded master or media playlist text.
+ * @param url - Playlist URL used to resolve child playlist references.
+ * @param quality - Requested playback quality preference.
+ * @param retry - Exact alternative selected on a previous failure, if available.
+ * @param rendition - Exact user selection rechecked against the current master.
+ * @returns The selected variant with audio and an available alternative, or undefined for a direct media playlist.
+ * @throws {ReplayFormatError} When the playlist is invalid or the variant or audio selection is unsupported.
+ * @throws {ReplayLimitError} When the master playlist declares too many variants or renditions.
+ */
+export function selectReplayVariant(
+  body: string,
+  url: string,
+  quality: ReplayQualityPreference,
+  retry?: ReplayRenditionRetry,
+  rendition?: ReplayRendition,
+) {
+  const compatible = listReplayVariants(body, url)
+
+  if (!compatible) {
+    if (retry || rendition) {
+      throwReplayFormatError()
+    }
+
+    return
+  }
+
   const selected = retry
     ? (compatible.find(item => item.videoUrl === retry.videoUrl)
       ?? throwReplayFormatError())
-    : selectVariant(compatible, quality)
+    : rendition
+      ? (compatible.find(
+          item =>
+            item.width === rendition.width
+            && item.height === rendition.height
+            && item.bitrate === rendition.bitrate,
+        ) ?? throwReplayFormatError())
+      : selectVariant(compatible, quality)
+
+  // An explicit quality must not silently switch MPEG-TS segments to a different rendition.
+  if (rendition) {
+    return {
+      ...selected,
+      segmentPlaylistUrls: [],
+      retry: undefined,
+    }
+  }
+
   const failedUrls = [...(retry?.failedUrls ?? []), selected.videoUrl]
   const remaining = compatible.filter(
     item => !failedUrls.includes(item.videoUrl),

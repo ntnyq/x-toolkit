@@ -1,7 +1,13 @@
 import * as v from 'valibot'
+import { FilenameTemplateSchema } from '~/schemas/preference/download'
+import { TaskProgressSchema } from '~/schemas/replay/queue'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
-import { VideoDownloadRequestSchema } from './request'
+import {
+  FileTaskIdentitySchema,
+  HlsDownloadRequestSchema,
+  VideoDownloadRequestSchema,
+} from './request'
 import { DownloadStateSchema } from './status'
 
 /**
@@ -9,7 +15,16 @@ import { DownloadStateSchema } from './status'
  */
 const RecordEntries = {
   id: SafeIntegerSchema,
-  request: VideoDownloadRequestSchema,
+  request: v.union([
+    VideoDownloadRequestSchema,
+    HlsDownloadRequestSchema,
+    FileTaskIdentitySchema,
+  ]),
+  sourceTabId: v.optional(SafeIntegerSchema),
+  taskTabId: v.optional(SafeIntegerSchema),
+  claimed: v.optional(v.boolean()),
+  filenameTemplate: v.optional(FilenameTemplateSchema),
+  progress: v.optional(TaskProgressSchema),
   filename: v.string(),
   queueId: v.optional(v.pipe(SafeIntegerSchema, v.maxValue(-1))),
   state: v.optional(DownloadStateSchema),
@@ -23,11 +38,12 @@ const RecordEntries = {
 }
 
 /**
- * Strict shape of an extension-owned MP4 task written by the manager.
+ * Strict shape of an extension-owned task written by the manager.
  */
 export const DownloadRecordSchema = v.pipe(
   RecordSchema,
   v.object(RecordEntries),
+  v.check(record => record.request.type === 'download-video' || record.id < 0),
 )
 
 /**
@@ -48,4 +64,5 @@ export const StoredDownloadRecordSchema = v.pipe(
     displayFilename: v.fallback(RecordEntries.displayFilename, undefined),
     error: v.fallback(RecordEntries.error, undefined),
   }),
+  v.check(record => record.request.type === 'download-video' || record.id < 0),
 )

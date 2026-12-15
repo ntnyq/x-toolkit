@@ -4,6 +4,9 @@ import {
   MediaAttributionSchema,
   PostMetadataSchema,
 } from '~/schemas/media/post'
+import { QualityPreferenceSchema } from '~/schemas/preference/download'
+import { HlsRenditionSchema } from '~/schemas/replay/queue'
+import { HlsVideoIdentitySchema } from '~/schemas/replay/video'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import {
   ImageUrlSchema,
@@ -36,6 +39,25 @@ const VideoRequestObjectSchema = v.object({
   url: VideoUrlSchema,
   kind: v.optional(VideoMediaKindSchema),
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
+})
+
+// File converter sources stay in session storage, separate from durable history.
+export const FileTaskIdentitySchema = v.object({
+  ...RequestEntries,
+  type: v.literal('file-task'),
+  kind: v.picklist(['photo', 'poster', 'animated_gif']),
+  mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
+  url: v.optional(v.never()),
+})
+
+export const HlsDownloadRequestSchema = v.strictObject({
+  ...RequestEntries,
+  ...HlsVideoIdentitySchema.entries,
+  type: v.literal('download-hls'),
+  kind: v.literal('video'),
+  quality: QualityPreferenceSchema,
+  rendition: v.optional(HlsRenditionSchema),
+  url: v.optional(v.never()),
 })
 
 /**
@@ -71,7 +93,11 @@ export const ImageDownloadRequestSchema = v.pipe(
  */
 export const DownloadRequestSchema = v.pipe(
   RecordSchema,
-  v.variant('type', [VideoRequestObjectSchema, ImageRequestObjectSchema]),
+  v.variant('type', [
+    VideoRequestObjectSchema,
+    ImageRequestObjectSchema,
+    HlsDownloadRequestSchema,
+  ]),
   v.transform(request => omitUndefined(request)),
 )
 
@@ -114,6 +140,7 @@ export const DownloadSubmissionSchema = v.pipe(
   v.variant('type', [
     v.object({ ...VideoRequestObjectSchema.entries, force: ForceSchema }),
     v.object({ ...ImageRequestObjectSchema.entries, force: ForceSchema }),
+    v.strictObject({ ...HlsDownloadRequestSchema.entries, force: ForceSchema }),
     BatchObjectSchema,
   ]),
   v.transform(request => omitUndefined(request)),

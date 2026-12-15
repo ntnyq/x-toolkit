@@ -4,11 +4,12 @@ import { ListboxContent, ListboxItem, ListboxRoot } from 'reka-ui'
 import { i18n } from '#i18n'
 import { formatBytes } from '~/utils/formatBytes'
 import { estimateVariantBytes, formatVariant } from '~/utils/video/variants'
-import type { VideoVariant } from '~/types/video'
+import { choiceKey } from './selection'
+import type { QualityChoice } from './selection'
 
 const props = defineProps<{
-  variants: VideoVariant[]
-  selected: VideoVariant
+  variants: QualityChoice[]
+  selected: QualityChoice
   durationMs?: number
   label: string
   disabled: boolean
@@ -30,10 +31,15 @@ const resolutionLabel = computed(() => {
 
   return width && height
     ? `${Math.min(width, height)}p`
-    : i18n.t('quality.original')
+    : 'hls' in props.selected
+      ? i18n.t('quality.auto')
+      : i18n.t('quality.original')
 })
 const details = computed(() => {
-  const label = formatVariant(props.selected, i18n.t('quality.originalMp4'))
+  const label = formatVariant(
+    props.selected,
+    'hls' in props.selected ? 'HLS' : i18n.t('quality.originalMp4'),
+  )
   const bytes = estimateVariantBytes(props.selected, props.durationMs)
 
   return bytes ? `${label} · ≈ ${formatBytes(bytes)}` : label
@@ -41,7 +47,15 @@ const details = computed(() => {
 
 const qualityId = useId()
 
-function formatEstimatedSize(variant: VideoVariant) {
+function formatResolution(item: QualityChoice) {
+  if (item.width && item.height) {
+    return `${item.width} × ${item.height}`
+  }
+
+  return i18n.t('hls' in item ? 'quality.auto' : 'quality.original')
+}
+
+function formatEstimatedSize(variant: QualityChoice) {
   const bytes = estimateVariantBytes(variant, props.durationMs)
 
   return bytes ? formatBytes(bytes) : '—'
@@ -124,7 +138,7 @@ watch(
     </div>
     <ListboxRoot
       ref="listboxRef"
-      :model-value="selected.url"
+      :model-value="choiceKey(selected)"
       :disabled
       selection-behavior="replace"
     >
@@ -133,30 +147,31 @@ watch(
         class="max-h-54 overflow-y-auto overscroll-contain outline-none"
       >
         <ListboxItem
-          @select.prevent="select(item.url)"
+          @select.prevent="select(choiceKey(item))"
           v-for="(item, index) in variants"
-          :key="item.url"
-          :value="item.url"
-          class="quality-line min-h-9 cursor-pointer rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=checked]:bg-secondary"
+          :key="choiceKey(item)"
+          :value="choiceKey(item)"
+          class="quality-line min-h-11 cursor-pointer rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=checked]:bg-secondary"
         >
-          <span class="flex items-center gap-1 font-medium">
-            {{
-              item.width && item.height
-                ? `${item.width} × ${item.height}`
-                : i18n.t('quality.original')
-            }}
+          <span class="flex flex-col items-start font-medium">
+            <span>{{ formatResolution(item) }}</span>
             <span
-              v-if="!index"
-              class="rounded border border-input px-0.5 text-[10px] leading-3.5 text-muted-foreground"
-              >{{ i18n.t('quality.highestSuffix') }}</span
+              class="flex items-center gap-1 text-[10px] text-muted-foreground"
             >
+              {{ 'hls' in item ? 'HLS' : 'MP4' }}
+              <span
+                v-if="!index && (item.width || item.bitrate)"
+                class="rounded border border-input px-0.5 text-[10px] leading-3.5 text-muted-foreground"
+                >{{ i18n.t('quality.highestSuffix') }}</span
+              >
+            </span>
           </span>
           <span>{{
             item.bitrate ? `${(item.bitrate / 1_000_000).toFixed(2)} Mbps` : '—'
           }}</span>
           <span>{{ formatEstimatedSize(item) }}</span>
           <UiIcon
-            v-if="item.url === selected.url"
+            v-if="choiceKey(item) === choiceKey(selected)"
             name="check"
             class="size-4 justify-self-end"
           />

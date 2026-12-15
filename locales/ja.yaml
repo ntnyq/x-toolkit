@@ -55,7 +55,7 @@ common:
   unknownSize: サイズ不明
 download:
   again: もう一度ダウンロード
-  cancelVideo: 動画 $1 をキャンセル
+  cancelMedia: $1 をキャンセル
   cancelled: ダウンロードをキャンセルしました。
   created: $1 件をキューに追加しました.
   details: 詳細を表示
@@ -74,12 +74,12 @@ download:
   queued: キューに追加しました。パネルで進捗を確認できます。
   quick: クイックダウンロード
   reload: ダウンロードを開始できませんでした。ページを再読み込みして再試行してください。
+  removeMediaRecord: $1 の履歴を削除
   removeRecord: 履歴を削除
-  removeVideoRecord: 動画 $1 の履歴を削除
   resumeVideo: 動画 $1 を再開
   resumed: 再開のためキューに追加しました。
   retried: ダウンロードを再開しました。
-  retryVideo: 動画 $1 を再試行
+  retryMedia: $1 を再試行
   saveVideo: 動画 $1 を保存
   selected: 選択したメディアをダウンロード（$1 件）
   selection: 選択を保存
@@ -160,7 +160,7 @@ gif:
   waiting: 変換を待機中…
 guide:
   description: ダウンロード設定と使い方
-  formatsHelp: 原寸画像、MP4 動画、動画形式の GIF、対応形式で配信された暗号化されていない X のライブ配信アーカイブに対応しています。blob URL は直接保存できる MP4 ではありません。
+  formatsHelp: 原寸画像、MP4 動画、HLS 動画、動画形式の GIF、対応形式で配信された暗号化されていない X のライブ配信アーカイブに対応しています。blob URL は直接保存できる MP4 ではありません。
   languageHelp: 表示言語はブラウザーの設定に従います。英語、簡体字中国語、繁体字中国語、日本語、韓国語に対応しています。
   privacyHelp: 読み込み済みのメディア情報を端末内で処理します。API キーは不要で、ポスト、Cookie、ログイン情報を第三者の解析サービスへ送信することはありません。
   shortcutHelp: 'ツールバーのアイコンをクリックするか、Alt + O を押してもパネルを開けます。'
@@ -227,6 +227,7 @@ panel:
 popup:
   tagline: 画像、動画、GIF、ライブ配信のアーカイブ
 quality:
+  auto: 自動
   bitrate: ビットレート
   estimatedSize: 推定容量
   highest: 最高画質
@@ -242,16 +243,15 @@ replay:
   actualQuality: ダウンロード画質：$1
   assembling: MP4 に変換中…
   bitrate: $1 kbps
-  busy: 別のアーカイブをダウンロード中です。完了するまで待つか、そのダウンロードをキャンセルしてください。
-  cancelled: アーカイブのダウンロードをキャンセルしました。
-  complete: アーカイブを MP4 として保存しました。
+  cancelled: ダウンロードをキャンセルしました。
+  complete: 動画を MP4 として保存しました。
   download: アーカイブをダウンロード
-  failed: アーカイブを処理できませんでした。もう一度お試しください。
-  fetchFailed: アーカイブを取得できませんでした。X で再生し直してからお試しください。
+  failed: 動画を処理できませんでした。もう一度お試しください。
+  fetchFailed: 動画を取得できませんでした。X で再生し直してからお試しください。
   fetching: セグメントをダウンロード中（$1 / $2）…
   instructions: 画質を選び、求められた場合は $1 へのアクセスを許可してください。MP4 の保存が終わるまでこのタブを開いたままにしてください。
-  limit: アーカイブのプレイリストまたはセグメントが処理上限を超えています。
-  permissionDenied: アーカイブをダウンロードするには、配信元のメディアサーバーへのアクセスを許可してください。
+  limit: プレイリストまたはセグメントが処理上限を超えています。
+  permissionDenied: 動画をダウンロードするには、メディアサーバーへのアクセスを許可してください。
   preferResolution: $1 を優先
   quality: 画質
   renditionsFailed: 利用できるすべての画質で失敗しました。最後の画質ではセグメント $1 を処理できませんでした。
@@ -263,12 +263,13 @@ replay:
   storage: ブラウザーで必要な一時保存領域を確保できませんでした。画質を下げるか、空き容量を増やしてください。
   title: ライブ配信のアーカイブ
   tryRendition: $1 で再試行
-  unfinished: アーカイブのプレイリストはまだ完成していません。
-  unsupported: このアーカイブの HLS 形式には対応していません。配信終了後の暗号化されていない H.264/AAC の fMP4 または MPEG-TS に対応しています。
-  validating: アーカイブを確認中…
+  unfinished: プレイリストはまだ完成していません。
+  unsupported: この HLS 形式には対応していません。完結した暗号化されていない H.264/AAC 動画（fMP4 または MPEG-TS）に対応しています。
+  validating: プレイリストを確認中…
+  waiting: 前の HLS ダウンロードの完了を待っています…
 selection:
   all: 保存可能なメディアをすべて選択（$1 / $2）
-  available: $1 件ダウンロード可能
+  available: $1 件選択可能
   batchLimitExceeded: 一度に選択できるのは $1 件までです。$2 件の選択は保持されています。
   clear: 選択を解除
   page: すべて選択
@@ -327,10 +328,11 @@ theme:
   teal: ティール
   title: 外観
 video:
-  hlsShort: HLS のみ・未対応
-  hlsUnsupported: この動画は HLS 形式のみです。現在、分割された動画の結合ダウンロードには対応していません。
+  downloadHls: HLS 動画をダウンロード
+  hlsShort: 取得元が見つかりません
   number: 動画 $1
   post: ポスト
+  sourceUnavailable: X で動画を再生してから、ダウンロードパネルを開き直してください。
 welcome:
   description: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。
   example: ダウンロード例

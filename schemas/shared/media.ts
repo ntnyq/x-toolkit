@@ -46,3 +46,11 @@ export const ReplayUrlSchema = v.pipe(
   v.transform(url => normalizeReplayUrl(url, 'playlist')),
   v.string(),
 )
+
+/**
+ * Ordinary post videos use only X's video CDN, even for HLS.
+ */
+export const HlsVideoUrlSchema = v.pipe(
+  ReplayUrlSchema,
+  v.startsWith('https://video.twimg.com/'),
+)

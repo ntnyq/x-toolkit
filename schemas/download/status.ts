@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { DOWNLOAD_STATES } from '~/features/downloads/constants'
+import { TaskProgressSchema } from '~/schemas/replay/queue'
 import { MediaIdSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { MediaIndexSchema } from '~/schemas/shared/media'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
@@ -18,6 +19,8 @@ export const DownloadStatusSchema = v.pipe(
   RecordSchema,
   v.object({
     id: SafeIntegerSchema,
+    format: v.optional(v.picklist(['hls', 'image', 'gif'])),
+    progress: v.optional(TaskProgressSchema),
     postId: PostIdSchema,
     mediaIndex: MediaIndexSchema,
     mediaId: v.optional(MediaIdSchema),

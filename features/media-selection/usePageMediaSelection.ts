@@ -1,12 +1,14 @@
 import { groupBy, isUndefined } from '@ntnyq/utils'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
 import {
+  choiceKey,
   createMediaSelectionRows,
   createSelectedDownloadRequests,
   setMediaChecked,
 } from './selection'
 import type { MaybeRefOrGetter } from 'vue'
 import type { MediaPost, QualityPreference } from '~/types/video'
+import type { ReplayRendition } from '~/utils/replay/playlist'
 import type {
   MediaSelectionRow,
   MediaSelectionScope,
@@ -44,11 +46,13 @@ function summarize(rows: MediaSelectionRow[]) {
  *
  * @param posts - Posts currently visible in the popup or content panel.
  * @param quality - Saved default quality, used until a row is manually changed.
+ * @param choices - Resolved HLS renditions for the visible posts.
  * @returns Derived selection summaries and explicit selection/download actions.
  */
 export function usePageMediaSelection(
   posts: MaybeRefOrGetter<MediaPost[]>,
   quality: MaybeRefOrGetter<QualityPreference>,
+  choices?: MaybeRefOrGetter<ReadonlyMap<string, ReplayRendition[]>>,
 ) {
   const selection = shallowRef<MediaSelectionState>({
     variantUrlByKey: {},
@@ -68,6 +72,7 @@ export function usePageMediaSelection(
       isSingleItem.value
         ? { ...selection.value, excludedKeys: [] }
         : selection.value,
+      toValue(choices),
     ),
   )
   const groups = computed(() => {
@@ -98,14 +103,14 @@ export function usePageMediaSelection(
    * Saves a per-media quality choice used by both post and page actions.
    *
    * @param key - Composite post and media identity of the changed row.
-   * @param url - Selected MP4 URL belonging to that row.
+   * @param url - Selected MP4 URL or HLS rendition key belonging to that row.
    */
   function setVariantUrl(key: string, url: string) {
     if (
       !rows.value.some(
         row =>
           row.key === key
-          && row.media.variants.some(variant => variant.url === url),
+          && row.variants.some(variant => choiceKey(variant) === url),
       )
     ) {
       return

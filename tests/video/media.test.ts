@@ -184,6 +184,7 @@ test('combines public, legacy, card and repeated captures without losing qualiti
         altText: 'A sample',
         originalSize: { width: 1920, height: 1080 },
         hasHls: true,
+        hlsUrl: hls,
         variants: [{ url: hd }, { url: sd }],
       },
       { imageUrl, kind: 'photo' },
@@ -320,6 +321,127 @@ test('keeps the player and its cover together when a legacy photo represents the
       kind: 'video',
       imageUrl: normalizeImageUrl(poster),
       variants: [{ url: hd }],
+    },
+  ])
+})
+
+test('keeps an ordinary HLS playlist separate from MP4 and refreshes its query on recapture', () => {
+  function capture(url: string) {
+    const [post] = extractMediaPosts({
+      rest_id: '77',
+      media_entities2: [
+        photo,
+        {
+          ...video,
+          video_info: {
+            variants: [{ url: 'https://example.com/m.m3u8' }, { url }],
+          },
+        },
+      ],
+    })
+
+    expect.assert(post)
+
+    return post
+  }
+
+  const post = capture(`${hls}?tag=1#fragment`)
+
+  expect(post.media[1]).toMatchObject({
+    kind: 'video',
+    hasHls: true,
+    hlsUrl: `${hls}?tag=1`,
+    variants: [],
+  })
+  const requests = createQuickDownloadRequests(post, 'highest')
+
+  expect(requests).toMatchObject([
+    { type: 'download-image', url: imageUrl },
+    {
+      type: 'download-hls',
+      postId: '77',
+      mediaIndex: 2,
+      mediaId: post.media[1]?.id,
+    },
+  ])
+  expect(JSON.stringify(requests)).not.toContain('m3u8')
+  const updated = mergePost(post, capture(`${hls}?tag=2`))
+
+  expect(updated.media[1]?.hlsUrl).toBe(`${hls}?tag=2`)
+  expect(mergePost(updated, capture(hd)).media[1]?.hlsUrl).toBe(`${hls}?tag=2`)
+  expect(mergePost(updated, capture(hd)).media[1]?.variants[0]?.url).toBe(hd)
+})
+
+test('malformed or replay-only playlists cannot suppress a valid MP4 or start an ordinary HLS job', () => {
+  for (const hlsUrl of [
+    'https://prod-fastly-p.video.pscp.tv/a.m3u8',
+    'https://video.twimg.com:123/a.m3u8',
+    'https://video.twimg.com.example.com/a.m3u8',
+    'https://user@video.twimg.com/a.m3u8',
+    'http://video.twimg.com/a.m3u8',
+    hd,
+    `${hls}?tag= `,
+  ]) {
+    const media = { id: '1', kind: 'video', hlsUrl }
+
+    expect(normalizePost({ id: '123', media: [media] })).toBeUndefined()
+    const post = normalizePost({
+      id: '123',
+      media: [{ ...media, variants: [{ url: hd }] }],
+    })
+
+    expect(post?.media[0]?.hlsUrl).toBeUndefined()
+    expect(post?.media[0]?.variants[0]?.url).toBe(hd)
+  }
+})
+
+test('streamed article videos keep the outer tweet ID, preview and separate HLS and MP4 sources', () => {
+  const [post] = extractMediaPosts({
+    tweet_result_by_rest_id: {
+      rest_id: '77',
+      result: {
+        __typename: 'Tweet',
+        article: {
+          article_results: {
+            result: {
+              cover_media_results: {
+                result: {
+                  media_id: '222',
+                  media_info: {
+                    __typename: 'ApiImage',
+                    original_img_url: imageUrl,
+                  },
+                },
+              },
+              media_entities: [
+                {
+                  media_id: '333',
+                  media_info: {
+                    __typename: 'ApiVideo',
+                    preview_image: {
+                      original_img_url:
+                        'https://pbs.twimg.com/amplify_video_thumb/333/img/Abcd.jpg',
+                    },
+                    variants: [{ url: hls }, { url: hd, bit_rate: 123456 }],
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  })
+
+  expect(post?.id).toBe('77')
+  expect(post?.media).toMatchObject([
+    { kind: 'photo', id: '222' },
+    {
+      kind: 'video',
+      id: '333',
+      hasHls: true,
+      hlsUrl: hls,
+      variants: [{ url: hd, bitrate: 123456 }],
     },
   ])
 })

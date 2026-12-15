@@ -21,6 +21,7 @@ import {
 } from './articleMedia'
 import { observeEmbeddedPosts } from './embeddedPosts'
 import type { ContentScriptContext } from '#imports'
+import type { HlsVideoIdentity } from '~/schemas/replay/video'
 import type { MediaPost, PageMediaSnapshot } from '~/types/video'
 import type { BroadcastReplay } from '~/utils/replay/broadcast'
 
@@ -69,7 +70,10 @@ function readPageBroadcastReplay(broadcastId: string) {
  */
 export function createPageMedia(ctx: ContentScriptContext) {
   const replayByPostId = new Map<string, BroadcastReplay>()
-  const postById = new Map<string, MediaPost>()
+  const postById = new Map<
+    string,
+    { captured: MediaPost; display: MediaPost }
+  >()
   const snapshot = shallowRef<PageMediaSnapshot>({
     posts: [],
     captureReady: false,
@@ -104,9 +108,21 @@ export function createPageMedia(ctx: ContentScriptContext) {
    * @param post - Normalized captured post or a direct-DOM fallback post.
    */
   function cachePost(post: MediaPost) {
-    post = mergePost(postById.get(post.id), post)
+    post = mergePost(postById.get(post.id)?.captured, post)
+
+    // Redact playlist URLs once per capture. DOM rescans can reuse the same view.
+    const display = post.media.some(item => item.hasHls)
+      ? {
+          ...post,
+          media: post.media.map(({ hlsUrl, ...item }) => ({
+            ...item,
+            hasHls: item.kind === 'video' ? Boolean(hlsUrl) : item.hasHls,
+          })),
+        }
+      : post
+
     postById.delete(post.id)
-    postById.set(post.id, post)
+    postById.set(post.id, { captured: post, display })
 
     if (postById.size > MAX_CACHED_POSTS) {
       const oldestId = postById.keys().next().value
@@ -157,8 +173,10 @@ export function createPageMedia(ctx: ContentScriptContext) {
     }
 
     for (const article of document.querySelectorAll('article')) {
-      const { ids, post } = readArticleMedia(article, currentPostId, id =>
-        postById.get(id),
+      const { ids, post } = readArticleMedia(
+        article,
+        currentPostId,
+        id => postById.get(id)?.display,
       )
 
       for (const id of ids) {
@@ -171,7 +189,7 @@ export function createPageMedia(ctx: ContentScriptContext) {
     }
 
     for (const id of visiblePostIds) {
-      const relatedId = postById.get(id)?.relatedBroadcastId
+      const relatedId = postById.get(id)?.display.relatedBroadcastId
 
       if (relatedId) {
         visiblePostIds.add(`broadcast-${relatedId}`)
@@ -191,7 +209,9 @@ export function createPageMedia(ctx: ContentScriptContext) {
     const posts = [...visiblePostIds].flatMap(id => {
       const post =
         replayByPostId.get(id)?.post
-        ?? (pageReplay?.post.id === id ? pageReplay.post : postById.get(id))
+        ?? (pageReplay?.post.id === id
+          ? pageReplay.post
+          : postById.get(id)?.display)
 
       return post && (post.media.length || post.broadcastId) ? [post] : []
     })
@@ -330,12 +350,12 @@ export function createPageMedia(ctx: ContentScriptContext) {
   function resolveArticleEntryId(article: Element) {
     const postId = resolveArticlePostId(article, snapshot.value.currentPostId)
 
-    if (postId && postById.get(postId)?.media.length) {
+    if (postId && postById.get(postId)?.display.media.length) {
       return postId
     }
 
     const linkedBroadcastId = postId
-      ? postById.get(postId)?.relatedBroadcastId
+      ? postById.get(postId)?.display.relatedBroadcastId
       : undefined
     const broadcastIds = linkedBroadcastId
       ? [linkedBroadcastId, ...readArticleBroadcastIds(article)]
@@ -345,6 +365,37 @@ export function createPageMedia(ctx: ContentScriptContext) {
       .find(id => replayByPostId.has(id))
 
     return replayPostId ?? postId
+  }
+
+  function findVisibleHlsVideo({
+    postId,
+    mediaIndex,
+    mediaId,
+  }: HlsVideoIdentity) {
+    scan()
+    const post = postById.get(postId)?.captured
+    const media = post?.media[mediaIndex - 1]
+
+    if (
+      !ctx.isInvalid
+      && visiblePostIds.has(postId)
+      && post
+      && media?.id === mediaId
+      && media.kind === 'video'
+      && media.unavailableReason === undefined
+      && media.hlsUrl
+    ) {
+      return {
+        postId,
+        mediaIndex,
+        mediaId,
+        author: post.author,
+        createdAt: post.createdAt,
+        sourceAuthor: media.sourceAuthor,
+        sourcePostId: media.sourcePostId,
+        playlist: media.hlsUrl,
+      }
+    }
   }
 
   function findVisibleReplay(broadcastId: unknown) {
@@ -366,6 +417,7 @@ export function createPageMedia(ctx: ContentScriptContext) {
     snapshot,
     resolveArticleEntryId,
     findVisibleReplay,
+    findVisibleHlsVideo,
     observe,
     scan,
     requestCachedMedia,

@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { BroadcastReplaySchema } from '~/schemas/replay/broadcast'
+import { HlsVideoIdentitySchema } from '~/schemas/replay/video'
 import { BroadcastIdSchema } from '~/schemas/shared/identity'
 import { RecordSchema } from '~/schemas/shared/object'
 import { TimelinePostSchema } from './post'
@@ -40,6 +41,10 @@ export const ContentRequestSchema = v.pipe(
   v.variant('type', [
     v.object({ type: v.literal('get-page-videos') }),
     v.object({ type: v.literal('toggle-panel') }),
+    v.strictObject({
+      type: v.literal('get-captured-hls-video'),
+      ...HlsVideoIdentitySchema.entries,
+    }),
     v.object({
       type: v.literal('get-captured-broadcast-replay'),
       broadcastId: BroadcastIdSchema,

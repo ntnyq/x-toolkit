@@ -141,3 +141,32 @@ changes:
       - schemas/download/response.ts
       - tests/download/downloadQueue.test.ts
     commits: []
+  - id: hls-video-downloads
+    type: changelog.feature
+    messages:
+      en: Compare MP4 and HLS by resolution and bitrate or automatically choose the highest quality. Save HLS videos as MP4 alongside images, GIFs and direct videos in one queue with progress, cancellation and retries.
+      zh_CN: 可在同一菜单按分辨率和码率选择 MP4 或 HLS，也可自动选择最高画质。HLS 视频合并保存为 MP4，支持与图片、GIF 和直链视频混合下载，在同一队列查看进度、取消和重试。
+      zh_TW: 可在同一選單依解析度和位元率選擇 MP4 或 HLS，也可自動選擇最高畫質。HLS 影片會合併儲存為 MP4，可與圖片、GIF 和直連影片一起下載，在同一佇列查看進度、取消和重試。
+      ja: MP4 と HLS の解像度とビットレートを比較して選ぶか、最高画質を自動選択できます。HLS 動画は MP4 として保存され、画像、GIF、MP4 動画と同じキューで進捗の確認、キャンセル、再試行ができます。
+      ko: 한 메뉴에서 MP4와 HLS의 해상도와 비트 전송률을 비교하거나 최고 화질을 자동으로 선택할 수 있습니다. HLS 동영상은 MP4로 저장되며 이미지, GIF, MP4 동영상과 같은 대기열에서 진행 상황 확인, 취소, 재시도가 가능합니다.
+    paths:
+      - features/media-selection/QualityOptions.vue
+      - features/media-selection/selection.ts
+      - entrypoints/background/downloadManager.ts
+      - entrypoints/replay/QueueTask.vue
+      - entrypoints/replay/downloadReplay.ts
+      - features/file-jobs/useFileJobRunner.ts
+    commits: []
+  - id: article-video-detection
+    type: changelog.improvement
+    messages:
+      en: Detect cover images and embedded videos in X Articles.
+      zh_CN: 支持识别 X 长文的封面和内嵌视频。
+      zh_TW: 支援辨識 X 長文的封面和內嵌影片。
+      ja: X の記事のカバー画像と埋め込み動画を検出できるようになりました。
+      ko: X 아티클의 표지 이미지와 본문에 삽입된 동영상을 감지합니다.
+    paths:
+      - utils/video/entities.ts
+      - utils/video/posts.ts
+      - entrypoints/content/embeddedPosts.ts
+    commits: []

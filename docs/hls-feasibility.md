@@ -1,8 +1,23 @@
 # HLS download feasibility
 
-Assessment date: 2026-10-05. This document records the original evaluation. The [README](../README.md) describes the implemented replay support.
+Assessment date: 2026-10-05. This document records the original evaluation. The [README](../README.md) describes current support for post videos and replays.
 
-## Decision
+## Browser checks on 2026-12-15
+
+Chromium detected a cover image and seven videos in a saved public X Article page with remote scripts disabled. Each video had four MP4 versions and an HLS source. At 320 CSS pixels, the popup showed four MP4 and four HLS versions of one video without horizontal overflow. Selecting its 480 × 270 HLS version saved a 312,151-byte MP4.
+
+Chromium and Firefox Nightly ran the extension against locally replayed playlists and segments from two public X videos. The test supplied media permissions and selected the 480 × 270 version in each browser. Both browsers saved the same file sizes. `ffprobe` reported the following tracks in the Chromium files.
+
+| Input          | Video                 | Audio               | MP4 bytes |
+| -------------- | --------------------- | ------------------- | --------- |
+| Video only     | H.264, 50.000 seconds | None                | 312,151   |
+| Separate audio | H.264, 59.767 seconds | AAC, 59.840 seconds | 1,066,677 |
+
+Chromium also completed a batch with both HLS videos, a test image and a test GIF. Separate runs covered cancellation during segment fetching, retry from the queue and cancellation while a simulated permission request was pending.
+
+A direct Chromium navigation to the live post returned an HTTP error. The checks covered saved page data and media responses with pre-granted permissions. Live page interaction and the browser permission prompt remain unverified.
+
+## Original decision
 
 Keep the current release limited to direct HTTPS MP4 downloads from `video.twimg.com`. An HLS-only item remains visible with its unsupported-format explanation and cannot enter a download batch. Segment downloading and merging are technically feasible for a restricted set of unencrypted, completed videos, but require a separate pipeline, media permissions, storage limits, and real browser validation. Renaming a playlist or concatenating arbitrary segments into an `.mp4` file would not meet that requirement.
 

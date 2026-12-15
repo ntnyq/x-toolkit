@@ -8,6 +8,12 @@ import {
 } from '~/utils/download/blobSaveErrors'
 import { logger } from '~/utils/logger'
 import { downloadFileJobItem, readFileJob } from './fileJob'
+import {
+  fileProgress,
+  listenForFileActions,
+  reportFileTask,
+  waitForFileSlot,
+} from './taskQueue'
 import type { DownloadRequest } from '~/features/downloads/types'
 import type { FileJobProgress } from './fileJob'
 
@@ -17,7 +23,7 @@ import type { FileJobProgress } from './fileJob'
 type FileJobItemState =
   | { status: 'pending' | 'duplicate' | 'cancelled' }
   | { status: 'failed'; message: string }
-  | { status: 'complete'; filename: string; size?: string }
+  | { status: 'complete'; filename: string; size?: string; bytes: number }
   | { status: 'active'; progress: FileJobProgress }
 
 /**
@@ -27,6 +33,7 @@ interface FileJobItem {
   /**
    * Validated media source and metadata used to name the converted file.
    */
+  queueId?: number
   request: DownloadRequest
   /**
    * Current progress or result for this item.
@@ -36,6 +43,9 @@ interface FileJobItem {
 
 export function useFileJobRunner(jobType: 'image' | 'gif') {
   let disposed = false
+  let stopListening: (() => void) | undefined
+  let activeItem: AbortController | undefined
+  let activeId: number | undefined
   /**
    * Whether the page is restoring the job and checking host access.
    */
@@ -88,6 +98,7 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
    */
   function cancelJob() {
     activeController.value?.abort()
+    activeItem?.abort()
   }
 
   /**
@@ -95,8 +106,13 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
    *
    * @param selected - Pending rows or rows explicitly selected for another attempt.
    * @param event - User gesture that lets the page request host permission when needed.
+   * @param retrying - Explicit request to restart a failed or cancelled item.
    */
-  async function runJobItems(selected: FileJobItem[], event?: MouseEvent) {
+  async function runJobItems(
+    selected: FileJobItem[],
+    event?: MouseEvent,
+    retrying = false,
+  ) {
     const settings = job.value
 
     if (
@@ -136,19 +152,51 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
           break
         }
 
+        if (item.state.status === 'cancelled' && !retrying) {
+          continue
+        }
+
+        const id = item.queueId
+        const controller = new AbortController()
+
+        activeItem = controller
+        activeId = id
+        let lastProgress = 0
+
         try {
+          if (id !== undefined) {
+            await waitForFileSlot(id, controller.signal, retrying)
+            controller.signal.throwIfAborted()
+          }
+
           item.state = await downloadFileJobItem(
             item.request,
             settings,
             item.state.status === 'duplicate',
-            runController.signal,
+            controller.signal,
             progress => {
+              if (
+                id !== undefined
+                && (typeof progress === 'string'
+                  || Date.now() - lastProgress > 300)
+              ) {
+                lastProgress = Date.now()
+                reportFileTask(id, fileProgress(progress))
+                  .then(result => {
+                    if (!result.ok) {
+                      controller.abort()
+                    }
+                  })
+                  .catch(() => controller.abort())
+              }
+
               item.state = { status: 'active', progress }
             },
           )
         } catch (error) {
           if (
-            runController.signal.aborted
+            controller.signal.aborted
+            || (error instanceof DOMException && error.name === 'AbortError')
             || error instanceof BlobSaveCancelledError
           ) {
             item.state = { status: 'cancelled' }
@@ -163,6 +211,32 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
               ),
             }
           }
+        } finally {
+          activeItem = undefined
+          activeId = undefined
+        }
+
+        if (id !== undefined) {
+          const state = item.state
+
+          await reportFileTask(
+            id,
+            state.status === 'complete'
+              ? {
+                  state: 'complete',
+                  filename: state.filename,
+                  bytes: state.bytes,
+                }
+              : state.status === 'cancelled'
+                ? { state: 'cancelled' }
+                : {
+                    state: 'interrupted',
+                    error:
+                      state.status === 'duplicate'
+                        ? 'duplicateDownload'
+                        : 'downloadFailed',
+                  },
+          )
         }
       }
     } catch (error) {
@@ -188,11 +262,42 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
       item
       && ['duplicate', 'failed', 'cancelled'].includes(item.state.status)
     ) {
-      return runJobItems([item], event)
+      return runJobItems([item], event, true)
     }
   }
 
+  function handleAction(id: number, action: 'retry' | 'cancel') {
+    const item = items.value.find(row => row.queueId === id)
+
+    if (!item) {
+      return false
+    }
+
+    if (action === 'cancel') {
+      if (activeId === id) {
+        activeItem?.abort()
+      }
+
+      item.state = { status: 'cancelled' }
+
+      return true
+    }
+
+    if (
+      activeController.value
+      || isPermissionNeeded.value
+      || !['cancelled', 'failed', 'duplicate'].includes(item.state.status)
+    ) {
+      return false
+    }
+
+    runJobItems([item], undefined, true)
+
+    return true
+  }
+
   function dispose() {
+    stopListening?.()
     disposed = true
     cancelJob()
   }
@@ -216,7 +321,13 @@ export function useFileJobRunner(jobType: 'image' | 'gif') {
       }
 
       job.value = restored
-      items.value = restored.requests.map(request => ({
+
+      if (restored.queueIds) {
+        stopListening = listenForFileActions(handleAction)
+      }
+
+      items.value = restored.requests.map((request, index) => ({
+        queueId: restored.queueIds?.[index],
         request,
         state: { status: 'pending' },
       }))

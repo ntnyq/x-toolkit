@@ -17,6 +17,11 @@ const request = {
  * Mock extension URL used to identify popup-originated requests.
  */
 const popupUrl = 'chrome-extension://test/popup.html'
+const hlsIdentity = { postId: '123', mediaIndex: 2, mediaId: '13_555' }
+const hlsVideo = {
+  ...hlsIdentity,
+  playlist: 'https://video.twimg.com/master.m3u8?tag=1',
+}
 /**
  * Captured replay returned by the simulated X content script.
  */
@@ -91,6 +96,7 @@ async function createBackground(
     | undefined
   const changedListeners = new Set<(delta: DownloadDelta) => void>()
   let erasedListener: ((id: number) => void) | undefined
+  let removedListener: ((tabId: number) => void) | undefined
   let nextId = 42
   const items = new Map<
     number,
@@ -106,7 +112,9 @@ async function createBackground(
     }
   >()
   const browser = {
+    permissions: { contains: async () => true },
     runtime: {
+      sendMessage: vi.fn().mockResolvedValue({ ok: true }),
       id: 'test',
       /**
        * Resolves extension page URLs for navigation tests.
@@ -149,15 +157,27 @@ async function createBackground(
       },
     },
     tabs: {
-      onRemoved: { addListener() {} },
+      onRemoved: {
+        addListener(callback: (tabId: number) => void) {
+          removedListener = callback
+        },
+      },
       async query() {
         return [{ id: 7, url: 'https://x.com/home' }]
       },
       async sendMessage(
         tabId: number,
-        message: { type: string; broadcastId: string },
+        message: { type: string; broadcastId?: string },
         options: { frameId: number },
-      ) {
+      ): Promise<unknown> {
+        if (
+          tabId === 7
+          && message.type === 'get-captured-hls-video'
+          && options.frameId === 0
+        ) {
+          return hlsVideo
+        }
+
         if (
           tabId === 7
           && message.type === 'get-captured-broadcast-replay'
@@ -355,6 +375,7 @@ async function createBackground(
         listener({ id, state })
       }
     },
+    removed: (id: number) => removedListener?.(id),
     erased: (id: number) => erasedListener?.(id),
   }
 }
@@ -417,6 +438,61 @@ test('waits for Firefox resume to start without waiting for transfer completion'
   } finally {
     completed.resolve()
   }
+})
+
+test('opens an ordinary HLS task by captured identity without a URL or native download', async () => {
+  const background = await createBackground()
+  const open = { type: 'open-hls-video-v1', ...hlsIdentity }
+  const sender = { id: 'test', url: 'https://x.com/home', tab: { id: 7 } }
+
+  for (const change of [
+    { postId: '456' },
+    { mediaIndex: 1 },
+    { mediaId: '999' },
+    { playlist: hlsVideo.playlist },
+    { url: hlsVideo.playlist },
+  ]) {
+    expect(await background.send({ ...open, ...change }, sender)).toMatchObject(
+      { ok: false },
+    )
+  }
+
+  await background.send(open, { ...sender, id: 'foreign' })
+  await background.send(open, { ...sender, tab: { id: 9 } })
+  expect(background.openedUrls).toEqual([])
+
+  const url = 'chrome-extension://test/replay.html#video/7/123/2/13_555'
+
+  await background.send(open, sender)
+  await background.send(open, { id: 'test', url: popupUrl })
+  expect(background.openedUrls).toEqual([url, url])
+  expect(background.calls).toEqual([])
+
+  const get = { type: 'get-hls-video-v1' }
+
+  for (const invalid of [
+    popupUrl,
+    url.replace('/2/', '/1/'),
+    url.replace('13_555', '999'),
+    url.replace('/7/', '/8/'),
+    url.replace('video/', ''),
+  ]) {
+    expect(
+      await background.send(get, { id: 'test', url: invalid }),
+    ).toMatchObject({ ok: false })
+  }
+
+  expect(await background.send(get, { id: 'test', url })).toEqual({
+    ok: true,
+    video: hlsVideo,
+  })
+
+  vi.spyOn(background.browser.tabs, 'sendMessage').mockResolvedValue({
+    ...hlsVideo,
+    playlist: 'https://prod-fastly-p.video.pscp.tv/master.m3u8',
+  })
+  expect(await background.send(get, { id: 'test', url })).toEqual({ ok: false })
+  expect(await background.send(open, sender)).toMatchObject({ ok: false })
 })
 
 test('opens a replay task only for an ID captured on the source tab', async () => {
@@ -618,16 +694,18 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
 
   expect(isRecord(wrongPage) && wrongPage['error']).toBe('invalidSender')
   expect(wrongTab).toStrictEqual({ ok: false })
-  expect(JSON.stringify(isRecord(conversion) && conversion['job'])).toBe(
-    JSON.stringify({
+  expect(conversion).toEqual({
+    ok: true,
+    job: {
       requests: [
         requests.normalizeVideoDownloadRequest(gif),
         requests.normalizeVideoDownloadRequest(nextGif),
       ],
+      queueIds: [expect.any(Number), expect.any(Number)],
       filenameTemplate: 'X-{postId}-{index}',
       saveAs: false,
-    }),
-  )
+    },
+  })
 })
 
 test('background returns only normalized jobs belonging to the requesting task page', async () => {
@@ -923,4 +1001,227 @@ test('a failed image tab leaves interleaved MP4 and GIF results in request order
     ],
   })
   expect(background.calls).toHaveLength(1)
+})
+
+const queuedHls = {
+  type: 'download-hls',
+  kind: 'video',
+  quality: 'highest',
+  ...hlsIdentity,
+  rendition: { width: 640, height: 360, bitrate: 500000 },
+}
+
+test('a queued HLS job only accepts its owning tab and releases the next MP4 after saving', async () => {
+  const background = await createBackground()
+  const sender = { id: 'test', url: popupUrl }
+  const response = await background.send(
+    { type: 'download-videos', requests: [queuedHls, request] },
+    sender,
+  )
+
+  expect(response).toMatchObject({
+    ok: true,
+    results: [
+      { postId: '123', result: { ok: true } },
+      { postId: request.postId, result: { ok: true } },
+    ],
+  })
+  expect(background.calls).toEqual([])
+  const url = background.openedUrls[0]!
+
+  expect(url).toMatch(/replay\.html#queue\/-\d+$/)
+  const owner = { id: 'test', url, tab: { id: 8 } }
+  const claim = { type: 'claim-hls-job' }
+  const update = (state: unknown) => ({
+    type: 'update-hls-job',
+    update: state,
+  })
+  const done = update({ state: 'complete', filename: 'saved.mp4', bytes: 456 })
+
+  expect(await background.send(done, owner)).toEqual({ ok: false })
+  expect(await background.send(claim, { ...owner, tab: { id: 9 } })).toEqual({
+    ok: false,
+  })
+  expect(await background.send(claim, owner)).toMatchObject({
+    ok: true,
+    job: { video: hlsVideo, rendition: queuedHls.rendition },
+  })
+  expect(await background.send(claim, owner)).toEqual({ ok: false })
+  const progress = { phase: 'fetching', completed: 5, total: 20 }
+
+  expect(
+    await background.send(update({ state: 'in_progress', progress }), owner),
+  ).toEqual({ ok: true })
+  const snapshot = await background.send({ type: 'get-downloads' }, sender)
+
+  expect(snapshot).toMatchObject({
+    downloads: [
+      { state: 'queued' },
+      { state: 'in_progress', format: 'hls', mediaId: '555', progress },
+    ],
+  })
+  expect(JSON.stringify(snapshot)).not.toContain('m3u8')
+  expect(await background.send(done, { ...owner, tab: { id: 9 } })).toEqual({
+    ok: false,
+  })
+  expect(await background.send(done, owner)).toEqual({ ok: true })
+  expect(background.calls).toMatchObject([{ url: request.url }])
+  expect(await background.send(done, owner)).toEqual({ ok: false })
+  expect(
+    await background.send({ type: 'get-downloads' }, sender),
+  ).toMatchObject({
+    downloads: [
+      { id: 42 },
+      { state: 'complete', filename: 'saved.mp4', bytesReceived: 456 },
+    ],
+  })
+  expect(
+    await background.send(
+      { ...request, postId: '123', mediaId: '555' },
+      sender,
+    ),
+  ).toEqual({ ok: false, error: 'duplicateDownload' })
+})
+
+test('missing or injected HLS sources cannot open a queue task or enter native downloads', async () => {
+  const background = await createBackground()
+
+  for (const patch of [
+    { mediaId: '777' },
+    { url: hlsVideo.playlist },
+    { playlist: hlsVideo.playlist },
+    { quality: '360p' },
+    { rendition: { ...queuedHls.rendition, videoUrl: hlsVideo.playlist } },
+  ]) {
+    expect(
+      await background.send(
+        { ...queuedHls, ...patch },
+        { id: 'test', url: popupUrl },
+      ),
+    ).toMatchObject({ ok: false })
+  }
+
+  expect(background.openedUrls).toEqual([])
+  expect(background.calls).toEqual([])
+})
+
+test('master inspection sends only compatible dimensions and bitrates to the popup', async () => {
+  const background = await createBackground()
+  const get = { type: 'get-hls-choices', ...hlsIdentity }
+  const fetch = vi.fn(
+    async () =>
+      new Response(
+        '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000,RESOLUTION=640x360,CODECS="avc1.4D401F"\nvideo.m3u8?tag=1',
+      ),
+  )
+
+  vi.stubGlobal('fetch', fetch)
+  const sender = { id: 'test', url: popupUrl }
+
+  expect(await background.send({ ...get, mediaIndex: 1 }, sender)).toEqual([])
+  expect(fetch).not.toHaveBeenCalled()
+  expect(await background.send(get, sender)).toEqual([queuedHls.rendition])
+  expect(fetch).toHaveBeenCalledWith(
+    hlsVideo.playlist,
+    expect.objectContaining({ credentials: 'omit', redirect: 'error' }),
+  )
+})
+
+test('one selection admits MP4, images, HLS and GIFs with a shared transfer limit', async () => {
+  const background = await createBackground(false, false, 'gif')
+  const sender = { id: 'test', url: popupUrl }
+  const image = {
+    type: 'download-image',
+    kind: 'photo',
+    mediaIndex: 1,
+    postId: request.postId,
+    url: 'https://pbs.twimg.com/media/sample.jpg',
+  }
+  const gif = { ...request, kind: 'animated_gif', mediaIndex: 3 }
+
+  expect(
+    await background.send(
+      {
+        type: 'download-videos',
+        requests: [request, image, queuedHls, gif],
+      },
+      sender,
+    ),
+  ).toMatchObject({
+    ok: true,
+    results: [
+      { mediaIndex: 2, result: { ok: true, downloadId: 42 } },
+      { mediaIndex: 1, result: { ok: true, conversion: 'image' } },
+      { postId: queuedHls.postId, result: { ok: true } },
+      { mediaIndex: 3, result: { ok: true, conversion: 'gif' } },
+    ],
+  })
+
+  const snapshot = await background.send({ type: 'get-downloads' }, sender)
+
+  expect(snapshot).toEqual({
+    ok: true,
+    downloads: expect.arrayContaining([
+      expect.objectContaining({ id: 42, state: 'in_progress' }),
+      ...['image', 'gif', 'hls'].map(format =>
+        expect.objectContaining({ format, state: 'queued' }),
+      ),
+    ]),
+  })
+  expect(JSON.stringify(snapshot)).not.toContain('twimg.com')
+  expect(background.calls).toHaveLength(1)
+  expect(background.openedUrls.join(',')).not.toContain('replay.html')
+})
+
+test('a closed image task can be retried only from a matching post', async () => {
+  const background = await createBackground()
+  const sender = { id: 'test', url: popupUrl }
+  const image = {
+    type: 'download-image',
+    kind: 'photo',
+    mediaIndex: 1,
+    postId: request.postId,
+    url: 'https://pbs.twimg.com/media/sample.jpg',
+  }
+
+  await background.send(image, sender)
+  background.removed(8)
+  const snapshot = await background.send({ type: 'get-downloads' }, sender)
+
+  expect.assert(isRecord(snapshot) && Array.isArray(snapshot['downloads']))
+  const row: unknown = snapshot['downloads'][0]
+
+  expect.assert(isRecord(row))
+
+  expect(row).toMatchObject({ state: 'interrupted' })
+  const retry = {
+    type: 'download-action',
+    action: 'retry',
+    downloadId: row['id'],
+  }
+
+  expect(await background.send(retry, sender)).toEqual({
+    ok: false,
+    error: 'sourceUnavailable',
+  })
+  vi.spyOn(background.browser.tabs, 'sendMessage').mockResolvedValueOnce({
+    posts: [
+      {
+        id: request.postId,
+        media: [
+          {
+            id: '1',
+            kind: 'photo',
+            hasHls: false,
+            variants: [],
+            imageUrl: image.url,
+          },
+        ],
+      },
+    ],
+  })
+  expect(await background.send(retry, sender)).toEqual({ ok: true })
+  expect(
+    background.openedUrls.filter(url => url.endsWith('/image.html')),
+  ).toHaveLength(2)
 })

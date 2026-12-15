@@ -54,6 +54,18 @@ export function extractMediaPosts(payload: unknown): MediaPost[] {
 
     visited.add(node)
 
+    // Streamed article details can omit the tweet ID inside the result.
+    if (
+      isRecord(node)
+      && isPostId(node['rest_id'])
+      && isRecord(node['result'])
+      && node['result']['__typename'] === 'Tweet'
+      && node['result']['rest_id'] === undefined
+      && isRecord(node['result']['article'])
+    ) {
+      pending.push({ ...node['result'], rest_id: node['rest_id'] })
+    }
+
     if (isRecord(node) && !legacyCopies.has(node)) {
       const legacy = isRecord(node['legacy']) ? node['legacy'] : node
       const id = legacy['id_str'] ?? node['rest_id']

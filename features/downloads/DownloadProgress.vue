@@ -44,11 +44,58 @@ const dateFormatter = new Intl.DateTimeFormat(i18n.t('extension.language'), {
 })
 
 function getProgressPercent(item: DownloadStatus) {
+  if (item.progress?.phase === 'fetching' && item.progress.total) {
+    return Math.floor((100 * item.progress.completed) / item.progress.total)
+  }
+
   if (item.totalBytes <= 0) {
     return undefined
   }
 
   return Math.min(100, Math.floor((item.bytesReceived / item.totalBytes) * 100))
+}
+
+function canPause(item: DownloadStatus) {
+  if (item.format === 'hls') {
+    return item.state === 'queued'
+  }
+
+  return !item.format && ['queued', 'in_progress'].includes(item.state)
+}
+
+function progressLabel(item: DownloadStatus) {
+  const { format, progress } = item
+
+  if (!progress) {
+    return ''
+  }
+
+  const { phase } = progress
+
+  if (format === 'image' || format === 'gif') {
+    if (phase === 'fetching') {
+      return i18n.t(progress.total ? 'gif.encoding' : `${format}.fetching`)
+    }
+
+    if (phase === 'waiting' || phase === 'saving') {
+      return i18n.t(`${format}.${phase}`)
+    }
+  }
+
+  if (phase === 'fetching') {
+    return i18n.t('replay.fetching', [progress.completed, progress.total])
+  }
+
+  return i18n.t(
+    phase === 'permission' ? 'replay.permissionDenied' : `replay.${phase}`,
+  )
+}
+
+function getMediaNumber(item: DownloadStatus) {
+  const kind =
+    item.format === 'image' || item.format === 'gif' ? item.format : 'video'
+
+  return i18n.t(`${kind}.number`, [item.mediaIndex])
 }
 
 function getFailureMessage(error?: string) {
@@ -132,7 +179,7 @@ function getStateIcon(state: DownloadState): IconName {
               <p class="break-all">{{ item.filename }}</p>
               <p>
                 {{ i18n.t('video.post') }} {{ item.postId }} /
-                {{ i18n.t('video.number', [item.mediaIndex]) }}
+                {{ getMediaNumber(item) }}
               </p>
               <p v-if="item.startedAt">
                 {{ dateFormatter.format(item.startedAt) }}
@@ -157,7 +204,7 @@ function getStateIcon(state: DownloadState): IconName {
         <div class="-mr-1 flex shrink-0">
           <IconButton
             @click="emit('action', item.id, 'pause', $event)"
-            v-if="item.state === 'in_progress' || item.state === 'queued'"
+            v-if="canPause(item)"
             :disabled
             :label="i18n.t('download.pauseVideo', [item.mediaIndex])"
             icon="pause"
@@ -173,21 +220,23 @@ function getStateIcon(state: DownloadState): IconName {
             @click="emit('action', item.id, 'cancel', $event)"
             v-if="!isTerminalDownload(item)"
             :disabled
-            :label="i18n.t('download.cancelVideo', [item.mediaIndex])"
+            :label="i18n.t('download.cancelMedia', [getMediaNumber(item)])"
             icon="close"
           />
           <IconButton
             @click="emit('action', item.id, 'retry', $event)"
             v-else-if="item.state !== 'complete'"
             :disabled
-            :label="i18n.t('download.retryVideo', [item.mediaIndex])"
+            :label="i18n.t('download.retryMedia', [getMediaNumber(item)])"
             icon="refresh"
           />
           <IconButton
             @click="emit('remove', item.id, $event)"
             v-if="canRemove && isTerminalDownload(item)"
             :disabled
-            :label="i18n.t('download.removeVideoRecord', [item.mediaIndex])"
+            :label="
+              i18n.t('download.removeMediaRecord', [getMediaNumber(item)])
+            "
             icon="trash"
           />
         </div>
@@ -223,7 +272,13 @@ function getStateIcon(state: DownloadState): IconName {
         v-else
         class="mt-[9px] flex items-center gap-2 text-[11.5px] text-muted-foreground tabular-nums"
       >
-        <span>{{ i18n.t(DOWNLOAD_STATE_LABELS[item.state]) }}</span>
+        <span v-if="item.format && item.format !== 'image'">{{
+          item.format.toUpperCase()
+        }}</span>
+        <span v-if="item.state === 'in_progress' && item.progress">
+          {{ progressLabel(item) }}
+        </span>
+        <span v-else>{{ i18n.t(DOWNLOAD_STATE_LABELS[item.state]) }}</span>
         <template
           v-if="item.state === 'in_progress' || item.state === 'paused'"
         >
@@ -232,7 +287,7 @@ function getStateIcon(state: DownloadState): IconName {
             :aria-label="i18n.t('download.videoProgress', [item.mediaIndex])"
             class="h-1 min-w-6 flex-1"
           />
-          <span>
+          <span v-if="!item.format">
             {{ formatBytes(item.bytesReceived, i18n.t('common.unknownSize')) }}
             / {{ formatBytes(item.totalBytes, i18n.t('common.unknownSize')) }}
           </span>

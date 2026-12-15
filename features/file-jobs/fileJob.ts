@@ -126,6 +126,10 @@ export async function downloadFileJobItem(
   signal: AbortSignal,
   onProgress: (progress: FileJobProgress) => void,
 ) {
+  if (request.type === 'download-hls') {
+    throw new Error('invalidRequest')
+  }
+
   onProgress('waiting')
 
   const isImageJob = request.type === 'download-image'
@@ -191,6 +195,7 @@ export async function downloadFileJobItem(
 
     return {
       status: 'complete',
+      bytes: output.file.size,
       filename,
       size,
     } as const

@@ -17,6 +17,14 @@ function getSourceId(request: DownloadRequest, posts: Map<string, MediaPost>) {
     return
   }
 
+  if (request.type === 'download-hls') {
+    return media.kind === 'video'
+      && media.hasHls
+      && media.id === request.mediaId
+      ? media.id
+      : undefined
+  }
+
   if (request.type === 'download-image') {
     const kind = media.kind === 'photo' ? 'photo' : 'poster'
 

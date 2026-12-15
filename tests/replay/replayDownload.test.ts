@@ -3,6 +3,7 @@ import { effectScope, shallowRef } from 'vue'
 import { ReplaySegmentError } from '../../entrypoints/replay/replayErrors'
 import { useReplayDownload } from '../../entrypoints/replay/useReplayDownload'
 import { normalizePreferences } from '../../features/preferences/preferences'
+import type { HlsSource } from '~/schemas/replay/video'
 
 const { download, request } = vi.hoisted(() => ({
   download: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock('@vueuse/core', () => ({
 const trusted: Partial<MouseEvent> = { isTrusted: true }
 const click = trusted as MouseEvent
 
-function setup() {
+function setup(source?: HlsSource) {
   vi.resetAllMocks()
   vi.stubGlobal('window', {})
   const scope = effectScope()
@@ -32,7 +33,7 @@ function setup() {
   }
   const state = scope.run(() =>
     useReplayDownload(
-      () => replay,
+      () => source ?? replay,
       quality,
       () => normalizePreferences({}),
     ),
@@ -96,4 +97,28 @@ test('segment retry uses the exact candidate and expires when quality changes', 
   await state.retry(click)
   expect(state.renditionRetry.value).toBeUndefined()
   expect(download).toHaveBeenCalledTimes(2)
+})
+
+test('denied host access stops an ordinary video before fetching and permits retry', async ({
+  onTestFinished,
+}) => {
+  const video = {
+    postId: '123',
+    mediaIndex: 2,
+    mediaId: '456',
+    playlist: 'https://video.twimg.com/master.m3u8?tag=1',
+  }
+  const { state, scope } = setup(video)
+
+  onTestFinished(() => scope.stop())
+  request.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  await state.startReplayDownload(click)
+  expect(request).toHaveBeenCalledWith({
+    origins: ['https://video.twimg.com/*'],
+  })
+  expect(download).not.toHaveBeenCalled()
+  expect(state.errorMessage.value).toBe('replay.permissionDenied')
+  await state.startReplayDownload(click)
+  expect(download.mock.calls[0]?.[0]).toEqual(video)
+  expect(state.progress.value?.phase).toBe('complete')
 })
