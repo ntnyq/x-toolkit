@@ -207,7 +207,7 @@ test('replays cached videos when the isolated script starts later', async () => 
   harness.listeners[0]?.({
     source: harness.window,
     origin: 'https://x.com',
-    data: { channel: constants.VIDEO_CHANNEL, type: 'ready' },
+    data: { channel: constants.MEDIA_CAPTURE_CHANNEL, type: 'ready' },
   })
   expect(
     harness.messages.filter(
@@ -349,7 +349,7 @@ test('ignores unrelated requests, direct messages and cross-origin replay messag
   harness.listeners[0]?.({
     source: harness.window,
     origin: 'https://evil.test',
-    data: { channel: constants.VIDEO_CHANNEL, type: 'ready' },
+    data: { channel: constants.MEDIA_CAPTURE_CHANNEL, type: 'ready' },
   })
   expect(harness.messages.length).toBe(1)
 })
@@ -526,4 +526,43 @@ test('only publishes successful media viewer responses with supported post data'
       post: expect.objectContaining({ id: payload.rest_id }),
     }),
   )
+})
+
+test('publishes merged media after partial responses for the same post', () => {
+  const { MockXhr, messages } = createHarness(Response.json(payload))
+  const xhr = new MockXhr()
+  const url = 'https://x.com/i/api/graphql/hash/TweetDetail'
+
+  xhr.open('GET', url)
+  xhr.send()
+  xhr.response = {
+    rest_id: payload.rest_id,
+    legacy: {
+      extended_entities: {
+        media: [
+          {
+            id_str: '1',
+            type: 'video',
+            video_info: {
+              variants: [{ url: 'https://video.twimg.com/640x360/low.mp4' }],
+            },
+          },
+        ],
+      },
+    },
+  }
+  xhr.open('GET', url)
+  xhr.send()
+  expect(messages.at(-1)).toMatchObject({
+    post: {
+      media: [
+        {
+          variants: [
+            { url: mediaUrl },
+            { url: 'https://video.twimg.com/640x360/low.mp4' },
+          ],
+        },
+      ],
+    },
+  })
 })

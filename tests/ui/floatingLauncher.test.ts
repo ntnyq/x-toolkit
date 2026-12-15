@@ -54,7 +54,7 @@ async function createLauncher(
     }),
   )
   const { useFloatingLauncher } =
-    await import('../../composables/useFloatingLauncher')
+    await import('../../entrypoints/content/useFloatingLauncher')
   let getRect = () => ({
     left: 948,
     top: 736,

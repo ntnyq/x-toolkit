@@ -115,3 +115,31 @@ test('captures a transient script once and stops observing at DOM readiness or i
   next.abort()
   expect(disconnect).toHaveBeenCalledTimes(2)
 })
+
+test('detects photo-only posts without a player in public page scripts', () => {
+  const data = result({
+    tweet_result_by_rest_id: {
+      result: {
+        rest_id: '123',
+        media_entities2: [
+          {
+            type: 'photo',
+            media_url_https: 'https://pbs.twimg.com/media/abc.png',
+          },
+        ],
+      },
+    },
+  })
+
+  expect(extractEmbeddedPosts(data)).toMatchObject([
+    {
+      id: '123',
+      media: [
+        {
+          kind: 'photo',
+          imageUrl: 'https://pbs.twimg.com/media/abc?format=png&name=orig',
+        },
+      ],
+    },
+  ])
+})

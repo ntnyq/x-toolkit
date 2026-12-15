@@ -11,7 +11,7 @@ import type { ReplayRenditionRetry } from '~/utils/replay/playlist'
  * Maximum idle time in milliseconds while assembling a replay.
  * The timer resets whenever the Worker reports progress.
  */
-const REMUX_IDLE_TIMEOUT = 15 * 60_000
+const REMUX_IDLE_TIMEOUT_MS = 15 * 60_000
 
 /**
  * Assembles the staged tracks in a Worker and validates the resulting MP4.
@@ -37,11 +37,11 @@ export async function assembleReplay(
     retry,
   }: { audioRequired: boolean; retry?: ReplayRenditionRetry },
 ) {
-  const videoIsTs = !(video instanceof Blob)
-  const audioIsTs = audio !== undefined && !(audio instanceof Blob)
+  const isVideoTransportStream = !(video instanceof Blob)
+  const isAudioTransportStream = audio !== undefined && !(audio instanceof Blob)
   const timeout = startIdleTimeout(
     signal,
-    REMUX_IDLE_TIMEOUT,
+    REMUX_IDLE_TIMEOUT_MS,
     new ReplayStalledError(),
   )
 
@@ -53,7 +53,10 @@ export async function assembleReplay(
             video,
             audio,
             // Mixed containers can use different timestamp origins.
-            timeline: videoIsTs === audioIsTs ? undefined : 'align-starts',
+            timeline:
+              isVideoTransportStream === isAudioTransportStream
+                ? undefined
+                : 'align-starts',
           }
         : {
             operation: 'remux',
@@ -90,16 +93,16 @@ export async function assembleReplay(
     timeout.signal.throwIfAborted()
 
     if (
-      (videoIsTs || audioIsTs)
+      (isVideoTransportStream || isAudioTransportStream)
       && (isRemuxError(error) || error instanceof ReplayFormatError)
     ) {
       // The Worker reports a zero-based segment index in TS packet errors.
-      const index = error.message.match(
+      const segmentIndex = error.message.match(
         /\(segment (\d+), PID \d+, byte offset \d+\)/,
       )?.[1]
 
       throw new ReplaySegmentError(
-        index === undefined ? undefined : Number(index) + 1,
+        segmentIndex === undefined ? undefined : Number(segmentIndex) + 1,
         retry,
         { cause: error },
       )

@@ -1,4 +1,5 @@
 import { createSharedComposable } from '@vueuse/core'
+import { i18n } from '#i18n'
 import { DEFAULT_THEME } from '~/constants/theme'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { themeSetting } from '~/utils/storage/themeSetting'

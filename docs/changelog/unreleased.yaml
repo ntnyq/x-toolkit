@@ -1,2 +1,117 @@
 baseTag: v0.0.8
-changes: []
+changes:
+  - id: original-image-downloads
+    type: changelog.feature
+    messages:
+      en: Save original photos, article images and video covers. Select photos and videos together, and see the saved size if the original is unavailable.
+      zh_CN: 支持下载帖子原图、文章配图和视频封面，可混选图片与视频批量下载。原图不可用时，下载页会显示实际保存的尺寸档位。
+      zh_TW: 支援下載貼文原圖、文章圖片和影片封面，可同時選取圖片與影片批次下載。無法取得原圖時，下載頁會顯示實際儲存的尺寸。
+      ja: ポストや記事の原寸画像と動画のカバーを保存できます。画像と動画をまとめて選択でき、原寸画像がない場合は保存したサイズを表示します。
+      ko: 게시물과 아티클의 원본 이미지 및 동영상 커버를 저장할 수 있습니다. 이미지와 동영상을 함께 선택할 수 있으며 원본이 없으면 저장한 크기를 표시합니다.
+    paths:
+      - features/file-jobs/image.ts
+      - utils/video/entities.ts
+      - features/file-jobs/FileJob.vue
+      - features/media-selection/MediaRow.vue
+      - features/media-selection/selection.ts
+    commits: []
+  - id: card-and-post-media
+    type: changelog.improvement
+    messages:
+      en: Detect media in X cards and keep additional videos and quality options as the post loads. Unavailable items show the reason when X provides one.
+      zh_CN: 支持识别 X 卡片中的媒体，合并帖子加载过程中发现的视频和画质选项。媒体不可用时显示 X 提供的原因。
+      zh_TW: 支援偵測 X 卡片中的媒體，合併貼文載入期間找到的影片與畫質選項。媒體無法使用時會顯示 X 提供的原因。
+      ja: X のカード内のメディアを検出し、読み込み中に見つかった動画や画質の選択肢を保持します。利用できない場合は X が提供する理由を表示します。
+      ko: X 카드의 미디어를 감지하고 게시물이 로드되는 동안 찾은 동영상과 화질 옵션을 유지합니다. 이용할 수 없는 경우 X에서 제공하는 사유를 표시합니다.
+    paths:
+      - utils/video/entities.ts
+      - utils/video/media.ts
+      - entrypoints/capture.content.ts
+      - entrypoints/content/pageMedia.ts
+    commits: []
+  - id: media-details-and-attribution
+    type: changelog.improvement
+    messages:
+      en: Preview covers, video duration and long post text in the panel. Open the original post and use its author and ID in filenames.
+      zh_CN: 下载面板新增封面预览、视频时长和长帖摘要。可跳转原帖，并在文件名中使用原作者和原帖 ID。
+      zh_TW: 下載面板新增封面預覽、影片長度與長文摘要。可開啟原貼文，並在檔名中使用原作者和原貼文 ID。
+      ja: パネルにカバー、再生時間、長文ポストの冒頭を表示します。元のポストを開いたり、元の投稿者とポスト ID をファイル名に使ったりできます。
+      ko: 패널에 커버, 재생 시간 및 긴 게시물의 미리보기를 표시합니다. 원본 게시물을 열고 원본 작성자와 게시물 ID를 파일 이름에 사용할 수 있습니다.
+    paths:
+      - features/media-selection/MediaRow.vue
+      - utils/video/posts.ts
+      - features/preferences/filename.ts
+    commits: []
+  - id: shared-video-duplicates
+    type: changelog.improvement
+    messages:
+      en: Get a reminder when you have already saved the same video from another post, even if its position or quality changes.
+      zh_CN: 同一视频出现在不同帖子中时，即使媒体序号或画质变化，也能根据视频 ID 提示重复下载。
+      zh_TW: 同一部影片出現在不同貼文時，即使媒體序號或畫質改變，也能依影片 ID 提醒重複下載。
+      ja: 別のポストから保存済みの動画は、表示順や画質が変わっても動画 ID に基づいて再ダウンロードを確認します。
+      ko: 다른 게시물에서 이미 저장한 동영상은 순서나 화질이 달라져도 동영상 ID를 기준으로 중복 다운로드를 알립니다.
+    paths:
+      - entrypoints/background/downloadManager.ts
+      - features/downloads/requests.ts
+      - features/file-jobs/fileJob.ts
+    commits: []
+  - id: compact-media-panel
+    type: changelog.improvement
+    messages:
+      en: The popup adjusts to its contents. Download a single item directly, expand long post text and compare resolution, bitrate and estimated size side by side.
+      zh_CN: 弹窗高度随内容调整。单项媒体可直接下载，长帖正文可展开，选择画质时可对比分辨率、码率和预估大小。
+      zh_TW: 彈出視窗高度會隨內容調整。可直接下載單項媒體、展開長文，並在選擇畫質時比較解析度、位元速率和預估大小。
+      ja: ポップアップの高さが内容に合わせて変わります。メディアが1件なら直接保存でき、長文を展開したり、解像度、ビットレート、推定容量を並べて比較したりできます。
+      ko: 팝업 높이가 내용에 맞게 조절됩니다. 미디어가 하나면 바로 다운로드할 수 있으며 긴 게시물을 펼치거나 해상도, 비트 전송률, 예상 크기를 한눈에 비교할 수 있습니다.
+    paths:
+      - entrypoints/popup/App.vue
+      - features/media-selection/QualityOptions.vue
+      - features/media-selection/MediaPostCard.vue
+      - features/media-selection/PageMediaList.vue
+    commits: []
+  - id: download-history-details
+    type: changelog.improvement
+    messages:
+      en: Long filenames keep their resolution and extension visible. Expand a download to see its full name or check why it failed.
+      zh_CN: 下载记录中的长文件名保留末尾的分辨率和扩展名，可展开查看完整文件名和失败详情。
+      zh_TW: 下載記錄中的長檔名會保留結尾的解析度和副檔名，可展開查看完整檔名和失敗詳情。
+      ja: ダウンロード履歴では長いファイル名でも末尾の解像度と拡張子を表示します。ファイル名の全文や失敗の詳細を展開して確認できます。
+      ko: 다운로드 기록에 긴 파일 이름의 끝부분에 있는 해상도와 확장자가 표시됩니다. 항목을 펼쳐 전체 파일 이름과 실패 원인을 확인할 수 있습니다.
+    paths:
+      - features/downloads/DownloadHistory.vue
+      - features/downloads/DownloadProgress.vue
+    commits: []
+  - id: filename-variable-buttons
+    type: changelog.improvement
+    messages:
+      en: Click a variable to insert it at the cursor or replace selected text in the filename template. The preview updates as you edit.
+      zh_CN: 编辑文件名模板时，点击变量即可在光标处插入或替换选中文字，并即时预览文件名。
+      zh_TW: 編輯檔名範本時，點選變數即可在游標處插入或取代選取的文字，並即時預覽檔名。
+      ja: ファイル名のテンプレートで変数をクリックすると、カーソル位置に挿入するか、選択した文字を置き換えます。変更はすぐにプレビューに反映されます。
+      ko: 파일 이름 템플릿에서 변수를 클릭하면 커서 위치에 삽입하거나 선택한 텍스트를 바꿀 수 있습니다. 변경 사항은 미리 보기에 바로 반영됩니다.
+    paths:
+      - features/preferences/FilenameSettings.vue
+    commits: []
+  - id: download-confirmation-context
+    type: changelog.fix
+    messages:
+      en: Adding or reordering other posts keeps the download confirmation open. Switching posts lets you start a new download immediately.
+      zh_CN: 列表新增其他帖子或调整顺序时，保留重复下载确认。切换帖子后可立即发起新的下载。
+      zh_TW: 清單新增其他貼文或調整順序時，保留重複下載確認。切換貼文後可立即開始新的下載。
+      ja: 他のポストが追加されたり表示順が変わったりしても、再ダウンロードの確認が残ります。ポストを切り替えた後もすぐにダウンロードを開始できます。
+      ko: 다른 게시물이 추가되거나 순서가 바뀌어도 중복 다운로드 확인이 유지됩니다. 게시물을 전환하면 바로 새 다운로드를 시작할 수 있습니다.
+    paths:
+      - features/downloads/useDownloadSubmission.ts
+      - features/media-selection/PageMediaList.vue
+    commits: []
+  - id: cancel-pending-file-jobs
+    type: changelog.fix
+    messages:
+      en: Closing the task page during a permission check now stops image and GIF downloads from starting.
+      zh_CN: 在检查权限期间关闭任务页，图片和 GIF 下载会随之取消。
+      zh_TW: 在檢查權限期間關閉工作頁面，圖片和 GIF 下載會隨之取消。
+      ja: 権限の確認中にタスクページを閉じると、画像や GIF のダウンロードが開始されなくなりました。
+      ko: 권한 확인 중에 작업 페이지를 닫으면 이미지 및 GIF 다운로드가 시작되지 않습니다.
+    paths:
+      - features/file-jobs/useFileJobRunner.ts
+    commits: []

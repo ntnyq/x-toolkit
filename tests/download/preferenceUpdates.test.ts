@@ -1,0 +1,52 @@
+import { expect, test, vi } from 'vitest'
+import { effectScope, onScopeDispose, readonly, shallowRef } from 'vue'
+import { stubGlobals } from '../helpers/globals'
+
+test('storage changes override an in-flight snapshot with normalized values and unsubscribe on disposal', async () => {
+  const pending = Promise.withResolvers<boolean>()
+  const watchers = new Map<string, (value: unknown) => void>()
+  const storage = {
+    defineItem(key: string) {
+      return {
+        getValue() {
+          return key === 'local:saveAs'
+            ? pending.promise
+            : key === 'local:quality'
+              ? '720p'
+              : undefined
+        },
+        watch(fn: (value: unknown) => void) {
+          watchers.set(key, fn)
+
+          return () => watchers.delete(key)
+        },
+      }
+    },
+  }
+
+  using _imports = vi.doMock('#imports', () => ({
+    storage,
+  }))
+  stubGlobals({ shallowRef, readonly, onScopeDispose })
+  const { useDownloadPreferences } =
+    await import('../../features/preferences/useDownloadPreferences')
+  const scope = effectScope()
+  const state = scope.run(() => useDownloadPreferences())
+
+  expect.assert(state)
+  watchers.get('local:saveAs')?.('false')
+  watchers.get('local:concurrency')?.(6)
+  pending.resolve(true)
+  await vi.waitFor(() => expect(state.isReady.value).toBe(true))
+  expect(state.preferences.value).toMatchObject({
+    saveAs: false,
+    quality: '720p',
+    concurrency: 6,
+  })
+  watchers.get('local:saveAs')?.(true)
+  expect(state.preferences.value.saveAs).toBe(true)
+  watchers.get('local:saveAs')?.('false')
+  expect(state.preferences.value.saveAs).toBe(false)
+  scope.stop()
+  expect(watchers.size).toBe(0)
+})

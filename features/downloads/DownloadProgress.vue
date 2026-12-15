@@ -1,0 +1,251 @@
+<script lang="ts" setup>
+import { isUndefined } from '@ntnyq/utils'
+import { i18n } from '#i18n'
+import IconButton from '~/components/shared/IconButton.vue'
+import { Progress } from '~/components/ui/progress'
+import { formatBytes } from '~/utils/formatBytes'
+import { localizeDownloadError } from '~/utils/i18n'
+import { DOWNLOAD_STATE_LABELS } from './constants'
+import { isTerminalDownload, splitDownloadFilename } from './history'
+import type { IconName } from '~/types/icon'
+import type { DownloadAction, DownloadState, DownloadStatus } from './types'
+
+interface Props {
+  /**
+   * Owned downloads whose status and available actions are displayed.
+   */
+  downloads: DownloadStatus[]
+  /**
+   * Whether download actions are temporarily unavailable.
+   */
+  disabled: boolean
+  /**
+   * Displays source post and author for mixed-post lists.
+   * @default false
+   */
+  showPost?: boolean
+  /**
+   * Offers removal of terminal records from extension history.
+   * @default false
+   */
+  canRemove?: boolean
+}
+
+defineProps<Props>()
+
+const emit = defineEmits<{
+  action: [id: number, action: DownloadAction, event: MouseEvent]
+  remove: [id: number, event: MouseEvent]
+}>()
+
+const dateFormatter = new Intl.DateTimeFormat(i18n.t('extension.language'), {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+
+function getProgressPercent(item: DownloadStatus) {
+  if (item.totalBytes <= 0) {
+    return undefined
+  }
+
+  return Math.min(100, Math.floor((item.bytesReceived / item.totalBytes) * 100))
+}
+
+function getFailureMessage(error?: string) {
+  if (!error || error.startsWith('NETWORK_')) {
+    return i18n.t('errors.networkError')
+  }
+
+  if (error.startsWith('SERVER_')) {
+    return i18n.t('errors.serverError')
+  }
+
+  if (error.startsWith('FILE_')) {
+    return i18n.t('errors.fileError')
+  }
+
+  return localizeDownloadError(error)
+}
+
+function getStateIcon(state: DownloadState): IconName {
+  switch (state) {
+    case 'complete':
+      return 'check'
+    case 'interrupted':
+      return 'alert'
+    case 'paused':
+      return 'pause'
+    case 'queued':
+      return 'clock'
+    default:
+      return 'download'
+  }
+}
+</script>
+
+<template>
+  <section
+    v-if="downloads.length"
+    :aria-label="i18n.t('download.progress')"
+    class="divide-y divide-border"
+  >
+    <div
+      v-for="item in downloads"
+      :key="item.id"
+      class="py-3 text-xs wrap-anywhere"
+    >
+      <div class="flex items-center gap-2">
+        <div
+          :class="
+            item.state === 'interrupted'
+              ? 'bg-destructive/10 text-destructive'
+              : 'bg-secondary text-muted-foreground'
+          "
+          class="flex size-7 shrink-0 items-center justify-center rounded-md"
+        >
+          <UiIcon
+            :name="getStateIcon(item.state)"
+            class="size-4"
+          />
+        </div>
+        <div class="min-w-0 flex-1">
+          <details class="group">
+            <summary
+              :title="item.filename"
+              :aria-label="item.filename"
+              class="flex min-h-5 cursor-pointer list-none items-center rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <span
+                v-for="(part, index) in splitDownloadFilename(item.filename)"
+                :key="index"
+                :class="index ? 'shrink-0' : 'truncate'"
+                >{{ part }}</span
+              >
+              <UiIcon
+                name="chevronDown"
+                class="ml-1.5 size-3 text-muted-foreground group-open:rotate-180"
+              />
+            </summary>
+            <div
+              class="my-1.5 rounded-md bg-secondary p-2 text-muted-foreground leading-relaxed"
+            >
+              <p class="break-all">{{ item.filename }}</p>
+              <p>
+                {{ i18n.t('video.post') }} {{ item.postId }} /
+                {{ i18n.t('video.number', [item.mediaIndex]) }}
+              </p>
+              <p v-if="item.startedAt">
+                {{ dateFormatter.format(item.startedAt) }}
+              </p>
+            </div>
+          </details>
+          <a
+            v-if="showPost"
+            :title="item.author && `@${item.author}`"
+            :href="`https://x.com/i/status/${item.postId}`"
+            target="_blank"
+            rel="noreferrer"
+            class="mt-0.5 flex w-fit max-w-full items-center gap-1 text-[11.5px] text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            ><span class="truncate">{{
+              item.author ? `@${item.author}` : i18n.t('video.post')
+            }}</span
+            ><UiIcon
+              name="external"
+              class="size-3"
+          /></a>
+        </div>
+        <div class="-mr-1 flex shrink-0">
+          <IconButton
+            @click="emit('action', item.id, 'pause', $event)"
+            v-if="item.state === 'in_progress' || item.state === 'queued'"
+            :disabled
+            :label="i18n.t('download.pauseVideo', [item.mediaIndex])"
+            icon="pause"
+          />
+          <IconButton
+            @click="emit('action', item.id, 'resume', $event)"
+            v-if="item.state === 'paused'"
+            :disabled
+            :label="i18n.t('download.resumeVideo', [item.mediaIndex])"
+            icon="play"
+          />
+          <IconButton
+            @click="emit('action', item.id, 'cancel', $event)"
+            v-if="!isTerminalDownload(item)"
+            :disabled
+            :label="i18n.t('download.cancelVideo', [item.mediaIndex])"
+            icon="close"
+          />
+          <IconButton
+            @click="emit('action', item.id, 'retry', $event)"
+            v-else-if="item.state !== 'complete'"
+            :disabled
+            :label="i18n.t('download.retryVideo', [item.mediaIndex])"
+            icon="refresh"
+          />
+          <IconButton
+            @click="emit('remove', item.id, $event)"
+            v-if="canRemove && isTerminalDownload(item)"
+            :disabled
+            :label="i18n.t('download.removeVideoRecord', [item.mediaIndex])"
+            icon="trash"
+          />
+        </div>
+      </div>
+      <details
+        v-if="item.state === 'interrupted'"
+        class="group mt-[9px]"
+      >
+        <summary
+          class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-[11.5px] focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span class="truncate text-destructive"
+            >{{ i18n.t('download.state.interrupted') }} ·
+            {{ getFailureMessage(item.error) }}</span
+          >
+          <span class="flex shrink-0 items-center gap-1 text-muted-foreground"
+            >{{ i18n.t('download.details') }}
+            <UiIcon
+              name="chevronDown"
+              class="size-3 group-open:rotate-180"
+            />
+          </span>
+        </summary>
+        <p class="mt-1.5 rounded-md bg-secondary p-2 leading-relaxed">
+          {{
+            i18n.t('download.interruptedHelp', [
+              item.error || i18n.t('errors.networkError'),
+            ])
+          }}
+        </p>
+      </details>
+      <div
+        v-else
+        class="mt-[9px] flex items-center gap-2 text-[11.5px] text-muted-foreground tabular-nums"
+      >
+        <span>{{ i18n.t(DOWNLOAD_STATE_LABELS[item.state]) }}</span>
+        <template
+          v-if="item.state === 'in_progress' || item.state === 'paused'"
+        >
+          <Progress
+            :model-value="getProgressPercent(item)"
+            :aria-label="i18n.t('download.videoProgress', [item.mediaIndex])"
+            class="h-1 min-w-6 flex-1"
+          />
+          <span>
+            {{ formatBytes(item.bytesReceived, i18n.t('common.unknownSize')) }}
+            / {{ formatBytes(item.totalBytes, i18n.t('common.unknownSize')) }}
+          </span>
+          <span
+            v-if="!isUndefined(getProgressPercent(item))"
+            class="font-medium"
+            >{{ getProgressPercent(item) }}%</span
+          >
+        </template>
+        <span v-else-if="item.state === 'complete' && item.bytesReceived > 0"
+          >· {{ formatBytes(item.bytesReceived) }}</span
+        >
+      </div>
+    </div>
+  </section>
+</template>

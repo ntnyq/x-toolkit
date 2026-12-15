@@ -18,24 +18,10 @@ export default defineConfig({
   },
 
   imports: {
-    dirs: ['utils/**/*.ts'],
+    presets: ['vue'],
     addons: {
       vueTemplate: true,
     },
-    presets: [
-      'vue',
-      {
-        package: '@vueuse/core',
-        ignore: [
-          // exported from `vue`
-          'toRef',
-          'toRefs',
-          'toValue',
-          // exported from `wxt/storage`
-          'useStorage',
-        ],
-      },
-    ],
   },
 
   modules: [
@@ -62,7 +48,6 @@ export default defineConfig({
       homepage_url: 'https://github.com/ntnyq/x-toolkit',
       host_permissions: [],
       name: '__MSG_extension_name__',
-      optional_host_permissions: REPLAY_HOST_PERMISSIONS,
       permissions: ['storage', 'activeTab', 'downloads'],
       commands: {
         toggleExtension: {
@@ -72,13 +57,17 @@ export default defineConfig({
           },
         },
       },
+      optional_host_permissions: [
+        ...REPLAY_HOST_PERMISSIONS,
+        'https://pbs.twimg.com/*',
+      ],
     }
   },
 
   vite() {
     return {
-      css: {
-        devSourcemap: true,
+      dev: {
+        sourcemap: { css: true },
       },
 
       optimizeDeps: {

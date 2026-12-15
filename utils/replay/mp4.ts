@@ -3,7 +3,7 @@ import { ReplayFormatError } from './errors'
 /**
  * An ISO base media file format box and the bounds of its payload.
  */
-interface Box {
+interface Mp4Box {
   /**
    * Four-character identifier from the box header.
    */
@@ -27,7 +27,7 @@ interface Box {
  * @returns The four-character box type and payload bounds.
  * @throws {ReplayFormatError} When the declared size or header exceeds the containing region.
  */
-function readBox(data: DataView, start: number, end: number): Box {
+function readBox(data: DataView, start: number, end: number): Mp4Box {
   if (end - start < 8 || data.byteLength - start < 8) {
     throw new ReplayFormatError()
   }
@@ -35,29 +35,29 @@ function readBox(data: DataView, start: number, end: number): Box {
   const type = String.fromCodePoint(
     ...new Uint8Array(data.buffer, data.byteOffset + start + 4, 4),
   )
-  let size = data.getUint32(start)
-  let header = 8
+  let boxBytes = data.getUint32(start)
+  let headerBytes = 8
 
   // MP4 size 1 signals a 64-bit length; size 0 extends to the end of the region.
-  if (size === 1) {
+  if (boxBytes === 1) {
     if (end - start < 16 || data.byteLength - start < 16) {
       throw new ReplayFormatError()
     }
 
-    size = Number(data.getBigUint64(start + 8))
-    header = 16
-  } else if (size === 0) {
-    size = end - start
+    boxBytes = Number(data.getBigUint64(start + 8))
+    headerBytes = 16
+  } else if (boxBytes === 0) {
+    boxBytes = end - start
   }
 
-  if (size < header || size > end - start) {
+  if (boxBytes < headerBytes || boxBytes > end - start) {
     throw new ReplayFormatError()
   }
 
   return {
     type,
-    start: start + header,
-    end: start + size,
+    start: start + headerBytes,
+    end: start + boxBytes,
   }
 }
 
@@ -70,8 +70,8 @@ function readBox(data: DataView, start: number, end: number): Box {
  * @returns Box types and payload bounds in file order.
  * @throws {ReplayFormatError} When a box is malformed or the region contains too many boxes.
  */
-function readBoxes(data: DataView, start: number, end: number): Box[] {
-  const result: Box[] = []
+function readBoxes(data: DataView, start: number, end: number): Mp4Box[] {
+  const result: Mp4Box[] = []
 
   while (start < end) {
     if (result.length >= 2048) {
@@ -95,7 +95,7 @@ function readBoxes(data: DataView, start: number, end: number): Box[] {
  * @returns Child boxes in file order.
  * @throws {ReplayFormatError} When the container has malformed child boxes.
  */
-function readChildBoxes(data: DataView, box: Box) {
+function readChildBoxes(data: DataView, box: Mp4Box) {
   return readBoxes(data, box.start, box.end)
 }
 
@@ -108,7 +108,7 @@ function readChildBoxes(data: DataView, box: Box) {
  * @returns The first matching child box.
  * @throws {ReplayFormatError} When the required child is missing or the child boxes are malformed.
  */
-function requireChildBox(data: DataView, box: Box, type: string): Box {
+function requireChildBox(data: DataView, box: Mp4Box, type: string): Mp4Box {
   const item = readChildBoxes(data, box).find(entry => entry.type === type)
 
   if (!item) {
@@ -148,8 +148,8 @@ export function validateReplayMp4InitSegment(
     throw new ReplayFormatError()
   }
 
-  let video = 0
-  let audio = 0
+  let videoTrackCount = 0
+  let audioTrackCount = 0
 
   for (const trak of records) {
     if (trak.type !== 'trak') {
@@ -169,9 +169,9 @@ export function validateReplayMp4InitSegment(
     const codec = entries.length === 1 ? entries[0]?.type : undefined
 
     if (codec === 'avc1' || codec === 'avc3') {
-      video++
+      videoTrackCount++
     } else if (codec === 'mp4a') {
-      audio++
+      audioTrackCount++
     } else {
       throw new ReplayFormatError()
     }
@@ -179,8 +179,10 @@ export function validateReplayMp4InitSegment(
 
   if (
     track === 'audio'
-      ? audio !== 1 || video !== 0
-      : video !== 1 || audio > 1 || (audioRequired && audio !== 1)
+      ? audioTrackCount !== 1 || videoTrackCount !== 0
+      : videoTrackCount !== 1
+        || audioTrackCount > 1
+        || (audioRequired && audioTrackCount !== 1)
   ) {
     throw new ReplayFormatError()
   }

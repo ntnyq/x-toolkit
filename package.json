@@ -4,7 +4,7 @@
   "version": "0.0.8",
   "private": true,
   "packageManager": "pnpm@12.29.0",
-  "description": "Save videos, GIFs, and live replays from X. Choose video quality, download in batches, and manage your queue.",
+  "description": "Save original images, videos, GIFs and live replays from X. Choose video quality, download in batches and manage your queue.",
   "keywords": [
     "wxt"
   ],

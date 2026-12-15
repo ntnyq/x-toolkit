@@ -10,7 +10,7 @@ import { ReplayStorageError } from './errors'
  * @returns The maximum input size in bytes that fits the remaining working-space budget.
  * @throws {ReplayStorageError} When the browser estimate is missing or invalid.
  */
-export function getReplayStorageBudget(
+export function computeReplayStorageBudget(
   { quota, usage }: StorageEstimate,
   staged = false,
 ) {

@@ -1,0 +1,144 @@
+import { isArray, isUndefined } from '@ntnyq/utils'
+import { useIntervalFn } from '@vueuse/core'
+import { i18n } from '#i18n'
+import { browser } from '#imports'
+import { PAGE_MEDIA_REFRESH_INTERVAL_MS } from '~/constants/video'
+import { isRecord } from '~/utils/isRecord'
+import { isXUrl } from '~/utils/video/identity'
+import { normalizePost } from '~/utils/video/posts'
+import type { PageMediaSnapshot } from '~/types/video'
+
+/**
+ * Reads captured media from the active X tab and refreshes the popup snapshot periodically.
+ *
+ * @returns The current snapshot, connection and error state, and refresh and reload actions.
+ */
+export function useCurrentTabMedia() {
+  const snapshot = shallowRef<PageMediaSnapshot>({
+    posts: [],
+    captureReady: false,
+  })
+  const isLoading = shallowRef(true)
+  const requestError = shallowRef('')
+  const isDisconnected = shallowRef(false)
+
+  let tabId: number | undefined
+  let isRefreshing = false
+  let disposed = false
+
+  /**
+   * Refreshes the active X tab's captured media while avoiding overlapping requests.
+   * Failures update the localized request error and always release the loading state.
+   *
+   * @returns A promise that settles after the refresh, or immediately when unavailable or busy.
+   */
+  async function refresh() {
+    if (disposed || isUndefined(tabId) || isRefreshing) {
+      return
+    }
+
+    isRefreshing = true
+
+    try {
+      const result: unknown = await browser.tabs.sendMessage(tabId, {
+        type: 'get-page-videos',
+      })
+
+      if (disposed) {
+        return
+      }
+
+      if (!isRecord(result) || !isArray(result['posts'])) {
+        throw new Error('invalid-response')
+      }
+
+      snapshot.value = {
+        posts: result['posts'].flatMap(item => normalizePost(item) ?? []),
+        captureReady: result['captureReady'] === true,
+      }
+      requestError.value = ''
+      isDisconnected.value = false
+    } catch {
+      if (disposed) {
+        return
+      }
+
+      snapshot.value = { posts: [], captureReady: false }
+      requestError.value = i18n.t('page.disconnected')
+      isDisconnected.value = true
+    } finally {
+      if (!disposed) {
+        isLoading.value = false
+      }
+
+      isRefreshing = false
+    }
+  }
+
+  /**
+   * Reloads the selected X tab so Chrome can inject the current content scripts.
+   */
+  async function reloadTab() {
+    if (disposed || isUndefined(tabId) || !isDisconnected.value) {
+      return
+    }
+
+    isLoading.value = true
+
+    try {
+      await browser.tabs.reload(tabId)
+      await refresh()
+    } catch {
+      if (!disposed) {
+        isLoading.value = false
+      }
+    }
+  }
+
+  useIntervalFn(() => {
+    refresh()
+  }, PAGE_MEDIA_REFRESH_INTERVAL_MS)
+
+  onMounted(async () => {
+    try {
+      const [tab] = await browser.tabs.query({
+        active: true,
+        currentWindow: true,
+      })
+
+      if (disposed) {
+        return
+      }
+
+      if (!isXUrl(tab?.url) || isUndefined(tab?.id)) {
+        requestError.value = i18n.t('page.openPostFirst')
+
+        return
+      }
+
+      tabId = tab.id
+      await refresh()
+    } catch {
+      if (!disposed) {
+        requestError.value = i18n.t('page.readFailed')
+      }
+    } finally {
+      if (!disposed) {
+        isLoading.value = false
+      }
+    }
+  })
+  onScopeDispose(() => {
+    disposed = true
+  })
+
+  return {
+    snapshot,
+    isLoading,
+    requestError,
+    isDisconnected,
+
+    refresh,
+    reloadTab,
+  }
+}

@@ -1,18 +1,19 @@
 import { expect, test } from 'vitest'
 import { MAX_MEDIA_URL_LENGTH } from '../../constants/video'
 import {
-  createDownloadRequest,
-  normalizeDownloadRequest,
-} from '../../utils/download/requests'
+  createVideoDownloadRequest,
+  normalizeVideoDownloadRequest,
+} from '../../features/downloads/requests'
 import { isAllowedSender } from '../../utils/extension/sender'
 import { isRecord } from '../../utils/isRecord'
 import { normalizeReplayUrl } from '../../utils/replay/url'
 import { extractPostIdFromUrl } from '../../utils/video/identity'
-import { extractVideoPosts, normalizePost } from '../../utils/video/posts'
+import { extractMediaPosts, normalizePost } from '../../utils/video/posts'
 import {
+  estimateVariantBytes,
   isXGifPreview,
-  normalizeMediaUrl,
   normalizeVariants,
+  normalizeVideoUrl,
 } from '../../utils/video/variants'
 
 /**
@@ -81,7 +82,7 @@ test('keeps large snowflake IDs as strings and supports video routes', () => {
 })
 
 test('only accepts HTTPS MP4 media from the exact video host', () => {
-  expect(normalizeMediaUrl(`${URL_HD}#fragment`)).toBe(URL_HD)
+  expect(normalizeVideoUrl(`${URL_HD}#fragment`)).toBe(URL_HD)
 
   for (const url of [
     'blob:https://x.com/id',
@@ -92,16 +93,16 @@ test('only accepts HTTPS MP4 media from the exact video host', () => {
     'https://x.com/a.mp4',
     'javascript:alert(1)',
   ]) {
-    expect(normalizeMediaUrl(url), `Media URL: ${url}`).toBeUndefined()
+    expect(normalizeVideoUrl(url), `Media URL: ${url}`).toBeUndefined()
   }
 })
 
 test('applies media URL limits after percent-encoding as well as before parsing', () => {
   const query = `?label=${'界'.repeat(Math.ceil(MAX_MEDIA_URL_LENGTH / 8))}`
 
-  expect(normalizeMediaUrl(`${URL_SD}${query}`)).toBeUndefined()
+  expect(normalizeVideoUrl(`${URL_SD}${query}`)).toBeUndefined()
   expect(normalizeReplayUrl(`${URL_HLS}${query}`, 'playlist')).toBeUndefined()
-  expect(normalizeMediaUrl(`${URL_SD}?label=界`)).toBe(
+  expect(normalizeVideoUrl(`${URL_SD}?label=界`)).toBe(
     `${URL_SD}?label=%E7%95%8C`,
   )
 })
@@ -153,7 +154,7 @@ test('record boundaries reject arrays and callable objects with valid-looking fi
   for (const value of [null, [], callable]) {
     expect(isRecord(value)).toBe(false)
     expect(normalizePost(value)).toBeUndefined()
-    expect(normalizeDownloadRequest(value)).toBeUndefined()
+    expect(normalizeVideoDownloadRequest(value)).toBeUndefined()
   }
 })
 
@@ -165,7 +166,7 @@ test('extracts timeline, quote, retweet, GIF and multiple media independently', 
     ...own.legacy.extended_entities.media[0]!,
     id_str: '222',
   })
-  const posts = extractVideoPosts({
+  const posts = extractMediaPosts({
     timeline: [{ result: { ...own, quoted_status_result: { result: quote } } }],
     retweet: { result: tweet('2105974296740811143') },
   })
@@ -180,18 +181,18 @@ test('extracts timeline, quote, retweet, GIF and multiple media independently', 
 
 test('retains the verified media kind through capture and download request normalization', () => {
   for (const kind of ['animated_gif', 'video']) {
-    const [captured] = extractVideoPosts(tweet('123', kind))
+    const [captured] = extractMediaPosts(tweet('123', kind))
     const post = normalizePost(captured)
     const media = post?.media[0]
     const variant = media?.variants[0]
 
     expect.assert(post && variant)
     expect(media.kind).toBe(kind)
-    const request = createDownloadRequest(post, 1, variant)
+    const request = createVideoDownloadRequest(post, 1, variant)
 
-    expect(normalizeDownloadRequest(request)?.kind).toBe(kind)
+    expect(normalizeVideoDownloadRequest(request)?.kind).toBe(kind)
     expect(
-      normalizeDownloadRequest({ ...request, kind: 'photo' }),
+      normalizeVideoDownloadRequest({ ...request, kind: 'photo' }),
     ).toBeUndefined()
   }
 
@@ -236,16 +237,16 @@ test('rejects malformed records and ignores images and numeric IDs', () => {
       media: [{ variants: [{ url: 'https://evil.test/a.mp4' }] }],
     }),
   ).toBeUndefined()
-  expect(extractVideoPosts(tweet('123', 'photo'))).toStrictEqual([])
+  expect(extractMediaPosts(tweet('123', 'photo'))).toStrictEqual([])
 })
 
 test('handles cyclic and malformed response payloads without hanging', () => {
   const cyclic: Record<string, unknown> = { child: tweet('123') }
 
   cyclic['self'] = cyclic
-  expect(extractVideoPosts(cyclic).length).toBe(1)
+  expect(extractMediaPosts(cyclic).length).toBe(1)
   expect(
-    extractVideoPosts({ legacy: null, entities: { media: [null, false] } }),
+    extractMediaPosts({ legacy: null, entities: { media: [null, false] } }),
   ).toStrictEqual([])
 })
 
@@ -257,16 +258,20 @@ test('validates download filenames and media positions at the background boundar
     url: URL_HD,
   }
 
-  expect(normalizeDownloadRequest(valid)).toStrictEqual(valid)
+  expect(normalizeVideoDownloadRequest(valid)).toStrictEqual(valid)
 
   for (const mediaIndex of [0, 17, 1.5, '1', null]) {
-    expect(normalizeDownloadRequest({ ...valid, mediaIndex })).toBeUndefined()
+    expect(
+      normalizeVideoDownloadRequest({ ...valid, mediaIndex }),
+    ).toBeUndefined()
   }
 
   expect(
-    normalizeDownloadRequest({ ...valid, postId: '../test' }),
+    normalizeVideoDownloadRequest({ ...valid, postId: '../test' }),
   ).toBeUndefined()
-  expect(normalizeDownloadRequest({ ...valid, url: URL_HLS })).toBeUndefined()
+  expect(
+    normalizeVideoDownloadRequest({ ...valid, url: URL_HLS }),
+  ).toBeUndefined()
 })
 
 test('accepts only this extension popup or an X content script', () => {
@@ -321,7 +326,7 @@ test('reads public post media, details and quoted GIFs without merging their own
       },
     },
   }
-  const posts = extractVideoPosts({
+  const posts = extractMediaPosts({
     data: { tweet_result_by_rest_id: { result: post } },
   })
 
@@ -350,20 +355,20 @@ test('keeps legacy media when the public list is empty or malformed and avoids d
     [null, { type: 'video' }],
     post.legacy.extended_entities.media,
   ]) {
-    const posts = extractVideoPosts({
+    const posts = extractMediaPosts({
       ...post,
       media_entities2: media,
       details: { created_at_ms: 1e30 },
     })
 
-    expect(posts).toEqual(extractVideoPosts(post))
+    expect(posts).toEqual(extractMediaPosts(post))
   }
 })
 
 test('does not let a nested legacy copy replace more complete public media', () => {
   const post = tweet('123')
   const [media] = post.legacy.extended_entities.media
-  const [captured] = extractVideoPosts({
+  const [captured] = extractMediaPosts({
     ...post,
     details: { full_text: 'Public title' },
     media_entities2: [media, { ...media, id_str: '222' }],
@@ -371,4 +376,70 @@ test('does not let a nested legacy copy replace more complete public media', () 
 
   expect(captured?.media.map(item => item.id)).toEqual(['111', '222'])
   expect(captured?.text).toBe('Public title')
+})
+
+test('estimates MP4 size only when duration and bitrate are available', () => {
+  const variant = { url: URL_HD, width: 1280, height: 720, bitrate: 2_200_000 }
+
+  expect(estimateVariantBytes(variant, 78_000)).toBe(21_450_000)
+  expect(estimateVariantBytes(variant)).toBeUndefined()
+  expect(
+    estimateVariantBytes({ ...variant, bitrate: 0 }, 78_000),
+  ).toBeUndefined()
+  expect(estimateVariantBytes(variant, Infinity)).toBeUndefined()
+})
+
+test('keeps author and creation date when revisiting the nested legacy object', () => {
+  const posts = extractMediaPosts({
+    rest_id: '123',
+    core: { user_results: { result: { legacy: { screen_name: 'ntnyq' } } } },
+    legacy: {
+      id_str: '123',
+      created_at: 'Fri Oct 02 12:00:00 +0000 2026',
+      extended_entities: {
+        media: [
+          {
+            id_str: '1',
+            type: 'video',
+            video_info: {
+              variants: [{ url: 'https://video.twimg.com/1280x720/video.mp4' }],
+            },
+          },
+        ],
+      },
+    },
+  })
+
+  expect(posts[0]?.author).toBe('ntnyq')
+  expect(posts[0]?.createdAt).toBe('2026-10-02T12:00:00.000Z')
+})
+
+test('reads author from user core even when legacy contains other fields', () => {
+  const posts = extractMediaPosts({
+    rest_id: '123',
+    core: {
+      user_results: {
+        result: {
+          core: { screen_name: 'ntnyq' },
+          legacy: { description: 'Sample author' },
+        },
+      },
+    },
+    legacy: {
+      id_str: '123',
+      extended_entities: {
+        media: [
+          {
+            id_str: '1',
+            type: 'video',
+            video_info: {
+              variants: [{ url: 'https://video.twimg.com/1280x720/video.mp4' }],
+            },
+          },
+        ],
+      },
+    },
+  })
+
+  expect(posts[0]?.author).toBe('ntnyq')
 })

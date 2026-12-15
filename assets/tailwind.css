@@ -4,6 +4,7 @@
 @import "./shadow-properties.css";
 
 @source "../components";
+@source "../features";
 @source "../entrypoints";
 
 @custom-variant dark (&:where([data-xvd-theme="dark"], [data-xvd-theme="dark"] *, [data-xvd-theme="dim"], [data-xvd-theme="dim"] *));

@@ -2,13 +2,14 @@ import { fileURLToPath } from 'node:url'
 import { generateChromeMessages, parseMessagesFile } from '@wxt-dev/i18n/build'
 import { expect, test, vi } from 'vitest'
 import { CHANGELOG_ENTRIES } from '../../constants/changelog'
-import { DOWNLOAD_STATE_LABELS } from '../../constants/download'
+import { THEME_PRESETS } from '../../constants/theme'
+import { DOWNLOAD_STATE_LABELS } from '../../features/downloads/constants'
 import {
   DOWNLOAD_BUTTON_POSITION_OPTIONS,
+  FILENAME_TOKEN_NAMES,
   QUALITY_OPTIONS,
-} from '../../constants/preferences'
-import { THEME_PRESETS } from '../../constants/theme'
-import { validateFilenameTemplate } from '../../utils/download/filename'
+} from '../../features/preferences/constants'
+import { validateFilenameTemplate } from '../../features/preferences/filename'
 import { formatBytes } from '../../utils/formatBytes'
 import { localizeDocument, localizeDownloadError } from '../../utils/i18n'
 import { formatVariant } from '../../utils/video/variants'
@@ -103,6 +104,7 @@ test.for(LOCALES)(
 
     for (const key of [
       ...Object.values(DOWNLOAD_STATE_LABELS),
+      ...FILENAME_TOKEN_NAMES.map(name => `filename.${name}`),
       ...QUALITY_OPTIONS.map(option => option.label),
       ...DOWNLOAD_BUTTON_POSITION_OPTIONS.map(option => option.label),
       ...THEME_PRESETS.map(preset => preset.label),

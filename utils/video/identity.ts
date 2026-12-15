@@ -11,6 +11,16 @@ export function isPostId(value: unknown): value is string {
 }
 
 /**
+ * Only X snowflakes, including those inside prefixed media keys, can identify
+ * the same resource across posts and browser sessions.
+ */
+export function normalizeMediaId(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return /^(?:\d{1,3}_)?(\d{1,25})$/.exec(value)?.[1]
+  }
+}
+
+/**
  * Checks for an HTTPS X or Twitter URL without credentials or a non-default port.
  *
  * @param value - Candidate page URL.

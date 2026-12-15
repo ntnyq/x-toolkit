@@ -19,13 +19,13 @@ import {
   selectReplayVariant,
 } from '../../utils/replay/playlist'
 import {
-  getReplayStorageBudget,
+  computeReplayStorageBudget,
   isReplayQuotaError,
 } from '../../utils/replay/storage'
 import { validateReplayTransportSegment } from '../../utils/replay/transport'
 import { extractBroadcastIdFromUrl } from '../../utils/video/identity'
-import { extractVideoPosts } from '../../utils/video/posts'
-import { normalizeMediaUrl } from '../../utils/video/variants'
+import { extractMediaPosts } from '../../utils/video/posts'
+import { normalizeVideoUrl } from '../../utils/video/variants'
 import type { BroadcastReplay } from '../../utils/replay/broadcast'
 
 /**
@@ -159,7 +159,7 @@ test('ignores live, unrelated, and off-domain playback sources', () => {
 
 test('associates a timeline broadcast card with the same ID used on its standalone page', () => {
   const url = `https://x.com/i/broadcasts/${id}`
-  const posts = extractVideoPosts({
+  const posts = extractMediaPosts({
     rest_id: '123',
     legacy: { full_text: 'Replay' },
     card: {
@@ -444,22 +444,26 @@ test('selects and parses the finished Periscope transport stream layout', () => 
     ),
   ).toThrow(ReplayFormatError)
   expect(
-    normalizeMediaUrl('https://prod-fastly-p.video.pscp.tv/replay/file.mp4'),
+    normalizeVideoUrl('https://prod-fastly-p.video.pscp.tv/replay/file.mp4'),
   ).toBeUndefined()
 })
 
 test('uses the remaining browser quota to budget input and assembly separately', () => {
   const gib = 1024 ** 3
 
-  expect(getReplayStorageBudget({ quota: 8 * gib, usage: 4 * gib })).toBe(gib)
-  expect(getReplayStorageBudget({ quota: 8 * gib, usage: 5 * gib }, true)).toBe(
+  expect(computeReplayStorageBudget({ quota: 8 * gib, usage: 4 * gib })).toBe(
     gib,
   )
-  expect(getReplayStorageBudget({ quota: 5 * gib, usage: 6 * gib })).toBe(0)
-  expect(() => getReplayStorageBudget({ quota: 0 })).toThrow(ReplayStorageError)
-  expect(() => getReplayStorageBudget({ quota: Infinity, usage: 0 })).toThrow(
+  expect(
+    computeReplayStorageBudget({ quota: 8 * gib, usage: 5 * gib }, true),
+  ).toBe(gib)
+  expect(computeReplayStorageBudget({ quota: 5 * gib, usage: 6 * gib })).toBe(0)
+  expect(() => computeReplayStorageBudget({ quota: 0 })).toThrow(
     ReplayStorageError,
   )
+  expect(() =>
+    computeReplayStorageBudget({ quota: Infinity, usage: 0 }),
+  ).toThrow(ReplayStorageError)
 })
 
 test('recognizes quota failures from the browser and media worker', () => {

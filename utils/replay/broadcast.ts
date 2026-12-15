@@ -4,7 +4,7 @@ import { isRecord } from '../isRecord'
 import { isBroadcastId, isXUrl } from '../video/identity'
 import { normalizePost } from '../video/posts'
 import { normalizeReplayUrl } from './url'
-import type { VideoPost } from '../../types/video'
+import type { MediaPost } from '../../types/video'
 
 /**
  * A replay assembled from captured broadcast metadata and its playback source.
@@ -13,7 +13,7 @@ export interface BroadcastReplay {
   /**
    * Normalized display metadata with the owning broadcast identifier.
    */
-  post: VideoPost & { broadcastId: string }
+  post: MediaPost & { broadcastId: string }
   /**
    * Validated HTTPS playlist URL from the replay media host.
    */
@@ -39,7 +39,7 @@ export function isFinishedBroadcast(state: unknown): boolean {
  * @param pathname - Pathname from an observed X API request.
  * @returns The request's media key, or undefined for another endpoint.
  */
-export function getBroadcastMediaKey(pathname: string): string | undefined {
+export function extractBroadcastMediaKey(pathname: string): string | undefined {
   return /\/live_video_stream\/status\/(\d{1,3}_\d{1,25})(?:\.json)?$/.exec(
     pathname,
   )?.[1]
@@ -97,17 +97,17 @@ function upsertCacheEntry<T>(cache: Map<string, T>, key: string, value: T) {
 export function createBroadcastCapture(
   publish: (replay: BroadcastReplay) => void,
 ) {
-  const broadcasts = new Map<
+  const broadcastById = new Map<
     string,
     { mediaKey: string; post: BroadcastReplay['post'] }
   >()
-  const playlists = new Map<string, string>()
+  const playlistByMediaKey = new Map<string, string>()
 
   function publishReplay(broadcast: {
     mediaKey: string
     post: BroadcastReplay['post']
   }) {
-    const playlist = playlists.get(broadcast.mediaKey)
+    const playlist = playlistByMediaKey.get(broadcast.mediaKey)
 
     if (playlist) {
       publish({ post: broadcast.post, playlist })
@@ -136,7 +136,7 @@ export function createBroadcastCapture(
     const userResults = value['user_results']
     const user = isRecord(userResults) ? userResults['result'] : undefined
     const core = isRecord(user) ? user['core'] : undefined
-    const start = value['start_time']
+    const startTimeMs = value['start_time']
     const post = normalizePost({
       id: `broadcast-${broadcastId}`,
       broadcastId,
@@ -144,15 +144,17 @@ export function createBroadcastCapture(
       text: value['status'],
       author: isRecord(core) ? core['screen_name'] : value['username'],
       createdAt:
-        typeof start === 'number' && start > 0 && start <= 8.64e15
-          ? new Date(start).toISOString()
+        typeof startTimeMs === 'number'
+        && startTimeMs > 0
+        && startTimeMs <= 8.64e15
+          ? new Date(startTimeMs).toISOString()
           : undefined,
     })
 
     if (post) {
       const broadcast = { mediaKey, post: { ...post, broadcastId } }
 
-      upsertCacheEntry(broadcasts, broadcastId, broadcast)
+      upsertCacheEntry(broadcastById, broadcastId, broadcast)
       publishReplay(broadcast)
     }
   }
@@ -163,7 +165,7 @@ export function createBroadcastCapture(
     }
 
     const { pathname } = new URL(url)
-    const mediaKey = getBroadcastMediaKey(pathname)
+    const mediaKey = extractBroadcastMediaKey(pathname)
 
     if (mediaKey) {
       const source = payload['source']
@@ -177,9 +179,9 @@ export function createBroadcastCapture(
         ?? normalizeReplayUrl(source['location'], 'playlist')
 
       if (playlist) {
-        upsertCacheEntry(playlists, mediaKey, playlist)
+        upsertCacheEntry(playlistByMediaKey, mediaKey, playlist)
 
-        for (const broadcast of broadcasts.values()) {
+        for (const broadcast of broadcastById.values()) {
           if (broadcast.mediaKey === mediaKey) {
             publishReplay(broadcast)
           }
@@ -210,7 +212,7 @@ export function createBroadcastCapture(
   }
 
   function republishCachedReplays() {
-    for (const broadcast of broadcasts.values()) {
+    for (const broadcast of broadcastById.values()) {
       publishReplay(broadcast)
     }
   }

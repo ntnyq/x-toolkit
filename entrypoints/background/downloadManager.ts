@@ -9,14 +9,21 @@ import {
 import {
   MAX_OUTSTANDING_DOWNLOADS,
   MAX_TERMINAL_RECORDS,
-} from '../../constants/download'
-import { buildFilename } from '../../utils/download/filename'
-import { normalizePreferences } from '../../utils/download/preferences'
-import { normalizeDownloadRequest } from '../../utils/download/requests'
+} from '~/features/downloads/constants'
+import { isDownloadState } from '~/features/downloads/history'
+import { normalizeVideoDownloadRequest } from '~/features/downloads/requests'
+import { buildFilename } from '~/features/preferences/filename'
+import { normalizePreferences } from '~/features/preferences/preferences'
 import { isRecord } from '../../utils/isRecord'
 import { logger } from '../../utils/logger'
-import type { DownloadRecord, DownloadStatus } from '../../types/download'
-import type { DownloadRequest, DownloadResult } from '../../types/video'
+import type {
+  DownloadAction,
+  DownloadRecord,
+  DownloadState,
+  DownloadStatus,
+  EnqueueResult,
+  VideoDownloadRequest,
+} from '~/features/downloads/types'
 
 /**
  * Subset of the browser download record used to reconcile an owned task.
@@ -140,7 +147,7 @@ interface DownloadManagerPorts {
  * @param item - Native record, or undefined if the browser no longer retains it.
  * @returns The normalized download state used by the extension UI.
  */
-function getDownloadState(item?: NativeDownload): DownloadStatus['state'] {
+function resolveDownloadState(item?: NativeDownload): DownloadState {
   if (!item) {
     return 'missing'
   }
@@ -171,7 +178,7 @@ const log = logger.withTag('downloads')
 export function createDownloadManager(ports: DownloadManagerPorts) {
   let records: DownloadRecord[] | undefined
   let nextQueueId = -Math.max(1, Date.now())
-  let operations = Promise.resolve()
+  let pendingOperations = Promise.resolve()
 
   /**
    * Serializes state changes, including events raised during native API calls.
@@ -179,10 +186,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param operation - Queue mutation or consistent read to perform.
    * @returns The result without letting a failure block subsequent operations.
    */
-  function serialize<T>(operation: () => Promise<T>): Promise<T> {
-    const result = operations.then(operation)
+  function runSerially<T>(operation: () => Promise<T>): Promise<T> {
+    const result = pendingOperations.then(operation)
 
-    operations = result.then(noop).catch(noop)
+    pendingOperations = result.then(noop).catch(noop)
 
     return result
   }
@@ -199,7 +206,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     }
 
     const stored = await ports.readRecords()
-    const seen = new Set<number>()
+    const seenIds = new Set<number>()
 
     records = isArray(stored)
       ? stored.flatMap(value => {
@@ -207,13 +214,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
             !isRecord(value)
             || !isNumber(value['id'])
             || !Number.isSafeInteger(value['id'])
-            || seen.has(value['id'])
+            || seenIds.has(value['id'])
             || !isString(value['filename'])
           ) {
             return []
           }
 
-          const request = normalizeDownloadRequest(value['request'])
+          const request = normalizeVideoDownloadRequest(value['request'])
 
           if (!request) {
             return []
@@ -221,20 +228,15 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
           const id = value['id']
 
-          seen.add(id)
-          const validStates: DownloadStatus['state'][] = [
-            'queued',
-            'paused',
-            'in_progress',
-            'complete',
-            'cancelled',
-            'interrupted',
-            'missing',
-          ]
-          const state =
-            validStates.find(state => state === value['state'])
-            ?? (id >= 0 ? 'in_progress' : 'interrupted')
-          const starting = value['starting'] === true
+          seenIds.add(id)
+
+          const storedState = value['state']
+          const state = isDownloadState(storedState)
+            ? storedState
+            : id >= 0
+              ? 'in_progress'
+              : 'interrupted'
+          const wasStarting = value['starting'] === true
 
           return [
             {
@@ -250,7 +252,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
               request,
               filename: value['filename'],
               state:
-                id < 0 && (starting || state === 'in_progress')
+                id < 0 && (wasStarting || state === 'in_progress')
                   ? 'interrupted'
                   : state,
               startedAt:
@@ -270,7 +272,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
                   ? value['totalBytes']
                   : -1,
               error:
-                starting && id < 0
+                wasStarting && id < 0
                   ? 'START_INTERRUPTED'
                   : isString(value['error'])
                     ? value['error']
@@ -308,7 +310,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     for (const record of owned) {
       if (
         record.id < 0
-        || (isUndefined(id) ? !isActive(record) : record.id !== id)
+        || (isUndefined(id) ? !isOutstanding(record) : record.id !== id)
       ) {
         continue
       }
@@ -316,14 +318,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const [item] = await ports.search(record.id, record.request.url)
 
       if (!item) {
-        if (isActive(record)) {
+        if (isOutstanding(record)) {
           record.state = 'missing'
         }
 
         continue
       }
 
-      const state = getDownloadState(item)
+      const state = resolveDownloadState(item)
 
       record.state =
         record.state === 'queued' && state === 'paused' ? 'queued' : state
@@ -340,7 +342,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param record - Tracked download or queue entry.
    * @returns Whether it is queued, transferring, or paused.
    */
-  function isActive(record: DownloadRecord) {
+  function isOutstanding(record: DownloadRecord) {
     return ['queued', 'in_progress', 'paused'].includes(record.state ?? '')
   }
 
@@ -364,7 +366,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    */
   function pruneHistory() {
     const owned = records ?? []
-    const terminal = owned.filter(record => !isActive(record))
+    const terminal = owned.filter(record => !isOutstanding(record))
 
     if (terminal.length <= MAX_TERMINAL_RECORDS) {
       return false
@@ -386,7 +388,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param concurrency - Limit already read during admission, when available.
    * @returns Completion of currently eligible native starts.
    */
-  async function drain(concurrency?: number) {
+  async function startQueuedDownloads(concurrency?: number) {
     const owned = await loadDownloadRecords()
     const queued = owned.filter(record => record.state === 'queued')
 
@@ -400,10 +402,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
     }
 
-    let active = owned.filter(record => record.state === 'in_progress').length
+    let inProgressCount = owned.filter(
+      record => record.state === 'in_progress',
+    ).length
 
     for (const record of queued) {
-      if (isUndefined(concurrency) || active >= concurrency) {
+      if (isUndefined(concurrency) || inProgressCount >= concurrency) {
         break
       }
 
@@ -433,7 +437,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
             // Firefox can assign a previous session's native ID to a new transfer.
             previous.id = previous.queueId ?? allocateQueueId(owned)
 
-            if (isActive(previous)) {
+            if (isOutstanding(previous)) {
               previous.state = 'missing'
             }
           }
@@ -443,7 +447,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         record.state = 'in_progress'
         record.error = undefined
-        active++
+        inProgressCount++
       } catch (error) {
         record.state =
           record.id >= 0
@@ -482,25 +486,38 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param force - Whether the user explicitly confirmed another completed download.
    * @returns Ordered results paired with both post and media identifiers.
    */
-  async function enqueue(requests: DownloadRequest[], force: boolean) {
+  async function enqueue(requests: VideoDownloadRequest[], force: boolean) {
     await reconcile()
     pruneHistory()
     const owned = await loadDownloadRecords()
     const preferences = normalizePreferences(await ports.readPreferences())
     const added = new Set<DownloadRecord>()
-    let outstanding = owned.filter(isActive).length
+    let outstandingCount = owned.filter(isOutstanding).length
     const entries = requests.map(request => {
-      const matching = owned.filter(
-        record =>
-          record.request.postId === request.postId
-          && record.request.mediaIndex === request.mediaIndex,
-      )
-      const active = matching.find(isActive)
+      const matching = owned.filter(record => {
+        const previous = record.request
 
-      if (active) {
+        if (request.mediaId && previous.mediaId) {
+          // Active progress belongs to its own post. A completed file can
+          // also be recognized when another author shares the same video.
+          return (
+            previous.mediaId === request.mediaId
+            && (previous.postId === request.postId
+              || record.state === 'complete')
+          )
+        }
+
+        return (
+          previous.postId === request.postId
+          && previous.mediaIndex === request.mediaIndex
+        )
+      })
+      const matchingRecord = matching.find(isOutstanding)
+
+      if (matchingRecord) {
         return {
           request,
-          record: active,
+          record: matchingRecord,
         }
       }
 
@@ -511,7 +528,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         }
       }
 
-      if (outstanding >= MAX_OUTSTANDING_DOWNLOADS) {
+      if (outstandingCount >= MAX_OUTSTANDING_DOWNLOADS) {
         return {
           request,
           error: 'queueFull',
@@ -533,7 +550,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       owned.push(record)
       added.add(record)
-      outstanding++
+      outstandingCount++
 
       return {
         request,
@@ -549,19 +566,19 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       throw error
     }
 
-    await drain(preferences.concurrency)
+    await startQueuedDownloads(preferences.concurrency)
 
     return entries.map(({ request, record, error }) => ({
       postId: request.postId,
       mediaIndex: request.mediaIndex,
       result: (error
         ? { ok: false, error }
-        : record && isActive(record)
+        : record && isOutstanding(record)
           ? { ok: true, downloadId: record.id }
           : {
               ok: false,
               error: record?.error ?? 'downloadFailed',
-            }) satisfies DownloadResult,
+            }) satisfies EnqueueResult,
     }))
   }
 
@@ -573,10 +590,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @returns The accepted queue/native ID or a structured admission failure.
    */
   function enqueueDownload(
-    request: DownloadRequest,
+    request: VideoDownloadRequest,
     force = false,
-  ): Promise<DownloadResult> {
-    return serialize(async () => {
+  ): Promise<EnqueueResult> {
+    return runSerially(async () => {
       try {
         return (
           (await enqueue([request], force))[0]?.result ?? {
@@ -600,8 +617,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param force - Whether completed items were explicitly selected for another download.
    * @returns Results in input order, including queued IDs and individual failures.
    */
-  function batch(requests: DownloadRequest[], force = false) {
-    return serialize(() => enqueue(requests, force))
+  function enqueueBatch(requests: VideoDownloadRequest[], force = false) {
+    return runSerially(() => enqueue(requests, force))
   }
 
   /**
@@ -611,10 +628,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @returns Newest-first statuses with retained author, post, and creation metadata.
    */
   function list(postId?: string): Promise<DownloadStatus[]> {
-    return serialize(async () => {
+    return runSerially(async () => {
       await reconcile()
       await persist()
-      await drain()
+      await startQueuedDownloads()
 
       return (await loadDownloadRecords())
         .filter(record => !postId || record.request.postId === postId)
@@ -622,6 +639,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           id: record.id,
           postId: record.request.postId,
           mediaIndex: record.request.mediaIndex,
+          ...(record.request.mediaId
+            ? { mediaId: record.request.mediaId }
+            : {}),
           author: record.request.author,
           createdAt: record.request.createdAt,
           startedAt: record.startedAt ?? 0,
@@ -642,11 +662,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param action - Pause, resume, cancellation, or explicit retry operation.
    * @returns The action outcome, with a new ID when retry creates another task.
    */
-  function action(
+  function performAction(
     id: number,
-    action: 'cancel' | 'pause' | 'resume' | 'retry',
-  ): Promise<DownloadResult | { ok: true }> {
-    return serialize(async () => {
+    action: DownloadAction,
+  ): Promise<EnqueueResult | { ok: true }> {
+    return runSerially(async () => {
       await reconcile()
       const record = (await loadDownloadRecords()).find(
         record => record.id === id || record.queueId === id,
@@ -660,7 +680,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       if (action === 'retry') {
-        if (isActive(record) || record.state === 'complete') {
+        if (isOutstanding(record) || record.state === 'complete') {
           return {
             ok: false,
             error: 'retryUnavailable',
@@ -675,7 +695,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         )
       }
 
-      if (!isActive(record)) {
+      if (!isOutstanding(record)) {
         return {
           ok: false,
           error: 'finishedDownload',
@@ -713,7 +733,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       await persist()
-      await drain()
+      await startQueuedDownloads()
 
       if (action === 'resume' && record.state === 'paused' && record.error) {
         return {
@@ -734,14 +754,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @param ids - Optional selected record IDs; omission clears all terminal records.
    * @returns Number of removed records.
    */
-  function clear(ids?: number[]) {
-    return serialize(async () => {
+  function clearHistory(ids?: number[]) {
+    return runSerially(async () => {
       await reconcile()
       const owned = await loadDownloadRecords()
       const selected = ids ? new Set(ids) : undefined
       const retained = owned.filter(
         record =>
-          isActive(record)
+          isOutstanding(record)
           || (selected
             && !selected.has(record.id)
             && (isUndefined(record.queueId) || !selected.has(record.queueId))),
@@ -768,7 +788,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @returns Completion of reconciliation, persistence, and queue dispatch.
    */
   function refresh(id?: number) {
-    return serialize(async () => {
+    return runSerially(async () => {
       const owned = await loadDownloadRecords()
 
       if (!isUndefined(id) && !owned.some(record => record.id === id)) {
@@ -777,16 +797,16 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       await reconcile(id)
       await persist()
-      await drain()
+      await startQueuedDownloads()
     })
   }
 
   return {
     enqueueDownload,
     list,
-    action,
-    batch,
-    clear,
+    performAction,
+    enqueueBatch,
+    clearHistory,
     refresh,
   }
 }

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  Save videos, GIFs, and live replays from X / Twitter. Choose video quality, download in batches, and manage your queue.
+  Save original images, videos, GIFs, and live replays from X / Twitter. Choose video quality, download in batches, and manage your queue.
 </p>
 
 ## 📦 Install
@@ -29,32 +29,36 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 
 ## ✨ Features
 
-- **Download where you browse** — use the button below a video post, the floating panel, or the toolbar popup. Press `Alt + O` to toggle the page panel.
+- **Download where you browse** — use the button on a post, the floating panel, or the toolbar popup. Press `Alt + O` to toggle the page panel.
+- **Save original images** — download photos, article covers and inline images. Use **Download cover** to save a video poster separately.
+- **Inspect media** — preview thumbnails, video duration and the original author. The panel merges media from posts and X cards, and links to the source post when available.
 - **Save live replays** — use **Download replay** on a broadcast page or timeline card to save a supported replay as MP4.
 - **Choose your quality** — download the best available MP4, prefer 1080p or 720p, save space, or choose a quality for each video. Save animations as GIF or MP4.
-- **Download in batches** — select videos across posts, with up to 100 videos per batch.
+- **Download in batches** — select up to 100 photos, videos and GIFs across posts.
 - **Manage your queue** — run 1–6 transfers at once (default: 3), follow progress, and pause, resume, cancel, or retry downloads.
 - **Find past downloads** — search by filename, post ID, or author, filter by author, and get a reminder before downloading completed videos again.
 - **Make it yours** — customize filename templates, save-location prompts, appearance, and the floating button's position. The interface follows your browser's language and supports English, Simplified Chinese, Traditional Chinese, Japanese, and Korean.
 
 ## 🚀 Quick Start
 
-1. Open X and let a video load. Play it if needed.
-2. Click **Download best quality** below the post for a single download.
-3. For a batch, open **Select videos**, select the videos, and choose **Download selected videos**.
-4. Open **Quality / progress**, the floating **Download videos** button, or the toolbar popup to choose quality and manage downloads.
+1. Open a post and wait for its images or video to load.
+2. Click **Download original** for a photo or **Download** for a video.
+3. For a batch, open **Select media**, check the items, and choose **Download selected**.
+4. Open **Quality / progress**, the floating **Download media** button, or the toolbar popup to choose quality and manage downloads.
+
+Images open in a separate task tab. Allow access to `pbs.twimg.com` when prompted and keep the tab open until saving finishes. If X lacks the original, the extension tries `4096x4096`, `large`, `medium`, then `small`. The tab shows the fallback size and lets you retry or confirm duplicate downloads. Each image is limited to 32 MiB.
 
 Files go to your browser's download folder by default. Enable **Choose a save location for each download** in extension settings to choose a folder each time.
 
 <details>
 <summary>Selection, queue, and history</summary>
 
-- **Page videos** shares selections across the page, post, and individual video checkboxes. Opening the panel from a post limits selection to that post until you choose **Show all**. Reduce selections above 100 before downloading.
+- **Page media** shares selections across the page, post, and individual media checkboxes. Opening the panel from a post limits selection to that post until you choose **Show all**. Reduce selections above 100 before downloading.
 - Manual quality choices apply to both individual and batch downloads. Portrait resolution is measured by the shorter edge. Live replays use a dedicated download tab with its own quality selector.
 - Waiting tasks survive background restarts. Paused transfers release a queue slot; resuming waits for an available slot. Closing the panel does not stop downloads, and lowering concurrency leaves existing transfers running.
 - **History & queue** is also available from the popup on non-X tabs. Controls only affect downloads created by this extension.
 - **Clear finished records** removes records matching the current filters and their duplicate reminders. It keeps saved files, browser download history, and queued, active, or paused tasks. Individual finished records can also be removed.
-- Duplicate reminders identify videos by post ID and media position, even when quality or URLs change. Confirming a repeat does not submit successful new downloads from the same selection again. Concurrent clicks reuse an existing active or queued task.
+- Duplicate reminders use the video ID to recognize completed downloads across posts. When the ID is missing, the extension uses the post ID and media position. Confirming a repeat does not submit successful new downloads from the same selection again. Concurrent clicks reuse an existing active or queued task.
 
 </details>
 
@@ -63,7 +67,7 @@ Files go to your browser's download folder by default. Enable **Choose a save lo
 
 Filename templates support `{author}`, `{date}`, `{postId}`, `{index}`, and `{quality}`, with instant previews and validation.
 
-`{date}` uses the post's UTC date. Missing authors and dates become `unknown` and `undated`. The `.mp4` extension is added automatically, and duplicate filenames receive a numeric suffix from the browser.
+`{date}` uses the post's UTC date. Missing authors and dates become `unknown` and `undated`. Use `{sourceAuthor}` and `{sourcePostId}` for the original creator and post ID, falling back to the current post. The file extension follows the saved format, and duplicate filenames receive a numeric suffix from the browser.
 
 Change the default download folder in your browser's settings. If save-location prompts are enabled, dialogs open one at a time; cancelling one does not prevent subsequent downloads. Updates preserve saved preferences.
 
@@ -93,18 +97,19 @@ Read the [privacy policy](docs/PRIVACY.md) for details.
 
 | Permission / Site scope                            | Purpose                                                              |
 | -------------------------------------------------- | -------------------------------------------------------------------- |
-| `downloads`                                        | Save selected MP4 files with the browser's download manager          |
+| `downloads`                                        | Save selected media files with the browser's download manager        |
 | `storage`                                          | Save preferences, filename templates, and extension download records |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
+| `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |
 | `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN               |
 | `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN      |
-| `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect videos and add download controls on X / Twitter               |
+| `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect media and add download controls on X / Twitter                |
 
-The extension extracts video variants from fetch and XHR responses requested by X and from public post data embedded in post and profile pages as they load. It does not call X's private APIs or read or forward authentication tokens. Direct MP4 URLs exposed by the page's video player can also be used.
+The extension extracts images and video variants from fetch and XHR responses requested by X and from public post data embedded in post and profile pages as they load. It does not call X's private APIs or read or forward authentication tokens. Direct MP4 URLs exposed by the page's video player can also be used.
 
 The isolated content script validates captured records and mounts the Vue interface inside a Shadow DOM. The background script validates the sender, post ID, and download URL again before using the browser's downloads API.
 
-Detected videos stay in the current page's memory, limited to 250 posts. Local storage retains preferences, the floating button's position, the newest 200 finished download records, and up to 1,000 queued, paused, or active tasks. Records include video URLs, filenames, and post metadata to restore progress and support retries. Downloads from other sources are neither read nor displayed.
+Detected media stays in the current page's memory, limited to 250 posts. Local storage retains preferences, the floating button's position, the newest 200 finished download records, and up to 1,000 queued, paused, or active tasks. Records include video URLs, filenames, and post metadata to restore progress and support retries. Downloads from other sources are neither read nor displayed.
 
 While a panel is open, progress is polled once per second. When the total size is unknown, the interface shows downloaded bytes without a percentage.
 

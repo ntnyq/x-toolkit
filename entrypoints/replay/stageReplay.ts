@@ -55,7 +55,7 @@ export interface ReplayFetchingProgress {
  * @param directory - Temporary directory owned by the replay task.
  * @param options - Track selection, storage, cancellation, and reporting settings.
  * @param options.quality - Preferred quality for rendition selection.
- * @param options.inputBudget - Maximum combined size of the staged tracks in bytes.
+ * @param options.inputBudgetBytes - Maximum combined size of the staged tracks in bytes.
  * @param options.signal - Signal used to cancel fetching and staging.
  * @param options.onProgress - Callback invoked before staging and after each media segment.
  * @param options.retry - Alternative rendition to select after a previous failure.
@@ -69,13 +69,13 @@ export async function stageReplay(
   directory: FileSystemDirectoryHandle,
   {
     quality,
-    inputBudget,
+    inputBudgetBytes,
     signal,
     onProgress,
     retry,
   }: {
     quality: ReplayQualityPreference
-    inputBudget: number
+    inputBudgetBytes: number
     signal: AbortSignal
     onProgress: (progress: ReplayFetchingProgress) => void
     retry?: ReplayRenditionRetry
@@ -97,7 +97,7 @@ export async function stageReplay(
     : undefined
   const audioRequired = Boolean(audioTrack || variant?.audioRequired)
   const backupPlaylists = variant?.segmentPlaylistUrls ?? []
-  const backups = new Map<
+  const segmentUrlsByPlaylist = new Map<
     string,
     ReturnType<typeof alignReplayTransportSegments>
   >()
@@ -129,21 +129,21 @@ export async function stageReplay(
   async function fetchBackupSegment(index: number) {
     for (const playlist of backupPlaylists) {
       try {
-        if (!backups.has(playlist)) {
+        if (!segmentUrlsByPlaylist.has(playlist)) {
           // Remember rejected playlists as well so later segments skip them.
-          backups.set(playlist, undefined)
+          segmentUrlsByPlaylist.set(playlist, undefined)
           const backup = parseReplayTrack(
             await fetchReplayPlaylist(playlist, signal),
             playlist,
           )
 
-          backups.set(
+          segmentUrlsByPlaylist.set(
             playlist,
             alignReplayTransportSegments(videoTrack, backup),
           )
         }
 
-        const url = backups.get(playlist)?.[index]
+        const url = segmentUrlsByPlaylist.get(playlist)?.[index]
 
         if (url && url !== videoTrack.segments[index]) {
           const bytes = await fetchReplayResource(
@@ -187,12 +187,12 @@ export async function stageReplay(
       create: true,
     })
     const writer = await handle.createWritable()
-    const trackStart = stagedBytes
+    const trackStartBytes = stagedBytes
     const segmentOffsets: number[] | undefined = track.init ? undefined : []
     const validateSegment = track.init
       ? validateReplayMp4Segment
       : validateReplayTransportSegment
-    const allowBackup =
+    const canUseBackup =
       kind === 'video'
       && track.transportTimeline !== undefined
       && backupPlaylists.length > 0
@@ -206,7 +206,7 @@ export async function stageReplay(
      * @throws {ReplayStorageError} When the write would exceed the input budget.
      */
     async function write(bytes: Uint8Array<ArrayBuffer>) {
-      if (bytes.byteLength > inputBudget - stagedBytes) {
+      if (bytes.byteLength > inputBudgetBytes - stagedBytes) {
         throw new ReplayStorageError()
       }
 
@@ -238,11 +238,11 @@ export async function stageReplay(
               url,
               signal,
               validateSegment,
-              !allowBackup,
+              !canUseBackup,
             )
           } catch (error) {
             if (
-              !allowBackup
+              !canUseBackup
               || (!(error instanceof ReplayFormatError)
                 && !(error instanceof ReplayFetchError))
             ) {
@@ -271,7 +271,7 @@ export async function stageReplay(
             renditionSwitches.push(index)
           }
 
-          segmentOffsets?.push(stagedBytes - trackStart)
+          segmentOffsets?.push(stagedBytes - trackStartBytes)
 
           await write(bytes)
           previousPlaylist = playlist

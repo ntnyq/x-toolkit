@@ -1,0 +1,206 @@
+import { isArray, isString } from '@ntnyq/utils'
+import { createSharedComposable, useIntervalFn } from '@vueuse/core'
+import { computed, onScopeDispose, readonly, shallowRef, watch } from 'vue'
+import { i18n } from '#i18n'
+import { browser } from '#imports'
+import { localizeDownloadError } from '~/utils/i18n'
+import { isRecord } from '~/utils/isRecord'
+import { DOWNLOAD_REFRESH_INTERVAL_MS } from './constants'
+import { isDownloadStatus } from './history'
+import type { DownloadAction, DownloadStatus } from './types'
+
+const useSharedQueue = createSharedComposable(() => {
+  const downloads = shallowRef<DownloadStatus[]>([])
+  const isActionPending = shallowRef(false)
+  const progressError = shallowRef('')
+  let disposed = false
+  let refreshing = false
+
+  async function refresh() {
+    if (disposed || refreshing) {
+      return
+    }
+
+    refreshing = true
+
+    try {
+      const response: unknown = await browser.runtime.sendMessage({
+        type: 'get-downloads',
+      })
+
+      if (disposed) {
+        return
+      }
+
+      if (
+        !isRecord(response)
+        || response['ok'] !== true
+        || !isArray(response['downloads'])
+      ) {
+        throw new Error('invalid-response')
+      }
+
+      downloads.value = response['downloads'].filter(isDownloadStatus)
+      progressError.value = ''
+    } catch {
+      if (!disposed) {
+        progressError.value = i18n.t('download.progressReadFailed')
+      }
+    } finally {
+      refreshing = false
+    }
+  }
+
+  async function runAction(
+    request:
+      | { type: 'clear-downloads'; ids: number[] }
+      | { type: 'download-action'; downloadId: number; action: DownloadAction },
+  ) {
+    if (disposed || isActionPending.value) {
+      return
+    }
+
+    isActionPending.value = true
+
+    try {
+      const response: unknown = await browser.runtime.sendMessage(request)
+
+      if (!isRecord(response) || response['ok'] !== true) {
+        return {
+          error:
+            isRecord(response) && isString(response['error'])
+              ? localizeDownloadError(response['error'])
+              : i18n.t('errors.actionFailed'),
+        }
+      }
+
+      return {
+        error: '',
+      }
+    } catch (error) {
+      return {
+        error:
+          error instanceof Error
+            ? error.message
+            : i18n.t('errors.actionFailed'),
+      }
+    } finally {
+      await refresh()
+      isActionPending.value = false
+    }
+  }
+
+  refresh()
+  useIntervalFn(refresh, DOWNLOAD_REFRESH_INTERVAL_MS)
+  onScopeDispose(() => {
+    disposed = true
+  })
+
+  return {
+    downloads,
+    progressError: readonly(progressError),
+    isActionPending: readonly(isActionPending),
+    refresh,
+    runAction,
+  }
+})
+
+/**
+ * Share polling and the action lock, but keep feedback local to the initiating
+ * view.
+ */
+export function useDownloadQueue(getPostIds?: () => string[]) {
+  const {
+    downloads: snapshot,
+    progressError,
+    isActionPending,
+    refresh,
+    runAction,
+  } = useSharedQueue()
+  const message = shallowRef('')
+  const requestError = shallowRef('')
+  const postIds = computed(() => getPostIds && new Set(getPostIds()))
+  const downloads = computed(() =>
+    postIds.value
+      ? snapshot.value.filter(item => postIds.value?.has(item.postId))
+      : snapshot.value,
+  )
+  let disposed = false
+  let actionPostId: string | undefined
+
+  watch(postIds, ids => {
+    if (actionPostId && !ids?.has(actionPostId)) {
+      actionPostId = undefined
+      message.value = ''
+      requestError.value = ''
+    }
+  })
+  onScopeDispose(() => {
+    disposed = true
+  })
+
+  async function performAction(downloadId: number, action: DownloadAction) {
+    if (disposed || isActionPending.value) {
+      return
+    }
+
+    const postId = downloads.value.find(item => item.id === downloadId)?.postId
+
+    actionPostId = postId
+    requestError.value = ''
+    message.value = ''
+    const result = await runAction({
+      type: 'download-action',
+      downloadId,
+      action,
+    })
+
+    if (disposed || !result || actionPostId !== postId) {
+      return
+    }
+
+    requestError.value = result.error
+
+    if (!result.error) {
+      const labels = {
+        cancel: 'download.cancelled',
+        pause: 'download.paused',
+        resume: 'download.resumed',
+        retry: 'download.retried',
+      } as const
+
+      message.value = i18n.t(labels[action])
+    }
+  }
+
+  async function clearHistory(ids: number[]) {
+    if (disposed || !ids.length || isActionPending.value) {
+      return
+    }
+
+    requestError.value = ''
+    message.value = ''
+    const result = await runAction({ type: 'clear-downloads', ids })
+
+    if (disposed || !result) {
+      return
+    }
+
+    requestError.value = result.error
+
+    if (!result.error) {
+      message.value = i18n.t('history.cleared')
+    }
+  }
+
+  return {
+    downloads,
+    progressError,
+    isActionPending,
+    refresh,
+    message,
+    requestError,
+    performAction,
+    clearHistory,
+  }
+}

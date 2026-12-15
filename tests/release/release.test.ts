@@ -50,6 +50,7 @@ function createReleaseFixture() {
     'bump.config.ts',
     'scripts',
     'constants',
+    'features',
     'types',
     'utils',
     'locales',
@@ -76,7 +77,7 @@ function createReleaseFixture() {
         messages: Object.fromEntries(
           LOCALES.map(locale => [locale, `${locale}: Release example $1`]),
         ),
-        paths: ['components/video/DownloadSettings.vue'],
+        paths: ['features/preferences/DownloadSettings.vue'],
         commits: [],
       },
     ],

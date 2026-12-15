@@ -1,10 +1,10 @@
 import { clamp, isNumber, isString } from '@ntnyq/utils'
 import {
-  FLOATING_BUTTON_SIZE,
-  FLOATING_EDGE_GAP,
-  FLOATING_PANEL_GAP,
-  FLOATING_PANEL_MAX_HEIGHT,
-  FLOATING_PANEL_MAX_WIDTH,
+  FLOATING_BUTTON_SIZE_PX,
+  FLOATING_EDGE_GAP_PX,
+  FLOATING_PANEL_GAP_PX,
+  FLOATING_PANEL_MAX_HEIGHT_PX,
+  FLOATING_PANEL_MAX_WIDTH_PX,
 } from '../../constants/floatingPosition'
 import { isRecord } from '../isRecord'
 
@@ -40,7 +40,7 @@ export interface FloatingPlacement extends FloatingPosition {
 /**
  * Viewport dimensions used to constrain the launcher and panel.
  */
-export interface FloatingViewport {
+interface FloatingViewport {
   /**
    * Available horizontal space in CSS pixels.
    */
@@ -106,16 +106,16 @@ export function clampFloatingPosition(
 ): FloatingPosition {
   const maxX = Math.max(
     0,
-    viewport.width - FLOATING_BUTTON_SIZE - FLOATING_EDGE_GAP,
+    viewport.width - FLOATING_BUTTON_SIZE_PX - FLOATING_EDGE_GAP_PX,
   )
   const maxY = Math.max(
     0,
-    viewport.height - FLOATING_BUTTON_SIZE - FLOATING_EDGE_GAP,
+    viewport.height - FLOATING_BUTTON_SIZE_PX - FLOATING_EDGE_GAP_PX,
   )
 
   return {
-    x: clamp(position.x, Math.min(FLOATING_EDGE_GAP, maxX), maxX),
-    y: clamp(position.y, Math.min(FLOATING_EDGE_GAP, maxY), maxY),
+    x: clamp(position.x, Math.min(FLOATING_EDGE_GAP_PX, maxX), maxX),
+    y: clamp(position.y, Math.min(FLOATING_EDGE_GAP_PX, maxY), maxY),
   }
 }
 
@@ -155,9 +155,9 @@ export function getNearestFloatingEdge(
   const { x, y } = clampFloatingPosition(position, viewport)
   const distances: [FloatingEdge, number][] = [
     ['left', x],
-    ['right', viewport.width - x - FLOATING_BUTTON_SIZE],
+    ['right', viewport.width - x - FLOATING_BUTTON_SIZE_PX],
     ['top', y],
-    ['bottom', viewport.height - y - FLOATING_BUTTON_SIZE],
+    ['bottom', viewport.height - y - FLOATING_BUTTON_SIZE_PX],
   ]
 
   return distances.reduce((nearest, candidate) =>
@@ -177,33 +177,38 @@ export function getFloatingPanelStyle(
   viewport: FloatingViewport,
 ) {
   const width = clamp(
-    viewport.width - FLOATING_EDGE_GAP * 2,
+    viewport.width - FLOATING_EDGE_GAP_PX * 2,
     0,
-    FLOATING_PANEL_MAX_WIDTH,
+    FLOATING_PANEL_MAX_WIDTH_PX,
   )
-  const above = Math.max(0, position.y - FLOATING_PANEL_GAP - FLOATING_EDGE_GAP)
+  const above = Math.max(
+    0,
+    position.y - FLOATING_PANEL_GAP_PX - FLOATING_EDGE_GAP_PX,
+  )
   const below = Math.max(
     0,
     viewport.height
       - position.y
-      - FLOATING_BUTTON_SIZE
-      - FLOATING_PANEL_GAP
-      - FLOATING_EDGE_GAP,
+      - FLOATING_BUTTON_SIZE_PX
+      - FLOATING_PANEL_GAP_PX
+      - FLOATING_EDGE_GAP_PX,
   )
   const left = Math.max(
-    FLOATING_EDGE_GAP,
+    FLOATING_EDGE_GAP_PX,
     Math.min(
-      position.x + FLOATING_BUTTON_SIZE / 2 - width / 2,
-      viewport.width - width - FLOATING_EDGE_GAP,
+      position.x + FLOATING_BUTTON_SIZE_PX / 2 - width / 2,
+      viewport.width - width - FLOATING_EDGE_GAP_PX,
     ),
   )
 
   return {
     left: `${left}px`,
     width: `${width}px`,
-    maxHeight: `${Math.min(FLOATING_PANEL_MAX_HEIGHT, Math.max(above, below))}px`,
+    maxHeight: `${Math.min(FLOATING_PANEL_MAX_HEIGHT_PX, Math.max(above, below))}px`,
     ...(above >= below
-      ? { bottom: `${viewport.height - position.y + FLOATING_PANEL_GAP}px` }
-      : { top: `${position.y + FLOATING_BUTTON_SIZE + FLOATING_PANEL_GAP}px` }),
+      ? { bottom: `${viewport.height - position.y + FLOATING_PANEL_GAP_PX}px` }
+      : {
+          top: `${position.y + FLOATING_BUTTON_SIZE_PX + FLOATING_PANEL_GAP_PX}px`,
+        }),
   }
 }

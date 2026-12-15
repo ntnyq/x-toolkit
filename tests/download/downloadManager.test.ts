@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
-import type { DownloadRecord } from '../../types/download'
-import type { DownloadRequest } from '../../types/video'
+import type {
+  DownloadRecord,
+  DownloadRequest,
+} from '../../features/downloads/types'
 
 /**
  * Valid source request reused across native download and queue scenarios.
@@ -217,7 +219,7 @@ test('uses direct downloads by default and honors save-location choices for sing
     })
 
     expect((await manager.enqueueDownload(request)).ok).toBe(true)
-    const results = await manager.batch(
+    const results = await manager.enqueueBatch(
       [2, 3].map(mediaIndex => ({
         ...request,
         mediaIndex,
@@ -280,7 +282,9 @@ test('keeps queue action IDs unique across a restart at the same clock time', as
 
   expect.assert(second.ok && second.downloadId < 0)
   expect(second.downloadId).not.toBe(first?.queueId)
-  expect(await reopened.action(second.downloadId, 'cancel')).toStrictEqual({
+  expect(
+    await reopened.performAction(second.downloadId, 'cancel'),
+  ).toStrictEqual({
     ok: true,
   })
   expect(items.get(1)?.state).toBe('in_progress')
@@ -306,7 +310,7 @@ test('keeps old history distinct when the browser reuses its native download ID'
     downloadId: 1,
   })
   expect((await manager.list('123'))[0]?.id).toBe(-42)
-  expect(await manager.action(1, 'cancel')).toStrictEqual({ ok: true })
+  expect(await manager.performAction(1, 'cancel')).toStrictEqual({ ok: true })
   expect(items.get(1)?.state).toBe('interrupted')
   expect((await manager.list('123'))[0]?.state).toBe('complete')
 })
@@ -339,14 +343,14 @@ test('cancels and retries only owned failed downloads', async () => {
   const { manager, calls } = setup()
 
   await manager.enqueueDownload(request)
-  expect(await manager.action(1, 'cancel')).toStrictEqual({ ok: true })
+  expect(await manager.performAction(1, 'cancel')).toStrictEqual({ ok: true })
   expect((await manager.list('123'))[0]?.state).toBe('cancelled')
-  expect(await manager.action(1, 'retry')).toStrictEqual({
+  expect(await manager.performAction(1, 'retry')).toStrictEqual({
     ok: true,
     downloadId: 2,
   })
-  expect((await manager.action(999, 'cancel')).ok).toBe(false)
-  expect((await manager.action(2, 'retry')).ok).toBe(false)
+  expect((await manager.performAction(999, 'cancel')).ok).toBe(false)
+  expect((await manager.performAction(2, 'retry')).ok).toBe(false)
   expect(calls.length).toBe(2)
 })
 
@@ -377,7 +381,7 @@ test('continues a batch after one failed save and reports per-video results', as
   }
 
   fail(second.url)
-  const results = await manager.batch([request, second, third])
+  const results = await manager.enqueueBatch([request, second, third])
 
   expect(results.map(item => item.result.ok)).toStrictEqual([true, false, true])
   expect(calls.map(item => item.url)).toStrictEqual([
@@ -418,7 +422,7 @@ test('waits for each save dialog before starting the next batch item', async () 
     mediaIndex: 2,
     url: request.url.replace('test.mp4', 'second.mp4'),
   }
-  const batch = manager.batch([request, second])
+  const batch = manager.enqueueBatch([request, second])
 
   await firstStarted.promise
 
@@ -468,7 +472,7 @@ test('forgets erased browser records without controlling other downloads', async
   await manager.enqueueDownload(request)
   items.delete(1)
   expect((await manager.list('123'))[0]?.state).toBe('missing')
-  expect((await manager.action(1, 'cancel')).ok).toBe(false)
+  expect((await manager.performAction(1, 'cancel')).ok).toBe(false)
 })
 
 test('persists cross-post queue admission before starting and respects concurrency', async () => {
@@ -489,7 +493,7 @@ test('persists cross-post queue admission before starting and respects concurren
       return ports.download(options)
     },
   })
-  const results = await manager.batch(
+  const results = await manager.enqueueBatch(
     Array.from({ length: 5 }, (_, index) => ({
       ...request,
       postId: String(index + 1),
@@ -528,7 +532,7 @@ test('advances a durable queue after completion and worker restart without UI po
   }
   const manager = createDownloadManager(configured)
 
-  await manager.batch([
+  await manager.enqueueBatch([
     request,
     { ...request, postId: '456' },
     { ...request, postId: '789' },
@@ -583,24 +587,24 @@ test('pauses queued and native tasks and queues native resumes behind the concur
     },
   })
 
-  await manager.batch([request, { ...request, postId: '456' }])
+  await manager.enqueueBatch([request, { ...request, postId: '456' }])
   const queued = (await manager.list()).find(
     status => status.state === 'queued',
   )!
 
-  await manager.action(queued.id, 'pause')
+  await manager.performAction(queued.id, 'pause')
   expect((await manager.list())[0]?.state).toBe('paused')
-  await manager.action(1, 'pause')
+  await manager.performAction(1, 'pause')
   expect(calls.length).toBe(1)
   expect(items.get(1)?.paused).toBe(true)
-  await manager.action(queued.id, 'resume')
+  await manager.performAction(queued.id, 'resume')
   expect(calls.length).toBe(2)
-  await manager.action(1, 'resume')
+  await manager.performAction(1, 'resume')
   expect((await manager.list()).find(status => status.id === 1)?.state).toBe(
     'queued',
   )
   expect(items.get(1)?.paused).toBe(true)
-  await manager.action(2, 'cancel')
+  await manager.performAction(2, 'cancel')
   expect(items.get(1)?.paused).toBe(false)
   expect((await manager.list()).find(status => status.id === 1)?.state).toBe(
     'in_progress',
@@ -618,7 +622,7 @@ test('cancels queued work without native calls and preserves active tasks when c
     },
   })
 
-  await manager.batch([
+  await manager.enqueueBatch([
     request,
     { ...request, postId: '456' },
     { ...request, postId: '789' },
@@ -627,15 +631,15 @@ test('cancels queued work without native calls and preserves active tasks when c
     status => status.state === 'queued',
   )
 
-  await manager.action(queued[0]!.id, 'cancel')
-  await manager.action(queued[1]!.id, 'pause')
-  expect(await manager.clear([1, queued[1]!.id, 999])).toBe(0)
-  expect(await manager.clear()).toBe(1)
+  await manager.performAction(queued[0]!.id, 'cancel')
+  await manager.performAction(queued[1]!.id, 'pause')
+  expect(await manager.clearHistory([1, queued[1]!.id, 999])).toBe(0)
+  expect(await manager.clearHistory()).toBe(1)
   expect((await manager.list()).length).toBe(2)
   expect(calls.length).toBe(1)
 
   for (const action of ['pause', 'resume', 'cancel', 'retry'] as const) {
-    expect(await manager.action(999, action)).toStrictEqual({
+    expect(await manager.performAction(999, action)).toStrictEqual({
       ok: false,
       error: 'foreignDownload',
     })
@@ -677,7 +681,7 @@ test('allows an explicit retry of a failed repeat while still prompting on new d
     ok: false,
     error: 'duplicateDownload',
   })
-  expect(await manager.action(2, 'retry')).toStrictEqual({
+  expect(await manager.performAction(2, 'retry')).toStrictEqual({
     ok: true,
     downloadId: 3,
   })
@@ -703,7 +707,7 @@ test('recovers an ambiguous native-start handoff as an explicit retry instead of
 
   expect(status?.state).toBe('interrupted')
   expect(status?.error).toBe('START_INTERRUPTED')
-  expect((await manager.action(-1, 'retry')).ok).toBe(true)
+  expect((await manager.performAction(-1, 'retry')).ok).toBe(true)
   expect(calls.length).toBe(1)
 })
 
@@ -773,7 +777,7 @@ test('limits outstanding work to one thousand while allowing existing task reuse
     true,
   )
   expect(calls.length).toBe(0)
-  await manager.action(-1, 'cancel')
+  await manager.performAction(-1, 'cancel')
   expect(
     (await manager.enqueueDownload({ ...request, postId: '1001' })).ok,
   ).toBe(true)
@@ -801,13 +805,17 @@ test('recovers a failed handoff write on listing and retains queued action alias
   expect(calls.length).toBe(0)
   expect((await manager.list())[0]?.state).toBe('in_progress')
   expect(calls.length).toBe(1)
-  expect(await manager.action(result.downloadId, 'pause')).toStrictEqual({
-    ok: true,
-  })
+  expect(await manager.performAction(result.downloadId, 'pause')).toStrictEqual(
+    {
+      ok: true,
+    },
+  )
   expect(items.get(1)?.paused).toBe(true)
   const reopened = createDownloadManager(ports)
 
-  expect(await reopened.action(result.downloadId, 'resume')).toStrictEqual({
+  expect(
+    await reopened.performAction(result.downloadId, 'resume'),
+  ).toStrictEqual({
     ok: true,
   })
   expect(items.get(1)?.paused).toBe(false)
@@ -823,13 +831,13 @@ test('keeps a native transfer manageable when the browser refuses to resume it',
   })
 
   await manager.enqueueDownload(request)
-  await manager.action(1, 'pause')
-  expect(await manager.action(1, 'resume')).toStrictEqual({
+  await manager.performAction(1, 'pause')
+  expect(await manager.performAction(1, 'resume')).toStrictEqual({
     ok: false,
     error: 'NETWORK_FAILED',
   })
   expect(items.get(1)?.paused).toBe(true)
-  expect(await manager.clear()).toBe(0)
+  expect(await manager.clearHistory()).toBe(0)
   expect((await manager.list())[0]?.state).toBe('paused')
 })
 
@@ -853,14 +861,17 @@ test('keeps admitted tasks and successful actions available during a preference 
     },
   })
 
-  const results = await manager.batch([request, { ...request, postId: '456' }])
+  const results = await manager.enqueueBatch([
+    request,
+    { ...request, postId: '456' },
+  ])
 
   expect(results.every(({ result }) => result.ok)).toBe(true)
   expect(reads).toBe(1)
   expect(calls.length).toBe(1)
 
   canRead = false
-  expect(await manager.action(1, 'cancel')).toStrictEqual({ ok: true })
+  expect(await manager.performAction(1, 'cancel')).toStrictEqual({ ok: true })
   expect((await manager.list()).map(item => item.state)).toStrictEqual([
     'queued',
     'cancelled',
@@ -870,4 +881,24 @@ test('keeps admitted tasks and successful actions available during a preference 
   await manager.refresh()
   expect(calls.length).toBe(2)
   expect((await manager.list())[0]?.state).toBe('in_progress')
+})
+
+test('identifies completed videos by stable media ID across positions and shared posts', async () => {
+  const { manager, items, calls } = setup()
+  const video = { ...request, mediaId: '555' }
+
+  await manager.enqueueDownload(video)
+  expect(await manager.enqueueDownload({ ...video, mediaIndex: 2 })).toEqual({
+    ok: true,
+    downloadId: 1,
+  })
+  items.get(1)!.state = 'complete'
+  expect(
+    await manager.enqueueDownload({ ...video, postId: '789', mediaIndex: 2 }),
+  ).toEqual({ ok: false, error: 'duplicateDownload' })
+  expect(await manager.enqueueDownload({ ...video, mediaId: '666' })).toEqual({
+    ok: true,
+    downloadId: 2,
+  })
+  expect(calls).toHaveLength(2)
 })

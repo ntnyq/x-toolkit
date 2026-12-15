@@ -5,7 +5,7 @@ import {
   ReplayUnfinishedError,
 } from './errors'
 import { normalizeReplayUrl } from './url'
-import type { QualityPreference } from '../../types/download'
+import type { QualityPreference } from '../../types/video'
 
 /**
  * Maximum number of media segments in a replay download across video and audio tracks.
@@ -15,7 +15,7 @@ export const MAX_REPLAY_SEGMENTS = 16_384
 /**
  * Maximum combined length of resolved segment URLs per track in UTF-16 code units.
  */
-const MAX_RESOLVED_SEGMENT_URL_LENGTH = 8 * 1024 * 1024
+const MAX_TOTAL_SEGMENT_URL_LENGTH = 8 * 1024 * 1024
 
 /**
  * Quality choices for live replays, including lower resolution caps.
@@ -41,11 +41,11 @@ export interface ReplayTrack {
     /**
      * Wall-clock segment start in milliseconds since the Unix epoch.
      */
-    start: number
+    startMs: number
     /**
      * Segment duration in seconds from the playlist's EXTINF tag.
      */
-    duration: number
+    durationSeconds: number
   }[]
 }
 
@@ -165,6 +165,11 @@ function readPlaylistLines(body: string): string[] {
 }
 
 /**
+ * One attribute and its separator in an HLS tag.
+ */
+const RE_TAG_ATTRIBUTE = /([A-Z0-9-]+)=("[^"\r\n]*"|[^",\s]+)(,|$)/gy
+
+/**
  * Parses the comma-separated attribute list of an HLS tag.
  *
  * @param value - Attribute list with the tag prefix removed.
@@ -172,18 +177,17 @@ function readPlaylistLines(body: string): string[] {
  * @throws {ReplayFormatError} When the list is empty, malformed, or repeats a name.
  */
 function parseTagAttributes(value: string) {
-  const items = new Map<string, string>()
-  const pattern = /([A-Z0-9-]+)=("[^"\r\n]*"|[^",\s]+)(,|$)/gy
+  const attributes = new Map<string, string>()
   let end = 0
 
-  for (const match of value.matchAll(pattern)) {
+  for (const match of value.matchAll(RE_TAG_ATTRIBUTE)) {
     const [, key, item, separator] = match
 
-    if (!key || !item || items.has(key)) {
+    if (!key || !item || attributes.has(key)) {
       throwReplayFormatError()
     }
 
-    items.set(key, item.startsWith('"') ? item.slice(1, -1) : item)
+    attributes.set(key, item.startsWith('"') ? item.slice(1, -1) : item)
     end = match.index + match[0].length
 
     if (separator && end === value.length) {
@@ -195,7 +199,7 @@ function parseTagAttributes(value: string) {
     throwReplayFormatError()
   }
 
-  return items
+  return attributes
 }
 
 /**
@@ -251,17 +255,17 @@ function selectVariant<T extends ReplayVariant>(
   variants: T[],
   quality: ReplayQualityPreference,
 ) {
-  const byResolution = variants.sort(
+  const sortedVariants = variants.sort(
     (a, b) => b.width * b.height - a.width * a.height || b.bitrate - a.bitrate,
   )
-  const highest = byResolution[0]
+  const highest = sortedVariants[0]
 
   if (!highest) {
     return throwReplayFormatError()
   }
 
   if (quality === 'smallest') {
-    return byResolution.reduce((smallest, variant) =>
+    return sortedVariants.reduce((smallest, variant) =>
       variant.bitrate < smallest.bitrate ? variant : smallest,
     )
   }
@@ -270,12 +274,16 @@ function selectVariant<T extends ReplayVariant>(
     return highest
   }
 
-  const cap = Number(quality.slice(0, -1))
-  const known = byResolution.filter(variant => variant.width && variant.height)
+  const maxShortEdgePx = Number(quality.slice(0, -1))
+  const variantsWithDimensions = sortedVariants.filter(
+    variant => variant.width && variant.height,
+  )
 
   return (
-    known.find(variant => Math.min(variant.width, variant.height) <= cap)
-    ?? known.at(-1)
+    variantsWithDimensions.find(
+      variant => Math.min(variant.width, variant.height) <= maxShortEdgePx,
+    )
+    ?? variantsWithDimensions.at(-1)
     ?? highest
   )
 }
@@ -473,10 +481,10 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
   }
 
   let init: string | undefined
-  let duration = 0
-  let start = Number.NaN
-  let resolvedUrlLength = 0
-  let ended = false
+  let durationSeconds = 0
+  let startMs = Number.NaN
+  let totalSegmentUrlLength = 0
+  let hasEndTag = false
   const segments: string[] = []
   const timeline: NonNullable<ReplayTrack['transportTimeline']> = []
 
@@ -485,7 +493,7 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
       continue
     }
 
-    if (ended) {
+    if (hasEndTag) {
       throwReplayFormatError()
     }
 
@@ -510,15 +518,15 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
 
       const parsed = Number(seconds)
 
-      if (duration || !Number.isFinite(parsed) || parsed <= 0) {
+      if (durationSeconds || !Number.isFinite(parsed) || parsed <= 0) {
         throwReplayFormatError()
       }
 
-      duration = parsed
+      durationSeconds = parsed
     } else if (line === '#EXT-X-ENDLIST') {
-      ended = true
+      hasEndTag = true
     } else if (line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) {
-      start = Date.parse(line.slice('#EXT-X-PROGRAM-DATE-TIME:'.length))
+      startMs = Date.parse(line.slice('#EXT-X-PROGRAM-DATE-TIME:'.length))
     } else if (line.startsWith('#EXT-X-KEY:')) {
       const key = parseTagAttributes(line.slice('#EXT-X-KEY:'.length))
 
@@ -526,30 +534,30 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
         throwReplayFormatError()
       }
     } else if (!line.startsWith('#')) {
-      if (!duration) {
+      if (!durationSeconds) {
         throwReplayFormatError()
       }
 
       const segment = resolveUrl(line, url, 'segment')
-      const transportStream = /\.ts$/i.test(new URL(segment).pathname)
+      const isTransportStream = /\.ts$/i.test(new URL(segment).pathname)
 
-      if (init ? transportStream : !transportStream) {
+      if (init ? isTransportStream : !isTransportStream) {
         throwReplayFormatError()
       }
 
-      resolvedUrlLength += segment.length
+      totalSegmentUrlLength += segment.length
 
       if (
         segments.length >= MAX_REPLAY_SEGMENTS
-        || resolvedUrlLength > MAX_RESOLVED_SEGMENT_URL_LENGTH
+        || totalSegmentUrlLength > MAX_TOTAL_SEGMENT_URL_LENGTH
       ) {
         throw new ReplayLimitError()
       }
 
       segments.push(segment)
-      timeline.push({ start, duration })
-      duration = 0
-      start = Number.NaN
+      timeline.push({ startMs, durationSeconds })
+      durationSeconds = 0
+      startMs = Number.NaN
     } else if (
       !/^#EXT-X-(?:TARGETDURATION|MEDIA-SEQUENCE|DISCONTINUITY-SEQUENCE):\d+$/.test(
         line,
@@ -560,7 +568,7 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
     }
   }
 
-  if (!segments.length || duration) {
+  if (!segments.length || durationSeconds) {
     throwReplayFormatError()
   }
 
@@ -568,9 +576,9 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
     !init
     && lines.includes('#EXT-X-INDEPENDENT-SEGMENTS')
     && timeline.every(
-      ({ start }, index) =>
-        Number.isFinite(start)
-        && start > (timeline[index - 1]?.start ?? -Infinity),
+      ({ startMs }, index) =>
+        Number.isFinite(startMs)
+        && startMs > (timeline[index - 1]?.startMs ?? -Infinity),
     )
 
   return {
@@ -595,16 +603,18 @@ export function alignReplayTransportSegments(
     return
   }
 
-  const byStart = new Map(
-    backup.transportTimeline.map(({ start, duration }, index) => [
-      start,
-      { duration, url: backup.segments[index] },
+  const backupByStartMs = new Map(
+    backup.transportTimeline.map(({ startMs, durationSeconds }, index) => [
+      startMs,
+      { durationSeconds, url: backup.segments[index] },
     ]),
   )
 
-  return primary.transportTimeline.map(({ start, duration }) => {
-    const candidate = byStart.get(start)
+  return primary.transportTimeline.map(({ startMs, durationSeconds }) => {
+    const candidate = backupByStartMs.get(startMs)
 
-    return candidate?.duration === duration ? candidate.url : undefined
+    return candidate?.durationSeconds === durationSeconds
+      ? candidate.url
+      : undefined
   })
 }

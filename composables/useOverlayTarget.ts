@@ -1,6 +1,11 @@
 import { inject, provide } from 'vue'
-import { OVERLAY_TARGET_KEY } from '~/constants/overlay'
-import type { Ref } from 'vue'
+import type { InjectionKey, Ref } from 'vue'
+
+/**
+ * Identifies the owning surface container for portalled controls and dialogs.
+ */
+const OVERLAY_TARGET_KEY: InjectionKey<Readonly<Ref<HTMLElement | null>>> =
+  Symbol('overlayTarget')
 
 /**
  * Keeps portalled controls inside the extension's theme and Shadow DOM,

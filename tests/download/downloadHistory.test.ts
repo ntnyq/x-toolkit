@@ -3,8 +3,13 @@ import {
   filterDownloadHistory,
   isDownloadStatus,
   isTerminalDownload,
-} from '../../utils/download/history'
-import type { DownloadStatus } from '../../types/download'
+  splitDownloadFilename,
+} from '../../features/downloads/history'
+import {
+  createMediaSelectionRows,
+  matchRowDownloads,
+} from '../../features/media-selection/selection'
+import type { DownloadStatus } from '../../features/downloads/types'
 
 /**
  * In-progress history fixture used to exercise text and author filters.
@@ -142,4 +147,34 @@ test('combines text search with an exact case-insensitive author filter', () => 
   ])
   expect(filterDownloadHistory(history, 'absent', 'Alice')).toStrictEqual([])
   expect(filterDownloadHistory(history, '', 'Ali')).toStrictEqual([])
+})
+
+test('keeps dimensions and extensions visible without changing the original filename', () => {
+  for (const [name, suffix] of [
+    ['field_notes_2026-12-12_123_1', '_1920x1080.mp4'],
+    ['山谷', '-640x480.gif'],
+    ['custom.name', '.webp'],
+    ['no extension', ''],
+  ] as const) {
+    expect(splitDownloadFilename(name + suffix)).toStrictEqual([name, suffix])
+  }
+})
+
+test('matches progress by media ID before legacy position and excludes photos and other posts', () => {
+  const media = { id: '999', hasHls: false, variants: [] }
+  const rows = createMediaSelectionRows(
+    [{ id: '123', text: '', media: [media, { ...media, kind: 'photo' }] }],
+    'highest',
+    { excludedKeys: [], variantUrlByKey: {} },
+  )
+  const matches = matchRowDownloads(rows, [
+    download,
+    { ...download, id: 43, mediaId: '999', mediaIndex: 2 },
+    { ...download, id: 44, mediaId: '888' },
+    { ...download, id: 45, postId: '456' },
+    { ...download, id: 46, mediaIndex: 2 },
+  ])
+
+  expect(matches.get('123:1')?.map(item => item.id)).toEqual([42, 43])
+  expect(matches.get('123:2')).toEqual([])
 })

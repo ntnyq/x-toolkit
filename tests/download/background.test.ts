@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import * as requests from '../../utils/download/requests'
+import * as requests from '../../features/downloads/requests'
 import { isRecord } from '../../utils/isRecord'
 import { defineBackground } from '../helpers/wxt'
 
@@ -303,9 +303,9 @@ async function createBackground(
     },
   }))
   using _preferences = vi.doMock(
-    '../../utils/storage/downloadPreferences',
+    '../../features/preferences/downloadPreferences',
     () => ({
-      async getDownloadPreferences() {
+      async readDownloadPreferences() {
         return {
           concurrency: 1,
           saveAs: false,
@@ -316,9 +316,12 @@ async function createBackground(
       concurrencySetting: { watch() {} },
     }),
   )
-  using _records = vi.doMock('../../utils/storage/downloadRecords', () => ({
-    downloadRecords: { getValue: async () => [], setValue: async () => {} },
-  }))
+  using _records = vi.doMock(
+    '../../features/downloads/downloadRecords',
+    () => ({
+      downloadRecords: { getValue: async () => [], setValue: async () => {} },
+    }),
+  )
 
   const { default: background } = await import('../../entrypoints/background')
 
@@ -618,8 +621,8 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
   expect(JSON.stringify(isRecord(conversion) && conversion['job'])).toBe(
     JSON.stringify({
       requests: [
-        requests.normalizeDownloadRequest(gif),
-        requests.normalizeDownloadRequest(nextGif),
+        requests.normalizeVideoDownloadRequest(gif),
+        requests.normalizeVideoDownloadRequest(nextGif),
       ],
       filenameTemplate: 'X-{postId}-{index}',
       saveAs: false,
@@ -771,4 +774,102 @@ test('confirms completed repeats explicitly and clears terminal records without 
     ),
   ).toBe(JSON.stringify({ ok: true, removed: 1 }))
   expect(background.items.size).toBe(2)
+})
+
+test('routes photos in a mixed batch to a tab-scoped job without admitting image URLs to the MP4 queue', async () => {
+  const background = await createBackground()
+  const sender = { id: 'test', url: popupUrl }
+  const image = {
+    type: 'download-image',
+    kind: 'photo',
+    mediaIndex: 1,
+    postId: request.postId,
+    url: 'https://pbs.twimg.com/media/sample.jpg',
+  }
+  const result = await background.send(
+    { type: 'download-videos', requests: [image, request] },
+    sender,
+  )
+
+  expect(result).toMatchObject({
+    ok: true,
+    results: [
+      { mediaIndex: 1, result: { ok: true, conversion: 'image' } },
+      { mediaIndex: 2, result: { ok: true, downloadId: 42 } },
+    ],
+  })
+  const imagePage = 'chrome-extension://test/image.html'
+
+  expect(background.openedUrls).toEqual(['about:blank', imagePage])
+  expect(background.calls).toMatchObject([{ url: request.url }])
+  const get = { type: 'get-image-job' }
+
+  expect(await background.send(get, sender)).toMatchObject({
+    ok: false,
+    error: 'invalidSender',
+  })
+  expect(
+    await background.send(get, { ...sender, url: imagePage, tab: { id: 8 } }),
+  ).toMatchObject({
+    job: {
+      requests: [
+        {
+          ...image,
+          url: 'https://pbs.twimg.com/media/sample?format=jpg&name=orig',
+        },
+      ],
+    },
+  })
+
+  for (const invalid of [
+    { ...image, url: request.url },
+    { ...image, type: 'download-video' },
+    { ...image, mediaIndex: 17 },
+  ]) {
+    expect(await background.send(invalid, sender)).toMatchObject({
+      ok: false,
+      error: 'invalidRequest',
+    })
+  }
+
+  expect(background.openedUrls).toHaveLength(2)
+})
+
+test('a failed image tab leaves interleaved MP4 and GIF results in request order', async () => {
+  const background = await createBackground(false, false, 'gif')
+
+  vi.spyOn(background.browser.tabs, 'create').mockRejectedValueOnce(
+    new Error('Image tab failed'),
+  )
+  const image = {
+    type: 'download-image',
+    kind: 'photo',
+    mediaIndex: 1,
+    postId: request.postId,
+    url: 'https://pbs.twimg.com/media/sample.jpg',
+  }
+  const gif = { ...request, kind: 'animated_gif', mediaIndex: 3 }
+  const response = await background.send(
+    {
+      type: 'download-videos',
+      requests: [
+        request,
+        image,
+        gif,
+        { ...request, mediaIndex: 4, url: 'https://video.twimg.com/other.mp4' },
+      ],
+    },
+    { id: 'test', url: popupUrl },
+  )
+
+  expect(response).toMatchObject({
+    ok: true,
+    results: [
+      { mediaIndex: 2, result: { ok: true, downloadId: 42 } },
+      { mediaIndex: 1, result: { ok: false, error: 'actionFailed' } },
+      { mediaIndex: 3, result: { ok: true, conversion: 'gif' } },
+      { mediaIndex: 4, result: { ok: true } },
+    ],
+  })
+  expect(background.calls).toHaveLength(1)
 })

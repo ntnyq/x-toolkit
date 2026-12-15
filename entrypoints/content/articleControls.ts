@@ -1,0 +1,347 @@
+import { createApp, h } from 'vue'
+import { i18n } from '#i18n'
+import { DEFAULT_DOWNLOAD_BUTTON_POSITION } from '~/features/preferences/constants'
+import {
+  downloadButtonPositionSetting,
+  toolbarButtonSetting,
+} from '~/features/preferences/downloadPreferences'
+import { normalizeDownloadButtonPosition } from '~/features/preferences/preferences'
+import { stopExtensionListener } from '~/utils/extension/context'
+import { logger } from '~/utils/logger'
+import InlineDownloadButton from './InlineDownloadButton.vue'
+import { createDisposableShadowRootUi } from './shadowUi'
+import ToolbarDownloadButton from './ToolbarDownloadButton.vue'
+import type { ContentScriptContext } from '#imports'
+import type { DownloadButtonPosition } from '~/features/preferences/types'
+import type { createPageMedia } from './pageMedia'
+
+const log = logger.withTag('content')
+
+/**
+ * Keep each control attached to its original article, post and native anchor.
+ */
+export async function observeArticleControls(
+  ctx: ContentScriptContext,
+  pageMedia: Pick<
+    ReturnType<typeof createPageMedia>,
+    'snapshot' | 'observe' | 'scan' | 'resolveArticleEntryId'
+  >,
+  open: (postId?: string) => void,
+) {
+  const controlByArticle = new Map<
+    Element,
+    {
+      /**
+       * Post identifier currently associated with an article control.
+       */
+      id: string
+      /**
+       * Native element used as the control's placement anchor.
+       */
+      anchor: Element
+      /**
+       * Unmounts the inline control and releases its shadow-UI resources.
+       */
+      remove: () => void
+    }
+  >()
+  const pendingArticles = new Set<Element>()
+  let isToolbarButtonEnabled = false
+  let downloadButtonPosition: DownloadButtonPosition =
+    DEFAULT_DOWNLOAD_BUTTON_POSITION
+  let uiVersion = 0
+
+  /**
+   * Replaces controls after a layout change and invalidates pending mounts.
+   */
+  function remountControls() {
+    uiVersion++
+
+    for (const control of controlByArticle.values()) {
+      control.remove()
+    }
+
+    controlByArticle.clear()
+    pageMedia.scan()
+  }
+
+  let hasToolbarSettingChanged = false
+  let hasPositionChanged = false
+  const stopToolbarWatcher = toolbarButtonSetting.watch(value => {
+    hasToolbarSettingChanged = true
+    const nextToolbarButtonEnabled = value === true
+
+    if (nextToolbarButtonEnabled === isToolbarButtonEnabled || ctx.isInvalid) {
+      return
+    }
+
+    isToolbarButtonEnabled = nextToolbarButtonEnabled
+    remountControls()
+  })
+  const stopPositionWatcher = downloadButtonPositionSetting.watch(value => {
+    hasPositionChanged = true
+    const nextPosition = normalizeDownloadButtonPosition(value)
+
+    if (nextPosition === downloadButtonPosition || ctx.isInvalid) {
+      return
+    }
+
+    downloadButtonPosition = nextPosition
+
+    if (isToolbarButtonEnabled) {
+      remountControls()
+    }
+  })
+
+  ctx.onInvalidated(() => stopExtensionListener(stopToolbarWatcher))
+  ctx.onInvalidated(() => stopExtensionListener(stopPositionWatcher))
+
+  await Promise.all([
+    toolbarButtonSetting
+      .getValue()
+      .then(value => {
+        if (!hasToolbarSettingChanged) {
+          isToolbarButtonEnabled = value === true
+        }
+      })
+      .catch(error => {
+        log.warn('Could not read the post UI setting', error)
+      }),
+    downloadButtonPositionSetting
+      .getValue()
+      .then(value => {
+        if (!hasPositionChanged) {
+          downloadButtonPosition = normalizeDownloadButtonPosition(value)
+        }
+      })
+      .catch(error => {
+        log.warn('Could not read the download button position', error)
+      }),
+  ])
+
+  if (ctx.isInvalid) {
+    return
+  }
+
+  /**
+   * Finds the native post action row used as the download control's anchor.
+   */
+  function findActionRow(article: Element) {
+    return article
+      .querySelector(
+        '[data-testid="reply"], [data-testid="retweet"], [data-testid="like"]',
+      )
+      ?.closest('[role="group"]')
+  }
+
+  /**
+   * Finds a sibling slot immediately before the owning post's More control.
+   * Walk past column wrappers so the injected icon shares a horizontal row.
+   */
+  function findHeaderAnchor(article: Element) {
+    for (const menu of article.querySelectorAll('[data-testid="caret"]')) {
+      if (
+        menu.closest('article') !== article
+        || menu.closest('[data-testid="quoteTweet"], [role="link"]')
+      ) {
+        continue
+      }
+
+      let anchor = menu.closest('button, [role="button"]') ?? menu
+
+      while (anchor.parentElement && anchor.parentElement !== article) {
+        const parent = anchor.parentElement
+        const style = getComputedStyle(parent)
+
+        if (
+          (style.display === 'flex' || style.display === 'inline-flex')
+          && style.flexDirection === 'row'
+        ) {
+          return anchor
+        }
+
+        anchor = parent
+      }
+    }
+  }
+
+  /**
+   * Resolves the selected placement, falling back while a header is unavailable.
+   */
+  function resolveButtonPlacement(article: Element): {
+    anchor: Element
+    append: 'before' | 'after' | 'last'
+  } {
+    if (isToolbarButtonEnabled && downloadButtonPosition === 'postHeader') {
+      const headerAnchor = findHeaderAnchor(article)
+
+      if (headerAnchor) {
+        return {
+          anchor: headerAnchor,
+          append: 'before',
+        }
+      }
+    }
+
+    const actionRow = findActionRow(article)
+
+    return {
+      anchor: actionRow ?? article,
+      append: actionRow && !isToolbarButtonEnabled ? 'after' : 'last',
+    }
+  }
+
+  /**
+   * Creates at most one pending inline control for an article and verifies it before mounting.
+   * Detached or repurposed articles discard the control; failures are logged and cleaned up.
+   *
+   * @param article - Timeline article that should receive the download control.
+   * @param postId - Post identifier associated with the article when mounting begins.
+   * @returns A promise resolving after the mount attempt and pending-state cleanup.
+   */
+  async function mountButton(article: Element, postId: string) {
+    if (pendingArticles.has(article)) {
+      return
+    }
+
+    pendingArticles.add(article)
+    const version = uiVersion
+    let removeButton: (() => void) | undefined
+    let needsRescan = false
+
+    try {
+      const placement = resolveButtonPlacement(article)
+      const button = await createDisposableShadowRootUi(ctx, {
+        name: 'x-video-download-button',
+        position: 'inline',
+        ...placement,
+        isolateEvents: ['click', 'dblclick', 'keydown', 'keyup', 'keypress'],
+        // WXT resets the host with `all: initial !important`; keep the icon a fixed flex item.
+        css: isToolbarButtonEnabled
+          ? `:host { display: inline-flex !important; align-items: center !important; flex-shrink: 0 !important;${placement.append === 'before' ? ' margin-inline-end: 8px !important;' : ''} } body { background: transparent; }`
+          : undefined,
+        /**
+         * Mounts an inline download button inside its localized shadow container.
+         *
+         * @param container - Element provided by the shadow UI beside the post actions.
+         * @returns The mounted Vue application for later teardown.
+         */
+        onMount(container) {
+          container.lang = i18n.t('extension.language')
+          const app = createApp({
+            /**
+             * Renders the inline button using the latest captured data for its post.
+             *
+             * @returns The inline-button virtual node with its panel-opening handler.
+             */
+            render() {
+              return h(
+                isToolbarButtonEnabled
+                  ? ToolbarDownloadButton
+                  : InlineDownloadButton,
+                {
+                  post: pageMedia.snapshot.value.posts.find(
+                    post => post.id === postId,
+                  ),
+                  /**
+                   * Opens the panel for this post when captured data exists, or shows all media otherwise.
+                   */
+                  onOpen() {
+                    return open(
+                      pageMedia.snapshot.value.posts.some(
+                        post => post.id === postId,
+                      )
+                        ? postId
+                        : undefined,
+                    )
+                  },
+                },
+              )
+            },
+          })
+
+          app.mount(container)
+
+          return app
+        },
+        /**
+         * Unmounts the Vue application when its shadow UI is removed.
+         *
+         * @param app - Mounted application, if mounting completed successfully.
+         */
+        onRemove: app => app?.unmount(),
+      })
+
+      removeButton = () => button.remove()
+      needsRescan =
+        !ctx.isInvalid
+        && article.isConnected
+        && (resolveButtonPlacement(article).anchor !== placement.anchor
+          || pageMedia.resolveArticleEntryId(article) !== postId)
+
+      if (
+        ctx.isInvalid
+        || version !== uiVersion
+        || !article.isConnected
+        || needsRescan
+      ) {
+        removeButton()
+
+        return
+      }
+
+      button.mount()
+      controlByArticle.set(article, {
+        id: postId,
+        anchor: placement.anchor,
+        remove: removeButton,
+      })
+    } catch (error) {
+      removeButton?.()
+      log.warn('Could not mount an inline button', error)
+    } finally {
+      pendingArticles.delete(article)
+
+      if ((version !== uiVersion || needsRescan) && !ctx.isInvalid) {
+        pageMedia.scan()
+      }
+    }
+  }
+
+  pageMedia.observe(() => {
+    for (const [article, control] of controlByArticle) {
+      if (
+        !article.isConnected
+        || pageMedia.resolveArticleEntryId(article) !== control.id
+        || control.anchor !== resolveButtonPlacement(article).anchor
+        || !article.querySelector('x-video-download-button')
+      ) {
+        control.remove()
+        controlByArticle.delete(article)
+      }
+    }
+
+    for (const article of document.querySelectorAll('article')) {
+      if (controlByArticle.has(article)) {
+        continue
+      }
+
+      const postId = pageMedia.resolveArticleEntryId(article)
+
+      if (!postId) {
+        continue
+      }
+
+      if (
+        article.querySelector('video, [data-testid="videoPlayer"]')
+        || pageMedia.snapshot.value.posts.some(post => post.id === postId)
+      ) {
+        mountButton(article, postId)
+      }
+    }
+  })
+  ctx.onInvalidated(() => {
+    // Each UI removes itself through its own invalidation callback.
+    controlByArticle.clear()
+  })
+}

@@ -71,7 +71,7 @@ backup.m3u8
 
   const staged = await stageReplay(master, directory, {
     quality: 'highest',
-    inputBudget: first.byteLength + backup.byteLength,
+    inputBudgetBytes: first.byteLength + backup.byteLength,
     signal: new AbortController().signal,
     onProgress: ({ completed }) => progress.push(completed),
   })

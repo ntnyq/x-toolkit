@@ -1,4 +1,10 @@
 /**
+ * MP4 rendition strategies available in download settings. Resolution caps use
+ * the short edge, with the smallest known rendition as a fallback.
+ */
+export type QualityPreference = '1080p' | '720p' | 'highest' | 'smallest'
+
+/**
  * A downloadable MP4 rendition of an X video or animated GIF.
  */
 export interface VideoVariant {
@@ -26,9 +32,23 @@ export interface VideoVariant {
 export type VideoMediaKind = 'animated_gif' | 'video'
 
 /**
- * One video or animation associated with an X post.
+ * Attribution stored per item because shared media can have different creators.
  */
-export interface VideoMedia {
+export interface MediaAttribution {
+  /**
+   * Original creator's screen name without the @ prefix.
+   */
+  sourceAuthor?: string
+  /**
+   * Original post identifier for shared media.
+   */
+  sourcePostId?: string
+}
+
+/**
+ * Normalized media shared by capture, selection and display.
+ */
+export interface MediaItem extends MediaAttribution {
   /**
    * Whether an HLS stream exists, including media with no downloadable MP4.
    */
@@ -42,23 +62,44 @@ export interface VideoMedia {
    */
   variants: VideoVariant[]
   /**
+   * Description provided by the author.
+   */
+  altText?: string
+  /**
+   * Playback time reported by X, in milliseconds.
+   */
+  durationMs?: number
+  /**
+   * Original photo or video poster on the X image host.
+   */
+  imageUrl?: string
+  /**
    * Recognized X media type. Unknown sources and older captures may omit it.
    */
-  kind?: VideoMediaKind
+  kind?: 'photo' | VideoMediaKind
+  /**
+   * Original dimensions, independent of the selected video quality.
+   */
+  originalSize?: { height: number; width: number }
+  /**
+   * Presence disables all downloads, including poster downloads.
+   * An empty string means X omitted the reason.
+   */
+  unavailableReason?: string
 }
 
 /**
  * Normalized post or standalone broadcast entry shown in the download workspace.
  */
-export interface VideoPost {
+export interface MediaPost {
   /**
    * Post identifier kept as a string to preserve large snowflake IDs.
    */
   id: string
   /**
-   * Videos and animated GIFs belonging to this post in media order.
+   * Photos, videos and animated GIFs belonging to this post in media order.
    */
-  media: VideoMedia[]
+  media: MediaItem[]
   /**
    * Post text for display, limited to 280 characters when normalized.
    */
@@ -84,7 +125,7 @@ export interface VideoPost {
 /**
  * Snapshot of downloadable media available to the current tab.
  */
-export interface PageVideos {
+export interface PageMediaSnapshot {
   /**
    * Whether the page response capture script has announced readiness.
    */
@@ -92,68 +133,9 @@ export interface PageVideos {
   /**
    * Captured posts associated with the current page or visible timeline.
    */
-  posts: VideoPost[]
+  posts: MediaPost[]
   /**
    * Post identifier in the current page URL, when viewing a post.
    */
   currentPostId?: string
 }
-
-/**
- * Validated request to fetch one source rendition for a post's media item.
- */
-export interface DownloadRequest {
-  /**
-   * One-based position of the video within its post, from 1 to 16.
-   */
-  mediaIndex: number
-  /**
-   * Identifier of the post that owns the requested video.
-   */
-  postId: string
-  /**
-   * Message discriminator for a single-video download request.
-   */
-  type: 'download-video'
-  /**
-   * Validated HTTPS MP4 URL hosted on video.twimg.com.
-   */
-  url: string
-  /**
-   * Author screen name without the @ prefix, when available.
-   */
-  author?: string
-  /**
-   * Post creation time normalized to an ISO 8601 string, when available.
-   */
-  createdAt?: string
-  /**
-   * X media type used to choose the output format.
-   */
-  kind?: VideoMediaKind
-}
-
-/**
- * Acceptance or failure reported by the native MP4 download manager.
- */
-export type DownloadResult =
-  | {
-      /**
-       * Accepted native identifier, or a negative identifier for a queued task.
-       */
-      downloadId: number
-      /**
-       * Indicates that the queue or browser accepted or already owns the task.
-       */
-      ok: true
-    }
-  | {
-      /**
-       * Application error code or native browser message describing the failure.
-       */
-      error: string
-      /**
-       * Indicates that the download could not be started.
-       */
-      ok: false
-    }

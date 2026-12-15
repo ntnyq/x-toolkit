@@ -1,15 +1,15 @@
 import { noop } from '@ntnyq/utils'
-import { buildFilename } from '~/utils/download/filename'
+import { buildFilename } from '~/features/preferences/filename'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { ReplayStorageError } from '~/utils/replay/errors'
 import {
-  getReplayStorageBudget,
+  computeReplayStorageBudget,
   isReplayQuotaError,
 } from '~/utils/replay/storage'
 import { assembleReplay } from './assembleReplay'
 import { ReplayBusyError } from './replayErrors'
 import { stageReplay } from './stageReplay'
-import type { DownloadPreferences } from '~/types/download'
+import type { DownloadPreferences } from '~/features/preferences/types'
 import type { BroadcastReplay } from '~/utils/replay/broadcast'
 import type {
   ReplayQualityPreference,
@@ -17,19 +17,10 @@ import type {
 } from '~/utils/replay/playlist'
 import type { ReplayFetchingProgress } from './stageReplay'
 
-export {
-  ReplayBusyError,
-  ReplayCancelledError,
-  ReplayFetchError,
-  ReplaySaveError,
-  ReplaySegmentError,
-  ReplayStalledError,
-} from './replayErrors'
-
 /**
  * Lock name and OPFS directory shared by all replay task pages.
  */
-const DIRECTORY = 'broadcast-replay'
+const REPLAY_WORKSPACE_NAME = 'broadcast-replay'
 
 /**
  * Progress reported to the replay task page.
@@ -47,7 +38,10 @@ export type ReplayProgress =
  */
 async function readStorageBudget(staged = false) {
   try {
-    return getReplayStorageBudget(await navigator.storage.estimate(), staged)
+    return computeReplayStorageBudget(
+      await navigator.storage.estimate(),
+      staged,
+    )
   } catch (error) {
     throw new ReplayStorageError(undefined, { cause: error })
   }
@@ -61,7 +55,7 @@ async function readStorageBudget(staged = false) {
  */
 async function removeTemporaryFiles(root: FileSystemDirectoryHandle) {
   try {
-    await root.removeEntry(DIRECTORY, { recursive: true })
+    await root.removeEntry(REPLAY_WORKSPACE_NAME, { recursive: true })
   } catch (error) {
     if (!(error instanceof DOMException) || error.name !== 'NotFoundError') {
       throw error
@@ -93,7 +87,7 @@ export async function downloadReplay(
   retry?: ReplayRenditionRetry,
 ) {
   return navigator.locks.request(
-    DIRECTORY,
+    REPLAY_WORKSPACE_NAME,
     { ifAvailable: true },
     async lock => {
       if (!lock) {
@@ -106,13 +100,13 @@ export async function downloadReplay(
       await removeTemporaryFiles(root)
 
       try {
-        const inputBudget = await readStorageBudget()
+        const inputBudgetBytes = await readStorageBudget()
 
-        if (!inputBudget) {
+        if (!inputBudgetBytes) {
           throw new ReplayStorageError()
         }
 
-        const directory = await root.getDirectoryHandle(DIRECTORY, {
+        const directory = await root.getDirectoryHandle(REPLAY_WORKSPACE_NAME, {
           create: true,
         })
 
@@ -120,15 +114,15 @@ export async function downloadReplay(
         const { video, audio, audioRequired, variant, stagedBytes } =
           await stageReplay(replay.playlist, directory, {
             quality,
-            inputBudget,
+            inputBudgetBytes,
             signal,
             onProgress,
             retry,
           })
 
-        const remainingBudget = await readStorageBudget(true)
+        const remainingBudgetBytes = await readStorageBudget(true)
 
-        if (stagedBytes > remainingBudget) {
+        if (stagedBytes > remainingBudgetBytes) {
           throw new ReplayStorageError()
         }
 

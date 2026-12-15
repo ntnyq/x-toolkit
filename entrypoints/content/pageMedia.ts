@@ -1,0 +1,376 @@
+import { isUndefined, noop } from '@ntnyq/utils'
+import { shallowRef } from 'vue'
+import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { isRecord } from '~/utils/isRecord'
+import {
+  isFinishedBroadcast,
+  normalizeBroadcastReplay,
+} from '~/utils/replay/broadcast'
+import { normalizeReplayUrl } from '~/utils/replay/url'
+import {
+  extractBroadcastIdFromUrl,
+  extractPostIdFromUrl,
+  isBroadcastId,
+} from '~/utils/video/identity'
+import { mergePost } from '~/utils/video/media'
+import { normalizePost } from '~/utils/video/posts'
+import {
+  readArticleBroadcastIds,
+  readArticleMedia,
+  resolveArticlePostId,
+} from './articleMedia'
+import { observeEmbeddedPosts } from './embeddedPosts'
+import type { ContentScriptContext } from '#imports'
+import type { MediaPost, PageMediaSnapshot } from '~/types/video'
+import type { BroadcastReplay } from '~/utils/replay/broadcast'
+
+/**
+ * Reads the HLS source X embeds in a standalone broadcast page before playback.
+ *
+ * @param broadcastId - Broadcast ID from the current page URL.
+ * @returns The replay when the embedded metadata matches the current broadcast.
+ */
+function readPageBroadcastReplay(broadcastId: string) {
+  const readMetaContent = (selector: string) =>
+    document.head?.querySelector<HTMLMetaElement>(`meta[${selector}]`)?.content
+
+  if (
+    readMetaContent('name="twitter:text:broadcast_id"') !== broadcastId
+    || !isFinishedBroadcast(
+      readMetaContent('name="twitter:string:broadcast_state"'),
+    )
+  ) {
+    return
+  }
+
+  return normalizeBroadcastReplay({
+    post: {
+      id: `broadcast-${broadcastId}`,
+      broadcastId,
+      media: [],
+      text: readMetaContent('name="twitter:text:broadcast_title"'),
+      author: readMetaContent('name="twitter:text:broadcaster_username"'),
+      createdAt: readMetaContent('property="video:release_date"'),
+    },
+    playlist:
+      normalizeReplayUrl(
+        readMetaContent('property="og:video:secure_url"'),
+        'playlist',
+      ) ?? readMetaContent('property="og:video:url"'),
+  })
+}
+
+/**
+ * Creates a bounded media cache and a reactive snapshot for the current page.
+ * Capture messages, replay requests, DOM scans, and teardown share the supplied context.
+ *
+ * @param ctx - WXT context controlling page events and resource invalidation.
+ * @returns The snapshot and operations for observing, scanning, and requesting captured posts.
+ */
+export function createPageMedia(ctx: ContentScriptContext) {
+  const replayByPostId = new Map<string, BroadcastReplay>()
+  const postById = new Map<string, MediaPost>()
+  const snapshot = shallowRef<PageMediaSnapshot>({
+    posts: [],
+    captureReady: false,
+  })
+  const visiblePostIds = new Set<string>()
+  let pageReplay: BroadcastReplay | undefined
+  let scanTimer: number | undefined
+  let scanFrame: number | undefined
+  /**
+   * Provides a no-op scan observer until a consumer subscribes.
+   */
+  let onScan = noop
+
+  /**
+   * Cancels the pending DOM scan and clears its scheduling marker.
+   */
+  function cancelScan() {
+    window.clearTimeout(scanTimer)
+    scanTimer = undefined
+
+    if (!isUndefined(scanFrame)) {
+      window.cancelAnimationFrame(scanFrame)
+      scanFrame = undefined
+    }
+  }
+
+  ctx.onInvalidated(cancelScan)
+
+  /**
+   * Refreshes a post's cache position and evicts the oldest entry when the cache is full.
+   *
+   * @param post - Normalized captured post or a direct-DOM fallback post.
+   */
+  function cachePost(post: MediaPost) {
+    post = mergePost(postById.get(post.id), post)
+    postById.delete(post.id)
+    postById.set(post.id, post)
+
+    if (postById.size > MAX_CACHED_POSTS) {
+      const oldestId = postById.keys().next().value
+
+      if (oldestId) {
+        postById.delete(oldestId)
+      }
+    }
+  }
+
+  /**
+   * Update existing buttons without waiting for another DOM scan. A batched scan
+   * still discovers newly inserted articles and buttons that need mounting.
+   */
+  function capturePost(post: MediaPost) {
+    cachePost(post)
+
+    if (visiblePostIds.has(post.id) && post.media.length) {
+      updateSnapshot(snapshot.value.currentPostId)
+    }
+
+    scheduleScan()
+  }
+
+  /**
+   * Rebuilds the visible-post snapshot from captured data and direct media fallbacks.
+   * Pending scans are cancelled and invalidated contexts perform no further DOM work.
+   *
+   * @returns The replay found in the current page metadata, if available.
+   */
+  function scan() {
+    cancelScan()
+
+    if (ctx.isInvalid) {
+      return
+    }
+
+    visiblePostIds.clear()
+    const broadcastId = extractBroadcastIdFromUrl(location.href)
+    const currentPostId = broadcastId
+      ? `broadcast-${broadcastId}`
+      : extractPostIdFromUrl(location.href)
+
+    pageReplay = broadcastId ? readPageBroadcastReplay(broadcastId) : undefined
+
+    if (currentPostId) {
+      visiblePostIds.add(currentPostId)
+    }
+
+    for (const article of document.querySelectorAll('article')) {
+      const { ids, post } = readArticleMedia(article, currentPostId, id =>
+        postById.get(id),
+      )
+
+      for (const id of ids) {
+        visiblePostIds.add(id)
+      }
+
+      if (post) {
+        cachePost(post)
+      }
+    }
+
+    for (const id of visiblePostIds) {
+      const relatedId = postById.get(id)?.relatedBroadcastId
+
+      if (relatedId) {
+        visiblePostIds.add(`broadcast-${relatedId}`)
+      }
+    }
+
+    updateSnapshot(currentPostId)
+    onScan()
+
+    return pageReplay
+  }
+
+  /**
+   * Preserve timeline order even when captures arrive out of order.
+   */
+  function updateSnapshot(currentPostId: string | undefined) {
+    const posts = [...visiblePostIds].flatMap(id => {
+      const post =
+        replayByPostId.get(id)?.post
+        ?? (pageReplay?.post.id === id ? pageReplay.post : postById.get(id))
+
+      return post && (post.media.length || post.broadcastId) ? [post] : []
+    })
+    const previous = snapshot.value
+
+    if (
+      currentPostId !== previous.currentPostId
+      || posts.length !== previous.posts.length
+      || posts.some((post, index) => {
+        const previousPost = previous.posts[index]
+
+        return (
+          post !== previousPost
+          && JSON.stringify(post) !== JSON.stringify(previousPost)
+        )
+      })
+    ) {
+      snapshot.value = { ...previous, currentPostId, posts }
+    }
+  }
+
+  /**
+   * Batch ordinary mutations. Scan video changes before the next paint, keeping
+   * the timer as a fallback for tabs where animation frames are suspended.
+   */
+  function scheduleScan(videoChanged = false) {
+    if (ctx.isInvalid) {
+      return
+    }
+
+    if (isUndefined(scanTimer)) {
+      // One page-lifetime cleanup replaces WXT's per-timeout registrations.
+      scanTimer = window.setTimeout(scan, 120)
+    }
+
+    if (videoChanged && isUndefined(scanFrame)) {
+      scanFrame = window.requestAnimationFrame(scan)
+    }
+  }
+
+  /**
+   * Requests cached posts from the capture script and schedules a page scan.
+   */
+  function requestCachedMedia() {
+    if (ctx.isInvalid) {
+      return
+    }
+
+    window.postMessage(
+      { channel: MEDIA_CAPTURE_CHANNEL, type: 'ready' },
+      location.origin,
+    )
+    scheduleScan()
+  }
+
+  observeEmbeddedPosts(ctx.signal, capturePost)
+
+  ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
+    if (
+      event.source !== window
+      || event.origin !== location.origin
+      || !isRecord(event.data)
+      || event.data['channel'] !== MEDIA_CAPTURE_CHANNEL
+    ) {
+      return
+    }
+
+    if (event.data['type'] === 'capture-ready') {
+      if (!snapshot.value.captureReady) {
+        snapshot.value = { ...snapshot.value, captureReady: true }
+        requestCachedMedia()
+      }
+    } else if (event.data['type'] === 'post') {
+      const post = normalizePost(event.data['post'])
+
+      if (post && !post.broadcastId) {
+        capturePost(post)
+      }
+    } else if (event.data['type'] === 'broadcast-replay') {
+      const replay = normalizeBroadcastReplay(event.data['replay'])
+
+      if (replay) {
+        replayByPostId.delete(replay.post.id)
+        replayByPostId.set(replay.post.id, replay)
+
+        const oldestReplayId = replayByPostId.keys().next().value
+
+        if (replayByPostId.size > MAX_CACHED_POSTS && oldestReplayId) {
+          replayByPostId.delete(oldestReplayId)
+        }
+
+        scheduleScan()
+      }
+    }
+  })
+  ctx.addEventListener(window, 'wxt:locationchange', requestCachedMedia)
+  ctx.addEventListener(document, 'loadedmetadata', () => scheduleScan(true), {
+    capture: true,
+  })
+  requestCachedMedia()
+
+  /**
+   * Observes timeline mutations and invokes the subscriber after each completed scan.
+   * The mutation observer is disconnected when the content-script context is invalidated.
+   *
+   * @param callback - Subscriber notified after the visible-post snapshot has been refreshed.
+   */
+  function observe(callback: () => void) {
+    onScan = callback
+    const observer = new MutationObserver(records => {
+      scheduleScan(
+        records.some(
+          ({ target }) =>
+            target.nodeName === 'VIDEO' || target.nodeName === 'SOURCE',
+        ),
+      )
+    })
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['src', 'href', 'poster'],
+    })
+
+    if (document.head) {
+      observer.observe(document.head, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['content'],
+      })
+    }
+
+    ctx.onInvalidated(() => observer.disconnect())
+    scan()
+  }
+
+  function resolveArticleEntryId(article: Element) {
+    const postId = resolveArticlePostId(article, snapshot.value.currentPostId)
+
+    if (postId && postById.get(postId)?.media.length) {
+      return postId
+    }
+
+    const linkedBroadcastId = postId
+      ? postById.get(postId)?.relatedBroadcastId
+      : undefined
+    const broadcastIds = linkedBroadcastId
+      ? [linkedBroadcastId, ...readArticleBroadcastIds(article)]
+      : readArticleBroadcastIds(article)
+    const replayPostId = broadcastIds
+      .map(id => `broadcast-${id}`)
+      .find(id => replayByPostId.has(id))
+
+    return replayPostId ?? postId
+  }
+
+  function findVisibleReplay(broadcastId: unknown) {
+    if (isBroadcastId(broadcastId)) {
+      const scannedReplay = scan()
+
+      const id = `broadcast-${broadcastId}`
+
+      if (snapshot.value.posts.some(post => post.id === id)) {
+        return (
+          replayByPostId.get(id)
+          ?? (scannedReplay?.post.id === id ? scannedReplay : undefined)
+        )
+      }
+    }
+  }
+
+  return {
+    snapshot,
+    resolveArticleEntryId,
+    findVisibleReplay,
+    observe,
+    scan,
+    requestCachedMedia,
+  }
+}

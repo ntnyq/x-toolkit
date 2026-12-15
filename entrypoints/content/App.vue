@@ -4,13 +4,13 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import IconButton from '~/components/shared/IconButton.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
-import DownloadWorkspace from '~/components/video/DownloadWorkspace.vue'
-import FloatingDownloadLauncher from '~/components/video/FloatingDownloadLauncher.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
-import { usePageTheme } from '~/composables/usePageTheme'
 import { useTheme } from '~/composables/useTheme'
+import DownloadWorkspace from '~/features/media-selection/DownloadWorkspace.vue'
 import { isRecord } from '~/utils/isRecord'
-import type { PageVideos } from '~/types/video'
+import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
+import { usePageTheme } from './usePageTheme'
+import type { PageMediaSnapshot } from '~/types/video'
 
 /**
  * State supplied by the content script that owns the floating download panel.
@@ -19,7 +19,7 @@ interface Props {
   /**
    * Videos associated with posts on the current page.
    */
-  snapshot: PageVideos
+  snapshot: PageMediaSnapshot
   /**
    * Whether the floating download panel is visible.
    */
@@ -48,11 +48,11 @@ const emit = defineEmits<{
    */
   close: []
   /**
-   * Requests a capture replay and a fresh scan of page videos.
+   * Requests cached media and a fresh scan of page media.
    */
   refresh: []
   /**
-   * Clears the post filter to display all captured page videos.
+   * Clears the post filter to display all captured page media.
    */
   showAll: []
 }>()

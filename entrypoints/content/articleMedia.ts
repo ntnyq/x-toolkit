@@ -1,0 +1,223 @@
+import { filterFalsy } from '@ntnyq/utils'
+import {
+  extractBroadcastIdFromUrl,
+  extractPostIdFromUrl,
+} from '~/utils/video/identity'
+import { normalizePost } from '~/utils/video/posts'
+import { isXGifPreview, normalizeVariants } from '~/utils/video/variants'
+import type { MediaPost } from '~/types/video'
+
+/**
+ * Resolves an article's own post ID from analytics, timestamp, or media permalinks.
+ * Quoted-post timestamp links are excluded when selecting the owning post.
+ *
+ * @param article - Timeline article whose owning post should be identified.
+ * @param currentPostId - Post ID in the page URL, when available.
+ * @returns The post identifier, or undefined when no supported permalink is found.
+ */
+export function resolveArticlePostId(
+  article: Element,
+  currentPostId?: string,
+): string | undefined {
+  const analytics = article.querySelector<HTMLAnchorElement>(
+    '[role="group"] a[href*="/analytics"]',
+  )
+
+  const analyticsId = extractPostIdFromUrl(analytics?.href)
+
+  if (analyticsId) {
+    return analyticsId
+  }
+
+  for (const time of article.querySelectorAll('time')) {
+    if (time.closest('[data-testid="quoteTweet"], [role="link"]')) {
+      continue
+    }
+
+    const permalink = time.closest<HTMLAnchorElement>('a[href]')
+    const postId = extractPostIdFromUrl(permalink?.href)
+
+    if (postId) {
+      return postId
+    }
+  }
+
+  // Public post pages mark the timestamp permalink as current without a <time> element.
+  if (currentPostId) {
+    for (const link of article.querySelectorAll<HTMLAnchorElement>(
+      'a[aria-current="page"][href*="/status/"]',
+    )) {
+      if (
+        !link.closest('[data-testid="quoteTweet"], [role="link"]')
+        && extractPostIdFromUrl(link.href) === currentPostId
+      ) {
+        return currentPostId
+      }
+    }
+  }
+
+  for (const link of article.querySelectorAll<HTMLAnchorElement>(
+    'a[href*="/status/"]',
+  )) {
+    const postId = extractPostIdFromUrl(link.href)
+
+    if (postId && /\/(?:photo|video)\/\d+$/.test(new URL(link.href).pathname)) {
+      return postId
+    }
+  }
+}
+
+/**
+ * Extracts broadcast IDs from links embedded in a timeline article.
+ *
+ * @param article - Timeline article containing broadcast links.
+ * @returns Valid broadcast IDs in link order.
+ */
+export function readArticleBroadcastIds(article: Element) {
+  return filterFalsy(
+    [
+      ...article.querySelectorAll<HTMLAnchorElement>(
+        'a[href*="/i/broadcasts/"]',
+      ),
+    ].map(link => extractBroadcastIdFromUrl(link.href)),
+  )
+}
+
+/**
+ * Read one article without mutating the page cache or its visibility order.
+ */
+export function readArticleMedia(
+  article: Element,
+  currentPostId: string | undefined,
+  getPost: (id: string) => MediaPost | undefined,
+) {
+  const postId = resolveArticlePostId(article, currentPostId)
+  const ids = readArticleBroadcastIds(article).map(id => `broadcast-${id}`)
+
+  if (postId) {
+    ids.push(postId)
+  }
+
+  // Include quoted posts with explicit permalinks without assigning their
+  // media to the outer post.
+  const otherPostLinks: HTMLAnchorElement[] = []
+
+  for (const link of article.querySelectorAll<HTMLAnchorElement>(
+    'a[href*="/status/"]',
+  )) {
+    const linkedId = extractPostIdFromUrl(link.href)
+
+    if (linkedId && getPost(linkedId)) {
+      ids.push(linkedId)
+    }
+
+    if (linkedId && linkedId !== postId) {
+      otherPostLinks.push(link)
+    }
+  }
+
+  if (!postId) {
+    return {
+      ids,
+    }
+  }
+
+  const capturedMedia =
+    getPost(postId)?.media.filter(item => !item.id.startsWith('dom-')) ?? []
+  const [otherPostLink] = otherPostLinks
+  const players =
+    otherPostLinks.length > 1
+    || capturedMedia.some(item => item.kind !== 'photo')
+      ? []
+      : [...article.querySelectorAll('video')]
+  const domVideos = players.flatMap((video, index) => {
+    if (video.closest('[data-testid="quoteTweet"], [role="link"]')) {
+      return []
+    }
+
+    const variants = normalizeVariants(
+      [
+        video.currentSrc,
+        video.src,
+        ...[...video.querySelectorAll('source')].map(source => source.src),
+      ].map(url => ({
+        url,
+      })),
+    )
+
+    if (!variants.length) {
+      return []
+    }
+
+    const kind = variants.every(variant =>
+      isXGifPreview(variant.url, video.poster),
+    )
+      ? 'animated_gif'
+      : undefined
+
+    // X can credit the original post inside a shared GIF's player.
+    if (otherPostLink) {
+      const player =
+        video.closest('[data-testid="videoPlayer"]') ?? video.parentElement
+
+      if (!kind || player === article || !player?.contains(otherPostLink)) {
+        return []
+      }
+    }
+
+    return [
+      {
+        id: `dom-${index}`,
+        imageUrl: video.poster,
+        variants,
+        hasHls: false,
+        kind,
+      },
+    ]
+  })
+
+  // X gives the photo permalink itself role="link". Only ancestor
+  // wrappers outside that permalink can identify a quoted post.
+  const images = capturedMedia.some(item => item.kind === 'photo')
+    ? []
+    : [...article.querySelectorAll<HTMLImageElement>('a[href*="/photo/"] img')]
+  const domPhotos = images.flatMap((image, index) => {
+    const link = image.closest<HTMLAnchorElement>('a[href]')
+
+    if (
+      !link
+      || link.parentElement?.closest(
+        '[data-testid="quoteTweet"], [role="link"]',
+      )
+      || extractPostIdFromUrl(link.href) !== postId
+    ) {
+      return []
+    }
+
+    return [
+      {
+        id: `dom-photo-${index}`,
+        kind: 'photo',
+        imageUrl: image.currentSrc || image.src,
+        altText: image.alt,
+      },
+    ]
+  })
+
+  if (!domVideos.length && !domPhotos.length) {
+    return {
+      ids,
+    }
+  }
+
+  const post = normalizePost({
+    id: postId,
+    text: article.querySelector('[data-testid="tweetText"]')?.textContent ?? '',
+    media: [...domVideos, ...domPhotos],
+  })
+
+  return {
+    ids,
+    post,
+  }
+}

@@ -7,11 +7,11 @@ import type { ContentScriptContext } from '#imports'
 vi.mock('../../entrypoints/content/App.vue', () => ({
   default: './App.vue',
 }))
-vi.mock('../../components/video/InlineDownloadButton.vue', () => ({
-  default: '~/components/video/InlineDownloadButton.vue',
+vi.mock('../../entrypoints/content/InlineDownloadButton.vue', () => ({
+  default: '~/entrypoints/content/InlineDownloadButton.vue',
 }))
-vi.mock('../../components/video/ToolbarDownloadButton.vue', () => ({
-  default: '~/components/video/ToolbarDownloadButton.vue',
+vi.mock('../../entrypoints/content/ToolbarDownloadButton.vue', () => ({
+  default: '~/entrypoints/content/ToolbarDownloadButton.vue',
 }))
 
 beforeEach(() => {
@@ -59,12 +59,12 @@ interface UiOptions {
 /**
  * Executes the actual content entrypoint with a native-action-row and storage fixture.
  *
- * @param useNewUi - Stored preference enabling the toolbar icon.
+ * @param isToolbarButtonEnabled - Stored preference enabling the toolbar icon.
  * @param deferFirstControl - Whether to hold the first inline mount pending for lifecycle assertions.
  * @param position - Stored icon placement, including deliberately invalid fixture values.
  */
 async function createContent(
-  useNewUi = false,
+  isToolbarButtonEnabled = false,
   deferFirstControl = false,
   position: unknown = 'actionRow',
 ) {
@@ -146,7 +146,6 @@ async function createContent(
     },
     window: {},
     getComputedStyle: (element: { style: unknown }) => element.style,
-    i18n: { t: (key: string) => key },
   })
   vi.resetModules()
   using _vue = vi.doMock('vue', () => ({
@@ -182,7 +181,7 @@ async function createContent(
     },
   }))
   using _preferences = vi.doMock(
-    '../../utils/storage/downloadPreferences',
+    '../../features/preferences/downloadPreferences',
     () => ({
       downloadButtonPositionSetting: {
         getValue: async () => position,
@@ -194,8 +193,8 @@ async function createContent(
           }
         },
       },
-      newUiSetting: {
-        getValue: async () => useNewUi,
+      toolbarButtonSetting: {
+        getValue: async () => isToolbarButtonEnabled,
         watch(callback: (value: boolean) => void) {
           changeSetting = callback
 
@@ -210,12 +209,12 @@ async function createContent(
       },
     }),
   )
-  using _pageVideos = vi.doMock('../../entrypoints/content/pageVideos', () => ({
-    createPageVideos() {
+  using _pageMedia = vi.doMock('../../entrypoints/content/pageMedia', () => ({
+    createPageMedia() {
       return {
         snapshot: shallowRef({ posts: [] }),
-        getArticleVideoId: () => postId,
-        requestReplay() {},
+        resolveArticleEntryId: () => postId,
+        requestCachedMedia() {},
         scan: () => scan(),
         observe(callback: () => void) {
           scan = callback
@@ -322,7 +321,7 @@ test('the legacy post control stays below the native action row by default', asy
   expect(control?.options.anchor).toBe(content.actions)
   expect(control?.options.append).toBe('after')
   expect(content.rendered).toContain(
-    '~/components/video/InlineDownloadButton.vue',
+    '~/entrypoints/content/InlineDownloadButton.vue',
   )
 })
 
@@ -338,7 +337,7 @@ test('the opted-in icon is appended inside the action row and isolates double-cl
   expect(control?.options.append).toBe('last')
   expect(control?.options.isolateEvents).toContain('dblclick')
   expect(content.rendered).toContain(
-    '~/components/video/ToolbarDownloadButton.vue',
+    '~/entrypoints/content/ToolbarDownloadButton.vue',
   )
 })
 
@@ -408,7 +407,7 @@ test('the header option places the icon before the owning More wrapper with spac
   expect(control?.options.css ?? '').toMatch(/margin-inline-end: 8px/)
   expect(control?.options.isolateEvents).toContain('dblclick')
   expect(content.rendered).toContain(
-    '~/components/video/ToolbarDownloadButton.vue',
+    '~/entrypoints/content/ToolbarDownloadButton.vue',
   )
 })
 

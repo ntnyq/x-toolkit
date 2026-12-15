@@ -42,6 +42,8 @@ changelog:
 common:
   cancel: キャンセル
   dismiss: 閉じる
+  loading: 読み込み中…
+  more: その他の操作
   openX: X を開く
   pause: 一時停止
   refresh: 再検出
@@ -56,16 +58,17 @@ download:
   cancelVideo: 動画 $1 をキャンセル
   cancelled: ダウンロードをキャンセルしました。
   created: $1 件をキューに追加しました.
+  details: 詳細を表示
   duplicateNotice: 選択した動画のうち $1 本はダウンロード済みです。もう一度ダウンロードしますか？
   highest: 最高画質でダウンロード
   interruptedHelp: ダウンロードが中断されました（$1）。再試行してください。リンクが無効な場合は元のポストを再読み込みしてください。
   label: ダウンロード
   notice: 進捗はブラウザーのダウンロード一覧と同期します。保存する権利のあるコンテンツのみダウンロードしてください。
   now: 今すぐダウンロード
-  pageSelected: 選択した動画をダウンロード（$1）
+  pageSelected: 選択したメディアをダウンロード（$1）
   pauseVideo: 動画 $1 を一時停止
   paused: ダウンロードを一時停止しました。
-  postVideoError: 投稿 $1・動画 $2：$3
+  postVideoError: 投稿 $1・メディア $2：$3
   progress: ダウンロードの進捗
   progressReadFailed: 進捗を取得できません。ブラウザーのダウンロード一覧で確認してください。
   queued: キューに追加しました。パネルで進捗を確認できます。
@@ -78,7 +81,7 @@ download:
   retried: ダウンロードを再開しました。
   retryVideo: 動画 $1 を再試行
   saveVideo: 動画 $1 を保存
-  selected: 選択した動画をダウンロード（$1 件）
+  selected: 選択したメディアをダウンロード（$1 件）
   selection: 選択を保存
   starting: ダウンロードを開始中…
   startingBatch: ダウンロードを開始中（$1 件）。表示された場合は保存先を順番に確認してください…
@@ -93,40 +96,51 @@ download:
     queued: 待機中
   toolbarHint: クリックでダウンロードパネルを開く、ダブルクリックで最高画質をダウンロード
   useHighest: 最高画質でダウンロード
+  video: 動画をダウンロード
   videoError: 動画 $1：$2
   videoProgress: 動画 $1 のダウンロード進捗
-  videos: 動画をダウンロード
+  videos: メディアをダウンロード
 errors:
   actionFailed: 操作に失敗しました。再試行してください。
   downloadFailed: ダウンロードを開始できませんでした。再試行してください。
   duplicateDownload: この動画はダウンロード済みです。再度保存するにはパネルを開いてください。
+  fileError: ファイルエラー
   finishedDownload: このダウンロードはすでに終了しています。
   foreignDownload: この拡張機能以外で開始したダウンロードは操作できません。
-  invalidRequest: 無効なダウンロード要求です。動画を選び直してください。
+  invalidRequest: 無効なダウンロード要求です。メディアを選び直してください。
   invalidSender: 無効なダウンロード要求です。X を再読み込みして再試行してください。
   networkError: ネットワークエラー
   pauseUnavailable: 現在の状態では一時停止できません。
   queueFull: キューがいっぱいです。終了するまで待ってから再試行してください。
   resumeUnavailable: 現在の状態では再開できません。
   retryUnavailable: 失敗、キャンセル、または削除されたダウンロードのみ再試行できます。
+  serverError: サーバーエラー
 extension:
-  description: X の動画、GIF、ライブ配信のアーカイブを保存できます。画質の選択、一括ダウンロード、ダウンロードキューの管理に対応しています。
+  description: X の原寸画像、動画、GIF、ライブ配信のアーカイブを保存できます。画質の選択、一括ダウンロード、キューの管理に対応しています。
   language: ja
   name: X ツールキット
 filename:
+  author: 投稿者
+  date: 日付 (UTC)
   empty: ファイル名のテンプレートを入力してください。
-  extension: .mp4 または .gif を自動追加
-  help: 変数：$1 投稿者、$2 投稿日（UTC）、$3 ポスト ID、$4 動画番号、$5 解像度。.mp4 または .gif は自動で付きます。投稿者や日付が不明な場合は unknown / undated を使用します。
+  extension: 拡張子を自動追加
+  help: $1 投稿者、$2 投稿日（UTC）、$3 ポスト ID、$4 メディア番号、$5 解像度または画像サイズ。
+  index: 連番
+  postId: ポスト ID
   preview: プレビュー（サンプルのポスト）
+  quality: 画質またはサイズ
   reset: 初期値に戻す
   save: テンプレートを保存
   saveFailed: テンプレートを保存できませんでした。再試行してください。
   saved: ファイル名のテンプレートを保存しました。
+  sourceAuthor: 元の投稿者
+  sourcePostId: 元のポスト ID
+  sources: $1 と $2 には元の投稿者とポスト ID を優先して使用します。
   template: ファイル名
   tokens: 下に記載された変数のみを使い、波括弧を正しく閉じてください。
   tooLong: テンプレートは 160 文字以内で入力してください。
   unsafe: "パス、制御文字、次の記号は使用できません：\\ / : * ? \" < > |"
-  variables: テンプレート変数
+  variables: 変数を挿入
 gif:
   downloadGif: GIF をダウンロード
   downloadMp4: MP4 をダウンロード
@@ -146,56 +160,82 @@ gif:
   waiting: 変換を待機中…
 guide:
   description: ダウンロード設定と使い方
-  formatsHelp: MP4 動画、動画形式の GIF、対応形式で配信された暗号化されていない X のライブ配信アーカイブに対応しています。blob URL は直接保存できる MP4 ではありません。
+  formatsHelp: 原寸画像、MP4 動画、動画形式の GIF、対応形式で配信された暗号化されていない X のライブ配信アーカイブに対応しています。blob URL は直接保存できる MP4 ではありません。
   languageHelp: 表示言語はブラウザーの設定に従います。英語、簡体字中国語、繁体字中国語、日本語、韓国語に対応しています。
-  privacyHelp: 読み込み済みの動画情報を端末内で処理します。API キーは不要で、ポスト、Cookie、ログイン情報を第三者の解析サービスへ送信することはありません。
+  privacyHelp: 読み込み済みのメディア情報を端末内で処理します。API キーは不要で、ポスト、Cookie、ログイン情報を第三者の解析サービスへ送信することはありません。
   shortcutHelp: 'ツールバーのアイコンをクリックするか、Alt + O を押してもパネルを開けます。'
-  stepOne: 動画を含む X のポストを開き、プレーヤーの読み込みを待ちます。
-  stepThree: パネルで進捗を確認し、ダウンロードのキャンセルや再試行ができます。
-  stepTwo: ダウンロードボタンで動画を保存できます。パネルを開くと、画質の指定や複数の動画の選択もできます。
-  steps: 3 ステップで動画を保存
+  stepOne: X のポストを開き、画像や動画が読み込まれるまで待ちます。
+  stepThree: 動画の進捗はパネルで確認し、画像は専用タブで保存します。
+  stepTwo: ダウンロードボタンで保存します。パネルでは複数選択や画質の指定ができます。
+  steps: 3 ステップでメディアを保存
   title: 使い方
-  troubleshootingHelp: 動画を再生してから「再検出」を押してください。インストールや更新後は X を再読み込みしてください。閲覧制限のあるポストには、閲覧権限のあるアカウントでのログインが必要です。
-  troubleshootingTitle: 動画が検出されない場合
+  troubleshootingHelp: 画像を読み込むか動画を再生してから「再検出」を押してください。インストールや更新後は X を再読み込みしてください。閲覧制限のあるポストには、閲覧権限のあるアカウントでのログインが必要です。
+  troubleshootingTitle: メディアが検出されない場合
 history:
   allAuthors: すべての投稿者
   clearFinished: 終了分を消去
   clearHelp: 条件に一致する終了した拡張機能の履歴のみを消去します。ファイルと進行中・待機中・一時停止中の項目は残ります。消去した履歴の重複通知は表示されなくなります。
   cleared: 終了した履歴を消去しました。
   count: $1 件の履歴
-  empty: ダウンロード履歴はまだありません。
+  empty: ダウンロード履歴はまだありません
+  emptyHelp: ダウンロードを開始すると、ここに進捗と履歴が表示されます。
   filterAuthor: 投稿者で絞り込み
   noMatches: 条件に一致する履歴がありません。
   search: ダウンロードを検索
   searchPlaceholder: 履歴を検索…
   tab: 履歴
+image:
+  download: 原寸画像を保存
+  duplicate: この画像は保存済みです。
+  failed: 画像を取得できません。ポストを再読み込みして再試行してください。
+  fallback: 原寸画像が取得できないため $1 で保存しました。
+  fetching: 画像を取得中…
+  number: 画像 $1
+  opened: 画像のダウンロードページを開きました。
+  original: 原寸
+  permissionDenied: 画像を保存するには pbs.twimg.com へのアクセスを許可してください。
+  permissionHelp: pbs.twimg.com へのアクセスを許可してください。原寸画像がない場合は取得可能な最大サイズで保存します。
+  poster: カバーを保存
+  posterNumber: カバー $1
+  saveFailed: 画像を保存できません。再試行してください。
+  saving: 画像を保存中…
+  source: 元のポスト
+  sourceUnavailable: このタスクは利用できません。X から再度ダウンロードしてください。
+  start: ダウンロード開始
+  title: 画像のダウンロード
+  unavailable: 利用不可
+  waiting: ダウンロード待機中…
 page:
   connectionUnavailable: ページに接続できません
-  detect: 動画を検出
+  detect: メディアを検出
   disconnected: このページに接続できません。X を再読み込みしてから、拡張機能を開き直してください。
-  empty: 動画が見つかりません
-  emptyReady: 動画を再生して再検出してください。インストールや更新後は X を再読み込みしてください。
-  emptyReload: X のページを再読み込みして拡張機能をプレーヤーに接続し、動画を再生してください。
-  openPostFirst: まず動画を含む X のポストを開いてください。
+  empty: メディアが見つかりません
+  emptyReady: メディアが読み込まれたら再検出してください。インストールや更新後は X を再読み込みしてください。
+  emptyReload: X を再読み込みし、メディアの読み込みを待ってください。
+  openPostFirst: まずメディアを含む X のポストを開いてください。
   readFailed: 現在のタブを読み取れません。拡張機能を開き直してください。
   reloadTab: X のタブを再読み込み
   scanning: このページを確認中…
-  tab: ページの動画
-  title: このページの動画
+  tab: ページのメディア
+  title: このページのメディア
 panel:
   close: ダウンロードパネルを閉じる
-  options: 動画のダウンロード設定
+  options: メディアのダウンロード設定
   qualityAndProgress: 画質／進捗
-  toggle: 動画ダウンロードパネルを開く／閉じる
+  toggle: メディアダウンロードパネルを開く／閉じる
   views: ダウンロードの表示切り替え
 popup:
-  tagline: 動画、GIF、ライブ配信のアーカイブ
+  tagline: 画像、動画、GIF、ライブ配信のアーカイブ
 quality:
+  bitrate: ビットレート
+  estimatedSize: 推定容量
   highest: 最高画質
-  highestSuffix: （最高画質）
+  highestSuffix: 最高
+  original: 元画質
   originalMp4: オリジナル MP4
   prefer1080: 1080p を優先
   prefer720: 720p を優先
+  resolution: 解像度
   smallest: 容量を節約
   video: 動画 $1 の画質
 replay:
@@ -227,17 +267,17 @@ replay:
   unsupported: このアーカイブの HLS 形式には対応していません。配信終了後の暗号化されていない H.264/AAC の fMP4 または MPEG-TS に対応しています。
   validating: アーカイブを確認中…
 selection:
-  all: 保存可能な動画をすべて選択（$1 / $2）
+  all: 保存可能なメディアをすべて選択（$1 / $2）
   available: $1 件ダウンロード可能
-  batchLimitExceeded: 1 回に選べる動画は $1 本までです。$2 本の選択は保持されています。
+  batchLimitExceeded: 一度に選択できるのは $1 件までです。$2 件の選択は保持されています。
   clear: 選択を解除
   page: すべて選択
-  post: 投稿 $1 の動画を選択
+  post: 投稿 $1 のメディアを選択
   selected: $1 件選択
-  selectedPost: 選択したポストの動画
-  summary: $3 件の投稿から $1 / $2 本の動画を選択
-  video: 動画 $1 を選択
-  videos: 動画を選択
+  selectedPost: 選択したポストのメディア
+  summary: $3 件の投稿から $1 / $2 件のメディアを選択
+  video: メディア $1 を選択
+  videos: メディアを選択
 settings:
   autoSave: 設定は自動保存
   chooseSaveLocation: 保存場所を毎回確認
@@ -254,14 +294,14 @@ settings:
   gifDownloadFormatHelp: X で GIF と表示されるアニメーションに適用されます。変換後の GIF は通常、ファイルサイズが大きくなります。
   legacyUiDeprecated: 旧ダウンロード UI は近日中に廃止予定です。新しいダウンロード UI の有効化をおすすめします。
   newUi: 新しいダウンロード UI
-  newUiHelp: ダウンロードアイコンの位置を選べます。クリックでダウンロードパネルを開き、ダブルクリックでダウンロード可能なすべての動画を最高画質で保存します。
+  newUiHelp: ダウンロードアイコンの位置を選べます。クリックでダウンロードパネルを開き、ダブルクリックでダウンロード可能なすべてのメディアを最高画質で保存します。
   positionActionRow: ポストのアクションバー
   positionPostHeader: ポストの右上
   qualityHelp: クイックダウンロードと一括ダウンロードに使用します。指定値以下で最も高い解像度を選び、縦動画は短辺を基準にします。「容量を節約」は低ビットレートを優先します。
   readFailed: ダウンロード設定を読み込めません。ページを開き直してください。
   rules: ダウンロードの設定について
   saveFailed: 設定を保存できませんでした。再試行してください。
-  saveLocationHelp: 初期設定はオフです。ブラウザーのダウンロードフォルダーに直接保存します。フォルダーはブラウザーの設定で変更できます。オンにすると、一括ダウンロードでも動画ごとに保存先を確認します。
+  saveLocationHelp: 初期設定はオフです。ブラウザーのダウンロードフォルダーに直接保存します。フォルダーはブラウザーの設定で変更できます。オンにすると、一括ダウンロードでもファイルごとに保存先を確認します。
   saved: ダウンロード設定を保存しました。
 theme:
   amber: アンバー

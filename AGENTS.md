@@ -5,8 +5,9 @@
 X Toolkit is a WXT extension for saving videos, GIFs, and live replays from X/Twitter. It uses Vue 3, TypeScript, and Tailwind CSS + shadcn-vue.
 
 - `entrypoints/`: capture/content scripts, background download management, and popup, options, and welcome pages.
-- `components/video/`: shared UI; `composables/`: reactive download and selection logic.
-- `utils/`, `types/`, `constants/`: validation, preferences, shared types, and constants.
+- `features/`: downloads, media selection, file jobs, and preferences, each with its own components, logic, and types.
+- `components/` and `composables/`: shared UI, themes, and overlay targets.
+- `utils/`, `types/`, `constants/`: shared media models, validation, storage, and constants.
 - `locales/`: five YAML translations; `assets/images/toolkit.svg`: source icon.
 - `tests/<category>/` contains automated tests. Shared test helpers live in `tests/helpers/`.
 - `docs/screenshots/` contains UI previews.

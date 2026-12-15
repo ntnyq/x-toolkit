@@ -1,55 +1,15 @@
 import { isArray, isString } from '@ntnyq/utils'
 import {
-  MAX_MEDIA_ID_LENGTH,
+  MAX_MEDIA_PER_POST,
   MAX_POST_DATE_LENGTH,
-  MAX_POST_MEDIA,
   MAX_POST_TEXT_LENGTH,
   MAX_RESPONSE_NODES,
 } from '../../constants/video'
 import { isRecord } from '../isRecord'
-import { extractBroadcastIdFromUrl, isBroadcastId, isPostId } from './identity'
-import {
-  isVideoMediaKind,
-  normalizeMediaUrl,
-  normalizeVariants,
-} from './variants'
-import type { VideoMedia, VideoPost } from '../../types/video'
-
-/**
- * Finds a broadcast ID in either form of a timeline card's URL bindings.
- *
- * @param card - Untrusted card metadata from a post response.
- * @returns The linked broadcast identifier, or undefined for an unrelated or invalid card.
- */
-function getCardBroadcastId(card: unknown): string | undefined {
-  if (!isRecord(card)) {
-    return
-  }
-
-  const details = isRecord(card['legacy']) ? card['legacy'] : card
-
-  if (
-    !isString(details['name'])
-    || details['name'].split(':').at(-1) !== 'broadcast'
-  ) {
-    return
-  }
-
-  const bindings = details['binding_values']
-  let url: unknown
-
-  if (isArray(bindings)) {
-    const binding = bindings.find(
-      item => isRecord(item) && item['key'] === 'broadcast_url',
-    )
-
-    url = isRecord(binding) ? binding['value'] : undefined
-  } else if (isRecord(bindings)) {
-    url = bindings['broadcast_url']
-  }
-
-  return extractBroadcastIdFromUrl(isRecord(url) ? url['string_value'] : url)
-}
+import { readAuthor, readField, readPostEntities } from './entities'
+import { isBroadcastId, isPostId } from './identity'
+import { mergeMedia, mergePost, normalizeMediaItem } from './media'
+import type { MediaItem, MediaPost } from '../../types/video'
 
 /**
  * Validates a captured post, a broadcast card, or a standalone replay entry.
@@ -57,7 +17,7 @@ function getCardBroadcastId(card: unknown): string | undefined {
  * @param value - Untrusted post payload with an identifier and media array.
  * @returns The normalized post with up to 16 media entries, or undefined if it has no valid media or broadcast link.
  */
-export function normalizePost(value: unknown): VideoPost | undefined {
+export function normalizePost(value: unknown): MediaPost | undefined {
   if (!isRecord(value) || !isArray(value['media'])) {
     return
   }
@@ -83,29 +43,14 @@ export function normalizePost(value: unknown): VideoPost | undefined {
     return
   }
 
-  const media: VideoMedia[] = []
+  const media: MediaItem[] = []
 
-  for (const item of value['media'].slice(0, MAX_POST_MEDIA)) {
-    if (!isRecord(item)) {
-      continue
+  for (const item of value['media'].slice(0, MAX_MEDIA_PER_POST)) {
+    const mediaItem = normalizeMediaItem(item, media.length + 1)
+
+    if (mediaItem) {
+      media.push(mediaItem)
     }
-
-    const variants = normalizeVariants(item['variants'])
-    const hasHls = item['hasHls'] === true
-    const kind = item['kind']
-
-    if (!variants.length && !hasHls) {
-      continue
-    }
-
-    media.push({
-      id: isString(item['id'])
-        ? item['id'].slice(0, MAX_MEDIA_ID_LENGTH)
-        : String(media.length + 1),
-      variants,
-      hasHls,
-      ...(isVideoMediaKind(kind) ? { kind } : {}),
-    })
   }
 
   if (!media.length && !isBroadcastId(relatedBroadcastId)) {
@@ -116,7 +61,7 @@ export function normalizePost(value: unknown): VideoPost | undefined {
     ...normalizePostMetadata(value),
     id,
     text,
-    media,
+    media: mergeMedia(media),
     ...(isBroadcastId(relatedBroadcastId) ? { relatedBroadcastId } : {}),
   }
 }
@@ -151,55 +96,20 @@ export function normalizePostMetadata(value: Record<string, unknown>): {
 }
 
 /**
- * Reads the media fields shared by public and legacy post responses.
- */
-function getVideoMedia(items: unknown) {
-  if (!isArray(items)) {
-    return []
-  }
-
-  return items
-    .slice(0, MAX_POST_MEDIA)
-    .filter(isRecord)
-    .flatMap(item => {
-      if (!isVideoMediaKind(item['type'])) {
-        return []
-      }
-
-      const info = item['video_info']
-      const variants = isRecord(info) ? info['variants'] : undefined
-
-      return [
-        {
-          id: item['id_str'] ?? item['media_key'],
-          kind: item['type'],
-          variants,
-          hasHls:
-            isArray(variants)
-            && variants.some(
-              variant =>
-                isRecord(variant) && normalizeMediaUrl(variant['url'], 'm3u8'),
-            ),
-        },
-      ]
-    })
-}
-
-/**
  * Traverses a response payload while bounding work and avoiding cyclic objects.
- * Quoted and retweeted videos remain attached to their own string post identifiers.
+ * Quoted and retweeted media remain attached to their own string post identifiers.
  *
  * @param payload - Parsed response body that may contain nested posts.
- * @returns Deduplicated posts with video media or broadcast links and any available author and date metadata.
+ * @returns Deduplicated posts with media or broadcast links and any available author and date metadata.
  */
-export function extractVideoPosts(payload: unknown): VideoPost[] {
-  const posts = new Map<string, VideoPost>()
+export function extractMediaPosts(payload: unknown): MediaPost[] {
+  const postById = new Map<string, MediaPost>()
   const pending = [payload]
   const visited = new WeakSet<object>()
   const legacyCopies = new WeakSet<object>()
-  let budget = MAX_RESPONSE_NODES
+  let remainingNodes = MAX_RESPONSE_NODES
 
-  while (pending.length && budget-- > 0) {
+  while (pending.length && remainingNodes-- > 0) {
     const node = pending.pop()
 
     if (!node || typeof node !== 'object' || visited.has(node)) {
@@ -210,63 +120,51 @@ export function extractVideoPosts(payload: unknown): VideoPost[] {
 
     if (isRecord(node) && !legacyCopies.has(node)) {
       const legacy = isRecord(node['legacy']) ? node['legacy'] : node
-      const entities = isRecord(legacy['extended_entities'])
-        ? legacy['extended_entities']
-        : legacy['entities']
-      const items = isRecord(entities) ? entities['media'] : undefined
-      const publicItems = node['media_entities2']
-      const relatedBroadcastId = getCardBroadcastId(
-        node['card'] ?? legacy['card'],
-      )
+      const id = legacy['id_str'] ?? node['rest_id']
 
-      if (isArray(publicItems) || isArray(items) || relatedBroadcastId) {
-        const details = isRecord(node['details']) ? node['details'] : undefined
-        const timestamp = details?.['created_at_ms']
+      if (isPostId(id)) {
+        const { media, relatedBroadcastId } = readPostEntities(node, legacy)
+        const createdAtMs = readField(node, 'details', 'created_at_ms')
         const date =
-          typeof timestamp === 'number' ? new Date(timestamp) : undefined
-        const core = node['core']
-        const userResults = isRecord(core) ? core['user_results'] : undefined
-        const user = isRecord(userResults) ? userResults['result'] : undefined
-        const userLegacy = isRecord(user) ? user['legacy'] : undefined
-        const userCore = isRecord(user) ? user['core'] : undefined
-        const metadata = {
-          author:
-            (isRecord(userCore) ? userCore['screen_name'] : undefined)
-            ?? (isRecord(userLegacy) ? userLegacy['screen_name'] : undefined),
-          createdAt:
-            date && Number.isFinite(date.getTime())
-              ? date.toISOString()
-              : legacy['created_at'],
-          id: legacy['id_str'] ?? node['rest_id'],
-          relatedBroadcastId,
-          text: details?.['full_text'] ?? legacy['full_text'] ?? legacy['text'],
-        }
-        // Public posts can carry only permalinks in legacy.entities.media.
-        let post = isArray(publicItems)
-          ? normalizePost({ ...metadata, media: getVideoMedia(publicItems) })
-          : undefined
+          typeof createdAtMs === 'number' ? new Date(createdAtMs) : undefined
+        const noteText = readField(
+          node,
+          'note_tweet',
+          'note_tweet_results',
+          'result',
+          'text',
+        )
+        const text =
+          typeof noteText === 'string' && noteText.trim()
+            ? noteText
+            : (readField(node, 'details', 'full_text')
+              ?? legacy['full_text']
+              ?? legacy['text'])
 
-        if (!post?.media.length) {
-          post = normalizePost({ ...metadata, media: getVideoMedia(items) })
-        }
+        if (media.length || relatedBroadcastId) {
+          const post: MediaPost = {
+            author: undefined,
+            createdAt: undefined,
+            ...normalizePostMetadata({
+              author: readAuthor(
+                readField(node, 'core', 'user_results', 'result'),
+              ),
+              createdAt:
+                date && Number.isFinite(date.getTime())
+                  ? date.toISOString()
+                  : legacy['created_at'],
+            }),
+            id,
+            text: isString(text) ? text.slice(0, MAX_POST_TEXT_LENGTH) : '',
+            media,
+            ...(relatedBroadcastId ? { relatedBroadcastId } : {}),
+          }
 
-        if (post) {
-          // Traverse nested quotes, but don't parse this same post again as legacy.
           if (legacy !== node) {
             legacyCopies.add(legacy)
           }
 
-          const previous = posts.get(post.id)
-
-          posts.set(post.id, {
-            ...post,
-            media: post.media.length ? post.media : (previous?.media ?? []),
-            ...(previous?.relatedBroadcastId && !post.relatedBroadcastId
-              ? { relatedBroadcastId: previous.relatedBroadcastId }
-              : {}),
-            author: post.author ?? previous?.author,
-            createdAt: post.createdAt ?? previous?.createdAt,
-          })
+          postById.set(id, mergePost(postById.get(id), post))
         }
       }
     }
@@ -278,5 +176,5 @@ export function extractVideoPosts(payload: unknown): VideoPost[] {
     }
   }
 
-  return [...posts.values()]
+  return [...postById.values()]
 }

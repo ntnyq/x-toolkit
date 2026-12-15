@@ -2,24 +2,25 @@
 import { safeParse } from '@ntnyq/utils'
 import { defineContentScript } from '#imports'
 import {
-  CAPTURE_REPLAY_INTERVAL_MS,
   MAX_CACHED_POSTS,
-  VIDEO_CHANNEL,
+  MEDIA_CAPTURE_CHANNEL,
+  MIN_CAPTURE_REPLY_INTERVAL_MS,
   X_MATCHES,
 } from '~/constants/video'
 import { isRecord } from '~/utils/isRecord'
 import {
   createBroadcastCapture,
-  getBroadcastMediaKey,
+  extractBroadcastMediaKey,
 } from '~/utils/replay/broadcast'
 import { isXUrl } from '~/utils/video/identity'
-import { extractVideoPosts } from '~/utils/video/posts'
-import type { VideoPost } from '~/types/video'
+import { mergePost } from '~/utils/video/media'
+import { extractMediaPosts } from '~/utils/video/posts'
+import type { MediaPost } from '~/types/video'
 
 /**
  * Bookkeeping associated with a successfully opened page XMLHttpRequest.
  */
-interface XhrRequest {
+interface XhrRequestState {
   /**
    * URL associated with one successful open call.
    */
@@ -42,22 +43,22 @@ export default defineContentScript({
    * Native fetch promises and XHR receivers are preserved while capture remains best-effort.
    */
   main() {
-    const posts = new Map<string, VideoPost>()
-    const broadcasts = createBroadcastCapture(replay => {
+    const postById = new Map<string, MediaPost>()
+    const broadcastCapture = createBroadcastCapture(replay => {
       window.postMessage(
-        { channel: VIDEO_CHANNEL, type: 'broadcast-replay', replay },
+        { channel: MEDIA_CAPTURE_CHANNEL, type: 'broadcast-replay', replay },
         location.origin,
       )
     })
-    const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequest>()
+    const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
 
     /**
      * Checks that a request targets an X/Twitter API endpoint outside direct messages.
      *
      * @param input - Absolute or page-relative request URL.
-     * @returns Whether the response is eligible for public post-video extraction.
+     * @returns Whether the response is eligible for public media extraction.
      */
-    function isPostResponse(input: string) {
+    function isCaptureUrl(input: string) {
       try {
         const url = new URL(input, location.href)
         const path = decodeURIComponent(url.pathname)
@@ -85,49 +86,41 @@ export default defineContentScript({
      * @param contentType - Content-Type header supplied by the response.
      * @returns Whether the response can be parsed as JSON.
      */
-    function isJsonResponse(input: string, contentType: string | null) {
+    function shouldParseJson(input: string, contentType: string | null) {
       if (contentType !== null) {
         return contentType.includes('json')
       }
 
       const url = new URL(input, location.href)
 
-      return Boolean(getBroadcastMediaKey(url.pathname))
+      return Boolean(extractBroadcastMediaKey(url.pathname))
     }
 
     /**
-     * Extracts response videos, updates the bounded replay cache, and posts them to the page.
+     * Extracts media, updates the post cache, and publishes the captured entries.
      *
      * @param url - URL of the observed X request.
      * @param payload - Parsed JSON response body from an eligible fetch or XHR request.
      */
-    function publish(url: string, payload: unknown) {
-      broadcasts.handleResponse(new URL(url, location.href).href, payload)
+    function publishCapturedMedia(url: string, payload: unknown) {
+      broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
 
-      for (const post of extractVideoPosts(payload)) {
-        const previous = posts.get(post.id)
+      for (const captured of extractMediaPosts(payload)) {
+        const post = mergePost(postById.get(captured.id), captured)
 
-        if (previous) {
-          post.media = post.media.length ? post.media : previous.media
+        postById.delete(post.id)
+        postById.set(post.id, post)
 
-          if (previous.relatedBroadcastId) {
-            post.relatedBroadcastId ??= previous.relatedBroadcastId
-          }
-        }
-
-        posts.delete(post.id)
-        posts.set(post.id, post)
-
-        if (posts.size > MAX_CACHED_POSTS) {
-          const oldestId = posts.keys().next().value
+        if (postById.size > MAX_CACHED_POSTS) {
+          const oldestId = postById.keys().next().value
 
           if (oldestId) {
-            posts.delete(oldestId)
+            postById.delete(oldestId)
           }
         }
 
         window.postMessage(
-          { channel: VIDEO_CHANNEL, type: 'post', post },
+          { channel: MEDIA_CAPTURE_CHANNEL, type: 'post', post },
           location.origin,
         )
       }
@@ -147,15 +140,15 @@ export default defineContentScript({
       const input = args[0]
       const url = input instanceof Request ? input.url : String(input)
 
-      if (isPostResponse(url)) {
+      if (isCaptureUrl(url)) {
         promise
           .then(async response => {
             const responseUrl = response.url || url
 
             if (
               !response.ok
-              || !isPostResponse(responseUrl)
-              || !isJsonResponse(
+              || !isCaptureUrl(responseUrl)
+              || !shouldParseJson(
                 responseUrl,
                 response.headers.get('content-type'),
               )
@@ -163,7 +156,7 @@ export default defineContentScript({
               return
             }
 
-            publish(responseUrl, await response.clone().json())
+            publishCapturedMedia(responseUrl, await response.clone().json())
           })
           .catch(() => {
             // Best-effort capture must never alter the page's requests.
@@ -194,7 +187,7 @@ export default defineContentScript({
       ]
     ) {
       const previous = xhrRequests.get(this)
-      const request: XhrRequest = { url: String(url) }
+      const request: XhrRequestState = { url: String(url) }
 
       // Native open can synchronously dispatch readystatechange, whose handler
       // may call send before open returns.
@@ -229,7 +222,7 @@ export default defineContentScript({
     XMLHttpRequest.prototype.send = function (...args) {
       const request = xhrRequests.get(this)
 
-      if (!request || !isPostResponse(request.url) || request.cleanup) {
+      if (!request || !isCaptureUrl(request.url) || request.cleanup) {
         // A second send may throw while the original request is still pending.
         // Preserve that request's observer and the native exception.
         return Reflect.apply(originalSend, this, args)
@@ -264,16 +257,16 @@ export default defineContentScript({
           if (
             this.status < 200
             || this.status >= 300
-            || !isPostResponse(responseUrl)
+            || !isCaptureUrl(responseUrl)
           ) {
             return
           }
 
           if (this.responseType === 'json') {
-            publish(responseUrl, this.response)
+            publishCapturedMedia(responseUrl, this.response)
           } else if (
             (!this.responseType || this.responseType === 'text')
-            && isJsonResponse(
+            && shouldParseJson(
               responseUrl,
               this.getResponseHeader('content-type'),
             )
@@ -281,7 +274,7 @@ export default defineContentScript({
             const result = safeParse(this.responseText)
 
             if (result.success) {
-              publish(responseUrl, result.value)
+              publishCapturedMedia(responseUrl, result.value)
             }
           }
         } catch {
@@ -302,37 +295,37 @@ export default defineContentScript({
       }
     }
 
-    let lastReplay = 0
+    let lastCaptureReplyMs = 0
 
     window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (
         event.source !== window
         || event.origin !== location.origin
         || !isRecord(event.data)
-        || event.data['channel'] !== VIDEO_CHANNEL
+        || event.data['channel'] !== MEDIA_CAPTURE_CHANNEL
         || event.data['type'] !== 'ready'
-        || Date.now() - lastReplay < CAPTURE_REPLAY_INTERVAL_MS
+        || Date.now() - lastCaptureReplyMs < MIN_CAPTURE_REPLY_INTERVAL_MS
       ) {
         return
       }
 
-      lastReplay = Date.now()
+      lastCaptureReplyMs = Date.now()
       window.postMessage(
-        { channel: VIDEO_CHANNEL, type: 'capture-ready' },
+        { channel: MEDIA_CAPTURE_CHANNEL, type: 'capture-ready' },
         location.origin,
       )
 
-      broadcasts.republishCachedReplays()
+      broadcastCapture.republishCachedReplays()
 
-      for (const post of posts.values()) {
+      for (const post of postById.values()) {
         window.postMessage(
-          { channel: VIDEO_CHANNEL, type: 'post', post },
+          { channel: MEDIA_CAPTURE_CHANNEL, type: 'post', post },
           location.origin,
         )
       }
     })
     window.postMessage(
-      { channel: VIDEO_CHANNEL, type: 'capture-ready' },
+      { channel: MEDIA_CAPTURE_CHANNEL, type: 'capture-ready' },
       location.origin,
     )
   },

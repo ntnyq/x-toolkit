@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
-import ToolbarDownloadButton from '../../components/video/ToolbarDownloadButton.vue'
+import ToolbarDownloadButton from '../../entrypoints/content/ToolbarDownloadButton.vue'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
-import type { DownloadRequest, VideoPost } from '../../types/video'
+import type { DownloadRequest } from '../../features/downloads/types'
+import type { MediaPost } from '../../types/video'
 
-const usePostDownloads = vi.hoisted(() => vi.fn())
+const useDownloadSubmission = vi.hoisted(() => vi.fn())
 
 vi.mock('vue', async importOriginal => ({
   ...(await importOriginal<typeof vue>()),
@@ -18,10 +19,10 @@ vi.mock('vue', async importOriginal => ({
 vi.mock('../../components/shared/IconButton.vue', () => ({
   default: {},
 }))
-vi.mock('../../components/video/DuplicateDownloadNotice.vue', () => ({
+vi.mock('../../features/downloads/DuplicateDownloadNotice.vue', () => ({
   default: {},
 }))
-vi.mock('../../composables/usePageTheme', () => ({
+vi.mock('../../entrypoints/content/usePageTheme', () => ({
   usePageTheme: () => vue.shallowRef('light'),
 }))
 vi.mock('../../composables/useTheme', () => ({
@@ -31,8 +32,8 @@ vi.mock('../../composables/useTheme', () => ({
     }
   },
 }))
-vi.mock('../../composables/usePostDownloads', () => ({
-  usePostDownloads,
+vi.mock('../../features/downloads/useDownloadSubmission', () => ({
+  useDownloadSubmission,
 }))
 
 beforeEach(() => {
@@ -53,7 +54,7 @@ interface ToolbarButtonState {
 /**
  * Post with multiple renditions used to distinguish quick-download quality from the panel action.
  */
-const post: VideoPost = {
+const post: MediaPost = {
   id: '123',
   text: 'Video post',
   media: [
@@ -95,7 +96,7 @@ function click(detail = 1, isTrusted = true) {
  *
  * @param value - Initial captured post supplied to the toolbar fixture.
  */
-function createButton(value: VideoPost | undefined = post) {
+function createButton(value: MediaPost | undefined = post) {
   const calls: DownloadRequest[][] = []
   const events: string[] = []
   const props = vue.shallowReactive({ post: value })
@@ -103,11 +104,11 @@ function createButton(value: VideoPost | undefined = post) {
   const scope = vue.effectScope()
   let confirmations = 0
 
-  usePostDownloads.mockReturnValue({
+  useDownloadSubmission.mockReturnValue({
     isPending,
     requestError: vue.shallowRef(''),
     duplicateRequests: vue.shallowRef([]),
-    async submitDownloadRequests(requests: DownloadRequest[]) {
+    async submit(requests: DownloadRequest[]) {
       calls.push(structuredClone(requests))
     },
     async confirmDuplicates() {
@@ -116,7 +117,7 @@ function createButton(value: VideoPost | undefined = post) {
     dismissDuplicates() {},
   })
   const state = scope.run(() =>
-    setupComponent<{ post?: VideoPost }, ToolbarButtonState>(
+    setupComponent<{ post?: MediaPost }, ToolbarButtonState>(
       ToolbarDownloadButton,
       props,
       event => events.push(event),

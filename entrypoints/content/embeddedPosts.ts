@@ -1,31 +1,42 @@
 import { isString, safeParse } from '@ntnyq/utils'
 import { isRecord } from '~/utils/isRecord'
-import { extractVideoPosts } from '~/utils/video/posts'
-import type { VideoPost } from '~/types/video'
+import { extractMediaPosts } from '~/utils/video/posts'
+import type { MediaPost } from '~/types/video'
 
 /**
  * Public GraphQL result fields observed in X's initial and streamed page data.
  */
-const PUBLIC_RESULTS = [
+const PUBLIC_RESULT_KEYS = [
   'tweet_result_by_rest_id',
   'threaded_conversation_with_injections_v2',
   'user_result_by_screen_name',
 ]
 
 /**
+ * Skip scripts unrelated to post media before decoding nested JSON.
+ */
+const RE_MEDIA_FIELD =
+  /video_info|media_url_https|original_img_url|unified_card|ext_media_availability/
+
+/**
+ * Serialized result string in an embedded response.
+ */
+const RE_EMBEDDED_RESULT =
+  /result:\$R\[\d+\]=\{kind:0,value:("(?:[^"\\]|\\.)*")/g
+
+/**
  * Decode only the serialized JSON strings in X's result records.
  * Never execute page scripts or traverse unrelated parts of the page state.
  */
-export function extractEmbeddedPosts(script: string): VideoPost[] {
-  if (script.length > 2_000_000 || !script.includes('video_info')) {
+export function extractEmbeddedPosts(script: string): MediaPost[] {
+  if (script.length > 2_000_000 || !RE_MEDIA_FIELD.test(script)) {
     return []
   }
 
-  const posts: VideoPost[] = []
-  const results = /result:\$R\[\d+\]=\{kind:0,value:("(?:[^"\\]|\\.)*")/g
+  const posts: MediaPost[] = []
 
-  for (const [, literal] of script.matchAll(results)) {
-    if (!literal || !literal.includes('video_info')) {
+  for (const [, literal] of script.matchAll(RE_EMBEDDED_RESULT)) {
+    if (!literal || !RE_MEDIA_FIELD.test(literal)) {
       continue
     }
 
@@ -42,7 +53,7 @@ export function extractEmbeddedPosts(script: string): VideoPost[] {
         : undefined
 
     if (isRecord(data)) {
-      posts.push(...extractVideoPosts(PUBLIC_RESULTS.map(key => data[key])))
+      posts.push(...extractMediaPosts(PUBLIC_RESULT_KEYS.map(key => data[key])))
     }
   }
 
@@ -55,20 +66,20 @@ export function extractEmbeddedPosts(script: string): VideoPost[] {
  */
 export function observeEmbeddedPosts(
   signal: AbortSignal,
-  onPost: (post: VideoPost) => void,
+  onPost: (post: MediaPost) => void,
 ) {
   if (document.readyState !== 'loading') {
     return
   }
 
   const path = location.pathname
-  const profile = /^\/\w{1,30}\/?$/.test(path)
-  const status =
+  const isProfilePage = /^\/\w{1,30}\/?$/.test(path)
+  const isPostPage =
     /^\/(?:\w{1,30}|i\/web)\/status(?:es)?\/\d+(?:\/(?:photo|video)\/\d+)?\/?$/.test(
       path,
     )
 
-  if ((!profile && !status) || /^\/messages(?:\/|$)/i.test(path)) {
+  if ((!isProfilePage && !isPostPage) || /^\/messages(?:\/|$)/i.test(path)) {
     return
   }
 

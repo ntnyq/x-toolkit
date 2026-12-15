@@ -1,13 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
-import InlineDownloadButton from '../../components/video/InlineDownloadButton.vue'
-import { useVideoDownload } from '../../composables/useVideoDownload'
-import { VIDEO_CHANNEL } from '../../constants/video'
-import { createPageVideos } from '../../entrypoints/content/pageVideos'
-import { normalizePreferences } from '../../utils/download/preferences'
+import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
+import InlineDownloadButton from '../../entrypoints/content/InlineDownloadButton.vue'
+import { createPageMedia } from '../../entrypoints/content/pageMedia'
+import { useDownloadSubmission } from '../../features/downloads/useDownloadSubmission'
+import { normalizePreferences } from '../../features/preferences/preferences'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
-import type { DownloadRequest, VideoPost } from '../../types/video'
+import type { DownloadRequest } from '../../features/downloads/types'
+import type { MediaPost } from '../../types/video'
 
 vi.mock('vue', async importOriginal => ({
   ...(await importOriginal<typeof vue>()),
@@ -20,13 +21,13 @@ vi.mock('vue', async importOriginal => ({
 vi.mock('../../components/shared/IconButton.vue', () => ({
   default: {},
 }))
-vi.mock('../../components/video/DuplicateDownloadNotice.vue', () => ({
+vi.mock('../../features/downloads/DuplicateDownloadNotice.vue', () => ({
   default: {},
 }))
 vi.mock('../../components/ui/button', () => ({
   Button: {},
 }))
-vi.mock('../../composables/useDownloadPreferences', () => ({
+vi.mock('../../features/preferences/useDownloadPreferences', () => ({
   useDownloadPreferences() {
     return {
       preferences: vue.shallowRef(normalizePreferences({})),
@@ -35,7 +36,7 @@ vi.mock('../../composables/useDownloadPreferences', () => ({
     }
   },
 }))
-vi.mock('../../composables/usePageTheme', () => ({
+vi.mock('../../entrypoints/content/usePageTheme', () => ({
   usePageTheme: () => vue.shallowRef('light'),
 }))
 vi.mock('../../composables/useTheme', () => ({
@@ -45,8 +46,8 @@ vi.mock('../../composables/useTheme', () => ({
     }
   },
 }))
-vi.mock('../../composables/useVideoDownload', () => ({
-  useVideoDownload: vi.fn(),
+vi.mock('../../features/downloads/useDownloadSubmission', () => ({
+  useDownloadSubmission: vi.fn(),
 }))
 
 beforeEach(() => {
@@ -55,14 +56,14 @@ beforeEach(() => {
 
 interface InlineButtonState {
   quickLabel: vue.ComputedRef<string>
-  handleQuick: (event: MouseEvent) => Promise<void>
+  handleQuickDownload: (event: MouseEvent) => Promise<void>
   confirmDuplicate: (event: MouseEvent) => Promise<void>
 }
 
 /**
  * Captured single-video post used to drive the inline download control.
  */
-const post: VideoPost = {
+const post: MediaPost = {
   id: '123',
   text: 'A video',
   media: [
@@ -95,7 +96,7 @@ const trustedClick = click as MouseEvent
  * @param value - Captured post or reactive lookup supplied to the component fixture.
  */
 function createButton(
-  value: vue.MaybeRefOrGetter<VideoPost | undefined> = post,
+  value: vue.MaybeRefOrGetter<MediaPost | undefined> = post,
 ) {
   const calls: { request: DownloadRequest; force?: boolean }[] = []
   const events: string[] = []
@@ -103,19 +104,35 @@ function createButton(
   const isPending = vue.shallowRef(false)
   const scope = vue.effectScope()
 
-  vi.mocked(useVideoDownload).mockReturnValue({
+  vi.mocked(useDownloadSubmission).mockReturnValue({
     isPending,
-    duplicateRequest,
+    duplicateRequests: vue.computed(() =>
+      duplicateRequest.value ? [duplicateRequest.value] : [],
+    ),
+    async confirmDuplicates() {
+      if (duplicateRequest.value) {
+        calls.push({ request: duplicateRequest.value, force: true })
+      }
+
+      return true
+    },
+    dismissDuplicates() {
+      duplicateRequest.value = undefined
+    },
     message: vue.shallowRef(''),
-    hasError: vue.shallowRef(false),
-    async download(request: DownloadRequest, force?: boolean) {
+    requestError: vue.shallowRef(''),
+    async submit(
+      request: DownloadRequest | DownloadRequest[],
+      force?: boolean,
+    ) {
+      expect.assert(!Array.isArray(request))
       calls.push({ request, force })
 
       return true
     },
   })
   const state = scope.run(() =>
-    setupComponent<{ post?: VideoPost }, InlineButtonState>(
+    setupComponent<{ post?: MediaPost }, InlineButtonState>(
       InlineDownloadButton,
       {
         get post() {
@@ -162,7 +179,7 @@ test('a visible post offers download as soon as its MP4 is captured', async ({
     window: { postMessage() {}, setTimeout, clearTimeout },
     document: { querySelectorAll: queryArticles },
   })
-  const videos = createPageVideos({
+  const pageMedia = createPageMedia({
     isInvalid: false,
     onInvalidated() {},
     addEventListener(_target: unknown, type: string, listener: typeof receive) {
@@ -170,35 +187,39 @@ test('a visible post offers download as soon as its MP4 is captured', async ({
         receive = listener
       }
     },
-  } as unknown as Parameters<typeof createPageVideos>[0])
+  } as unknown as Parameters<typeof createPageMedia>[0])
 
   function capture(id: string) {
     receive({
       origin: location.origin,
       source: window,
-      data: { channel: VIDEO_CHANNEL, type: 'post', post: { ...post, id } },
+      data: {
+        channel: MEDIA_CAPTURE_CHANNEL,
+        type: 'post',
+        post: { ...post, id },
+      },
     })
   }
 
-  videos.scan()
+  pageMedia.scan()
   const button = createButton(() =>
-    videos.snapshot.value.posts.find(item => item.id === post.id),
+    pageMedia.snapshot.value.posts.find(item => item.id === post.id),
   )
 
   onTestFinished(() => button.scope.stop())
   capture('789')
-  expect(videos.snapshot.value.posts).toEqual([])
+  expect(pageMedia.snapshot.value.posts).toEqual([])
   capture('456')
   expect(button.state.quickLabel.value).toBe('page.detect')
   capture(post.id)
   await vue.nextTick()
   expect(button.state.quickLabel.value).toBe('download.label')
-  expect(videos.snapshot.value.posts.map(item => item.id)).toEqual([
+  expect(pageMedia.snapshot.value.posts.map(item => item.id)).toEqual([
     post.id,
     '456',
   ])
   expect(queryArticles).toHaveBeenCalledTimes(1)
-  await button.state.handleQuick(trustedClick)
+  await button.state.handleQuickDownload(trustedClick)
   expect(button.calls[0]?.request.url).toBe(post.media[0]?.variants[0]?.url)
 })
 
@@ -208,7 +229,7 @@ test('a successful quick download queues the video without opening the panel', a
   const button = createButton()
 
   onTestFinished(() => button.scope.stop())
-  await button.state.handleQuick(trustedClick)
+  await button.state.handleQuickDownload(trustedClick)
   expect(button.calls.length).toBe(1)
   expect(button.calls[0]?.request.url).toBe(post.media[0]?.variants[0]?.url)
   expect(button.calls[0]?.request.postId).toBe(post.id)
@@ -243,7 +264,7 @@ test('quick download still opens selection when a post has multiple videos', asy
   })
 
   onTestFinished(() => button.scope.stop())
-  await button.state.handleQuick(trustedClick)
+  await button.state.handleQuickDownload(trustedClick)
   expect(button.calls).toStrictEqual([])
   expect(button.events).toStrictEqual(['open'])
 })
@@ -254,9 +275,29 @@ test('untrusted or pending quick-download clicks do not queue or open anything',
   const button = createButton()
 
   onTestFinished(() => button.scope.stop())
-  await button.state.handleQuick({ isTrusted: false } as MouseEvent)
+  await button.state.handleQuickDownload({ isTrusted: false } as MouseEvent)
   button.isPending.value = true
-  await button.state.handleQuick(trustedClick)
+  await button.state.handleQuickDownload(trustedClick)
   expect(button.calls).toStrictEqual([])
   expect(button.events).toStrictEqual([])
+})
+
+test('quick download sends a single original photo through the image task', async ({
+  onTestFinished,
+}) => {
+  const imageUrl = 'https://pbs.twimg.com/media/photo?format=png&name=orig'
+  const button = createButton({
+    id: '123',
+    text: '',
+    media: [
+      { kind: 'photo', id: '1234', imageUrl, hasHls: false, variants: [] },
+    ],
+  })
+
+  onTestFinished(() => button.scope.stop())
+  expect(button.state.quickLabel.value).toBe('image.download')
+  await button.state.handleQuickDownload(trustedClick)
+  expect(button.calls).toMatchObject([
+    { request: { type: 'download-image', kind: 'photo', url: imageUrl } },
+  ])
 })

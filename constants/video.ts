@@ -1,7 +1,7 @@
 /**
  * Versioned message channel shared by page capture and isolated content scripts.
  */
-export const VIDEO_CHANNEL = 'x-video-downloader:v2'
+export const MEDIA_CAPTURE_CHANNEL = 'x-video-downloader:v2'
 
 /**
  * Supported X and Twitter URL patterns for extension content scripts.
@@ -41,7 +41,7 @@ export const MAX_VIDEO_VARIANTS = 32
 /**
  * Maximum media entries per post and largest accepted one-based media index.
  */
-export const MAX_POST_MEDIA = 16
+export const MAX_MEDIA_PER_POST = 16
 
 /**
  * Maximum retained media identifier length in UTF-16 code units.
@@ -64,11 +64,11 @@ export const MAX_POST_DATE_LENGTH = 80
 export const MAX_RESPONSE_NODES = 60_000
 
 /**
- * Minimum milliseconds between replies to capture replay requests.
+ * Minimum milliseconds between replies to requests for cached media.
  */
-export const CAPTURE_REPLAY_INTERVAL_MS = 300
+export const MIN_CAPTURE_REPLY_INTERVAL_MS = 300
 
 /**
- * Interval in milliseconds between popup requests for page videos.
+ * Interval in milliseconds between popup requests for page media.
  */
-export const PAGE_VIDEOS_REFRESH_INTERVAL_MS = 1500
+export const PAGE_MEDIA_REFRESH_INTERVAL_MS = 1500

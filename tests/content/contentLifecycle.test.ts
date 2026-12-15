@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root'
-import {
-  createPageVideos,
-  getArticlePostId,
-} from '../../entrypoints/content/pageVideos'
+import { resolveArticlePostId } from '../../entrypoints/content/articleMedia'
+import { createPageMedia } from '../../entrypoints/content/pageMedia'
 import { createDisposableShadowRootUi } from '../../entrypoints/content/shadowUi'
 import { stubGlobals } from '../helpers/globals'
 
@@ -38,9 +36,9 @@ test('skips unrelated timestamps and malformed media links when locating a post'
     },
   } as unknown as Element
 
-  expect(getArticlePostId(article)).toBe('123')
+  expect(resolveArticlePostId(article)).toBe('123')
   timestamps.pop()
-  expect(getArticlePostId(article)).toBe('456')
+  expect(resolveArticlePostId(article)).toBe('456')
 })
 
 test('uses the current permalink on public post pages without a timestamp element', () => {
@@ -55,11 +53,11 @@ test('uses the current permalink on public post pages without a timestamp elemen
     },
   } as unknown as Element
 
-  expect(getArticlePostId(article, '870042717589340160')).toBe(
+  expect(resolveArticlePostId(article, '870042717589340160')).toBe(
     '870042717589340160',
   )
-  expect(getArticlePostId(article, '123')).toBeUndefined()
-  expect(getArticlePostId(article)).toBeUndefined()
+  expect(resolveArticlePostId(article, '123')).toBeUndefined()
+  expect(resolveArticlePostId(article)).toBeUndefined()
 })
 
 /**
@@ -200,14 +198,14 @@ function createPageHarness(
       }
     },
   })
-  const videos = createPageVideos(
-    harness.ctx as unknown as Parameters<typeof createPageVideos>[0],
+  const pageMedia = createPageMedia(
+    harness.ctx as unknown as Parameters<typeof createPageMedia>[0],
   )
 
   return {
     ...harness,
     location,
-    videos,
+    pageMedia,
     mutate: (nodeName = 'DIV') => mutationCallback([{ target: { nodeName } }]),
     isDisconnected: () => disconnected,
   }
@@ -245,14 +243,14 @@ test('recognizes a GIF with a source credit only inside its own player', () => {
   }
 
   function scan() {
-    const { videos } = createPageHarness(permalink.href)
+    const { pageMedia } = createPageHarness(permalink.href)
 
     vi.spyOn(document, 'querySelectorAll').mockReturnValue([
       article,
     ] as unknown as NodeListOf<Element>)
-    videos.scan()
+    pageMedia.scan()
 
-    return videos.snapshot.value.posts
+    return pageMedia.snapshot.value.posts
   }
 
   expect(scan()).toMatchObject([
@@ -285,39 +283,39 @@ test('shows and opens a standalone broadcast replay from the page metadata befor
     [state, 'ENDED'],
     [source, playlist],
   ])
-  const { location, videos } = createPageHarness(
+  const { location, pageMedia } = createPageHarness(
     `https://x.com/i/broadcasts/${id}`,
     metadata,
   )
 
-  videos.scan()
-  const [post] = videos.snapshot.value.posts
+  pageMedia.scan()
+  const [post] = pageMedia.snapshot.value.posts
 
   expect.assert(post)
   expect(post.broadcastId).toBe(id)
   expect(post.text).toBe('A broadcast replay')
   expect(post.author).toBe('streamer')
-  expect(videos.getReplay(id)?.playlist).toBe(playlist)
+  expect(pageMedia.findVisibleReplay(id)?.playlist).toBe(playlist)
 
   metadata.set(state, 'RUNNING')
-  expect(videos.getReplay(id)).toBeUndefined()
-  expect(videos.snapshot.value.posts.length).toBe(0)
+  expect(pageMedia.findVisibleReplay(id)).toBeUndefined()
+  expect(pageMedia.snapshot.value.posts.length).toBe(0)
 
   metadata.set(state, 'ENDED')
   metadata.set(
     source,
     'https://prod-fastly-p.video.pscp.tv.example/replay.m3u8',
   )
-  expect(videos.getReplay(id)).toBeUndefined()
-  expect(videos.snapshot.value.posts.length).toBe(0)
+  expect(pageMedia.findVisibleReplay(id)).toBeUndefined()
+  expect(pageMedia.snapshot.value.posts.length).toBe(0)
 
   metadata.set('meta[property="og:video:url"]', playlist)
-  expect(videos.getReplay(id)?.playlist).toBe(playlist)
+  expect(pageMedia.findVisibleReplay(id)?.playlist).toBe(playlist)
 
   metadata.set(source, playlist)
   location.href = 'https://x.com/i/broadcasts/DifferentBroadcast'
-  expect(videos.getReplay(id)).toBeUndefined()
-  expect(videos.snapshot.value.posts.length).toBe(0)
+  expect(pageMedia.findVisibleReplay(id)).toBeUndefined()
+  expect(pageMedia.snapshot.value.posts.length).toBe(0)
 })
 
 test('video source changes share one frame and take priority over a pending scan', () => {
@@ -342,15 +340,15 @@ test('video source changes share one frame and take priority over a pending scan
   vi.spyOn(document, 'querySelectorAll').mockReturnValue([
     article,
   ] as unknown as NodeListOf<Element>)
-  harness.videos.observe(scan)
-  expect(harness.videos.snapshot.value.posts).toEqual([])
+  harness.pageMedia.observe(scan)
+  expect(harness.pageMedia.snapshot.value.posts).toEqual([])
   harness.mutate()
   video.src = 'https://video.twimg.com/sample.mp4'
   harness.mutate('VIDEO')
   harness.mutate('SOURCE')
   vi.advanceTimersByTime(16)
   expect(
-    harness.videos.snapshot.value.posts[0]?.media[0]?.variants[0]?.url,
+    harness.pageMedia.snapshot.value.posts[0]?.media[0]?.variants[0]?.url,
   ).toBe(video.src)
   vi.runAllTimers()
   expect(scan).toHaveBeenCalledTimes(2)
@@ -362,10 +360,10 @@ test('video source changes share one frame and take priority over a pending scan
 
 test('repeated scans keep cleanup bounded and cancel pending work on invalidation', () => {
   const harness = createPageHarness()
-  const { videos } = harness
+  const { pageMedia } = harness
   let scans = 0
 
-  videos.observe(() => scans++)
+  pageMedia.observe(() => scans++)
   expect(vi.getTimerCount(), 'initial scan cancels the replay timer').toBe(0)
   const initialCallbacks = harness.invalidationCallbacks.size
 
@@ -380,7 +378,7 @@ test('repeated scans keep cleanup bounded and cancel pending work on invalidatio
   expect(harness.invalidationCallbacks.size).toBe(initialCallbacks)
 
   harness.mutate()
-  videos.scan()
+  pageMedia.scan()
   expect(vi.getTimerCount(), 'manual scan cancels queued work').toBe(0)
   harness.mutate()
   harness.invalidate()
@@ -388,7 +386,7 @@ test('repeated scans keep cleanup bounded and cancel pending work on invalidatio
   expect(harness.isDisconnected()).toBe(true)
   vi.runOnlyPendingTimers()
   harness.mutate()
-  videos.scan()
+  pageMedia.scan()
   expect(vi.getTimerCount()).toBe(0)
   expect(scans).toBe(102)
 })
@@ -455,4 +453,54 @@ test('removed shadow UIs release callbacks while live UIs still invalidate', asy
   harness.invalidate()
   expect(removals).toBe(102)
   expect(harness.invalidationCallbacks.size).toBe(0)
+})
+
+test('reads the original photo from its own permalink and skips quotes and other posts', () => {
+  const { pageMedia } = createPageHarness('https://x.com/author/status/123')
+
+  function photo(id: string, name: string, quote = false) {
+    return {
+      currentSrc: `https://pbs.twimg.com/media/${name}?format=jpg&name=small`,
+      closest() {
+        return {
+          href: `https://x.com/author/status/${id}/photo/1`,
+          parentElement: { closest: () => (quote ? {} : null) },
+        }
+      },
+    }
+  }
+
+  const article = {
+    querySelector() {
+      return {
+        href: 'https://x.com/author/status/123/analytics',
+      }
+    },
+    querySelectorAll(selector: string) {
+      return selector.includes('/photo/')
+        ? [
+            photo('123', 'own'),
+            photo('456', 'other'),
+            photo('123', 'quote', true),
+          ]
+        : []
+    },
+  }
+
+  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
+    article,
+  ] as unknown as NodeListOf<Element>)
+  pageMedia.scan()
+  pageMedia.scan()
+  expect(pageMedia.snapshot.value.posts).toMatchObject([
+    {
+      id: '123',
+      media: [
+        {
+          kind: 'photo',
+          imageUrl: 'https://pbs.twimg.com/media/own?format=jpg&name=orig',
+        },
+      ],
+    },
+  ])
 })

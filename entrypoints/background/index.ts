@@ -6,24 +6,26 @@ import {
   isUndefined,
 } from '@ntnyq/utils'
 import { browser, defineBackground } from '#imports'
+import { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
+import { downloadRecords } from '~/features/downloads/downloadRecords'
 import {
-  normalizeBatchRequest,
+  normalizeDownloadBatch,
   normalizeDownloadRequest,
-} from '~/utils/download/requests'
+} from '~/features/downloads/requests'
+import {
+  concurrencySetting,
+  readDownloadPreferences,
+} from '~/features/preferences/downloadPreferences'
 import { isAllowedSender } from '~/utils/extension/sender'
 import { isRecord } from '~/utils/isRecord'
 import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
-import {
-  concurrencySetting,
-  getDownloadPreferences,
-} from '~/utils/storage/downloadPreferences'
-import { downloadRecords } from '~/utils/storage/downloadRecords'
 import { isBroadcastId, isPostId, isXUrl } from '~/utils/video/identity'
-import { normalizeMediaUrl } from '~/utils/video/variants'
+import { normalizeVideoUrl } from '~/utils/video/variants'
+import { dispatchDownloads } from './dispatchDownloads'
 import { createDownloadManager } from './downloadManager'
-import type { DownloadPreferences } from '~/types/download'
-import type { DownloadRequest } from '~/types/video'
+import type { DownloadRequest } from '~/features/downloads/types'
+import type { DownloadPreferences } from '~/features/preferences/types'
 
 /**
  * Logger for extension lifecycle, runtime messages, and background operations.
@@ -74,7 +76,7 @@ export default defineBackground(() => {
      * @throws When writing extension storage fails.
      */
     writeRecords: records => downloadRecords.setValue(records),
-    readPreferences: getDownloadPreferences,
+    readPreferences: readDownloadPreferences,
     /**
      * Forwards validated save options to the native downloads API.
      *
@@ -95,7 +97,7 @@ export default defineBackground(() => {
       return (await browser.downloads.search({ id })).filter(
         item =>
           item.byExtensionId === browser.runtime.id
-          && normalizeMediaUrl(item.url) === url,
+          && normalizeVideoUrl(item.url) === url,
       )
     },
     /**
@@ -129,20 +131,23 @@ export default defineBackground(() => {
   const popupUrl = browser.runtime.getURL('/popup.html')
   const replayPageUrl = browser.runtime.getURL('/replay.html')
   const gifPageUrl = browser.runtime.getURL('/gif.html')
+  const imagePageUrl = browser.runtime.getURL('/image.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
-    browser.storage.session.remove(`gifJob:${tabId}`).catch(error => {
-      log.warn('Could not remove GIF conversion task', error)
-    })
+    browser.storage.session
+      .remove([`gifJob:${tabId}`, `imageJob:${tabId}`])
+      .catch(error => {
+        log.warn('Could not remove media task', error)
+      })
   })
 
   /**
-   * Transfers admitted GIF sources to a reloadable, tab-scoped conversion page.
+   * Transfers each group of images or GIFs to its own reloadable task page.
    *
-   * @param requests - Validated GIF source requests in conversion order.
+   * @param requests - Validated requests for a single task type.
    * @param preferences - Filename and save-dialog preferences captured for this job.
    */
-  async function openGifJob(
+  async function openFileJob(
     requests: DownloadRequest[],
     preferences: DownloadPreferences,
   ) {
@@ -156,7 +161,8 @@ export default defineBackground(() => {
       throw new Error('actionFailed')
     }
 
-    const key = `gifJob:${id}`
+    const isImageJob = requests[0]?.type === 'download-image'
+    const key = isImageJob ? `imageJob:${id}` : `gifJob:${id}`
 
     try {
       await browser.storage.session.set({
@@ -166,7 +172,10 @@ export default defineBackground(() => {
           saveAs: preferences.saveAs,
         },
       })
-      await browser.tabs.update(id, { url: gifPageUrl, active: true })
+      await browser.tabs.update(id, {
+        url: isImageJob ? imagePageUrl : gifPageUrl,
+        active: true,
+      })
     } catch (error) {
       await Promise.allSettled([
         browser.storage.session.remove(key),
@@ -177,7 +186,7 @@ export default defineBackground(() => {
     }
   }
 
-  async function getCapturedReplay(tabId: number, broadcastId: string) {
+  async function readCapturedReplay(tabId: number, broadcastId: string) {
     const response: unknown = await browser.tabs.sendMessage(
       tabId,
       { type: 'get-captured-broadcast-replay', broadcastId },
@@ -204,6 +213,8 @@ export default defineBackground(() => {
           'open-broadcast-replay-v1',
           'get-broadcast-replay-v1',
           'get-gif-job',
+          'get-image-job',
+          'download-image',
           'download-video',
           'download-videos',
           'get-downloads',
@@ -231,7 +242,7 @@ export default defineBackground(() => {
           return
         }
 
-        getCapturedReplay(Number(tabId), broadcastId)
+        readCapturedReplay(Number(tabId), broadcastId)
           .then(replay =>
             sendResponse(replay ? { ok: true, replay } : { ok: false }),
           )
@@ -240,12 +251,13 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'get-gif-job') {
+      if (type === 'get-gif-job' || type === 'get-image-job') {
         const tabId = sender.tab?.id
 
         if (
           sender.id !== browser.runtime.id
-          || sender.url !== gifPageUrl
+          || sender.url
+            !== (type === 'get-image-job' ? imagePageUrl : gifPageUrl)
           || isUndefined(tabId)
         ) {
           sendResponse({ ok: false, error: 'invalidSender' })
@@ -253,7 +265,8 @@ export default defineBackground(() => {
           return
         }
 
-        const key = `gifJob:${tabId}`
+        const key =
+          type === 'get-image-job' ? `imageJob:${tabId}` : `gifJob:${tabId}`
 
         browser.storage.session
           .get(key)
@@ -272,6 +285,12 @@ export default defineBackground(() => {
         return
       }
 
+      const isDownload = [
+        'download-video',
+        'download-image',
+        'download-videos',
+      ].includes(type)
+
       /**
        * Validates a trusted sender's message payload and dispatches the requested operation.
        *
@@ -279,9 +298,9 @@ export default defineBackground(() => {
        * @throws When a manager operation fails; the outer listener converts it to an error response.
        */
       async function handleMessage(message: Record<string, unknown>) {
-        const downloadAction = (
-          ['cancel', 'pause', 'resume', 'retry'] as const
-        ).find(action => action === message['action'])
+        const downloadAction = DOWNLOAD_ACTIONS.find(
+          action => action === message['action'],
+        )
 
         if ('force' in message && !isBoolean(message['force'])) {
           return {
@@ -320,7 +339,7 @@ export default defineBackground(() => {
             }
           }
 
-          const replay = await getCapturedReplay(
+          const replay = await readCapturedReplay(
             sourceTab.id,
             broadcastId,
           ).catch(() => undefined)
@@ -341,71 +360,19 @@ export default defineBackground(() => {
           }
         }
 
-        if (type === 'download-video') {
-          const request = normalizeDownloadRequest(message)
+        if (isDownload) {
+          const input =
+            type === 'download-videos'
+              ? normalizeDownloadBatch(message)
+              : normalizeDownloadRequest(message)
 
-          if (request) {
-            if (request.kind === 'animated_gif') {
-              const preferences = await getDownloadPreferences()
-
-              if (preferences.gifDownloadFormat === 'gif') {
-                await openGifJob([request], preferences)
-
-                return {
-                  ok: true,
-                  conversion: 'gif',
-                }
-              }
-            }
-
-            return manager.enqueueDownload(request, message['force'] === true)
-          }
-        } else if (type === 'download-videos') {
-          const requests = normalizeBatchRequest(message)
-
-          if (requests) {
-            if (requests.some(request => request.kind === 'animated_gif')) {
-              const preferences = await getDownloadPreferences()
-
-              if (preferences.gifDownloadFormat === 'gif') {
-                const gifs = requests.filter(
-                  request => request.kind === 'animated_gif',
-                )
-                const videos = requests.filter(
-                  request => request.kind !== 'animated_gif',
-                )
-                const [gifJob, mp4] = await Promise.allSettled([
-                  openGifJob(gifs, preferences),
-                  videos.length
-                    ? manager.batch(videos, message['force'] === true)
-                    : [],
-                ])
-                const results = mp4.status === 'fulfilled' ? mp4.value : []
-                const gifResult =
-                  gifJob.status === 'fulfilled'
-                    ? { ok: true, conversion: 'gif' }
-                    : { ok: false, error: 'actionFailed' }
-                let index = 0
-
-                return {
-                  ok: true,
-                  results: requests.map(({ kind, postId, mediaIndex }) =>
-                    kind === 'animated_gif'
-                      ? { postId, mediaIndex, result: gifResult }
-                      : (results[index++] ?? {
-                          postId,
-                          mediaIndex,
-                          result: { ok: false, error: 'actionFailed' },
-                        }),
-                  ),
-                }
-              }
-            }
-
-            return {
-              ok: true,
-              results: await manager.batch(requests, message['force'] === true),
-            }
+          if (input) {
+            return dispatchDownloads(
+              input,
+              message['force'] === true,
+              manager,
+              openFileJob,
+            )
           }
         } else if (
           type === 'get-downloads'
@@ -429,7 +396,7 @@ export default defineBackground(() => {
           ) {
             return {
               ok: true,
-              removed: await manager.clear(ids),
+              removed: await manager.clearHistory(ids),
             }
           }
         } else if (
@@ -438,7 +405,7 @@ export default defineBackground(() => {
           && Number.isSafeInteger(message['downloadId'])
           && downloadAction
         ) {
-          return manager.action(message['downloadId'], downloadAction)
+          return manager.performAction(message['downloadId'], downloadAction)
         }
 
         return {
