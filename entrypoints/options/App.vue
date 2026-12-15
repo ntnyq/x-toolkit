@@ -7,8 +7,10 @@ import { Button } from '~/components/ui/button'
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
-import DownloadSettings from '~/features/preferences/DownloadSettings.vue'
-import ThemeSettings from '~/features/preferences/ThemeSettings.vue'
+import {
+  DownloadSettings,
+  ThemeSettings,
+} from '~/features/preferences/components'
 
 const { themeStyle } = useTheme()
 

@@ -8,6 +8,8 @@ import {
 
 /**
  * Fetch only the captured playlist, without cookies, redirects or media segments.
+ *
+ * @param playlist - Captured HLS playlist URL to inspect for renditions.
  */
 export async function inspectHlsChoices(playlist: string) {
   const controller = new AbortController()

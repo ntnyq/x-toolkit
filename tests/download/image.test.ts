@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
-import { fetchBestAvailableImage } from '../../features/file-jobs/image'
-import { readBoundedBlob } from '../../features/file-jobs/readBlob'
-import { buildFilename } from '../../features/preferences/filename'
+import { fetchBestAvailableImage } from '../../features/file-jobs/utils/image'
+import { readBoundedBlob } from '../../features/file-jobs/utils/readBlob'
+import { buildFilename } from '../../features/preferences/utils/filename'
 
 const url = 'https://pbs.twimg.com/media/photo.jpg'
 const signal = new AbortController().signal

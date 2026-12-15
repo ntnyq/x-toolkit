@@ -28,6 +28,9 @@ export const EnqueueResultSchema = v.pipe(
   ]),
 )
 
+/**
+ * A single submission and each item in a batch report the same enqueue result.
+ */
 export const DownloadResponseSchema = EnqueueResultSchema
 
 /**

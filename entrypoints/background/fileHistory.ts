@@ -2,6 +2,7 @@ import { isArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { FileHistoryRecordSchema } from '~/schemas/fileJob/history'
+import { sha256Hex } from '~/utils/sha256Hex'
 import { normalizeImageUrl } from '~/utils/video/images'
 import type {
   DownloadRecord,
@@ -13,7 +14,10 @@ const GIF_HISTORY = 'gifDownloadHistory'
 
 type FileRequest = Extract<DownloadRecord['request'], { type: 'file-task' }>
 
-function gifKeys(
+/**
+ * Lists the preferred GIF key first and includes the legacy post position for lookups.
+ */
+function getGifKeys(
   request: Pick<FileRequest, 'postId' | 'mediaIndex' | 'mediaId'>,
 ) {
   const position = `${request.postId}/${request.mediaIndex}`
@@ -22,22 +26,13 @@ function gifKeys(
 }
 
 /**
- * Keep source URLs out of durable tasks, including the duplicate index.
+ * Keeps source URLs out of persistent download records and the duplicate index.
+ *
+ * @param request - Image or GIF request whose identity determines the file key.
  */
-async function digest(value: string) {
-  const hash = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(value),
-  )
-
-  return Array.from(new Uint8Array(hash), byte =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
-}
-
-export function fileKey(request: DownloadRequest) {
-  return digest(
-    request.type === 'download-image' ? request.url : gifKeys(request)[0]!,
+export function getFileKey(request: DownloadRequest) {
+  return sha256Hex(
+    request.type === 'download-image' ? request.url : getGifKeys(request)[0]!,
   )
 }
 
@@ -55,7 +50,9 @@ async function readLegacy(key: typeof IMAGE_HISTORY | typeof GIF_HISTORY) {
   })
 }
 
-/** Older releases wrote separate indexes. Only this serialized manager still removes entries. */
+/**
+ * Older releases wrote separate indexes. Only this serialized manager still removes entries.
+ */
 export function createLegacyHistory() {
   let images: Awaited<ReturnType<typeof readLegacy>> | undefined
   let gifs: Awaited<ReturnType<typeof readLegacy>> | undefined
@@ -70,7 +67,7 @@ export function createLegacyHistory() {
           const url = normalizeImageUrl(item.key)
 
           if (url) {
-            imageKeys.set(item.key, await digest(url))
+            imageKeys.set(item.key, await sha256Hex(url))
           }
         }),
       )
@@ -84,12 +81,19 @@ export function createLegacyHistory() {
     return (gifs ??= await readLegacy(GIF_HISTORY))
   }
 
-  /** A reused native ID or a deleted file must not trigger a legacy prompt. */
+  /**
+   * A reused native ID or a deleted file must not trigger a legacy prompt.
+   *
+   * @param request - Photo or animation to check against legacy history.
+   * @param key - Hashed source URL used for image lookups.
+   */
   async function hasLegacyDownload(request: DownloadRequest, key: string) {
     const previous =
       request.type === 'download-image'
         ? (await readImages()).find(item => imageKeys.get(item.key) === key)
-        : (await readGifs()).find(item => gifKeys(request).includes(item.key))
+        : (await readGifs()).find(item =>
+            getGifKeys(request).includes(item.key),
+          )
 
     if (!previous) {
       return false
@@ -115,7 +119,7 @@ export function createLegacyHistory() {
       }
 
       if (request.kind === 'animated_gif') {
-        for (const key of gifKeys(request)) {
+        for (const key of getGifKeys(request)) {
           animations.add(key)
         }
       } else if (fileKey) {

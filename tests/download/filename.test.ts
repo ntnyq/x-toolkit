@@ -3,7 +3,7 @@ import { DEFAULT_FILENAME_TEMPLATE } from '../../features/preferences/constants'
 import {
   buildFilename,
   validateFilenameTemplate,
-} from '../../features/preferences/filename'
+} from '../../features/preferences/utils/filename'
 
 test('generates the GIF extension and inserts the converted dimensions in the filename', () => {
   const request = { postId: '123', mediaIndex: 1 }

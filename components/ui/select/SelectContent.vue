@@ -46,6 +46,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emit)
 
 /**
  * Handles Escape locally because WXT isolates key events inside the shadow root.
+ *
+ * @param event - Escape key event passed to listeners before closing the menu.
  */
 function handleEscape(event: KeyboardEvent) {
   emit('escapeKeyDown', event)

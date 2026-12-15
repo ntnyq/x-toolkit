@@ -37,6 +37,7 @@ export const PostMetadataSchema = v.object({
 
 /**
  * Captures may omit the preview or include a full-length note.
+ * @default ''
  */
 const PostTextSchema = v.fallback(
   v.pipe(
@@ -70,6 +71,9 @@ export const BroadcastPostSchema = v.pipe(
 /**
  * Apply the capture limit before dropping malformed entries. Generated IDs
  * follow accepted positions, then matching media from the same post merge.
+ *
+ * @param items - Raw media entries in capture order.
+ * @returns Normalized media in first-seen order, or an empty list if none are valid.
  */
 function normalizePostMedia(items: unknown[]) {
   const media: v.InferOutput<typeof MediaItemSchema>[] = []

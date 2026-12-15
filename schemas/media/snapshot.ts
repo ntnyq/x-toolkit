@@ -11,6 +11,10 @@ import { MediaPostSchema } from './post'
 export const PageMediaSnapshotSchema = v.pipe(
   RecordSchema,
   v.object({
+    /**
+     * Whether the page capture script has signaled readiness.
+     * @default false
+     */
     captureReady: v.fallback(v.boolean(), false),
     currentPostId: v.fallback(
       v.optional(

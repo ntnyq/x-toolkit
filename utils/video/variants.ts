@@ -126,7 +126,7 @@ export function selectPreferredVariant(
   variants: VideoVariant[],
   preference: QualityPreference,
 ): VideoVariant | undefined {
-  return preferSortedVariant(normalizeVariants(variants), preference)
+  return selectVariantFromSortedList(normalizeVariants(variants), preference)
 }
 
 /**
@@ -138,7 +138,7 @@ export function selectPreferredVariant(
  * @param preference - Highest quality, smallest size, or a short-edge limit in pixels.
  * @returns The preferred rendition, or undefined for an empty list.
  */
-export function preferSortedVariant<T extends VariantQuality>(
+export function selectVariantFromSortedList<T extends VariantQuality>(
   sortedVariants: readonly T[],
   preference: QualityPreference | `${number}p`,
 ) {

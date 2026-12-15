@@ -9,11 +9,11 @@ changes:
       ja: ポストや記事の原寸画像と動画のカバーを保存できます。画像と動画をまとめて選択でき、原寸画像がない場合は保存したサイズを表示します。
       ko: 게시물과 아티클의 원본 이미지 및 동영상 커버를 저장할 수 있습니다. 이미지와 동영상을 함께 선택할 수 있으며 원본이 없으면 저장한 크기를 표시합니다.
     paths:
-      - features/file-jobs/image.ts
+      - features/file-jobs/utils/image.ts
       - utils/video/entities.ts
-      - features/downloads/DownloadProgress.vue
-      - features/media-selection/MediaRow.vue
-      - features/media-selection/selection.ts
+      - features/downloads/components/DownloadProgress.vue
+      - features/media-selection/components/MediaRow.vue
+      - features/media-selection/utils/selection.ts
     commits: []
   - id: card-and-post-media
     type: changelog.improvement
@@ -38,9 +38,9 @@ changes:
       ja: パネルにカバー、再生時間、長文ポストの冒頭を表示します。元のポストを開いたり、元の投稿者とポスト ID をファイル名に使ったりできます。
       ko: 패널에 커버, 재생 시간 및 긴 게시물의 미리보기를 표시합니다. 원본 게시물을 열고 원본 작성자와 게시물 ID를 파일 이름에 사용할 수 있습니다.
     paths:
-      - features/media-selection/MediaRow.vue
+      - features/media-selection/components/MediaRow.vue
       - utils/video/posts.ts
-      - features/preferences/filename.ts
+      - features/preferences/utils/filename.ts
     commits: []
   - id: shared-video-duplicates
     type: changelog.improvement
@@ -52,8 +52,8 @@ changes:
       ko: 다른 게시물에서 이미 저장한 동영상은 순서나 화질이 달라져도 동영상 ID를 기준으로 중복 다운로드를 알립니다.
     paths:
       - entrypoints/background/downloadManager.ts
-      - features/downloads/requests.ts
-      - features/file-jobs/fileJob.ts
+      - features/downloads/utils/requests.ts
+      - features/file-jobs/utils/fileJob.ts
     commits: []
   - id: compact-media-panel
     type: changelog.improvement
@@ -65,9 +65,9 @@ changes:
       ko: 팝업 높이가 내용에 맞게 조절됩니다. 미디어가 하나면 바로 다운로드할 수 있으며 긴 게시물을 펼치거나 해상도, 비트 전송률, 예상 크기를 한눈에 비교할 수 있습니다.
     paths:
       - entrypoints/popup/App.vue
-      - features/media-selection/QualityOptions.vue
-      - features/media-selection/MediaPostCard.vue
-      - features/media-selection/PageMediaList.vue
+      - features/media-selection/components/QualityOptions.vue
+      - features/media-selection/components/MediaPostCard.vue
+      - features/media-selection/components/PageMediaList.vue
     commits: []
   - id: background-image-queue
     type: changelog.improvement
@@ -80,8 +80,8 @@ changes:
     paths:
       - entrypoints/background/downloadManager.ts
       - entrypoints/background/imageDownload.ts
-      - features/downloads/DownloadHistory.vue
-      - features/downloads/useDownloadSubmission.ts
+      - features/downloads/components/DownloadHistory.vue
+      - features/downloads/composables/useDownloadSubmission.ts
     commits: []
   - id: download-history-details
     type: changelog.improvement
@@ -92,8 +92,8 @@ changes:
       ja: ダウンロード履歴では長いファイル名でも末尾の解像度と拡張子を表示します。ファイル名の全文や失敗の詳細を展開して確認できます。
       ko: 다운로드 기록에 긴 파일 이름의 끝부분에 있는 해상도와 확장자가 표시됩니다. 항목을 펼쳐 전체 파일 이름과 실패 원인을 확인할 수 있습니다.
     paths:
-      - features/downloads/DownloadHistory.vue
-      - features/downloads/DownloadProgress.vue
+      - features/downloads/components/DownloadHistory.vue
+      - features/downloads/components/DownloadProgress.vue
     commits: []
   - id: filename-variable-buttons
     type: changelog.improvement
@@ -104,7 +104,7 @@ changes:
       ja: ファイル名のテンプレートで変数をクリックすると、カーソル位置に挿入するか、選択した文字を置き換えます。変更はすぐにプレビューに反映されます。
       ko: 파일 이름 템플릿에서 변수를 클릭하면 커서 위치에 삽입하거나 선택한 텍스트를 바꿀 수 있습니다. 변경 사항은 미리 보기에 바로 반영됩니다.
     paths:
-      - features/preferences/FilenameSettings.vue
+      - features/preferences/components/FilenameSettings.vue
     commits: []
   - id: download-confirmation-context
     type: changelog.fix
@@ -115,8 +115,8 @@ changes:
       ja: 他のポストが追加されたり表示順が変わったりしても、再ダウンロードの確認が残ります。ポストを切り替えた後もすぐにダウンロードを開始できます。
       ko: 다른 게시물이 추가되거나 순서가 바뀌어도 중복 다운로드 확인이 유지됩니다. 게시물을 전환하면 바로 새 다운로드를 시작할 수 있습니다.
     paths:
-      - features/downloads/useDownloadSubmission.ts
-      - features/media-selection/PageMediaList.vue
+      - features/downloads/composables/useDownloadSubmission.ts
+      - features/media-selection/components/PageMediaList.vue
     commits: []
   - id: cancel-pending-file-jobs
     type: changelog.fix
@@ -127,7 +127,7 @@ changes:
       ja: 権限の確認中にタスクページを閉じると、画像や GIF のダウンロードが開始されなくなりました。
       ko: 권한 확인 중에 작업 페이지를 닫으면 이미지 및 GIF 다운로드가 시작되지 않습니다.
     paths:
-      - features/file-jobs/useFileJobRunner.ts
+      - features/file-jobs/composables/useFileJobRunner.ts
     commits: []
   - id: file-history-duplicate-check
     type: changelog.fix
@@ -151,7 +151,7 @@ changes:
       ja: ダウンロードの再試行や履歴の削除で、応答が不正な場合に成功と表示される問題を修正しました。
       ko: 다운로드를 다시 시도하거나 기록을 지울 때 잘못된 응답을 받아도 성공으로 표시되는 문제를 수정했습니다.
     paths:
-      - features/downloads/useDownloadQueue.ts
+      - features/downloads/composables/useDownloadQueue.ts
       - schemas/download/response.ts
       - tests/download/downloadQueue.test.ts
     commits: []
@@ -164,12 +164,12 @@ changes:
       ja: MP4 と HLS の解像度とビットレートを比較して選ぶか、最高画質を自動選択できます。HLS 動画は MP4 として保存され、画像、GIF、MP4 動画と同じキューで進捗の確認、キャンセル、再試行ができます。
       ko: 한 메뉴에서 MP4와 HLS의 해상도와 비트 전송률을 비교하거나 최고 화질을 자동으로 선택할 수 있습니다. HLS 동영상은 MP4로 저장되며 이미지, GIF, MP4 동영상과 같은 대기열에서 진행 상황 확인, 취소, 재시도가 가능합니다.
     paths:
-      - features/media-selection/QualityOptions.vue
-      - features/media-selection/selection.ts
+      - features/media-selection/components/QualityOptions.vue
+      - features/media-selection/utils/selection.ts
       - entrypoints/background/downloadManager.ts
       - entrypoints/replay/QueueTask.vue
       - entrypoints/replay/downloadReplay.ts
-      - features/file-jobs/useFileJobRunner.ts
+      - features/file-jobs/composables/useFileJobRunner.ts
     commits: []
   - id: article-video-detection
     type: changelog.improvement
@@ -194,9 +194,9 @@ changes:
       ko: 프로필을 탐색하면서 게시물을 수집하고 날짜와 미디어 유형으로 필터링하여 일괄 저장할 수 있습니다. 중단된 작업을 이어서 진행하고 이미 저장한 파일을 건너뛸 수 있습니다.
     paths:
       - entrypoints/archive/App.vue
-      - features/archive/archiveManager.ts
-      - features/archive/archiveScheduler.ts
-      - features/archive/sources/pageCapture.ts
+      - features/archive/utils/archiveManager.ts
+      - features/archive/utils/archiveScheduler.ts
+      - features/archive/utils/sources/pageCapture.ts
     commits: []
   - id: archive-sources-and-export
     type: changelog.feature
@@ -207,7 +207,7 @@ changes:
       ja: 自分の X アーカイブを端末で読み込むか、自分の X API 権限で自動的にページを取得できます。API 利用には料金が発生する場合があります。本文、ファイル一覧、オフライン閲覧用の索引を書き出せます。
       ko: 내 X 데이터 파일을 로컬에서 가져오거나 내 X API 권한으로 페이지를 자동으로 불러올 수 있습니다. API 사용 시 요금이 부과될 수 있습니다. 게시물 본문, 파일 목록과 오프라인 색인을 내보낼 수 있습니다.
     paths:
-      - features/archive/sources/localArchive.ts
-      - features/archive/sources/officialApi.ts
-      - features/archive/archiveExport.ts
+      - features/archive/utils/sources/localArchive.ts
+      - features/archive/utils/sources/officialApi.ts
+      - features/archive/utils/archiveExport.ts
     commits: []

@@ -26,6 +26,9 @@ export const GetBroadcastReplayRequestSchema = v.pipe(
   }),
 )
 
+/**
+ * Open a task page for a video identified by its post, position and media ID.
+ */
 export const OpenHlsVideoRequestSchema = v.pipe(
   RecordSchema,
   v.strictObject({
@@ -34,6 +37,10 @@ export const OpenHlsVideoRequestSchema = v.pipe(
   }),
 )
 
+/**
+ * Request the captured video using the source tab and video identity
+ * encoded in the task page URL.
+ */
 export const GetHlsVideoRequestSchema = v.pipe(
   RecordSchema,
   v.strictObject({ type: v.literal('get-hls-video-v1') }),

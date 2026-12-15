@@ -3,8 +3,8 @@ import * as vue from 'vue'
 import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
 import InlineDownloadButton from '../../entrypoints/content/InlineDownloadButton.vue'
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
-import { useDownloadSubmission } from '../../features/downloads/useDownloadSubmission'
-import { normalizePreferences } from '../../features/preferences/preferences'
+import { useDownloadSubmission } from '../../features/downloads/composables'
+import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
 import type { DownloadRequest } from '../../features/downloads/types'
@@ -21,21 +21,24 @@ vi.mock('vue', async importOriginal => ({
 vi.mock('../../components/shared/IconButton.vue', () => ({
   default: {},
 }))
-vi.mock('../../features/downloads/DuplicateDownloadNotice.vue', () => ({
-  default: {},
+vi.mock('../../features/downloads/components', () => ({
+  DuplicateDownloadNotice: {},
 }))
 vi.mock('../../components/ui/button', () => ({
   Button: {},
 }))
-vi.mock('../../features/preferences/useDownloadPreferences', () => ({
-  useDownloadPreferences() {
-    return {
-      preferences: vue.shallowRef(normalizePreferences({})),
-      isReady: vue.shallowRef(true),
-      preferenceError: vue.shallowRef(''),
-    }
-  },
-}))
+vi.mock(
+  '../../features/preferences/composables/useDownloadPreferences',
+  () => ({
+    useDownloadPreferences() {
+      return {
+        preferences: vue.shallowRef(normalizePreferences({})),
+        isReady: vue.shallowRef(true),
+        preferenceError: vue.shallowRef(''),
+      }
+    },
+  }),
+)
 vi.mock('../../entrypoints/content/usePageTheme', () => ({
   usePageTheme: () => vue.shallowRef('light'),
 }))
@@ -46,7 +49,7 @@ vi.mock('../../composables/useTheme', () => ({
     }
   },
 }))
-vi.mock('../../features/downloads/useDownloadSubmission', () => ({
+vi.mock('../../features/downloads/composables', () => ({
   useDownloadSubmission: vi.fn(),
 }))
 

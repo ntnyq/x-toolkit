@@ -1,5 +1,5 @@
 import { noop } from '@ntnyq/utils'
-import { buildFilename } from '~/features/preferences/filename'
+import { buildFilename } from '~/features/preferences/utils/filename'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { ReplayStorageError } from '~/utils/replay/errors'
 import {
@@ -33,6 +33,8 @@ interface ReplayDownloadOptions
   signal: AbortSignal
   /**
    * Reports phase changes and media segment counts.
+   *
+   * @param progress - Current replay phase or segment download counts.
    */
   onProgress: (progress: ReplayProgress) => void
 }
@@ -167,7 +169,8 @@ export async function downloadReplay(
           })
 
           return {
-            filename,
+            filename: saved?.filename ?? filename,
+            ...(saved?.savedPath ? { savedPath: saved.savedPath } : {}),
             ...(saved ? { savedId: saved.id } : {}),
             bytes: result.file.size,
           }

@@ -42,7 +42,10 @@ const VideoRequestObjectSchema = v.object({
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
 })
 
-// File converter sources stay in session storage, separate from durable history.
+/**
+ * File task history retains the media identity for retries. The source URL
+ * stays in session storage and is excluded from this record.
+ */
 export const FileTaskIdentitySchema = v.object({
   ...RequestEntries,
   type: v.literal('file-task'),
@@ -51,6 +54,10 @@ export const FileTaskIdentitySchema = v.object({
   url: v.optional(v.never()),
 })
 
+/**
+ * Queue an HLS video by its captured identity and quality selection.
+ * The task resolves the playlist from the source tab when it starts.
+ */
 export const HlsDownloadRequestSchema = v.strictObject({
   ...RequestEntries,
   ...HlsVideoIdentitySchema.entries,

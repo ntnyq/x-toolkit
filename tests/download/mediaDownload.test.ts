@@ -43,7 +43,7 @@ async function createInlineDownload(
     browser,
   }))
   const { useDownloadSubmission } =
-    await import('../../features/downloads/useDownloadSubmission')
+    await import('../../features/downloads/composables/useDownloadSubmission')
   const state = scope.run(() =>
     useDownloadSubmission({
       getPosts() {

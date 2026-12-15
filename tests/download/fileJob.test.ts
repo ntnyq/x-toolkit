@@ -1,9 +1,10 @@
+import { hash } from 'node:crypto'
 import { expect, test, vi } from 'vitest'
 import {
   createLegacyHistory,
-  fileKey,
+  getFileKey,
 } from '../../entrypoints/background/fileHistory'
-import { readFileJob } from '../../features/file-jobs/fileJob'
+import { readFileJob } from '../../features/file-jobs/utils/fileJob'
 import type { ImageDownloadRequest } from '../../features/downloads/types'
 
 const { sendMessage, search, get, set } = vi.hoisted(() => ({
@@ -37,6 +38,14 @@ const gif = {
   mediaId: '345',
 } as const
 
+test('file keys hash the image URL or GIF media ID and fall back to the post position', async () => {
+  expect(await getFileKey(request)).toBe(hash('sha256', request.url))
+  expect(await getFileKey(gif)).toBe(hash('sha256', 'gif:345'))
+  expect(await getFileKey({ ...gif, mediaId: undefined })).toBe(
+    hash('sha256', '123/1'),
+  )
+})
+
 test('only restores valid GIF requests tied to queue IDs', async () => {
   const job = {
     requests: [gif],
@@ -46,7 +55,7 @@ test('only restores valid GIF requests tied to queue IDs', async () => {
   }
 
   sendMessage.mockResolvedValue({ ok: true, job })
-  expect(await readFileJob()).toEqual(job)
+  expect(await readFileJob(crypto.randomUUID())).toEqual(job)
 
   for (const fields of [
     { requests: [request] },
@@ -54,7 +63,7 @@ test('only restores valid GIF requests tied to queue IDs', async () => {
     { queueIds: [] },
   ]) {
     sendMessage.mockResolvedValue({ ok: true, job: { ...job, ...fields } })
-    expect(await readFileJob()).toBeUndefined()
+    expect(await readFileJob(crypto.randomUUID())).toBeUndefined()
   }
 })
 
@@ -76,8 +85,8 @@ test('legacy duplicate checks verify ownership, native URL and file existence fo
     gifDownloadHistory: [{ ...record, key: '123/1' }],
   })
   search.mockResolvedValue([native])
-  expect(await hasLegacyDownload(request, await fileKey(request))).toBe(true)
-  expect(await hasLegacyDownload(gif, await fileKey(gif))).toBe(true)
+  expect(await hasLegacyDownload(request, await getFileKey(request))).toBe(true)
+  expect(await hasLegacyDownload(gif, await getFileKey(gif))).toBe(true)
 
   for (const patch of [
     { exists: false },
@@ -86,7 +95,9 @@ test('legacy duplicate checks verify ownership, native URL and file existence fo
     { byExtensionId: 'other' },
   ]) {
     search.mockResolvedValue([{ ...native, ...patch }])
-    expect(await hasLegacyDownload(request, await fileKey(request))).toBe(false)
+    expect(await hasLegacyDownload(request, await getFileKey(request))).toBe(
+      false,
+    )
   }
 })
 
@@ -108,7 +119,7 @@ test('removing selected records also retires their legacy reminders, preserving 
     {
       id: -1,
       filename: 'sample.png',
-      fileKey: await fileKey(request),
+      fileKey: await getFileKey(request),
       request: {
         type: 'file-task',
         kind: 'photo',
@@ -119,7 +130,7 @@ test('removing selected records also retires their legacy reminders, preserving 
     {
       id: -2,
       filename: 'sample.gif',
-      fileKey: await fileKey(gif),
+      fileKey: await getFileKey(gif),
       request: {
         type: 'file-task',
         kind: 'animated_gif',

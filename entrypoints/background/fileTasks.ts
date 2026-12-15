@@ -1,10 +1,10 @@
 import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { IMAGE_PERMISSION } from '~/features/file-jobs/image'
+import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { ImageDownloadRequestSchema } from '~/schemas/download/request'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
-import { createLegacyHistory, fileKey } from './fileHistory'
+import { createLegacyHistory, getFileKey } from './fileHistory'
 import { downloadImage } from './imageDownload'
 import type {
   DownloadRecord,
@@ -13,22 +13,23 @@ import type {
 } from '~/features/downloads/types'
 import type { DownloadPreferences } from '~/features/preferences/types'
 
-export const gifPageUrl = () => browser.runtime.getURL('/gif.html')
-export const accessPageUrl = () => browser.runtime.getURL('/image-access.html')
-const imageKey = (id: number) => `imageSource:${id}`
+export const getGifPageUrl = () => browser.runtime.getURL('/gif.html')
+export const getImageAccessPageUrl = () =>
+  browser.runtime.getURL('/image-access.html')
+const getImageSourceKey = (id: number) => `imageSource:${id}`
 
 export const fileTasks = {
   downloadImage,
   ...createLegacyHistory(),
-  async storeImages(images: Map<number, ImageDownloadRequest>) {
+  async storeImageRequests(images: Map<number, ImageDownloadRequest>) {
     await browser.storage.session.set(
       Object.fromEntries(
-        Array.from(images, ([id, request]) => [imageKey(id), request]),
+        Array.from(images, ([id, request]) => [getImageSourceKey(id), request]),
       ),
     )
   },
-  async readImage(record: DownloadRecord) {
-    const key = imageKey(record.id)
+  async readImageRequest(record: DownloadRecord) {
+    const key = getImageSourceKey(record.id)
     const result = v.safeParse(
       ImageDownloadRequestSchema,
       (await browser.storage.session.get(key))[key],
@@ -39,19 +40,19 @@ export const fileTasks = {
       && result.output.kind === record.request.kind
       && result.output.postId === record.request.postId
       && result.output.mediaIndex === record.request.mediaIndex
-      && (await fileKey(result.output)) === record.fileKey
+      && (await getFileKey(result.output)) === record.fileKey
     ) {
       return result.output
     }
   },
-  async removeImages(ids: number[]) {
+  async removeImageRequests(ids: number[]) {
     if (ids.length) {
-      await browser.storage.session.remove(ids.map(imageKey))
+      await browser.storage.session.remove(ids.map(getImageSourceKey))
     }
   },
-  hasAccess: () => browser.permissions.contains(IMAGE_PERMISSION),
-  async openAccess() {
-    const { id } = await browser.tabs.create({ url: accessPageUrl() })
+  hasImagePermission: () => browser.permissions.contains(IMAGE_PERMISSION),
+  async openImageAccessPage() {
+    const { id } = await browser.tabs.create({ url: getImageAccessPageUrl() })
 
     if (isUndefined(id)) {
       throw new Error('actionFailed')
@@ -62,10 +63,10 @@ export const fileTasks = {
   async ownsTab(tabId: number, image: boolean) {
     return (
       (await browser.tabs.get(tabId).catch(() => undefined))?.url
-      === (image ? accessPageUrl() : gifPageUrl())
+      === (image ? getImageAccessPageUrl() : getGifPageUrl())
     )
   },
-  async openGifs(
+  async openGifJobPage(
     gifs: Map<number, DownloadRequest>,
     { filenameTemplate, saveAs }: DownloadPreferences,
     directories?: string[],
@@ -91,7 +92,7 @@ export const fileTasks = {
           saveAs,
         },
       })
-      await browser.tabs.update(id, { url: gifPageUrl(), active: true })
+      await browser.tabs.update(id, { url: getGifPageUrl(), active: true })
 
       return id
     } catch (error) {
@@ -103,9 +104,17 @@ export const fileTasks = {
       throw error
     }
   },
-  async gifAction(id: number, action: 'start' | 'cancel' | 'retry') {
+  async sendGifTaskAction(
+    id: number,
+    action: 'start' | 'cancel' | 'retry',
+    pageId?: string,
+  ) {
+    if (!pageId) {
+      return false
+    }
+
     const response: unknown = await browser.runtime
-      .sendMessage({ type: 'file-task-action', id, action })
+      .sendMessage({ type: 'file-task-action', id, action, pageId })
       .catch(() => undefined)
 
     return v.is(AcknowledgementSchema, response)

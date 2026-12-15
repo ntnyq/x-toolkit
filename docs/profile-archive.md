@@ -125,26 +125,27 @@ flowchart TD
 | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | [捕获脚本](../entrypoints/capture.content.ts)、[页面媒体](../entrypoints/content/pageMedia.ts)                 | 现有缓存最多 250 条，面板根据当前页面可见帖子生成快照。归档分支在缓存淘汰前处理已授权任务的记录                       |
 | [帖子解析](../utils/video/posts.ts)、[帖子 Schema](../schemas/media/post.ts)                                   | 普通路径过滤无媒体且无直播关联的帖子，正文预览截取 280 字符。归档在过滤和截断前提取必要字段，保持面板原有语义         |
-| [批量请求](../schemas/download/request.ts)、[队列上限](../features/downloads/constants.ts)                     | 每批最多 100 项，批内帖子 ID 与媒体序号的组合唯一。共享队列最多 1,000 个未结束任务，普通历史仅保留最近 200 条结束记录 |
+| [批量请求](../schemas/download/request.ts)、[队列上限](../features/downloads/constants/index.ts)               | 每批最多 100 项，批内帖子 ID 与媒体序号的组合唯一。共享队列最多 1,000 个未结束任务，普通历史仅保留最近 200 条结束记录 |
 | [下载管理器](../entrypoints/background/downloadManager.ts)、[文件任务](../entrypoints/background/fileTasks.ts) | 图片和封面在后台处理。GIF 转换和普通 HLS 视频使用任务页。所有格式共用队列和并发控制                                   |
 | [消息入口](../entrypoints/background/index.ts)、[发送方校验](../utils/extension/sender.ts)                     | 增加归档专用分发和来源绑定，保留现有弹窗、内容脚本及任务页权限                                                        |
-| [文件命名](../features/preferences/filename.ts)                                                                | 原模板只生成文件名，目录由归档模块按受控规则生成并逐段校验                                                            |
+| [文件命名](../features/preferences/utils/filename.ts)                                                          | 原模板只生成文件名，目录由归档模块按受控规则生成并逐段校验                                                            |
 
-### 拟新增目录及职责
+### 归档目录及职责
 
-| 位置                                                    | 职责                                                                                                                                         |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entrypoints/archive/`                                  | `index.html`、`main.ts` 和 `App.vue`，初始化归档页面                                                                                         |
-| `features/archive/sources/`                             | `pageCapture.ts`、`officialApi.ts`、`localArchive.ts` 按实施阶段接入，各自处理来源格式、批次和结束信号                                       |
-| `features/archive/archiveManager.ts`                    | 创建、绑定、接收批次、控制任务、恢复及删除，统一校验状态转换                                                                                 |
-| `features/archive/archiveRepository.ts`                 | IndexedDB 版本迁移、事务、索引、分页和清理                                                                                                   |
-| `features/archive/archiveScheduler.ts`                  | 选择待处理项、分批入队、关联执行结果、处理重试和队列容量                                                                                     |
-| `features/archive/archiveFilter.ts`、`archiveExport.ts` | 筛选归属、生成输出项，以及按需导出清单                                                                                                       |
-| `features/archive/`                                     | `ArchiveSettings.vue`、`ArchiveProgress.vue`、`ArchiveMediaList.vue`、`ArchiveTaskList.vue`、`useArchiveTask.ts`、`constants.ts`、`types.ts` |
-| `schemas/archive/`                                      | 归档专用 Valibot Schema                                                                                                                      |
-| `tests/archive/`、`tests/schemas/archive.test.ts`       | 任务行为、来源解析、持久化和数据校验测试                                                                                                     |
+| 位置                                                                  | 职责                                                                                                                                                                         |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [entrypoints/archive/](../entrypoints/archive/)                       | 初始化归档页面，组合设置、进度、历史记录和媒体列表                                                                                                                           |
+| [features/archive/components/](../features/archive/components/)       | 归档入口、来源选择、任务设置、进度、历史记录和媒体预览                                                                                                                       |
+| [features/archive/composables/](../features/archive/composables/)     | `useArchiveTask` 管理任务操作、本地导入和轮询，`useArchivePage` 管理分页、筛选和视图状态                                                                                     |
+| [features/archive/constants/](../features/archive/constants/)         | 官方 API 的可选主机权限                                                                                                                                                      |
+| [features/archive/types/](../features/archive/types/)                 | 归档清单、本地导入数据、IndexedDB 存储结构与连接类型                                                                                                                         |
+| [features/archive/utils/](../features/archive/utils/)                 | `archiveManager.ts` 管理任务生命周期，`archiveRepository.ts` 处理持久化与分页，`archiveScheduler.ts` 负责调度和重试，`archiveFilter.ts` 与 `archiveExport.ts` 负责筛选和导出 |
+| [features/archive/utils/sources/](../features/archive/utils/sources/) | `pageCapture.ts` 和 `pageBridge.ts` 处理页面采集，`officialApi.ts` 与 `localArchive.ts` 分别处理官方 API 和本地归档                                                          |
+| [features/archive/utils/offline/](../features/archive/utils/offline/) | `index.ts` 生成离线 HTML，`offline.css` 提供内嵌样式                                                                                                                         |
+| [schemas/archive/](../schemas/archive/)                               | 归档数据和消息的 Valibot 校验规则                                                                                                                                            |
+| [tests/archive/](../tests/archive/)                                   | 任务行为、来源解析、持久化和数据校验测试                                                                                                                                     |
 
-`useArchiveTask` 遵循[组合式函数参数规范](../.agents/rules/composables.md)。任务 ID、筛选条件和多个回调使用对象参数，`UseArchiveTaskOptions` 与组合式函数同文件声明。动态数据传入 ref 或 getter，切换任务时取消旧订阅，忽略迟到的旧查询结果。
+`useArchivePage` 遵循[组合式函数参数规范](../.agents/rules/composables.md)。`UseArchivePageOptions` 与组合式函数在同一文件中声明。任务或筛选条件变化时，组合式函数忽略上一次查询的迟到结果。
 
 ## 5. Valibot 数据契约
 

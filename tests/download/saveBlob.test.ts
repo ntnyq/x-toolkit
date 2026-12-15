@@ -16,7 +16,9 @@ vi.mock('#imports', () => ({
 }))
 
 test('a download that completed before listener registration releases both listeners and its URL', async () => {
-  downloads.search.mockResolvedValueOnce([{ state: 'complete' }])
+  downloads.search.mockResolvedValueOnce([
+    { state: 'complete', filename: '/Downloads/file (1).mp4' },
+  ])
   const revoke = vi.spyOn(URL, 'revokeObjectURL')
   const result = await saveBlob(new Blob(['file']), {
     filename: 'file.mp4',
@@ -25,6 +27,7 @@ test('a download that completed before listener registration releases both liste
   })
 
   expect(result.id).toBe(42)
+  expect(result.filename).toBe('file (1).mp4')
   expect(revoke).toHaveBeenCalledWith(result.url)
 
   for (const event of [downloads.onChanged, downloads.onErased]) {
@@ -79,3 +82,43 @@ test('cancelling an active save waits for native cancellation and propagates the
   await expect(pending).rejects.toBe(controller.signal.reason)
   expect(downloads.cancel).toHaveBeenCalledWith(42)
 })
+
+test.each([
+  [
+    'C:\\Downloads\\X-Toolkit\\example\\image (1).jpg',
+    'X-Toolkit/example/image (1).jpg',
+  ],
+  ['/Downloads/other/image (1).jpg', undefined],
+  ['/Downloads/X-Toolkit/example/image.gif', undefined],
+  ['/Downloads/otherX-Toolkit/example/image.jpg', undefined],
+  [undefined, undefined],
+])(
+  'looks up the final file after a completion event and verifies the destination %s',
+  async (filename, savedPath) => {
+    const started = createDeferred<void>()
+
+    downloads.search
+      .mockImplementationOnce(async () => {
+        started.resolve()
+
+        return [{ state: 'in_progress' }]
+      })
+      .mockResolvedValueOnce([{ state: 'complete', filename }])
+
+    const pending = saveBlob(new Blob(['file']), {
+      filename: 'X-Toolkit/example/image.jpg',
+      saveAs: true,
+      signal: new AbortController().signal,
+    })
+
+    await started.promise
+    downloads.onChanged.addListener.mock.lastCall?.[0]({
+      id: 42,
+      state: { current: 'complete' },
+    })
+    const result = await pending
+
+    expect(result.savedPath).toBe(savedPath)
+    expect(result.filename).toBe(filename?.split(/[\\/]/).at(-1))
+  },
+)

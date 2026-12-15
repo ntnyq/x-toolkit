@@ -182,7 +182,7 @@ async function createContent(
     },
   }))
   using _preferences = vi.doMock(
-    '../../features/preferences/downloadPreferences',
+    '../../features/preferences/utils/downloadPreferences',
     () => ({
       downloadButtonPositionSetting: {
         getValue: async () => position,

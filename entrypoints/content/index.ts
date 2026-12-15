@@ -5,8 +5,8 @@ import { createApp, h, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { X_MATCHES } from '~/constants/video'
-import { observeProfile } from '~/features/archive/sources/pageBridge'
-import { profileRoute } from '~/features/archive/sources/pageCapture'
+import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
+import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import App from './App.vue'
@@ -32,8 +32,10 @@ export default defineContentScript({
    */
   async main(ctx) {
     const archive = observeProfile(ctx)
-    const pageMedia = createPageMedia(ctx, archive.embedded)
-    const route = shallowRef(profileRoute(globalThis.location?.href))
+    const pageMedia = createPageMedia(ctx, archive.handleEmbeddedProfile)
+    const route = shallowRef(
+      extractProfileHandleFromUrl(globalThis.location?.href),
+    )
     const isOpen = shallowRef(false)
     const selectedPostId = shallowRef<string>()
 
@@ -70,7 +72,7 @@ export default defineContentScript({
         !sender.tab
         && v.is(v.object({ type: v.literal('get-profile') }), message)
       ) {
-        respond(archive.current() ?? null)
+        respond(archive.getCurrentProfile() ?? null)
 
         return
       }
@@ -79,7 +81,7 @@ export default defineContentScript({
         !sender.tab
         && v.is(v.object({ type: v.literal('bind-profile') }), message)
       ) {
-        respond(archive.bind(message))
+        respond(archive.bindProfileScan(message))
 
         return
       }
@@ -202,7 +204,7 @@ export default defineContentScript({
     }
 
     ctx.addEventListener(window, 'wxt:locationchange', () => {
-      route.value = profileRoute(globalThis.location?.href)
+      route.value = extractProfileHandleFromUrl(globalThis.location?.href)
       selectedPostId.value = undefined
     })
   },

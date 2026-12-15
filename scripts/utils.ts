@@ -6,5 +6,5 @@ import path from 'node:path'
  * @param args - Path segments to resolve after the repository root.
  * @returns The absolute path resolved using the host platform's path rules.
  */
-export const resolve = (...args: string[]): string =>
+export const resolveProjectPath = (...args: string[]): string =>
   path.resolve(import.meta.dirname, '..', ...args)

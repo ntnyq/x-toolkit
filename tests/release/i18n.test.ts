@@ -9,7 +9,7 @@ import {
   FILENAME_TOKEN_NAMES,
   QUALITY_OPTIONS,
 } from '../../features/preferences/constants'
-import { validateFilenameTemplate } from '../../features/preferences/filename'
+import { validateFilenameTemplate } from '../../features/preferences/utils/filename'
 import { formatBytes } from '../../utils/formatBytes'
 import { localizeDocument, localizeDownloadError } from '../../utils/i18n'
 import { formatVariant } from '../../utils/video/variants'

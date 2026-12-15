@@ -9,9 +9,9 @@ import {
   X_MATCHES,
 } from '~/constants/video'
 import {
-  extractProfile,
-  profileRoute,
-} from '~/features/archive/sources/pageCapture'
+  extractProfileAndPosts,
+  extractProfileHandleFromUrl,
+} from '~/features/archive/utils/sources/pageCapture'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
@@ -106,6 +106,7 @@ export default defineContentScript({
      *
      * @param url - URL of the observed X request.
      * @param payload - Parsed JSON response body from an eligible fetch or XHR request.
+     * @param route - Profile handle at request time, used to discard stale profile results.
      */
     function publishCapturedMedia(
       url: string,
@@ -114,12 +115,12 @@ export default defineContentScript({
     ) {
       if (
         route
-        && route === profileRoute(location.href)
+        && route === extractProfileHandleFromUrl(location.href)
         && /\/(?:UserByScreenName|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
           new URL(url, location.href).pathname,
         )
       ) {
-        const result = extractProfile(payload, route)
+        const result = extractProfileAndPosts(payload, route)
 
         if (result) {
           for (let i = 0; i < Math.max(1, result.posts.length); i += 100) {
@@ -175,7 +176,7 @@ export default defineContentScript({
       const url = input instanceof Request ? input.url : String(input)
 
       if (isCaptureUrl(url)) {
-        const route = profileRoute(location.href)
+        const route = extractProfileHandleFromUrl(location.href)
 
         promise
           .then(async response => {
@@ -272,7 +273,7 @@ export default defineContentScript({
        * Releases observers after completion, failure, reopening, or a failed send.
        */
       const url = request.url
-      const route = profileRoute(location.href)
+      const route = extractProfileHandleFromUrl(location.href)
       const cleanup = () => {
         this.removeEventListener('load', onLoad)
         this.removeEventListener('loadend', cleanup)

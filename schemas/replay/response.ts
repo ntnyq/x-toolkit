@@ -14,6 +14,10 @@ export const BroadcastReplayResponseSchema = v.pipe(
   ]),
 )
 
+/**
+ * A successful lookup includes the captured playlist. An unavailable video
+ * can be reported with just the failure flag.
+ */
 export const HlsVideoResponseSchema = v.pipe(
   RecordSchema,
   v.variant('ok', [

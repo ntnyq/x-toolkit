@@ -5,8 +5,8 @@ import IconButton from '~/components/shared/IconButton.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
-import ArchiveButton from '~/features/archive/ArchiveButton.vue'
-import DownloadWorkspace from '~/features/media-selection/DownloadWorkspace.vue'
+import { ArchiveButton } from '~/features/archive/components'
+import { DownloadWorkspace } from '~/features/media-selection/components'
 import { useCurrentTabMedia } from './useCurrentTabMedia'
 
 const {

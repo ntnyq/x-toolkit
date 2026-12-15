@@ -1,9 +1,9 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
-import { createTask } from '~/features/archive/task'
+import { createTask } from '~/features/archive/utils/task'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
 import { fileTasks } from '../../entrypoints/background/fileTasks'
-import { normalizePreferences } from '../../features/preferences/preferences'
+import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import type { Media } from '~/schemas/archive/model'
 import type {
   DownloadRecord,
@@ -972,23 +972,23 @@ function setupFiles() {
   const save = vi.fn<typeof fileTasks.downloadImage>()
   const files = {
     ...fileTasks,
-    hasAccess: async () => true,
+    hasImagePermission: async () => true,
     clearLegacyDownloads: async () => {},
     hasLegacyDownload: async () => false,
-    storeImages: vi.fn(async (images: Map<number, DownloadRequest>) => {
+    storeImageRequests: vi.fn(async (images: Map<number, DownloadRequest>) => {
       for (const id of images.keys()) {
         sources.set(id, poster)
       }
     }),
-    readImage: async (record: DownloadRecord) => sources.get(record.id),
-    async removeImages(ids: number[]) {
+    readImageRequest: async (record: DownloadRecord) => sources.get(record.id),
+    async removeImageRequests(ids: number[]) {
       for (const id of ids) {
         sources.delete(id)
       }
     },
     downloadImage: save,
-    openGifs: async () => 8,
-    gifAction: vi.fn(async () => true),
+    openGifJobPage: async () => 8,
+    sendGifTaskAction: vi.fn(async () => true),
   }
 
   return {
@@ -1080,26 +1080,43 @@ test('only one ready GIF occupies a slot and later videos cannot skip a ready GI
   const [, second, first] = await manager.list()
 
   expect.assert(first && second)
-  expect(await manager.readyGif({ id: first.id, tabId: 9, retry: false })).toBe(
-    false,
-  )
-  await manager.readyGif({ id: first.id, tabId: 8, retry: false })
-  await manager.readyGif({ id: second.id, tabId: 8, retry: false })
-  expect(files.gifAction).not.toHaveBeenCalled()
+  const pageId = crypto.randomUUID()
+
+  await manager.bindGifPage(8, pageId)
+  expect(
+    await manager.markGifReady({
+      id: first.id,
+      tabId: 9,
+      pageId,
+      retry: false,
+    }),
+  ).toBe(false)
+  await manager.markGifReady({ id: first.id, tabId: 8, pageId, retry: false })
+  await manager.markGifReady({ id: second.id, tabId: 8, pageId, retry: false })
+  expect(files.sendGifTaskAction).not.toHaveBeenCalled()
   items.get(1)!.state = 'complete'
   await manager.refresh(1)
-  expect(files.gifAction).toHaveBeenCalledWith(first.id, 'start')
+  expect(files.sendGifTaskAction).toHaveBeenCalledWith(
+    first.id,
+    'start',
+    pageId,
+  )
   items.get(2)!.state = 'complete'
   await manager.refresh(2)
-  expect(files.gifAction).toHaveBeenCalledOnce()
+  expect(files.sendGifTaskAction).toHaveBeenCalledOnce()
   expect(items.has(3)).toBe(true)
   await manager.updateTask({
     id: first.id,
     tabId: 8,
     update: { state: 'complete', filename: 'done.gif', bytes: 4 },
     format: 'gif',
+    pageId,
   })
-  expect(files.gifAction).toHaveBeenCalledWith(second.id, 'start')
+  expect(files.sendGifTaskAction).toHaveBeenCalledWith(
+    second.id,
+    'start',
+    pageId,
+  )
 })
 
 test('restart preserves terminal task states even when an old task tab still exists', async () => {
@@ -1145,8 +1162,7 @@ test('restart preserves terminal task states even when an old task tab still exi
   ])
 })
 
-test('archive holds its receipt across a restart and manual queue history clearing', async () => {
-  const { manager, ports, items, calls } = setup()
+function archiveFixture() {
   const task = createTask(
     {
       type: 'archive-create',
@@ -1180,15 +1196,25 @@ test('archive holds its receipt across a restart and manual queue history cleari
     submission,
   }
 
+  return {
+    task,
+    item,
+    submission,
+  }
+}
+
+test('archive holds its receipt across a restart and manual queue history clearing', async () => {
+  const { manager, ports, items, calls } = setup()
+  const { task, item, submission } = archiveFixture()
+
   await manager.enqueueArchive(task, [item], [request])
   expect(calls[0]).toMatchObject({
     filename: 'X-Toolkit/ntnyq/2026/10/123.mp4',
     saveAs: true,
   })
   await manager.enqueueDownload(request)
-  expect((await manager.performAction(1, 'cancel', { submission })).ok).toBe(
-    false,
-  )
+  await manager.controlArchive(new Set([submission]), 'cancel')
+  expect(items.get(1)?.state).toBe('in_progress')
   const native = items.get(1)
 
   if (!native) {
@@ -1196,15 +1222,266 @@ test('archive holds its receipt across a restart and manual queue history cleari
   }
 
   native.state = 'complete'
+  native.filename = `/Downloads/${item.directory}123 (1).mp4`
   const restored = createDownloadManager(ports)
 
   await restored.refresh()
   expect(await restored.clearHistory()).toBe(0)
-  expect((await restored.archiveSnapshot()).records[0]).toMatchObject({
+  expect((await restored.getArchiveSnapshot()).records[0]).toMatchObject({
     id: 1,
     state: 'complete',
     archiveRefs: [submission],
+    savedPath: `${item.directory}123 (1).mp4`,
+    displayFilename: '123 (1).mp4',
   })
-  await restored.acknowledge(new Set([submission]))
+  expect(JSON.stringify(await ports.readRecords())).not.toContain('/Downloads/')
+  await restored.acknowledgeArchiveSubmissions(new Set([submission]))
   expect(await restored.clearHistory()).toBe(1)
+})
+
+test.each(['pause', 'cancel'] as const)(
+  'archive %s does not dispatch queued items in the mixed batch',
+  async action => {
+    const { ports, calls } = setup({ concurrency: 1 })
+    const { files, save } = setupFiles()
+    const openHls = vi.fn(async () => 9)
+    const manager = createDownloadManager({ ...ports, files, openHls })
+    const { task, item } = archiveFixture()
+
+    task.tabId = 7
+    task.settings.gifDownloadFormat = 'gif'
+    const requests: DownloadRequest[] = [
+      request,
+      { ...request, postId: '2' },
+      { ...request, postId: '3' },
+      poster,
+      { ...request, kind: 'animated_gif', postId: '4' },
+      {
+        type: 'download-hls',
+        postId: '5',
+        mediaId: '55',
+        kind: 'video',
+        mediaIndex: 1,
+        quality: 'highest',
+      },
+    ]
+    const items = requests.map((row, index) => ({
+      ...item,
+      postId: row.postId,
+      key: `12:${String(index).repeat(64)}`,
+      submission: crypto.randomUUID(),
+    }))
+    const refs = new Set(items.map(row => row.submission))
+    const results = await manager.enqueueArchive(task, items, requests)
+    const gif = results[4]?.result
+    const pageId = crypto.randomUUID()
+
+    expect.assert(gif?.ok)
+    await manager.bindGifPage(8, pageId)
+    await manager.markGifReady({
+      id: gif.downloadId,
+      tabId: 8,
+      pageId,
+      retry: false,
+    })
+    expect(calls).toHaveLength(1)
+    await manager.controlArchive(refs, action)
+    expect(calls).toHaveLength(1)
+    expect(save).not.toHaveBeenCalled()
+    expect(openHls).not.toHaveBeenCalled()
+    expect(files.sendGifTaskAction).not.toHaveBeenCalledWith(
+      gif.downloadId,
+      'start',
+      pageId,
+    )
+    expect((await manager.list()).map(row => row.state)).toEqual(
+      Array.from({ length: 6 }, () =>
+        action === 'pause' ? 'paused' : 'cancelled',
+      ),
+    )
+
+    await manager.controlArchive(refs, 'resume')
+    expect((await manager.list()).map(row => row.state)).toEqual(
+      action === 'pause'
+        ? ['queued', 'queued', 'queued', 'queued', 'queued', 'in_progress']
+        : Array.from({ length: 6 }, () => 'cancelled'),
+    )
+  },
+)
+
+test('archive reuse requires the same destination and rendition and preserves shared ownership', async () => {
+  const { manager, calls, items } = setup({ concurrency: 4 })
+  const { task, item, submission } = archiveFixture()
+  const video = { ...request, mediaId: '555' }
+  const other = { ...video, url: video.url.replace('1280x720', '640x360') }
+
+  await manager.enqueueDownload(video)
+  await manager.enqueueArchive(task, [item], [other])
+  await manager.enqueueArchive(
+    task,
+    [{ ...item, submission: crypto.randomUUID() }],
+    [video],
+  )
+  await manager.enqueueArchive(
+    task,
+    [
+      {
+        ...item,
+        directory: 'X-Toolkit/ntnyq/',
+        submission: crypto.randomUUID(),
+      },
+    ],
+    [other],
+  )
+  await manager.enqueueArchive(
+    task,
+    [{ ...item, submission: crypto.randomUUID() }],
+    [other],
+  )
+  expect(calls).toHaveLength(4)
+  expect(calls[1]).toMatchObject({
+    url: other.url,
+    filename: `${item.directory}123.mp4`,
+  })
+  await manager.controlArchive(new Set([submission]), 'cancel')
+  expect(items.get(2)?.state).toBe('in_progress')
+  expect(
+    (await manager.getArchiveSnapshot()).records.map(row => row.id),
+  ).toEqual([2, 3, 4])
+})
+
+test('retrying an archived broadcast restores its source and output settings without reusing the receipt', async () => {
+  const { ports } = setup()
+  const { task, item, submission } = archiveFixture()
+  const openHls = vi.fn(async () => 8)
+  const manager = createDownloadManager({ ...ports, openHls })
+  const replay = { ...item, format: 'replay', broadcastId: 'abc456' } as const
+  const hls = {
+    type: 'download-hls',
+    postId: '123',
+    mediaIndex: 1,
+    kind: 'video',
+    mediaId: 'broadcast-abc456',
+    quality: '720p',
+  } as const
+
+  task.tabId = 7
+  const [entry] = await manager.enqueueArchive(task, [replay], [hls])
+
+  expect.assert(entry?.result.ok)
+  await manager.releaseTab(8)
+  await manager.acknowledgeArchiveSubmissions(new Set([submission]))
+  const restored = createDownloadManager({ ...ports, openHls })
+  const id = entry.result.downloadId
+
+  expect(await restored.findRetrySource(id)).toEqual({
+    type: 'replay',
+    broadcastId: 'abc456',
+  })
+  const retry = await restored.performAction(id, 'retry', { retryTabId: 9 })
+
+  expect.assert(retry.ok && 'downloadId' in retry)
+  expect(openHls).toHaveBeenLastCalledWith(hls, {
+    id: retry.downloadId,
+    broadcastId: 'abc456',
+    sourceTabId: 9,
+  })
+  expect(
+    await restored.claimHls({ id: retry.downloadId, tabId: 8 }),
+  ).toMatchObject({
+    broadcastId: 'abc456',
+    directory: item.directory,
+    filenameTemplate: '{postId}',
+    saveAs: true,
+  })
+  expect((await restored.getArchiveSnapshot()).records).toHaveLength(0)
+})
+
+test('polling only persists durable changes and keeps live progress in memory', async () => {
+  const { ports, items } = setup()
+  const write = vi.spyOn(ports, 'writeRecords')
+  const manager = createDownloadManager(ports)
+
+  for (let i = 0; i < 10; i++) {
+    await manager.list()
+  }
+
+  expect(write).not.toHaveBeenCalled()
+  await manager.enqueueDownload(request)
+  write.mockClear()
+  const native = items.get(1)
+
+  expect.assert(native)
+  native.bytesReceived = 70
+  expect(await manager.list()).toMatchObject([{ bytesReceived: 70 }])
+  await manager.refresh(1)
+  expect(write).not.toHaveBeenCalled()
+  native.state = 'complete'
+  native.filename = '/Downloads/unique.mp4'
+  await manager.list()
+  await manager.list()
+  await createDownloadManager(ports).list()
+  expect(write).toHaveBeenCalledOnce()
+  expect(await ports.readRecords()).toMatchObject([
+    { state: 'complete', displayFilename: 'unique.mp4', bytesReceived: 70 },
+  ])
+})
+
+test('GIF refresh frees the old slot and rejects stale page messages across a worker restart', async () => {
+  const { ports } = setup({ gifDownloadFormat: 'gif' })
+  const { files } = setupFiles()
+  const ownsTab = vi.fn(async () => true)
+  const options = { ...ports, files: { ...files, ownsTab } }
+  const manager = createDownloadManager(options)
+  const gif = { ...request, kind: 'animated_gif' } as const
+  const old = crypto.randomUUID()
+  const pageId = crypto.randomUUID()
+
+  await manager.enqueueBatch([gif, { ...gif, mediaIndex: 2 }])
+  const [second, first] = await manager.list()
+
+  expect.assert(first && second)
+  await manager.bindGifPage(8, old)
+
+  for (const { id } of [first, second]) {
+    await manager.markGifReady({ id, tabId: 8, pageId: old, retry: false })
+  }
+
+  const restored = createDownloadManager(options)
+
+  await restored.refresh()
+  expect((await restored.list()).map(row => row.state)).toEqual([
+    'queued',
+    'in_progress',
+  ])
+  expect(files.sendGifTaskAction).toHaveBeenCalledOnce()
+  await restored.bindGifPage(8, pageId)
+  await restored.bindGifPage(8, old, true)
+  expect(
+    await restored.markGifReady({
+      id: second.id,
+      tabId: 8,
+      pageId: old,
+      retry: false,
+    }),
+  ).toBe(false)
+  await restored.markGifReady({ id: second.id, tabId: 8, pageId, retry: false })
+  expect(
+    await restored.updateTask({
+      id: second.id,
+      tabId: 8,
+      pageId: old,
+      format: 'gif',
+      update: { state: 'cancelled' },
+    }),
+  ).toBe(false)
+  expect((await restored.list()).map(row => row.state)).toEqual([
+    'in_progress',
+    'interrupted',
+  ])
+  await restored.releaseTab(8, true)
+  expect((await restored.list())[0]?.state).toBe('in_progress')
+  ownsTab.mockResolvedValue(false)
+  await restored.releaseTab(8, true)
+  expect((await restored.list())[0]?.state).toBe('interrupted')
 })

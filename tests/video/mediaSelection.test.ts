@@ -1,17 +1,17 @@
 import { expect, test } from 'vitest'
 import { computed, shallowRef, toValue } from 'vue'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '../../features/downloads/constants'
-import { normalizeDownloadBatch } from '../../features/downloads/requests'
+import { normalizeDownloadBatch } from '../../features/downloads/utils/requests'
+import { usePageMediaSelection } from '../../features/media-selection/composables/usePageMediaSelection'
 import {
   createMediaSelectionRows,
   createQuickDownloadRequests,
   createSelectedDownloadRequests,
   setMediaChecked,
-} from '../../features/media-selection/selection'
-import { usePageMediaSelection } from '../../features/media-selection/usePageMediaSelection'
+} from '../../features/media-selection/utils/selection'
 import { normalizeVariants } from '../../utils/video/variants'
 import { stubGlobals } from '../helpers/globals'
-import type { MediaSelectionState } from '../../features/media-selection/selection'
+import type { MediaSelectionState } from '../../features/media-selection/types'
 import type { MediaPost } from '../../types/video'
 
 /**

@@ -3,8 +3,8 @@ import { useTimeoutFn } from '@vueuse/core'
 import { i18n } from '#i18n'
 import IconButton from '~/components/shared/IconButton.vue'
 import { useTheme } from '~/composables/useTheme'
-import DuplicateDownloadNotice from '~/features/downloads/DuplicateDownloadNotice.vue'
-import { useQuickDownload } from '~/features/media-selection/hlsChoices'
+import { DuplicateDownloadNotice } from '~/features/downloads/components'
+import { useQuickDownload } from '~/features/media-selection/composables'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
 
@@ -24,7 +24,7 @@ const { themeStyle } = useTheme()
 const {
   isPending,
   requestError,
-  submitQuick,
+  submitQuickDownload,
   quickRequests,
   duplicateRequests,
   confirmDuplicates,
@@ -67,7 +67,7 @@ async function handleDoubleClick(event: MouseEvent) {
     return
   }
 
-  await submitQuick('batch')
+  await submitQuickDownload('batch')
 }
 
 function confirmDuplicate(event: MouseEvent) {

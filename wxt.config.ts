@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vueComponents from 'unplugin-vue-components/vite'
 import { defineConfig } from 'wxt'
 import { REPLAY_HOST_PERMISSIONS } from './constants/video'
-import { resolve } from './scripts/utils'
+import { resolveProjectPath } from './scripts/utils'
 
 export default defineConfig({
   manifestVersion: 3,
@@ -84,7 +84,7 @@ export default defineConfig({
       plugins: [
         tailwindcss(),
         vueComponents({
-          dirs: [resolve('components')],
+          dirs: [resolveProjectPath('components')],
           dts: 'types/components.d.ts',
           resolvers: [],
         }),

@@ -3,9 +3,9 @@ import { i18n } from '#i18n'
 import IconButton from '~/components/shared/IconButton.vue'
 import { Button } from '~/components/ui/button'
 import { useTheme } from '~/composables/useTheme'
-import DuplicateDownloadNotice from '~/features/downloads/DuplicateDownloadNotice.vue'
-import { useQuickDownload } from '~/features/media-selection/hlsChoices'
-import { useDownloadPreferences } from '~/features/preferences/useDownloadPreferences'
+import { DuplicateDownloadNotice } from '~/features/downloads/components'
+import { useQuickDownload } from '~/features/media-selection/composables'
+import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
 
@@ -26,7 +26,7 @@ const { themeStyle } = useTheme()
 const {
   isPending,
   requestError,
-  submitQuick,
+  submitQuickDownload,
   quickRequests,
   duplicateRequests,
   confirmDuplicates,
@@ -77,7 +77,7 @@ async function handleQuickDownload(event: MouseEvent) {
     return
   }
 
-  await submitQuick('single')
+  await submitQuickDownload('single')
 }
 
 async function confirmDuplicate(event: MouseEvent) {

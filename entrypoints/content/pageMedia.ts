@@ -66,6 +66,7 @@ function readPageBroadcastReplay(broadcastId: string) {
  * Capture messages, replay requests, DOM scans, and teardown share the supplied context.
  *
  * @param ctx - WXT context controlling page events and resource invalidation.
+ * @param onProfile - Receives embedded page data for profile extraction.
  * @returns The snapshot and operations for observing, scanning, and requesting captured posts.
  */
 export function createPageMedia(
@@ -139,6 +140,8 @@ export function createPageMedia(
   /**
    * Update existing buttons without waiting for another DOM scan. A batched scan
    * still discovers newly inserted articles and buttons that need mounting.
+   *
+   * @param post - Newly captured post to merge into the page cache.
    */
   function capturePost(post: MediaPost) {
     cachePost(post)
@@ -207,6 +210,8 @@ export function createPageMedia(
 
   /**
    * Preserve timeline order even when captures arrive out of order.
+   *
+   * @param currentPostId - Post ID from the current route, when available.
    */
   function updateSnapshot(currentPostId: string | undefined) {
     const posts = [...visiblePostIds].flatMap(id => {
@@ -239,6 +244,8 @@ export function createPageMedia(
   /**
    * Batch ordinary mutations. Scan video changes before the next paint, keeping
    * the timer as a fallback for tabs where animation frames are suspended.
+   *
+   * @param videoChanged - Whether a video mutation warrants a scan before the next paint.
    */
   function scheduleScan(videoChanged = false) {
     if (ctx.isInvalid) {

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { downloadReplay } from '~/entrypoints/replay/downloadReplay'
-import { normalizePreferences } from '~/features/preferences/preferences'
+import { normalizePreferences } from '~/features/preferences/utils/preferences'
 import type { HlsSource } from '~/schemas/replay/video'
 
 const { stage, assemble, save } = vi.hoisted(() => ({

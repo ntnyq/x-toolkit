@@ -78,7 +78,7 @@ function createReleaseFixture() {
         messages: Object.fromEntries(
           LOCALES.map(locale => [locale, `${locale}: Release example $1`]),
         ),
-        paths: ['features/preferences/DownloadSettings.vue'],
+        paths: ['features/preferences/components/DownloadSettings.vue'],
         commits: [],
       },
     ],

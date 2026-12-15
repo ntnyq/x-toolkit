@@ -1,7 +1,7 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
-import * as requests from '../../features/downloads/requests'
-import { normalizePreferences } from '../../features/preferences/preferences'
+import * as requests from '../../features/downloads/utils/requests'
+import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { isRecord } from '../../utils/isRecord'
 import { defineBackground } from '../helpers/wxt'
 
@@ -337,7 +337,7 @@ async function createBackground(
     },
   }))
   using _preferences = vi.doMock(
-    '../../features/preferences/downloadPreferences',
+    '../../features/preferences/utils/downloadPreferences',
     () => ({
       async readDownloadPreferences() {
         return normalizePreferences({
@@ -350,7 +350,7 @@ async function createBackground(
     }),
   )
   using _records = vi.doMock(
-    '../../features/downloads/downloadRecords',
+    '../../features/downloads/utils/downloadRecords',
     () => ({
       downloadRecords: { getValue: async () => [], setValue: async () => {} },
     }),
@@ -679,7 +679,7 @@ test('groups X GIFs in one tab and queues ordinary and unclassified videos in in
     { mediaIndex: 2, result: { downloadId: expect.any(Number) } },
   ])
 
-  const message = { type: 'get-gif-job' }
+  const message = { type: 'get-gif-job', pageId: crypto.randomUUID() }
   const wrongPage = await background.send(message, {
     id: 'test',
     url: popupUrl,
@@ -744,7 +744,10 @@ test('GIF tabs reject invalid jobs and image task messages are retired', async (
       'gifJob:8': { ...job, ...change },
     })
     expect(
-      await background.send({ type: 'get-gif-job' }, sender),
+      await background.send(
+        { type: 'get-gif-job', pageId: crypto.randomUUID() },
+        sender,
+      ),
     ).toStrictEqual({ ok: false })
   }
 
@@ -1309,9 +1312,13 @@ test('only the owning GIF tab can become ready and transfers start on a backgrou
 
   expect.assert(isRecord(result))
   const id = result['downloadId']
-  const ready = { type: 'ready-file-task', id, retry: false }
+  const pageId = crypto.randomUUID()
+
+  await background.send({ type: 'get-gif-job', pageId }, owner)
+  const ready = { type: 'ready-file-task', id, pageId, retry: false }
   const complete = {
     type: 'update-file-task',
+    pageId,
     id,
     update: { state: 'complete', bytes: 7, filename: 'test.gif' },
   }
@@ -1323,9 +1330,13 @@ test('only the owning GIF tab can become ready and transfers start on a backgrou
   expect(await background.send(ready, owner)).toEqual({ ok: true })
   expect(background.browser.runtime.sendMessage).toHaveBeenCalledWith({
     type: 'file-task-action',
+    pageId,
     action: 'start',
     id,
   })
+  expect(
+    await background.send({ ...complete, pageId: crypto.randomUUID() }, owner),
+  ).toEqual({ ok: false })
   expect(await background.send(complete, owner)).toEqual({ ok: true })
   expect(
     await background.send({ ...request, kind: 'animated_gif' }, popup),

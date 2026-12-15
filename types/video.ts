@@ -1,8 +1,5 @@
 import type { InferOutput } from 'valibot'
-import type {
-  MediaAttributionSchema,
-  MediaItemSchema,
-} from '~/schemas/media/item'
+import type { MediaItemSchema } from '~/schemas/media/item'
 import type { MediaPostSchema } from '~/schemas/media/post'
 import type { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import type { VideoVariantSchema } from '~/schemas/media/variant'
@@ -24,11 +21,6 @@ export type VideoVariant = InferOutput<typeof VideoVariantSchema>
  * Downloadable media types recognized from X metadata or a matching GIF preview.
  */
 export type VideoMediaKind = InferOutput<typeof VideoMediaKindSchema>
-
-/**
- * Attribution stored per item because shared media can have different creators.
- */
-export type MediaAttribution = InferOutput<typeof MediaAttributionSchema>
 
 /**
  * Normalized media shared by capture, selection and display.

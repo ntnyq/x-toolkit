@@ -5,9 +5,9 @@ import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/label'
 import { useTheme } from '~/composables/useTheme'
+import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { QUALITY_OPTIONS } from '~/features/preferences/constants'
-import { normalizeQuality } from '~/features/preferences/preferences'
-import { useDownloadPreferences } from '~/features/preferences/useDownloadPreferences'
+import { normalizeQuality } from '~/features/preferences/utils/preferences'
 import {
   BroadcastReplayResponseSchema,
   HlsVideoResponseSchema,

@@ -3,13 +3,13 @@ import {
   normalizeDownloadBatch,
   normalizeDownloadRequest,
   normalizeVideoDownloadRequest,
-} from '../../features/downloads/requests'
+} from '../../features/downloads/utils/requests'
 import {
   createMediaSelectionRows,
   createQuickDownloadRequests,
   createSelectedDownloadRequests,
-} from '../../features/media-selection/selection'
-import { buildFilename } from '../../features/preferences/filename'
+} from '../../features/media-selection/utils/selection'
+import { buildFilename } from '../../features/preferences/utils/filename'
 import { normalizeImageUrl } from '../../utils/video/images'
 import { mergePost } from '../../utils/video/media'
 import { extractMediaPosts, normalizePost } from '../../utils/video/posts'

@@ -5,6 +5,7 @@ import { parseThemeColor } from '~/utils/ui/themeColor'
 /**
  * Stored themes resolve to a preset ID or a canonical opaque RGB color.
  * Invalid choices restore the adaptive default.
+ * @default DEFAULT_THEME
  */
 export const ThemeSchema = v.fallback(
   v.union([

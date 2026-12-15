@@ -1,6 +1,6 @@
 import { filterFalsy, pick, removeArrayItemInPlace, unique } from '@ntnyq/utils'
 import { MAX_MEDIA_URL_LENGTH, MAX_VIDEO_VARIANTS } from '../../constants/video'
-import { preferSortedVariant, sortVariants } from '../video/variants'
+import { selectVariantFromSortedList, sortVariants } from '../video/variants'
 import {
   ReplayFormatError,
   ReplayLimitError,
@@ -436,7 +436,8 @@ export function selectReplayVariant(
     : rendition
       ? (compatible.find(item => isSameRendition(item, rendition))
         ?? throwReplayFormatError())
-      : (preferSortedVariant(sorted, quality) ?? throwReplayFormatError())
+      : (selectVariantFromSortedList(sorted, quality)
+        ?? throwReplayFormatError())
 
   // An explicit quality must not silently switch MPEG-TS segments to a different rendition.
   if (rendition) {
@@ -449,7 +450,7 @@ export function selectReplayVariant(
 
   const failedUrls = [...(retry?.failedUrls ?? []), selected.videoUrl]
   const remaining = sorted.filter(item => !failedUrls.includes(item.videoUrl))
-  const alternative = preferSortedVariant(remaining, quality)
+  const alternative = selectVariantFromSortedList(remaining, quality)
   // A replacement segment must work with the audio already selected for the track.
   const segmentAlternatives = sorted.filter(
     item =>
@@ -461,7 +462,7 @@ export function selectReplayVariant(
 
   while (segmentAlternatives.length) {
     const next =
-      preferSortedVariant(segmentAlternatives, quality)
+      selectVariantFromSortedList(segmentAlternatives, quality)
       ?? throwReplayFormatError()
 
     segmentPlaylistUrls.push(next.videoUrl)

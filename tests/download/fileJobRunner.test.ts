@@ -1,7 +1,7 @@
 import { createDeferred } from '@ntnyq/utils'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { effectScope } from 'vue'
-import { useFileJobRunner } from '../../features/file-jobs/useFileJobRunner'
+import { useFileJobRunner } from '../../features/file-jobs/composables/useFileJobRunner'
 
 const { read, save, contains, request } = vi.hoisted(() => ({
   read: vi.fn(),
@@ -14,19 +14,22 @@ let action: (id: number, action: 'start' | 'cancel' | 'retry') => boolean
 const ready = vi.fn()
 const report = vi.fn()
 
-vi.mock('../../features/file-jobs/taskQueue', () => ({
-  listenForFileActions(fn: typeof action) {
+vi.mock('../../features/file-jobs/utils/taskQueue', () => ({
+  listenForFileActions(_pageId: string, fn: typeof action) {
     action = fn
   },
-  readyFileTask: (...args: unknown[]) => ready(...args),
+  markFileTaskReady: (...args: unknown[]) => ready(...args),
   reportFileTask: (...args: unknown[]) => report(...args),
-  fileProgress: vi.fn(),
+  toTaskUpdate: vi.fn(),
 }))
 
 vi.mock('#imports', () => ({
-  browser: { permissions: { contains, request } },
+  browser: {
+    runtime: { sendMessage: async () => {} },
+    permissions: { contains, request },
+  },
 }))
-vi.mock('../../features/file-jobs/fileJob', () => ({
+vi.mock('../../features/file-jobs/utils/fileJob', () => ({
   readFileJob: read,
   downloadFileJobItem: save,
 }))
@@ -124,9 +127,11 @@ test('GIFs register once after a trusted permission gesture and wait for the man
   await job.start({ isTrusted: false } as MouseEvent)
   expect(request).not.toHaveBeenCalled()
   await job.start(click)
+  const pageId = read.mock.calls[0]?.[0]
+
   expect(ready.mock.calls).toEqual([
-    [-1, false],
-    [-2, false],
+    [pageId, -1, false],
+    [pageId, -2, false],
   ])
   expect(save).not.toHaveBeenCalled()
   save.mockImplementationOnce(
@@ -149,10 +154,10 @@ test('GIFs register once after a trusted permission gesture and wait for the man
   )
   job.cancelJob()
   await vi.waitFor(() =>
-    expect(report).toHaveBeenCalledWith(-1, { state: 'cancelled' }),
+    expect(report).toHaveBeenCalledWith(pageId, -1, { state: 'cancelled' }),
   )
   await job.retry(0, click)
-  expect(ready).toHaveBeenLastCalledWith(-1, true)
+  expect(ready).toHaveBeenLastCalledWith(pageId, -1, true)
   expect(action(-1, 'start')).toBe(true)
   await vi.waitFor(() =>
     expect(job.items.value[0]?.state.status).toBe('complete'),

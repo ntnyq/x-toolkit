@@ -30,7 +30,7 @@ test('storage changes override an in-flight snapshot with normalized values and 
   }))
   stubGlobals({ shallowRef, readonly, onScopeDispose })
   const { useDownloadPreferences } =
-    await import('../../features/preferences/useDownloadPreferences')
+    await import('../../features/preferences/composables/useDownloadPreferences')
   const scope = effectScope()
   const state = scope.run(() => useDownloadPreferences())
 

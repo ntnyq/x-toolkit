@@ -202,7 +202,7 @@ download:
   again: 再次下載
   cancelMedia: 取消$1
   cancelled: 已取消下載。
-  created: $1 個影片已加入佇列。
+  created: $1 項媒體已加入下載佇列。
   details: 查看詳情
   duplicateNotice: 所選媒體中有 $1 項已下載，是否再次下載這些項目？
   highest: 下載最高畫質

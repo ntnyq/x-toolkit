@@ -85,6 +85,10 @@ export function readArticleBroadcastIds(article: Element) {
 
 /**
  * Read one article without mutating the page cache or its visibility order.
+ *
+ * @param article - Post element whose links and players should be inspected.
+ * @param currentPostId - Post ID from the current route, when available.
+ * @param getPost - Looks up a captured post by ID.
  */
 export function readArticleMedia(
   article: Element,

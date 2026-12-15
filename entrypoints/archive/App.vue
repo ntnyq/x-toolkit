@@ -27,13 +27,15 @@ import {
 } from '~/components/ui/sheet'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { useTheme } from '~/composables/useTheme'
-import ArchiveHistory from '~/features/archive/ArchiveHistory.vue'
-import ArchiveIcon from '~/features/archive/ArchiveIcon.vue'
-import ArchiveMediaList from '~/features/archive/ArchiveMediaList.vue'
-import ArchiveProgress from '~/features/archive/ArchiveProgress.vue'
-import ArchiveSettings from '~/features/archive/ArchiveSettings.vue'
-import ArchiveSource from '~/features/archive/ArchiveSource.vue'
-import { useArchiveTask } from '~/features/archive/useArchiveTask'
+import {
+  ArchiveHistory,
+  ArchiveIcon,
+  ArchiveMediaList,
+  ArchiveProgress,
+  ArchiveSettings,
+  ArchiveSource,
+} from '~/features/archive/components'
+import { useArchiveTask } from '~/features/archive/composables'
 import type { Task } from '~/schemas/archive/model'
 
 const { themeStyle } = useTheme()
@@ -49,16 +51,16 @@ const {
   access,
   error: archiveError,
   busy,
-  load,
-  create,
-  select,
-  selectPage,
-  focus,
+  handleArchiveFileChange,
+  createArchiveTask,
+  performMediaAction,
+  setPageMediaSelection,
+  focusSourceTab,
   profile,
-  action,
-  forget,
-  downloadManifest,
-  fail,
+  performTaskAction,
+  revokeArchiveApiAccess,
+  exportArchiveFiles,
+  setArchiveError,
 } = useArchiveTask()
 const narrow = useMediaQuery('(max-width: 900px)')
 const dark = useStorage(
@@ -177,7 +179,7 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
             v-bind="historyProps" /></SheetContent
       ></Sheet>
       <input
-        @change="load($event, true)"
+        @change="handleArchiveFileChange($event, true)"
         ref="inputRef"
         :disabled="busy"
         type="file"
@@ -247,9 +249,9 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
           </template>
           <template v-else-if="task">
             <ArchiveProgress
-              @action="action"
-              @focus="focus"
-              @export="downloadManifest"
+              @action="performTaskAction"
+              @focus="focusSourceTab"
+              @export="exportArchiveFiles"
               @failed="listRef?.showFailed()"
               @increment="choose('', task)"
               :key="task.id"
@@ -260,8 +262,8 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
               :connected="!!connected"
             >
               <ArchiveSource
-                @load="load"
-                @forget="forget"
+                @load="handleArchiveFileChange"
+                @forget="revokeArchiveApiAccess"
                 v-model="source"
                 v-model:access="access"
                 v-model:budget="budget"
@@ -271,9 +273,9 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
               />
             </ArchiveProgress>
             <ArchiveMediaList
-              @error="fail"
-              @select="select"
-              @select-page="selectPage"
+              @error="setArchiveError"
+              @select="performMediaAction"
+              @select-page="setPageMediaSelection"
               ref="listRef"
               :key="task.id"
               :task
@@ -283,7 +285,7 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
           </template>
           <ArchiveSettings
             @cancel="back"
-            @create="create"
+            @create="createArchiveTask"
             v-model="source"
             v-else
             :key="revision"
@@ -293,8 +295,8 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
             :busy
           >
             <ArchiveSource
-              @load="load"
-              @forget="forget"
+              @load="handleArchiveFileChange"
+              @forget="revokeArchiveApiAccess"
               v-model="source"
               v-model:access="access"
               v-model:budget="budget"

@@ -1,40 +1,43 @@
 import { openDB } from 'idb'
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
-import { dateBounds, projectPost } from '~/features/archive/archiveFilter'
+import {
+  getDateBounds,
+  projectPost,
+} from '~/features/archive/utils/archiveFilter'
 import {
   finishScan,
-  ingest,
-  openArchive,
-  readPage,
+  ingestArchivePosts,
+  openArchiveDatabase,
+  readArchivePage,
   readTask,
   removeTask,
   saveTask,
-  selectPage,
-} from '~/features/archive/archiveRepository'
+  setPageMediaSelection,
+} from '~/features/archive/utils/archiveRepository'
 import {
-  capacity,
-  createScheduler,
-  sourceKey,
-} from '~/features/archive/archiveScheduler'
-import { archivePhase } from '~/features/archive/presentation'
+  createArchiveScheduler,
+  getAvailableSubmissionCount,
+  getSourceKey,
+} from '~/features/archive/utils/archiveScheduler'
+import { getArchivePhase } from '~/features/archive/utils/presentation'
 import {
-  dataPath,
+  normalizeArchiveEntryPath,
   parseDataFile,
-  readLocal,
-} from '~/features/archive/sources/localArchive'
+  readLocalArchive,
+} from '~/features/archive/utils/sources/localArchive'
 import {
-  advance,
-  apiUrl,
-  fetchPage,
+  advanceCheckpoint,
+  buildApiUrl,
+  fetchApiPage,
   parseApiPage,
-} from '~/features/archive/sources/officialApi'
+} from '~/features/archive/utils/sources/officialApi'
 import {
-  extractProfile,
-  profileRoute,
-} from '~/features/archive/sources/pageCapture'
-import { createTask } from '~/features/archive/task'
-import { normalizePreferences } from '~/features/preferences/preferences'
+  extractProfileAndPosts,
+  extractProfileHandleFromUrl,
+} from '~/features/archive/utils/sources/pageCapture'
+import { createTask } from '~/features/archive/utils/task'
+import { normalizePreferences } from '~/features/preferences/utils/preferences'
 import { ArchiveRequestSchema } from '~/schemas/archive/messages'
 import {
   ArchiveOptionsSchema,
@@ -114,14 +117,20 @@ test('validates archive boundaries before persistence or assignment', () => {
     'explore',
     'example/likes',
   ]) {
-    expect(profileRoute(`https://x.com/${path}`)).toBeUndefined()
+    expect(extractProfileHandleFromUrl(`https://x.com/${path}`)).toBeUndefined()
   }
 
-  expect(profileRoute('https://mobile.twitter.com/Example/with_replies')).toBe(
+  expect(
+    extractProfileHandleFromUrl(
+      'https://mobile.twitter.com/Example/with_replies',
+    ),
+  ).toBe('example')
+  expect(
+    extractProfileHandleFromUrl('https://example.x.com/Example'),
+  ).toBeUndefined()
+  expect(extractProfileHandleFromUrl('https://x.com/Example/media')).toBe(
     'example',
   )
-  expect(profileRoute('https://example.x.com/Example')).toBeUndefined()
-  expect(profileRoute('https://x.com/Example/media')).toBe('example')
   expect(v.is(RelativePath, 'X-Toolkit/example/2025/01/a.mp4')).toBe(true)
 
   for (const path of [
@@ -161,7 +170,7 @@ test('validates archive boundaries before persistence or assignment', () => {
       posts: Array.from({ length: 101 }, () => post(1)),
     }),
   ).toBe(false)
-  const { before, after } = dateBounds({
+  const { before, after } = getDateBounds({
     mode: 'dateRange',
     start: '2026-03-08',
     end: '2026-03-08',
@@ -220,7 +229,7 @@ test('only timeline owners contribute, including top level quotes, replies, pins
     entry(tweet('5'), 'promoted-tweet-5'),
     entry(tweet('6'), 'who-to-follow-0'),
   ]
-  const page = extractProfile(
+  const page = extractProfileAndPosts(
     {
       data: {
         user: {
@@ -253,10 +262,10 @@ test('only timeline owners contribute, including top level quotes, replies, pins
 })
 
 test('latest counts text posts before projecting formats and uses decimal IDs to break ties', async () => {
-  const db = await openArchive(crypto.randomUUID())
+  const db = await openArchiveDatabase(crypto.randomUUID())
   const task = create('page', { scope: { mode: 'latest', limit: 2 } })
 
-  await ingest(
+  await ingestArchivePosts(
     db,
     task,
     [
@@ -269,13 +278,13 @@ test('latest counts text posts before projecting formats and uses decimal IDs to
     async () => {},
   )
   await finishScan(db, task, 'user')
-  const page = await readPage(db, {
+  const page = await readArchivePage(db, {
     type: 'archive-page',
     id: task.id,
     offset: 0,
   })
 
-  const preview = await readPage(db, {
+  const preview = await readArchivePage(db, {
     type: 'archive-page',
     id: task.id,
     offset: 0,
@@ -295,19 +304,19 @@ test('latest counts text posts before projecting formats and uses decimal IDs to
 
 test('10,000 outputs survive eviction, queue restarts and history removal, then skip confirmed files', async () => {
   const name = crypto.randomUUID()
-  let db = await openArchive(name)
+  let db = await openArchiveDatabase(name)
   const task = create()
   const sources: Record<string, DownloadRequest> = {}
 
   for (let n = 0; n < 10000; n += 100) {
-    await ingest(
+    await ingestArchivePosts(
       db,
       task,
       Array.from({ length: 100 }, (_, i) => post(n + i + 1)),
       async rows => {
         for (const row of rows) {
           if (row.request) {
-            sources[sourceKey(row.item)] = row.request
+            sources[getSourceKey(row.item)] = row.request
           }
         }
       },
@@ -316,8 +325,13 @@ test('10,000 outputs survive eviction, queue restarts and history removal, then 
 
   await finishScan(db, task, 'end')
   expect(
-    (await readPage(db, { type: 'archive-page', id: task.id, offset: 9999 }))
-      .items[0]?.postId,
+    (
+      await readArchivePage(db, {
+        type: 'archive-page',
+        id: task.id,
+        offset: 9999,
+      })
+    ).items[0]?.postId,
   ).toBe('1')
   task.download = 'downloading'
   await saveTask(db, task)
@@ -326,15 +340,15 @@ test('10,000 outputs survive eviction, queue restarts and history removal, then 
   let max = 0
 
   function runner() {
-    return createScheduler(
+    return createArchiveScheduler(
       {
-        async archiveSnapshot() {
+        async getArchiveSnapshot() {
           return {
             records,
             outstanding: records.length,
           }
         },
-        async acknowledge(refs) {
+        async acknowledgeArchiveSubmissions(refs) {
           for (const [i, record] of records.entries().toArray().reverse()) {
             if (refs.has(record.archiveRefs?.[0] ?? '')) {
               records.splice(i, 1)
@@ -358,6 +372,10 @@ test('10,000 outputs survive eviction, queue restarts and history removal, then 
             records.push({
               id,
               archiveRefs: [item?.submission ?? ''],
+              archiveKey: item?.key,
+              directory: item?.directory,
+              savedPath: `${item?.directory}file.mp4`,
+              displayFilename: 'file.mp4',
               filename: `${item?.directory}file.mp4`,
               request,
               state: 'in_progress',
@@ -372,13 +390,9 @@ test('10,000 outputs survive eviction, queue restarts and history removal, then 
             }
           })
         },
-        async performAction() {
-          return {
-            ok: true,
-          }
-        },
+        async controlArchive() {},
       },
-      { read: async () => sources, wake() {} },
+      { read: async () => sources, scheduleArchiveUpdate() {} },
     )
   }
 
@@ -389,7 +403,7 @@ test('10,000 outputs survive eviction, queue restarts and history removal, then 
 
     if (i === 1) {
       db.close()
-      db = await openArchive(name)
+      db = await openArchiveDatabase(name)
       scheduler = runner()
     }
 
@@ -413,10 +427,10 @@ test('10,000 outputs survive eviction, queue restarts and history removal, then 
   })
   const next = create()
 
-  await ingest(db, next, [post(1), post(10001)], async () => {})
+  await ingestArchivePosts(db, next, [post(1), post(10001)], async () => {})
   expect(next.counts).toMatchObject({ waiting: 1, skipped: 1 })
-  expect(capacity(999, 30)).toBe(1)
-  expect(capacity(0, 100)).toBe(0)
+  expect(getAvailableSubmissionCount(999, 30)).toBe(1)
+  expect(getAvailableSubmissionCount(0, 100)).toBe(0)
   db.close()
 }, 90000)
 
@@ -426,15 +440,15 @@ test('empty API pages advance, repeated cursors pause and search uses bounded wi
   expect(
     parseApiPage(task, { meta: { result_count: 0, next_token: 'abc' } }),
   ).toEqual({ posts: [], next: 'abc' })
-  expect(await advance(task, 'abc')).toBe('running')
-  expect(apiUrl(task).searchParams.get('pagination_token')).toBe('abc')
-  expect(await advance(task, 'abc')).toBe('cursor')
+  expect(await advanceCheckpoint(task, 'abc')).toBe('running')
+  expect(buildApiUrl(task).searchParams.get('pagination_token')).toBe('abc')
+  expect(await advanceCheckpoint(task, 'abc')).toBe('cursor')
   const search = create('search')
   const before = search.checkpoint.before
 
-  expect(await advance(search)).toBe('running')
+  expect(await advanceCheckpoint(search)).toBe('running')
   expect(search.checkpoint.before).toBeLessThan(before)
-  expect(apiUrl(search).searchParams.get('query')).toBe('from:example')
+  expect(buildApiUrl(search).searchParams.get('query')).toBe('from:example')
 
   for (const [status, reason] of [
     [429, 'rate'],
@@ -446,18 +460,18 @@ test('empty API pages advance, repeated cursors pause and search uses bounded wi
       vi.fn().mockResolvedValue(new Response(null, { status })),
     )
     expect(
-      await fetchPage(task, 'demo', new AbortController().signal),
+      await fetchApiPage(task, 'demo', new AbortController().signal),
     ).toMatchObject({ reason })
   }
 })
 
 test('offline imports never evaluate scripts or read DMs, and match only the linked photo', async () => {
-  expect(dataPath('data/direct-messages.js')).toBeUndefined()
-  expect(() => dataPath('data/../tweets.js')).toThrow()
+  expect(normalizeArchiveEntryPath('data/direct-messages.js')).toBeUndefined()
+  expect(() => normalizeArchiveEntryPath('data/../tweets.js')).toThrow()
   expect(() =>
     parseDataFile('window.YTD.tweets.part0 = [];alert(1)', 'tweets'),
   ).toThrow()
-  const data = await readLocal([
+  const data = await readLocalArchive([
     new File(
       [
         'window.YTD.account.part0 = [{"account":{"accountId":"111","username":"example"}}]',
@@ -477,9 +491,9 @@ test('offline imports never evaluate scripts or read DMs, and match only the lin
   expect(data.posts[0]?.text).toBe('Hello')
   expect(data.attachments.get('123:1:photo')?.size).toBe(3)
   const task = create('local')
-  const db = await openArchive(crypto.randomUUID())
+  const db = await openArchiveDatabase(crypto.randomUUID())
 
-  await ingest(db, task, data.posts, async () => {})
+  await ingestArchivePosts(db, task, data.posts, async () => {})
   await removeTask(db, task)
   expect(await db.count('posts')).toBe(0)
   db.close()
@@ -492,13 +506,13 @@ test('changed media identity and output type always receive separate keys', asyn
     item.imageUrl = 'https://pbs.twimg.com/media/abc.jpg'
   }
 
-  const row = await projectPost(task, entry, dateBounds(task.options.scope))
+  const row = await projectPost(task, entry, getDateBounds(task.options.scope))
 
   expect(new Set(row.outputs.map(output => output.item.key)).size).toBe(2)
 })
 
 test('rotates three active accounts and respects the shared queue limit', async () => {
-  const db = await openArchive(crypto.randomUUID())
+  const db = await openArchiveDatabase(crypto.randomUUID())
   const owners: string[] = []
   const sources: Record<string, DownloadRequest> = {}
 
@@ -507,7 +521,7 @@ test('rotates three active accounts and respects the shared queue limit', async 
 
     task.profile = { userId: String(i), author: `example${i}` }
     task.created = i
-    await ingest(
+    await ingestArchivePosts(
       db,
       task,
       [
@@ -517,22 +531,22 @@ test('rotates three active accounts and respects the shared queue limit', async 
       async rows => {
         for (const row of rows) {
           if (row.request) {
-            sources[sourceKey(row.item)] = row.request
+            sources[getSourceKey(row.item)] = row.request
           }
         }
       },
     )
   }
 
-  const scheduler = createScheduler(
+  const scheduler = createArchiveScheduler(
     {
-      async archiveSnapshot() {
+      async getArchiveSnapshot() {
         return {
           records: [],
           outstanding: 999,
         }
       },
-      acknowledge: async () => {},
+      acknowledgeArchiveSubmissions: async () => {},
       async enqueueArchive(task, _, requests) {
         owners.push(task.profile.userId)
 
@@ -542,13 +556,9 @@ test('rotates three active accounts and respects the shared queue limit', async 
           result: { ok: false as const, error: 'duplicateDownload' },
         }))
       },
-      async performAction() {
-        return {
-          ok: true,
-        }
-      },
+      async controlArchive() {},
     },
-    { read: async () => sources, wake() {} },
+    { read: async () => sources, scheduleArchiveUpdate() {} },
   )
 
   for (let i = 0; i < 6; i++) {
@@ -589,10 +599,10 @@ test('incremental archives reject foreign accounts, overlap recent successes and
 })
 
 test('eligible posts paginate before slicing and page selection is bounded and atomic', async () => {
-  const db = await openArchive(crypto.randomUUID())
+  const db = await openArchiveDatabase(crypto.randomUUID())
   const task = create()
 
-  await ingest(
+  await ingestArchivePosts(
     db,
     task,
     Array.from({ length: 106 }, (_, i) => ({
@@ -608,11 +618,11 @@ test('eligible posts paginate before slicing and page selection is bounded and a
     offset: 50,
     posts: true,
   } as const
-  const page = await readPage(db, query)
+  const page = await readArchivePage(db, query)
 
   expect(page.total).toBe(53)
   expect(page.posts.map(p => p.id)).toEqual(['5', '3', '1'])
-  const first = await readPage(db, { ...query, posts: false, offset: 0 })
+  const first = await readArchivePage(db, { ...query, posts: false, offset: 0 })
   const sorts = first.items.map(item => item.sort)
   const batch = {
     type: 'archive-select-page',
@@ -628,18 +638,21 @@ test('eligible posts paginate before slicing and page selection is bounded and a
   }
 
   await expect(
-    selectPage(db, { ...batch, sorts: [...sorts.slice(1), 'missing'] }),
+    setPageMediaSelection(db, {
+      ...batch,
+      sorts: [...sorts.slice(1), 'missing'],
+    }),
   ).rejects.toThrow('invalid')
   expect((await readTask(db, task.id)).counts.waiting).toBe(53)
-  await selectPage(db, batch)
-  await selectPage(db, batch)
+  await setPageMediaSelection(db, batch)
+  await setPageMediaSelection(db, batch)
   expect((await readTask(db, task.id)).counts).toMatchObject({
     waiting: 3,
     excluded: 50,
   })
   expect(
     (
-      await readPage(db, {
+      await readArchivePage(db, {
         ...query,
         posts: false,
         offset: 0,
@@ -647,7 +660,7 @@ test('eligible posts paginate before slicing and page selection is bounded and a
       })
     ).items.map(i => i.postId),
   ).toEqual(['5', '3', '1'])
-  await selectPage(db, { ...batch, selected: true })
+  await setPageMediaSelection(db, { ...batch, selected: true })
   expect((await readTask(db, task.id)).counts.waiting).toBe(53)
   db.close()
 })
@@ -655,20 +668,20 @@ test('eligible posts paginate before slicing and page selection is bounded and a
 test('history prioritizes downloads and unresolved media after collection ends', () => {
   const task = create()
 
-  expect(archivePhase(task)).toBe('scanning')
+  expect(getArchivePhase(task)).toBe('scanning')
   task.scan = 'completed'
   task.counts.waiting = 1
-  expect(archivePhase(task)).toBe('ready')
+  expect(getArchivePhase(task)).toBe('ready')
   task.download = 'downloading'
-  expect(archivePhase(task)).toBe('downloading')
+  expect(getArchivePhase(task)).toBe('downloading')
   task.download = 'paused'
-  expect(archivePhase(task)).toBe('paused')
+  expect(getArchivePhase(task)).toBe('paused')
   task.download = 'completed'
   task.counts.waiting = 0
   task.counts.review = 1
-  expect(archivePhase(task)).toBe('attention')
+  expect(getArchivePhase(task)).toBe('attention')
   task.counts.review = 0
-  expect(archivePhase(task)).toBe('done')
+  expect(getArchivePhase(task)).toBe('done')
 })
 
 test('upgrading a saved archive indexes only matching posts and preserves the other records', async () => {
@@ -686,14 +699,14 @@ test('upgrading a saved archive indexes only matching posts and preserves the ot
   const { post: row } = await projectPost(
     task,
     post(42),
-    dateBounds(task.options.scope),
+    getDateBounds(task.options.scope),
   )
 
   await legacy.put('posts', row)
   await legacy.put('posts', { ...row, id: '43', eligible: false })
   legacy.close()
-  const db = await openArchive(name)
-  const result = await readPage(db, {
+  const db = await openArchiveDatabase(name)
+  const result = await readArchivePage(db, {
     type: 'archive-page',
     id: task.id,
     offset: 0,
@@ -704,4 +717,157 @@ test('upgrading a saved archive indexes only matching posts and preserves the ot
   expect(result.posts).toEqual([row])
   expect(await db.count('posts')).toBe(2)
   db.close()
+})
+
+test.each(['page', 'local'] as const)(
+  'incremental %s selection applies the overlap and cutoff while retaining source positions',
+  async source => {
+    const db = await openArchiveDatabase(crypto.randomUUID())
+    const previous = create(source)
+
+    previous.scan = 'completed'
+    previous.download = 'completed'
+    previous.checkpoint.latest = '2025-03-02T12:00:00.000Z'
+    const incremental = () =>
+      createTask(
+        {
+          type: 'archive-create',
+          source,
+          profile,
+          budget: 5,
+          options: {
+            ...options,
+            scope: { mode: 'incremental', previousTaskId: previous.id },
+          },
+        },
+        normalizePreferences({}),
+        previous,
+      )
+    const task = incremental()
+    const rows = [
+      post(1),
+      { ...post(2), createdAt: '2025-03-01T12:00:00.000Z' },
+      { ...post(3), createdAt: '2025-03-03T00:00:00.000Z' },
+      { ...post(4), createdAt: new Date(task.checkpoint.before).toISOString() },
+      { ...post(5), createdAt: undefined },
+    ]
+
+    await ingestArchivePosts(db, task, rows, async () => {})
+    expect(task.checkpoint).toMatchObject({
+      position: 5,
+      selected: 2,
+      latest: rows[2]?.createdAt,
+    })
+    expect((await db.getAll('media')).map(item => item.postId)).toEqual([
+      '3',
+      '2',
+    ])
+    previous.counts.failed = 1
+    const rescan = incremental()
+
+    await ingestArchivePosts(db, rescan, rows, async () => {})
+    expect(rescan.checkpoint.selected).toBe(4)
+    db.close()
+  },
+)
+
+test('archive receipts index confirmed browser names and send unverifiable destinations to review', async () => {
+  const db = await openArchiveDatabase(crypto.randomUUID())
+  const task = create()
+  const sources: Record<string, DownloadRequest> = {}
+  const records: DownloadRecord[] = []
+
+  await ingestArchivePosts(
+    db,
+    task,
+    [post(1), post(2), post(3)],
+    async rows => {
+      for (const { item, request } of rows) {
+        if (request) {
+          sources[getSourceKey(item)] = request
+        }
+      }
+    },
+  )
+  task.download = 'downloading'
+  await finishScan(db, task, 'end')
+  const scheduler = createArchiveScheduler(
+    {
+      async getArchiveSnapshot() {
+        return {
+          outstanding: 0,
+          records,
+        }
+      },
+      async acknowledgeArchiveSubmissions() {},
+      async controlArchive() {},
+      async enqueueArchive(_, items, requests) {
+        return requests.map((request, index) => {
+          const item = items[index]
+
+          expect.assert(item?.submission && request.type === 'download-video')
+          records.push({
+            id: index + 1,
+            request,
+            archiveKey: item.key,
+            archiveRefs: [item.submission],
+            directory: item.directory,
+            filename: `${item.directory}video.mp4`,
+            displayFilename: 'video (1).mp4',
+            savedPath:
+              index === 0
+                ? `${item.directory}video (1).mp4`
+                : index === 1
+                  ? 'X-Toolkit/other/video (1).mp4'
+                  : undefined,
+            state: 'complete',
+            bytesReceived: 20,
+          })
+
+          return {
+            postId: request.postId,
+            mediaIndex: request.mediaIndex,
+            result: { ok: true as const, downloadId: index + 1 },
+          }
+        })
+      },
+    },
+    { read: async () => sources, scheduleArchiveUpdate() {} },
+  )
+
+  await scheduler.tick(db)
+  await scheduler.tick(db)
+  expect(await readTask(db, task.id)).toMatchObject({
+    counts: { saved: 1, review: 2 },
+    bytes: 20,
+  })
+  expect(await db.getAll('files')).toMatchObject([
+    { path: 'X-Toolkit/example/2025/01/video (1).mp4' },
+  ])
+  db.close()
+})
+
+test('GIF archive identity includes the requested source quality and output format', async () => {
+  const task = create('page')
+  const entry = post(42)
+  const bounds = getDateBounds(task.options.scope)
+
+  for (const media of entry.media) {
+    media.kind = 'animated_gif'
+  }
+
+  task.settings.gifDownloadFormat = 'gif'
+  task.settings.quality = 'highest'
+  const original = await projectPost(task, entry, bounds)
+
+  task.settings.quality = '720p'
+  const capped = await projectPost(task, entry, bounds)
+
+  task.settings.gifDownloadFormat = 'mp4'
+  const video = await projectPost(task, entry, bounds)
+
+  expect(
+    new Set([original, capped, video].map(row => row.outputs[0]?.item.key))
+      .size,
+  ).toBe(3)
 })

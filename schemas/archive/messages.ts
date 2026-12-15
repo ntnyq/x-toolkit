@@ -16,12 +16,21 @@ import {
   Token,
 } from './model'
 
+/**
+ * Identifies the scan run receiving posts from this profile tab and whether
+ * the content script should forward post text.
+ */
 export const Binding = v.object({
   id: Token,
   run: Token,
   profile: ArchiveProfileSchema,
   text: v.boolean(),
 })
+
+/**
+ * A page capture carries the profile route so the content script can discard
+ * posts delivered after navigation.
+ */
 export const CapturedProfile = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
   type: v.literal('profile'),
@@ -29,18 +38,38 @@ export const CapturedProfile = v.object({
   profile: ArchiveProfileSchema,
   posts: v.pipe(v.array(ArchivePostSchema), v.maxLength(100)),
 })
+
+/**
+ * Limit page captures and local imports to 100 posts before parsing each post.
+ */
 const Batch = v.pipe(
   v.custom<unknown[]>(Array.isArray),
   v.maxLength(100),
   v.array(ArchivePostSchema),
 )
+
+/**
+ * Number of API requests allocated when starting or extending a scan.
+ */
 const Budget = v.pipe(Count, v.minValue(1), v.maxValue(10000))
 
+/**
+ * SHA-256 digest of the account ID, metadata hashes and file inventory used
+ * to match a reselected local archive to its checkpoint.
+ */
 export const Fingerprint = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
+
+/**
+ * Optional user-supplied API bearer token. The manager keeps it in memory
+ * for the scan and omits it from stored tasks.
+ */
 const Access = v.optional(
   v.pipe(v.string(), v.regex(/^[\u{21}-\u{7E}]{10,4096}$/u)),
 )
 
+/**
+ * Commands accepted by the archive manager for a task or its account.
+ */
 export const actions = [
   'pause',
   'resume',
@@ -54,6 +83,11 @@ export const actions = [
   'check',
   'refill',
 ] as const
+
+/**
+ * Each archive operation accepts only its own fields. Capture and local
+ * import messages carry the run ID so the manager can reject stale work.
+ */
 export const ArchiveRequestSchema = v.variant('type', [
   v.strictObject({ type: v.literal('archive-detach'), id: Token, run: Token }),
   v.strictObject({ type: v.literal('open-archive') }),
@@ -131,12 +165,24 @@ export const ArchiveRequestSchema = v.variant('type', [
     run: Token,
     submission: Token,
     result: v.optional(
-      v.object({ path: RelativePath, bytes: Count, nativeId: Count }),
+      v.object({
+        /**
+         * A completed save without a verified archive path needs review.
+         */
+        path: v.optional(RelativePath),
+        bytes: Count,
+        nativeId: Count,
+      }),
     ),
     missing: v.boolean(),
   }),
   v.strictObject({ type: v.literal('archive-forget') }),
 ])
+
+/**
+ * Archive operations can acknowledge success alone or return task, profile
+ * or page data. A failure may omit the error code.
+ */
 export const ArchiveResponseSchema = v.variant('ok', [
   v.object({
     ok: v.literal(true),
@@ -151,5 +197,13 @@ export const ArchiveResponseSchema = v.variant('ok', [
   }),
   v.object({ ok: v.literal(false), error: v.optional(v.string()) }),
 ])
+
+/**
+ * Validated archive command narrowed by its message type.
+ */
 export type ArchiveRequest = v.InferOutput<typeof ArchiveRequestSchema>
+
+/**
+ * Archive reply narrowed by the success flag before reading result data.
+ */
 export type ArchiveResponse = v.InferOutput<typeof ArchiveResponseSchema>

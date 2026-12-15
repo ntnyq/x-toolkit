@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import {
   normalizeDownloadButtonPosition,
   normalizePreferences,
-} from '../../features/preferences/preferences'
+} from '../../features/preferences/utils/preferences'
 
 test('defaults to direct downloads for missing or invalid save-location preferences', () => {
   for (const input of [

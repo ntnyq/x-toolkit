@@ -4,7 +4,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { useTheme } from '~/composables/useTheme'
-import { IMAGE_PERMISSION } from '~/features/file-jobs/image'
+import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 
 const { themeStyle } = useTheme()

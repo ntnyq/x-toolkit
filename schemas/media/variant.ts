@@ -30,6 +30,10 @@ export const CapturedVariantSchema = v.pipe(
   })),
   v.object({
     url: VideoVariantSchema.entries.url,
+    /**
+     * Bitrate in bits per second, or zero when missing or invalid.
+     * @default 0
+     */
     bitrate: v.fallback(VideoVariantSchema.entries.bitrate, 0),
   }),
 )

@@ -4,11 +4,11 @@ import { DEFAULT_DOWNLOAD_BUTTON_POSITION } from '~/features/preferences/constan
 import {
   downloadButtonPositionSetting,
   toolbarButtonSetting,
-} from '~/features/preferences/downloadPreferences'
+} from '~/features/preferences/utils/downloadPreferences'
 import {
   normalizeDownloadButtonPosition,
   normalizeUseNewUi,
-} from '~/features/preferences/preferences'
+} from '~/features/preferences/utils/preferences'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { logger } from '~/utils/logger'
 import InlineDownloadButton from './InlineDownloadButton.vue'
@@ -22,6 +22,10 @@ const log = logger.withTag('content')
 
 /**
  * Keep each control attached to its original article, post and native anchor.
+ *
+ * @param ctx - WXT context that owns the injected controls and their cleanup.
+ * @param pageMedia - Page snapshot and article lookup operations used during scans.
+ * @param open - Opens the download panel for the selected post.
  */
 export async function observeArticleControls(
   ctx: ContentScriptContext,
@@ -128,6 +132,8 @@ export async function observeArticleControls(
 
   /**
    * Finds the native post action row used as the download control's anchor.
+   *
+   * @param article - Post element containing the native action buttons.
    */
   function findActionRow(article: Element) {
     return article
@@ -140,6 +146,8 @@ export async function observeArticleControls(
   /**
    * Finds a sibling slot immediately before the owning post's More control.
    * Walk past column wrappers so the injected icon shares a horizontal row.
+   *
+   * @param article - Post whose own menu should anchor the control.
    */
   function findHeaderAnchor(article: Element) {
     for (const menu of article.querySelectorAll('[data-testid="caret"]')) {
@@ -170,6 +178,8 @@ export async function observeArticleControls(
 
   /**
    * Resolves the selected placement, falling back while a header is unavailable.
+   *
+   * @param article - Post element to search for the preferred anchor.
    */
   function resolveButtonPlacement(article: Element): {
     anchor: Element

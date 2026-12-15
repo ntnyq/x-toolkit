@@ -1,0 +1,490 @@
+<script lang="ts" setup>
+import {
+  ArrowRight,
+  Braces,
+  CloudDownload,
+  FileArchive,
+  FileStack,
+  FileText,
+  Folder,
+  FolderOpen,
+  Info,
+  ListFilter,
+  PanelsTopLeft,
+  Settings2,
+  UserRound,
+} from '@lucide/vue'
+import { i18n } from '#i18n'
+import { Button } from '~/components/ui/button'
+import { Checkbox } from '~/components/ui/checkbox'
+import { Input } from '~/components/ui/input'
+import { Switch } from '~/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
+import { buildFilename } from '~/features/preferences/utils/filename'
+import { formats, kinds, layouts } from '~/schemas/archive/model'
+import { buildArchiveDirectory } from '../utils/archiveFilter'
+import { getArchiveChoices } from '../utils/presentation'
+import ArchiveSelect from './ArchiveSelect.vue'
+import type { VNode } from 'vue'
+import type { ArchiveOptions, Profile, Task } from '~/schemas/archive/model'
+
+/**
+ * Account and task context for configuring an archive scan.
+ */
+interface Props {
+  /**
+   * Verified account for the selected source.
+   */
+  profile?: Profile
+  /**
+   * Candidates for incremental collection.
+   */
+  tasks: Task[]
+  /**
+   * Pending archive operation.
+   */
+  busy: boolean
+  /**
+   * Task chosen from the incremental archive menu.
+   */
+  base?: Task
+}
+
+/**
+ * Available profile, history and optional incremental starting point.
+ */
+const props = defineProps<Props>()
+
+/**
+ * Submits the chosen collection options or dismisses the form.
+ */
+const emit = defineEmits<{
+  create: [options: ArchiveOptions]
+  cancel: []
+}>()
+
+defineSlots<{
+  default: () => VNode[]
+}>()
+
+/**
+ * Selected collection method shared with the source controls.
+ */
+const source = defineModel<Task['source']>({ required: true })
+
+/**
+ * Saved naming and conversion settings used in the path preview.
+ */
+const { preferences, isReady } = useDownloadPreferences()
+
+/**
+ * Scope that determines which additional fields are submitted.
+ */
+const mode = shallowRef<ArchiveOptions['scope']['mode']>('all')
+/**
+ * Maximum eligible post count for the latest-post scope.
+ */
+const limit = shallowRef(100)
+/**
+ * Inclusive first calendar date in the chosen time zone.
+ */
+const start = shallowRef('')
+/**
+ * Inclusive last calendar date in the chosen time zone.
+ */
+const end = shallowRef('')
+/**
+ * Calendar time zone, initially the browser's local zone.
+ */
+const zone = shallowRef(new Intl.DateTimeFormat().resolvedOptions().timeZone)
+/**
+ * Editable filters and output settings shared by all scan scopes.
+ */
+const options = reactive<Omit<ArchiveOptions, 'scope'>>({
+  kinds: ['original'],
+  formats: ['photo', 'video', 'animated_gif'],
+  layout: 'month',
+  skip: true,
+  stream: false,
+  text: false,
+})
+
+/**
+ * Matching base task or the first completed scan for this source and account.
+ */
+const previous = computed(
+  () =>
+    (props.base?.source === source.value
+    && props.base.profile.userId === props.profile?.userId
+      ? props.base
+      : undefined)
+    ?? props.tasks.find(
+      item =>
+        item.source === source.value
+        && item.profile.userId === props.profile?.userId
+        && item.scan === 'completed',
+    ),
+)
+
+/**
+ * Prevents creation without a ready account, valid selection or required base task.
+ */
+const disabled = computed(
+  () =>
+    props.busy
+    || !isReady.value
+    || !props.profile
+    || (mode.value === 'incremental'
+      && (!previous.value
+        || previous.value.profile.userId !== props.profile.userId))
+    || !options.kinds.length
+    || (!options.formats.length && !options.text),
+)
+/**
+ * Sample output path for the first selected format using the saved filename template.
+ */
+const preview = computed(() => {
+  if (!props.profile) {
+    return ''
+  }
+
+  const post = {
+    id: '123456789',
+    author: props.profile.author,
+    createdAt: new Date().toISOString(),
+  }
+  const format = options.formats[0] ?? 'photo'
+
+  return (
+    buildArchiveDirectory(
+      {
+        profile: props.profile,
+        options: { ...options, scope: { mode: 'all' } },
+      },
+      post,
+      format,
+    )
+    + buildFilename(
+      { ...post, postId: post.id, mediaIndex: 1 },
+      preferences.value.filenameTemplate,
+      {
+        extension:
+          format === 'photo' || format === 'poster'
+            ? 'jpg'
+            : format === 'animated_gif'
+              ? preferences.value.gifDownloadFormat
+              : 'mp4',
+      },
+    )
+  )
+})
+
+/**
+ * Groups both API sources under one tab, initially choosing the timeline.
+ */
+const tabs = computed({
+  get() {
+    return source.value === 'timeline' || source.value === 'search'
+      ? 'api'
+      : source.value
+  },
+  set(value) {
+    source.value = value === 'api' ? 'timeline' : value
+  },
+})
+/**
+ * Offers incremental collection when a matching base task is available.
+ */
+const scopes = computed(() =>
+  getArchiveChoices(
+    previous.value
+      ? (['all', 'latest', 'dateRange', 'incremental'] as const)
+      : (['all', 'latest', 'dateRange'] as const),
+  ),
+)
+/**
+ * Explains missing inputs or when the user can choose downloads.
+ */
+const hint = computed(() =>
+  i18n.t(
+    !options.kinds.length || (!options.formats.length && !options.text)
+      ? 'archive.invalid'
+      : source.value === 'local' && !props.profile
+        ? 'archive.package'
+        : options.stream
+          ? 'archive.auto'
+          : 'archive.selectAfter',
+  ),
+)
+
+/**
+ * Icons for text retention, skipping existing files and downloading during collection.
+ */
+const switches = { text: FileText, skip: FileStack, stream: CloudDownload }
+
+/**
+ * Browser-supported time zones for resolving calendar date boundaries.
+ */
+const zones = Intl.supportedValuesOf('timeZone')
+/**
+ * Suggested post counts for the latest-post scope.
+ */
+const presets = [100, 500, 1000]
+
+/**
+ * Emits the options with only the fields required by the selected scope.
+ */
+function submit() {
+  const scope: ArchiveOptions['scope'] =
+    mode.value === 'latest'
+      ? { mode: 'latest', limit: limit.value }
+      : mode.value === 'dateRange'
+        ? {
+            mode: 'dateRange',
+            start: start.value,
+            end: end.value,
+            zone: zone.value,
+          }
+        : mode.value === 'incremental'
+          ? { mode: 'incremental', previousTaskId: previous.value?.id ?? '' }
+          : { mode: 'all' }
+
+  if (disabled.value) {
+    return
+  }
+
+  emit('create', { ...toRaw(options), scope })
+}
+
+/**
+ * Adds or removes a post kind or output format in place.
+ *
+ * @param values - Mutable list of selected options.
+ * @param key - Option toggled by the user.
+ */
+function toggle<T>(values: T[], key: T) {
+  const index = values.indexOf(key)
+
+  if (index === -1) {
+    values.push(key)
+  } else {
+    values.splice(index, 1)
+  }
+}
+
+watch(mode, value => {
+  // The newest posts are known only after the full scan has been sorted.
+  if (value === 'latest') {
+    options.stream = false
+  }
+
+  if (value === 'incremental' && previous.value) {
+    const { scope: _, ...saved } = previous.value.options
+
+    Object.assign(options, structuredClone(saved), { skip: true })
+  }
+})
+
+if (props.base) {
+  mode.value = 'incremental'
+}
+
+watch([source, () => props.profile?.userId], () => {
+  mode.value = 'all'
+
+  if (source.value !== 'page') {
+    options.formats = options.formats.filter(value => value !== 'replay')
+  }
+
+  if (source.value === 'local') {
+    options.stream = false
+  }
+})
+</script>
+
+<template>
+  <form
+    @submit.prevent="submit"
+    class="setup"
+  >
+    <div class="heading">
+      <h1>{{ i18n.t('archive.newTask') }}</h1>
+      <span
+        v-if="profile"
+        class="account"
+        ><UserRound />@{{ profile.author }}</span
+      >
+    </div>
+    <Tabs
+      v-model="tabs"
+      class="sourceTabs"
+      ><TabsList :aria-label="i18n.t('archive.source')">
+        <TabsTrigger value="page"
+          ><PanelsTopLeft />{{ i18n.t('archive.page') }}</TabsTrigger
+        >
+        <TabsTrigger value="api"><Braces />X API</TabsTrigger>
+        <TabsTrigger value="local"
+          ><FileArchive />{{ i18n.t('archive.local') }}</TabsTrigger
+        >
+      </TabsList></Tabs
+    >
+    <slot />
+    <p
+      v-if="source !== 'local' && !profile"
+      class="hint warn"
+    >
+      <Info />{{ i18n.t('archive.closed') }}
+    </p>
+    <div class="prefs">
+      <div class="fields">
+        <h2><ListFilter />{{ i18n.t('archive.range') }}</h2>
+        <div>
+          <h3>{{ i18n.t('archive.scope') }}</h3>
+          <ArchiveSelect
+            v-model="mode"
+            :label="i18n.t('archive.scope')"
+            :options="scopes"
+          />
+          <template v-if="mode === 'latest'"
+            ><Input
+              v-model.number="limit"
+              :aria-label="i18n.t('archive.latest')"
+              class="mt-2"
+              type="number"
+              min="1"
+              list="limits"
+              required /><datalist id="limits">
+              <option
+                v-for="n in presets"
+                :key="n"
+                :value="n"
+              /></datalist
+          ></template>
+          <div
+            v-if="mode === 'dateRange'"
+            class="dates"
+          >
+            <Input
+              v-model="start"
+              :max="end"
+              :aria-label="i18n.t('archive.from')"
+              type="date"
+              required
+            /><span>–</span>
+            <Input
+              v-model="end"
+              :min="start"
+              :aria-label="i18n.t('archive.to')"
+              type="date"
+              required
+            />
+            <Input
+              v-model="zone"
+              list="zones"
+              aria-label="IANA"
+              required
+            />
+            <datalist id="zones">
+              <option
+                v-for="z in zones"
+                :key="z"
+                :value="z"
+              />
+            </datalist>
+          </div>
+          <p
+            v-if="mode === 'incremental' && previous"
+            class="muted mt-2"
+          >
+            {{
+              i18n.t('archive.inherit', [
+                new Date(previous.updated).toLocaleString(),
+              ])
+            }}
+          </p>
+        </div>
+        <div>
+          <h3>{{ i18n.t('archive.postTypes') }}</h3>
+          <div class="choices">
+            <label
+              v-for="kind in kinds"
+              :key="kind"
+              ><Checkbox
+                @update:model-value="toggle(options.kinds, kind)"
+                :model-value="options.kinds.includes(kind)"
+              />{{ i18n.t(`archive.${kind}`) }}</label
+            >
+          </div>
+        </div>
+        <div>
+          <h3>{{ i18n.t('archive.formats') }}</h3>
+          <div class="choices">
+            <label
+              v-for="format in formats.filter(
+                f => f !== 'replay' || source === 'page',
+              )"
+              :key="format"
+              ><Checkbox
+                @update:model-value="toggle(options.formats, format)"
+                :model-value="options.formats.includes(format)"
+              />{{ i18n.t(`archive.${format}`) }}</label
+            >
+          </div>
+        </div>
+      </div>
+      <div class="fields">
+        <h2><Settings2 />{{ i18n.t('archive.preferences') }}</h2>
+        <div class="switches">
+          <template
+            v-for="(icon, key) in switches"
+            :key
+          >
+            <label v-if="key !== 'stream' || source !== 'local'"
+              ><component :is="icon" />{{ i18n.t(`archive.${key}`)
+              }}<Switch
+                v-model="options[key]"
+                :disabled="key === 'stream' && mode === 'latest'" /></label
+          ></template>
+        </div>
+        <div>
+          <h3>{{ i18n.t('archive.folder') }}</h3>
+          <ArchiveSelect
+            v-model="options.layout"
+            :options="getArchiveChoices(layouts)"
+            :label="i18n.t('archive.folder')"
+            ><Folder
+          /></ArchiveSelect>
+          <div
+            v-if="preview"
+            class="path"
+          >
+            <FolderOpen />{{ preview }}
+          </div>
+          <p
+            v-if="preferences.saveAs"
+            class="muted"
+          >
+            {{ i18n.t('archive.prompt') }}
+          </p>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <span class="muted">{{ hint }}</span>
+      <Button
+        @click="emit('cancel')"
+        :disabled="busy"
+        variant="outline"
+        >{{ i18n.t('common.cancel') }}</Button
+      >
+      <Button
+        :disabled
+        type="submit"
+        >{{
+          i18n.t(source === 'local' ? 'archive.importLocal' : 'archive.create')
+        }}<ArrowRight
+      /></Button>
+    </footer>
+  </form>
+</template>

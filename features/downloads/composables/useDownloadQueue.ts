@@ -1,0 +1,243 @@
+import { createSharedComposable, useIntervalFn } from '@vueuse/core'
+import * as v from 'valibot'
+import { computed, onScopeDispose, readonly, shallowRef, watch } from 'vue'
+import { i18n } from '#i18n'
+import { browser } from '#imports'
+import {
+  ClearDownloadsResponseSchema,
+  DownloadActionResponseSchema,
+  GetDownloadsResponseSchema,
+} from '~/schemas/download/response'
+import { localizeDownloadError } from '~/utils/i18n'
+import { DOWNLOAD_REFRESH_INTERVAL_MS } from '../constants'
+import { isDownloadStatus } from '../utils/history'
+import type {
+  ClearDownloadsRequestSchema,
+  DownloadActionRequestSchema,
+} from '~/schemas/download/action'
+import type { DownloadAction, DownloadStatus } from '../types'
+
+/**
+ * Shares one polling loop and serializes queue actions across mounted views.
+ */
+const useSharedQueue = createSharedComposable(() => {
+  const downloads = shallowRef<DownloadStatus[]>([])
+  const isActionPending = shallowRef(false)
+  const progressError = shallowRef('')
+  let disposed = false
+  let refreshing = false
+
+  async function refresh() {
+    if (disposed || refreshing) {
+      return
+    }
+
+    refreshing = true
+
+    try {
+      const response: unknown = await browser.runtime.sendMessage({
+        type: 'get-downloads',
+      })
+
+      if (disposed) {
+        return
+      }
+
+      const parsed = v.safeParse(GetDownloadsResponseSchema, response)
+
+      if (!parsed.success || !parsed.output.ok) {
+        throw new Error('invalid-response')
+      }
+
+      downloads.value = parsed.output.downloads.filter(isDownloadStatus)
+      progressError.value = ''
+    } catch {
+      if (!disposed) {
+        progressError.value = i18n.t('download.progressReadFailed')
+      }
+    } finally {
+      refreshing = false
+    }
+  }
+
+  async function runAction(
+    request:
+      | v.InferOutput<typeof ClearDownloadsRequestSchema>
+      | v.InferOutput<typeof DownloadActionRequestSchema>,
+  ) {
+    if (disposed || isActionPending.value) {
+      return
+    }
+
+    isActionPending.value = true
+
+    try {
+      const response: unknown = await browser.runtime.sendMessage(request)
+
+      const parsed = v.safeParse(
+        request.type === 'clear-downloads'
+          ? ClearDownloadsResponseSchema
+          : DownloadActionResponseSchema,
+        response,
+      )
+
+      if (!parsed.success) {
+        return {
+          error: i18n.t('errors.actionFailed'),
+        }
+      }
+
+      return {
+        error: parsed.output.ok
+          ? ''
+          : localizeDownloadError(parsed.output.error),
+      }
+    } catch (error) {
+      return {
+        error:
+          error instanceof Error
+            ? error.message
+            : i18n.t('errors.actionFailed'),
+      }
+    } finally {
+      await refresh()
+      isActionPending.value = false
+    }
+  }
+
+  refresh()
+  useIntervalFn(refresh, DOWNLOAD_REFRESH_INTERVAL_MS)
+  onScopeDispose(() => {
+    disposed = true
+  })
+
+  return {
+    downloads,
+    progressError: readonly(progressError),
+    isActionPending: readonly(isActionPending),
+    refresh,
+    runAction,
+  }
+})
+
+/**
+ * Share polling and the action lock, but keep feedback local to the initiating
+ * view.
+ *
+ * @param getPostIds - Limits the visible queue to these posts when supplied.
+ * @returns Filtered progress, action handlers and feedback for this view.
+ */
+export function useDownloadQueue(getPostIds?: () => string[]) {
+  const {
+    downloads: snapshot,
+    progressError,
+    isActionPending,
+    refresh,
+    runAction,
+  } = useSharedQueue()
+  const message = shallowRef('')
+  const requestError = shallowRef('')
+  const postIds = computed(() => getPostIds && new Set(getPostIds()))
+  const downloads = computed(() =>
+    postIds.value
+      ? snapshot.value.filter(item => postIds.value?.has(item.postId))
+      : snapshot.value,
+  )
+  let disposed = false
+  let actionPostId: string | undefined
+
+  watch(postIds, ids => {
+    if (actionPostId && !ids?.has(actionPostId)) {
+      actionPostId = undefined
+      message.value = ''
+      requestError.value = ''
+    }
+  })
+  onScopeDispose(() => {
+    disposed = true
+  })
+
+  async function performAction(downloadId: number, action: DownloadAction) {
+    if (disposed || isActionPending.value) {
+      return
+    }
+
+    const postId = downloads.value.find(item => item.id === downloadId)?.postId
+
+    actionPostId = postId
+    requestError.value = ''
+    message.value = ''
+    const result = await runAction({
+      type: 'download-action',
+      downloadId,
+      action,
+    })
+
+    if (disposed || !result || actionPostId !== postId) {
+      return
+    }
+
+    requestError.value = result.error
+
+    if (!result.error) {
+      /**
+       * Success messages for the action acknowledged by the queue.
+       */
+      const labels = {
+        /**
+         * The transfer was cancelled.
+         */
+        cancel: 'download.cancelled',
+        /**
+         * The task remains in the queue while paused.
+         */
+        pause: 'download.paused',
+        /**
+         * The paused task can continue.
+         */
+        resume: 'download.resumed',
+        /**
+         * Another attempt was accepted.
+         */
+        retry: 'download.retried',
+      } as const
+
+      message.value = i18n.t(labels[action])
+    }
+  }
+
+  async function clearHistory(ids: number[], includeLegacy = false) {
+    if (disposed || !ids.length || isActionPending.value) {
+      return
+    }
+
+    requestError.value = ''
+    message.value = ''
+    const result = await runAction({
+      type: 'clear-downloads',
+      ids,
+      ...(includeLegacy ? { includeLegacy: true } : {}),
+    })
+
+    if (disposed || !result) {
+      return
+    }
+
+    requestError.value = result.error
+
+    if (!result.error) {
+      message.value = i18n.t('history.cleared')
+    }
+  }
+
+  return {
+    downloads,
+    progressError,
+    isActionPending,
+    refresh,
+    message,
+    requestError,
+    performAction,
+    clearHistory,
+  }
+}

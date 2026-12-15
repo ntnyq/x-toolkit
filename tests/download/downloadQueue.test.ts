@@ -2,7 +2,7 @@ import { createDeferred } from '@ntnyq/utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
 import { DOWNLOAD_REFRESH_INTERVAL_MS } from '../../features/downloads/constants'
-import * as downloadHistory from '../../features/downloads/history'
+import * as downloadHistory from '../../features/downloads/utils/history'
 import { createRuntimeMessaging } from '../helpers/runtimeMessaging'
 import type { DownloadStatus } from '../../features/downloads/types'
 import type { RuntimeMessageResponder } from '../helpers/runtimeMessaging'
@@ -48,7 +48,7 @@ async function createQueue(
     browser,
   }))
   const { useDownloadQueue } =
-    await import('../../features/downloads/useDownloadQueue')
+    await import('../../features/downloads/composables/useDownloadQueue')
   const state = scope.run(() =>
     useDownloadQueue(postId ? () => [vue.toValue(postId)] : undefined),
   )

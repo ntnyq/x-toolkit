@@ -1,16 +1,14 @@
 import { createDeferred, isFunction, isString } from '@ntnyq/utils'
 import { browser } from '#imports'
-import {
-  fetchBestAvailableImage,
-  IMAGE_PERMISSION,
-} from '~/features/file-jobs/image'
-import { buildFilename } from '~/features/preferences/filename'
+import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
+import { fetchBestAvailableImage } from '~/features/file-jobs/utils/image'
+import { buildFilename } from '~/features/preferences/utils/filename'
 import { saveBlob, saveBlobUrl } from '~/utils/download/saveBlob'
 import type {
   DownloadSaveOptions,
   ImageDownloadRequest,
 } from '~/features/downloads/types'
-import type { ByteProgress } from '~/features/file-jobs/readBlob'
+import type { ByteProgress } from '~/features/file-jobs/types'
 import type { BlobSaveOptions } from '~/utils/download/saveBlob'
 
 interface ImageDownloadOptions extends DownloadSaveOptions {
@@ -35,6 +33,9 @@ interface BlobClient {
   url: string
   /**
    * Transfers a local Blob and the private reply channel.
+   *
+   * @param blob - Image data for the document to expose as an object URL.
+   * @param ports - Message ports transferred for the reply and release signal.
    */
   postMessage: (blob: Blob, ports: MessagePort[]) => void
 }
@@ -177,7 +178,8 @@ export async function downloadImage(
     })
 
     return {
-      filename,
+      filename: saved?.filename ?? filename,
+      ...(saved?.savedPath ? { savedPath: saved.savedPath } : {}),
       ...(saved ? { savedId: saved.id } : {}),
       bytes: file.size,
       size,

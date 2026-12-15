@@ -4,11 +4,11 @@ import {
   isDownloadStatus,
   isTerminalDownload,
   splitDownloadFilename,
-} from '../../features/downloads/history'
+} from '../../features/downloads/utils/history'
 import {
   createMediaSelectionRows,
   matchRowDownloads,
-} from '../../features/media-selection/selection'
+} from '../../features/media-selection/utils/selection'
 import type { DownloadStatus } from '../../features/downloads/types'
 
 /**

@@ -8,15 +8,20 @@ import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
 
 /**
- * Only the sender's tab ID determines which saved job is returned.
+ * The sender's tab ID selects the saved job. The page ID binds subsequent
+ * task messages to the current converter document.
  */
 export const GetFileJobRequestSchema = v.pipe(
   RecordSchema,
-  v.object({ type: v.literal('get-gif-job') }),
+  v.strictObject({
+    type: v.literal('get-gif-job'),
+    pageId: v.pipe(v.string(), v.uuid()),
+  }),
 )
 
 /**
- * Only GIF conversions run in a file job tab.
+ * Only GIF conversions run in a file job tab. Each request is paired by
+ * position with a distinct negative queue ID.
  */
 export const FileJobSchema = v.pipe(
   RecordSchema,
@@ -51,14 +56,24 @@ export const FileJobResponseSchema = v.pipe(
   ]),
 )
 
+/**
+ * The converter identifies its page instance when releasing a job, reporting
+ * readiness or updating a task. Task IDs are negative queue IDs.
+ */
 export const FileTaskMessageSchema = v.variant('type', [
   v.strictObject({
+    type: v.literal('release-gif-page'),
+    pageId: v.pipe(v.string(), v.uuid()),
+  }),
+  v.strictObject({
     type: v.literal('ready-file-task'),
+    pageId: v.pipe(v.string(), v.uuid()),
     id: v.pipe(SafeIntegerSchema, v.maxValue(-1)),
     retry: v.boolean(),
   }),
   v.strictObject({
     type: v.literal('update-file-task'),
+    pageId: v.pipe(v.string(), v.uuid()),
     id: v.pipe(SafeIntegerSchema, v.maxValue(-1)),
     update: TaskUpdateSchema,
   }),

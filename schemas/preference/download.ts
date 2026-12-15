@@ -8,7 +8,7 @@ import {
   MAX_CONCURRENCY,
   QUALITY_OPTIONS,
 } from '~/features/preferences/constants'
-import { validateFilenameTemplate } from '~/features/preferences/filename'
+import { validateFilenameTemplate } from '~/features/preferences/utils/filename'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
 
@@ -43,21 +43,49 @@ export const FilenameTemplateSchema = v.pipe(
  * The form and the stored object use the same field-level defaults.
  */
 export const PreferenceFields = {
+  /**
+   * Maximum number of simultaneous downloads.
+   * @default 3
+   */
   concurrency: v.fallback(
     v.pipe(SafeIntegerSchema, v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     DEFAULT_CONCURRENCY,
   ),
+  /**
+   * Placement of the download button when enabled on posts.
+   * @default 'actionRow'
+   */
   downloadButtonPosition: v.fallback(
     DownloadButtonPositionSchema,
     DEFAULT_DOWNLOAD_BUTTON_POSITION,
   ),
+  /**
+   * Pattern expanded to generate the filename before adding the extension.
+   * @default DEFAULT_FILENAME_TEMPLATE
+   */
   filenameTemplate: v.fallback(
     FilenameTemplateSchema,
     DEFAULT_FILENAME_TEMPLATE,
   ),
+  /**
+   * Output format for animations served by X as MP4 videos.
+   * @default 'mp4'
+   */
   gifDownloadFormat: v.fallback(GifDownloadFormatSchema, 'mp4'),
+  /**
+   * Rendition preference when the user has not selected a specific version.
+   * @default 'highest'
+   */
   quality: v.fallback(QualityPreferenceSchema, DEFAULT_QUALITY),
+  /**
+   * Prompt for a save location for each download.
+   * @default false
+   */
   saveAs: v.fallback(v.boolean(), false),
+  /**
+   * Show the download button on individual posts.
+   * @default false
+   */
   useNewUi: v.fallback(v.boolean(), false),
 }
 

@@ -1,0 +1,306 @@
+import * as v from 'valibot'
+import { DirectorySchema } from '~/schemas/archive/model'
+import { DownloadRequestSchema } from '~/schemas/download/request'
+import { sha256Hex } from '~/utils/sha256Hex'
+import { normalizeMediaId } from '~/utils/video/identity'
+import { selectPreferredVariant } from '~/utils/video/variants'
+import type { DownloadRequest } from '~/features/downloads/types'
+import type {
+  ArchivePost,
+  Media,
+  StoredPost,
+  Task,
+} from '~/schemas/archive/model'
+
+/**
+ * Builds a validated relative directory ending in a slash.
+ *
+ * @param task - Account and folder layout chosen for this archive.
+ * @param post - Supplies the post ID or month, with undated posts grouped separately.
+ * @param format - Folder name when grouping by media format.
+ */
+export function buildArchiveDirectory(
+  task: Pick<Task, 'profile' | 'options'>,
+  post: Pick<ArchivePost, 'id' | 'createdAt'>,
+  format: Media['format'],
+) {
+  const name = task.profile.author.replace(
+    /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i,
+    '_$&',
+  )
+  const part = {
+    month: post.createdAt?.slice(0, 7).replace('-', '/') ?? 'undated',
+    post: post.id,
+    format,
+    author: '',
+  }[task.options.layout]
+
+  return v.parse(DirectorySchema, `X-Toolkit/${name}/${part ? `${part}/` : ''}`)
+}
+
+/**
+ * Formats an instant as a lexically sortable calendar date.
+ *
+ * @param ms - Milliseconds since the Unix epoch.
+ * @param timeZone - Time zone used to resolve the calendar day.
+ * @returns The local date in YYYY-MM-DD form.
+ */
+export function formatLocalDate(ms: number, timeZone: string) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(ms)
+}
+
+/**
+ * Finds the first instant on or after a civil date across clock changes.
+ *
+ * @param day - Calendar date in YYYY-MM-DD form.
+ * @param zone - Time zone in which the date was selected.
+ * @returns Milliseconds since the Unix epoch.
+ */
+export function getStartOfDay(day: string, zone: string) {
+  // Search one day either side of UTC midnight to cover local time offsets.
+  let low = Date.parse(day) - 86400000
+  let high = low + 172800000
+
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+
+    if (formatLocalDate(mid, zone) < day) {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+
+  return low
+}
+
+/**
+ * Converts inclusive calendar dates to a half-open interval in epoch milliseconds.
+ *
+ * @param scope - Collection scope with optional calendar date limits.
+ * @returns An inclusive lower bound and exclusive upper bound, defaulting to zero and MAX_SAFE_INTEGER.
+ */
+export function getDateBounds(scope: Task['options']['scope']) {
+  if (scope.mode !== 'dateRange') {
+    return {
+      after: 0,
+      before: Number.MAX_SAFE_INTEGER,
+    }
+  }
+
+  // Advance the calendar date before resolving midnight since local days can vary in length.
+  const next = new Date(Date.parse(scope.end) + 86400000)
+    .toISOString()
+    .slice(0, 10)
+
+  return {
+    after: getStartOfDay(scope.start, scope.zone),
+    before: getStartOfDay(next, scope.zone),
+  }
+}
+
+/**
+ * Orders posts newest first in an ascending index, breaking ties by descending ID.
+ *
+ * @param post - Post whose timestamp and ID determine its index position.
+ */
+export function getPostSortKey(post: ArchivePost) {
+  const date = post.createdAt ? Date.parse(post.createdAt) : 0
+
+  // Subtract from the maximum Date timestamp and invert ID digits to reverse both sort fields.
+  return `${String(8640000000000000 - date).padStart(17, '0')}:${post.id
+    .padStart(25, '0')
+    .replace(/\d/g, n => String(9 - Number(n)))}`
+}
+
+/**
+ * Applies task filters and separates stored metadata from session-only sources.
+ *
+ * @param task - Account, output settings and filters captured at creation.
+ * @param input - Source post before filtering.
+ * @param bounds - Inclusive start and exclusive end in epoch milliseconds.
+ * @returns A post record even when excluded, plus matching output records and sources.
+ */
+export async function projectPost(
+  task: Task,
+  input: ArchivePost,
+  bounds: ReturnType<typeof getDateBounds>,
+) {
+  const { media, ...fields } = input
+  const { options } = task
+  const date = fields.createdAt ? Date.parse(fields.createdAt) : undefined
+  const incremental = options.scope.mode === 'incremental'
+  // Search moves the upper bound between pages. Keep the original cutoff for projection.
+  const { after, before, upper } = task.checkpoint
+  const inRange = incremental
+    ? date === undefined
+      ? after === 0
+      : date >= after && date < (upper ?? before)
+    : options.scope.mode !== 'dateRange'
+      || (date !== undefined && date >= bounds.after && date < bounds.before)
+  const eligible = options.kinds.includes(fields.kind) && inRange
+  const post: StoredPost = {
+    ...fields,
+    schemaVersion: 1,
+    taskId: task.id,
+    sort: getPostSortKey(input),
+    eligible,
+  }
+
+  if (!options.text || !eligible) {
+    delete post.text
+    post.completeness = 'none'
+  }
+
+  const outputs: {
+    item: Media
+    request?: DownloadRequest
+    preview?: string
+  }[] = []
+
+  async function add({
+    index,
+    format,
+    id,
+    request,
+    actual,
+  }: {
+    index: number
+    format: Media['format']
+    id: string
+    request?: unknown
+    actual?: string
+  }) {
+    if (!eligible || !options.formats.includes(format)) {
+      return
+    }
+
+    const parsed = v.safeParse(DownloadRequestSchema, request)
+    const spec =
+      format === 'photo' || format === 'poster'
+        ? 'orig'
+        : task.source === 'local'
+          ? 'local'
+          : format === 'animated_gif'
+            ? [task.settings.gifDownloadFormat, task.settings.quality].join(':')
+            : task.settings.quality
+    // Include the output settings so a new quality can be saved for the same source.
+    const key = `${task.profile.userId}:${await sha256Hex([format, id, spec].join(':'))}`
+    const item: Media = {
+      schemaVersion: 1,
+      taskId: task.id,
+      postId: post.id,
+      sourcePostId: post.originalId,
+      index,
+      format,
+      sort: `${post.sort}:${String(index).padStart(2, '0')}:${format}`,
+      directory: buildArchiveDirectory(task, post, format),
+      key,
+      status:
+        parsed.success || task.source === 'local' ? 'waiting' : 'unavailable',
+      attempts: 0,
+      actual,
+      broadcastId: format === 'replay' ? post.broadcastId : undefined,
+    }
+
+    outputs.push({
+      item,
+      request: parsed.success ? parsed.output : undefined,
+      preview: format === 'replay' ? undefined : media[index - 1]?.imageUrl,
+    })
+  }
+
+  const base = {
+    postId: post.originalId ?? post.id,
+    author: post.author,
+    createdAt: post.createdAt,
+    sourcePostId: post.originalId,
+    sourceAuthor: post.originalAuthor,
+  }
+
+  for (const [i, entry] of media.entries()) {
+    const index = i + 1
+    const common = {
+      ...base,
+      mediaIndex: index,
+      sourcePostId: entry.sourcePostId ?? base.sourcePostId,
+      sourceAuthor: entry.sourceAuthor ?? base.sourceAuthor,
+    }
+    const id = normalizeMediaId(entry.id) ?? `${base.postId}/${index}`
+    const available = entry.unavailableReason === undefined
+
+    if (entry.kind !== 'photo') {
+      const variant = selectPreferredVariant(
+        entry.variants,
+        task.settings.quality,
+      )
+      const kind = entry.kind ?? 'video'
+      const request = variant
+        ? {
+            ...common,
+            type: 'download-video',
+            kind,
+            url: variant.url,
+            mediaId: normalizeMediaId(entry.id),
+          }
+        : entry.hasHls && kind === 'video'
+          ? {
+              ...common,
+              type: 'download-hls',
+              kind,
+              mediaId: entry.id,
+              quality: task.settings.quality,
+            }
+          : undefined
+
+      await add({
+        index,
+        format: kind,
+        id,
+        request: available ? request : undefined,
+        actual: variant?.height
+          ? `${variant.width}x${variant.height}`
+          : undefined,
+      })
+    }
+
+    if (entry.kind === 'photo' || entry.imageUrl) {
+      const kind = entry.kind === 'photo' ? 'photo' : 'poster'
+
+      await add({
+        index,
+        format: kind,
+        id: entry.imageUrl ?? id,
+        request: available
+          ? { ...common, type: 'download-image', kind, url: entry.imageUrl }
+          : undefined,
+      })
+    }
+  }
+
+  if (post.broadcastId && task.source === 'page') {
+    await add({
+      index: 1,
+      format: 'replay',
+      id: post.broadcastId,
+      request: {
+        ...base,
+        mediaIndex: 1,
+        type: 'download-hls',
+        kind: 'video',
+        mediaId: `broadcast-${post.broadcastId}`,
+        quality: task.settings.quality,
+      },
+    })
+  }
+
+  return {
+    post,
+    outputs,
+  }
+}

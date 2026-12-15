@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import {
   normalizeDownloadBatch,
   normalizeDownloadRequest,
-} from '../../features/downloads/requests'
+} from '../../features/downloads/utils/requests'
 
 test('batch requests preserve unique cross-post media pairs and reject invalid requests', () => {
   const one = {

@@ -36,7 +36,7 @@ async function createSubmission(
     browser,
   }))
   const { useDownloadSubmission } =
-    await import('../../features/downloads/useDownloadSubmission')
+    await import('../../features/downloads/composables/useDownloadSubmission')
   const state = scope.run(() =>
     useDownloadSubmission({
       getPosts() {
@@ -122,6 +122,7 @@ test('duplicate confirmation resubmits only matching post-media pairs and preser
   expect(batches[1]?.['requests']).toStrictEqual([duplicate])
   expect(batches[1]?.['force']).toBe(true)
   expect(harness.state.duplicateRequests.value.length).toBe(0)
+  expect(harness.state.message.value).toBe('download.created:1')
   expect(harness.state.requestError.value).toBe('')
 })
 
@@ -142,6 +143,7 @@ test('dismissing duplicate confirmation never starts another download', async ({
   onTestFinished(() => harness.stop())
   await harness.state.submit([request])
   harness.state.dismissDuplicates()
+  expect(harness.state.message.value).toBe('')
   await harness.state.confirmDuplicates()
   expect(
     harness.calls.filter(item => item['type'] === 'download-videos').length,
@@ -297,12 +299,12 @@ test('rescanning the same visible post IDs preserves pending replies and duplica
   })
   await pending
   expect(harness.state.duplicateRequests.value.length).toBe(1)
-  expect(harness.state.message.value).toBe('download.created:0')
+  expect(harness.state.message.value).toBe('')
 
   snapshot.value = { posts: [{ id: '123' }] }
   await vue.nextTick()
   expect(harness.state.duplicateRequests.value.length).toBe(1)
-  expect(harness.state.message.value).toBe('download.created:0')
+  expect(harness.state.message.value).toBe('')
 
   snapshot.value = { posts: [{ id: '456' }] }
   await vue.nextTick()
@@ -393,7 +395,7 @@ test('missing or malformed batch results are reported for each affected request'
     { ...request, postId: '789' },
   ])
   expect(harness.state.requestError.value).toMatch(/123.*456.*789/)
-  expect(harness.state.message.value).toBe('download.created:0')
+  expect(harness.state.message.value).toBe('')
 })
 
 test('a replaced source cannot be forced even when the post and position are unchanged', async ({

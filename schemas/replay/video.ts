@@ -37,5 +37,12 @@ export const HlsVideoSchema = v.pipe(
   v.transform(video => omitUndefined(video)),
 )
 
+/**
+ * Post ID, one-based media position and captured ID used to find a video.
+ */
 export type HlsVideoIdentity = v.InferOutput<typeof HlsVideoIdentitySchema>
+
+/**
+ * A post video or standalone broadcast with its captured HLS playlist.
+ */
 export type HlsSource = BroadcastReplay | v.InferOutput<typeof HlsVideoSchema>

@@ -1,21 +1,24 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { csv, offlineRow } from '~/features/archive/archiveExport'
 import {
-  allowed,
+  buildOfflinePostHtml,
+  formatCsvRow,
+} from '~/features/archive/utils/archiveExport'
+import {
   createArchiveManager,
-} from '~/features/archive/archiveManager'
+  isArchiveCommandAllowed,
+} from '~/features/archive/utils/archiveManager'
 import {
-  commitItems,
+  commitMediaChanges,
   finishScan,
-  ingest,
-  openArchive,
+  ingestArchivePosts,
+  openArchiveDatabase,
   readTask,
-  transition,
-} from '~/features/archive/archiveRepository'
-import { sourceKey } from '~/features/archive/archiveScheduler'
-import { createTask } from '~/features/archive/task'
-import { normalizePreferences } from '~/features/preferences/preferences'
+  setMediaStatus,
+} from '~/features/archive/utils/archiveRepository'
+import { getSourceKey } from '~/features/archive/utils/archiveScheduler'
+import { createTask } from '~/features/archive/utils/task'
+import { normalizePreferences } from '~/features/preferences/utils/preferences'
 import 'fake-indexeddb/auto'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
 import type { ArchivePost } from '~/schemas/archive/model'
@@ -28,6 +31,7 @@ const { browser } = vi.hoisted(() => ({
     },
     tabs: { get: vi.fn(), sendMessage: vi.fn(), update: vi.fn() },
     windows: { update: vi.fn() },
+    downloads: { search: vi.fn() },
     storage: {
       session: {
         get: vi.fn().mockResolvedValue({}),
@@ -41,7 +45,7 @@ const { browser } = vi.hoisted(() => ({
 vi.mock('#imports', () => ({
   browser,
 }))
-vi.mock('~/features/preferences/downloadPreferences', () => ({
+vi.mock('~/features/preferences/utils/downloadPreferences', () => ({
   readDownloadPreferences: async () => normalizePreferences({}),
 }))
 
@@ -87,19 +91,15 @@ const post: ArchivePost = {
 function setupManager() {
   return createArchiveManager(
     {
-      async archiveSnapshot() {
+      async getArchiveSnapshot() {
         return {
           outstanding: 0,
           records: [],
         }
       },
-      acknowledge: async () => {},
+      acknowledgeArchiveSubmissions: async () => {},
       enqueueArchive: async () => [],
-      async performAction() {
-        return {
-          ok: true,
-        }
-      },
+      async controlArchive() {},
     },
     vi.fn(),
   )
@@ -108,10 +108,14 @@ function setupManager() {
 test('rejects subframes, foreign senders, profile control messages and extension URL lookalikes', () => {
   const context = { extensionId: 'test', archiveUrl: archive, popupUrl: popup }
 
-  expect(allowed('open-archive', page, context)).toBe(true)
-  expect(allowed('archive-action', page, context)).toBe(false)
+  expect(isArchiveCommandAllowed('open-archive', page, context)).toBe(true)
+  expect(isArchiveCommandAllowed('archive-action', page, context)).toBe(false)
   expect(
-    allowed('archive-action', { ...owner, url: `${archive}?x` }, context),
+    isArchiveCommandAllowed(
+      'archive-action',
+      { ...owner, url: `${archive}?x` },
+      context,
+    ),
   ).toBe(false)
 
   for (const sender of [
@@ -120,7 +124,9 @@ test('rejects subframes, foreign senders, profile control messages and extension
     { ...page, url: 'https://x.com/home' },
     owner,
   ]) {
-    expect(allowed('archive-capture-posts', sender, context)).toBe(false)
+    expect(
+      isArchiveCommandAllowed('archive-capture-posts', sender, context),
+    ).toBe(false)
   }
 })
 
@@ -130,7 +136,7 @@ test('missing tabs URL still uses the top frame identity, while stale runs and w
     message.type === 'get-profile' ? profile : true,
   )
   const manager = setupManager()
-  const created = await manager.handle(request, owner)
+  const created = await manager.handleArchiveMessage(request, owner)
 
   if (!('task' in created) || !created.task) {
     throw new Error('create failed')
@@ -139,31 +145,35 @@ test('missing tabs URL still uses the top frame identity, while stale runs and w
   const { id, run } = created.task
   const capture = { type: 'archive-capture-posts', id, run, posts: [post] }
 
-  expect(await manager.handle(capture, page)).toMatchObject({ ok: true })
+  expect(await manager.handleArchiveMessage(capture, page)).toMatchObject({
+    ok: true,
+  })
   expect(
-    await manager.handle(capture, { ...page, tab: { id: 9 } }),
+    await manager.handleArchiveMessage(capture, { ...page, tab: { id: 9 } }),
   ).toMatchObject({ ok: false })
   expect(
-    await manager.handle(
+    await manager.handleArchiveMessage(
       { ...capture, posts: [{ ...post, userId: '1' }] },
       page,
     ),
   ).toMatchObject({ ok: false })
   expect(
-    await manager.handle(
+    await manager.handleArchiveMessage(
       { type: 'archive-action', action: 'pause', id },
       owner,
     ),
   ).toMatchObject({ ok: true })
   expect(
-    await manager.handle(
+    await manager.handleArchiveMessage(
       { type: 'archive-action', action: 'resume', id, tabId: 2 },
       owner,
     ),
   ).toMatchObject({ ok: true })
-  expect(await manager.handle(capture, page)).toMatchObject({ ok: false })
+  expect(await manager.handleArchiveMessage(capture, page)).toMatchObject({
+    ok: false,
+  })
   expect(
-    await manager.handle(
+    await manager.handleArchiveMessage(
       { type: 'archive-action', action: 'cancel', id },
       owner,
     ),
@@ -171,10 +181,10 @@ test('missing tabs URL still uses the top frame identity, while stale runs and w
 })
 
 test('corrupt stored identity rolls back the entire page and preserves the last checkpoint', async () => {
-  const db = await openArchive(crypto.randomUUID())
+  const db = await openArchiveDatabase(crypto.randomUUID())
   const task = createTask(request, normalizePreferences({}))
 
-  await ingest(db, task, [post], async () => {})
+  await ingestArchivePosts(db, task, [post], async () => {})
   const row = await db.get('posts', [task.id, post.id])
 
   if (!row) {
@@ -183,12 +193,12 @@ test('corrupt stored identity rolls back the entire page and preserves the last 
 
   await db.put('posts', { ...row, userId: 'wrong' })
   await expect(
-    ingest(db, task, [{ ...post, id: '8' }, post], async () => {}),
+    ingestArchivePosts(db, task, [{ ...post, id: '8' }, post], async () => {}),
   ).rejects.toThrow()
   expect((await readTask(db, task.id)).checkpoint.position).toBe(1)
   expect(await db.get('posts', [task.id, '8'])).toBeUndefined()
-  expect(offlineRow(row, [])).toContain('&lt;script&gt;')
-  expect(csv(['=1+1', 'a"b'])).toBe('"\'=1+1","a""b"\r\n')
+  expect(buildOfflinePostHtml(row, [])).toContain('&lt;script&gt;')
+  expect(formatCsvRow(['=1+1', 'a"b'])).toBe('"\'=1+1","a""b"\r\n')
   db.close()
 })
 
@@ -203,7 +213,7 @@ test('an API task reserves its budget before fetching, persists the cursor and d
 
   vi.stubGlobal('fetch', fetchPage)
   const manager = setupManager()
-  const created = await manager.handle(
+  const created = await manager.handleArchiveMessage(
     { ...request, source: 'timeline', access: 'api-fixture-access' },
     owner,
   )
@@ -213,7 +223,7 @@ test('an API task reserves its budget before fetching, persists the cursor and d
   }
 
   const { id } = created.task
-  const db = await openArchive()
+  const db = await openArchiveDatabase()
 
   await vi.waitFor(async () => {
     const task = await readTask(db, id)
@@ -231,28 +241,32 @@ test('an API task reserves its budget before fetching, persists the cursor and d
 
 test('return to collection activates only the bound account and its original window', async () => {
   const manager = setupManager()
-  const db = await openArchive()
+  const db = await openArchiveDatabase()
   const task = createTask(request, normalizePreferences({}))
 
-  await ingest(db, task, [post], async () => {})
+  await ingestArchivePosts(db, task, [post], async () => {})
   browser.tabs.get.mockResolvedValue({ id: 2, url: page.url })
   browser.tabs.sendMessage.mockResolvedValue(profile)
   browser.tabs.update.mockResolvedValue({ id: 2, windowId: 42 })
   const message = { type: 'archive-focus', id: task.id }
 
-  expect(await manager.handle(message, page)).toMatchObject({ ok: false })
-  expect(await manager.handle(message, owner)).toMatchObject({ ok: true })
+  expect(await manager.handleArchiveMessage(message, page)).toMatchObject({
+    ok: false,
+  })
+  expect(await manager.handleArchiveMessage(message, owner)).toMatchObject({
+    ok: true,
+  })
   expect(browser.tabs.update).toHaveBeenCalledExactlyOnceWith(2, {
     active: true,
   })
   expect(browser.windows.update).toHaveBeenCalledWith(42, { focused: true })
   browser.tabs.sendMessage.mockResolvedValue({ ...profile, userId: '555' })
-  expect(await manager.handle(message, owner)).toMatchObject({
+  expect(await manager.handleArchiveMessage(message, owner)).toMatchObject({
     ok: false,
     error: 'closed',
   })
   browser.tabs.get.mockRejectedValue(new Error('closed'))
-  expect(await manager.handle(message, owner)).toMatchObject({
+  expect(await manager.handleArchiveMessage(message, owner)).toMatchObject({
     ok: false,
     error: 'closed',
   })
@@ -260,7 +274,7 @@ test('return to collection activates only the bound account and its original win
 })
 
 test('a single retry runs immediately without submitting other waiting, excluded or review items', async () => {
-  const db = await openArchive()
+  const db = await openArchiveDatabase()
   const task = createTask(request, normalizePreferences({}))
   const photo = {
     kind: 'photo',
@@ -271,7 +285,7 @@ test('a single retry runs immediately without submitting other waiting, excluded
   } as const
   const sources: Record<string, unknown> = {}
 
-  await ingest(
+  await ingestArchivePosts(
     db,
     task,
     ['10', '11', '12', '13'].map(id => ({
@@ -281,7 +295,7 @@ test('a single retry runs immediately without submitting other waiting, excluded
     })),
     async rows => {
       for (const { item, request } of rows) {
-        sources[sourceKey(item)] = request
+        sources[getSourceKey(item)] = request
       }
     },
   )
@@ -293,28 +307,24 @@ test('a single retry runs immediately without submitting other waiting, excluded
     throw new Error('missing')
   }
 
-  transition(task, failed, 'failed')
-  transition(task, excluded, 'excluded')
-  transition(task, review, 'review')
+  setMediaStatus(task, failed, 'failed')
+  setMediaStatus(task, excluded, 'excluded')
+  setMediaStatus(task, review, 'review')
   task.download = 'completed'
-  await commitItems(db, task, items)
+  await commitMediaChanges(db, task, items)
   browser.storage.session.get.mockResolvedValue(sources)
   const enqueueArchive = vi.fn(async () => [])
   const manager = createArchiveManager(
     {
-      async archiveSnapshot() {
+      async getArchiveSnapshot() {
         return {
           outstanding: 0,
           records: [],
         }
       },
-      acknowledge: async () => {},
+      acknowledgeArchiveSubmissions: async () => {},
       enqueueArchive,
-      async performAction() {
-        return {
-          ok: true,
-        }
-      },
+      async controlArchive() {},
     },
     vi.fn(),
   )
@@ -325,7 +335,7 @@ test('a single retry runs immediately without submitting other waiting, excluded
     action: 'retry',
   }
 
-  expect(await manager.handle(message, owner)).toMatchObject({
+  expect(await manager.handleArchiveMessage(message, owner)).toMatchObject({
     ok: true,
     task: { download: 'downloading' },
   })
@@ -346,88 +356,214 @@ test('a single retry runs immediately without submitting other waiting, excluded
   db.close()
 })
 
-test('local retry checks the package and claims only the requested attachment', async () => {
-  const db = await openArchive()
-  const fingerprint = 'a'.repeat(64)
-  const task = createTask(
-    { ...request, source: 'local', fingerprint },
-    normalizePreferences({}),
-  )
+test.each(['missing', 'unverified', 'renamed'])(
+  'local retry claims only the requested attachment and records a %s result',
+  async outcome => {
+    const db = await openArchiveDatabase()
+    const fingerprint = 'a'.repeat(64)
+    const task = createTask(
+      { ...request, source: 'local', fingerprint },
+      normalizePreferences({}),
+    )
 
-  await ingest(
+    await ingestArchivePosts(
+      db,
+      task,
+      ['12', '13'].map(id => ({
+        ...post,
+        id,
+        media: [
+          {
+            kind: 'photo',
+            id,
+            imageUrl: 'https://pbs.twimg.com/media/demo.png',
+            hasHls: false,
+            variants: [],
+          },
+        ],
+      })),
+      async () => {},
+    )
+    await finishScan(db, task, 'end')
+    const [, failed] = await db.getAll('media')
+
+    if (!failed) {
+      throw new Error('missing')
+    }
+
+    setMediaStatus(task, failed, 'failed')
+    await commitMediaChanges(db, task, [failed])
+    const manager = setupManager()
+    const { id, run } = task
+    const message = {
+      type: 'archive-select',
+      id,
+      sort: failed.sort,
+      action: 'retry',
+    }
+
+    expect(
+      await manager.handleArchiveMessage(
+        { ...message, fingerprint: 'b'.repeat(64) },
+        owner,
+      ),
+    ).toMatchObject({ ok: false })
+    expect(
+      await manager.handleArchiveMessage({ ...message, fingerprint }, owner),
+    ).toMatchObject({
+      ok: true,
+      task: { download: 'downloading', tabId: owner.tab.id },
+    })
+    const claim = { type: 'archive-claim', id, run, fingerprint }
+    const result = await manager.handleArchiveMessage(claim, owner)
+
+    if (!('items' in result) || !result.items?.[0]) {
+      throw new Error('missing claim')
+    }
+
+    const item = result.items[0]
+
+    expect(item.sort).toBe(failed.sort)
+    expect(
+      await manager.handleArchiveMessage(
+        {
+          type: 'archive-saved',
+          id,
+          run,
+          submission: item.submission,
+          missing: outcome === 'missing',
+          result:
+            outcome === 'missing'
+              ? undefined
+              : {
+                  bytes: 12,
+                  nativeId: 42,
+                  path:
+                    outcome === 'renamed'
+                      ? `${item.directory}photo (1).png`
+                      : undefined,
+                },
+        },
+        owner,
+      ),
+    ).toMatchObject({ ok: true })
+    expect(await manager.handleArchiveMessage(claim, owner)).toMatchObject({
+      ok: true,
+      items: [],
+    })
+    expect(await readTask(db, id)).toMatchObject({
+      download: 'pending',
+      counts: {
+        waiting: 1,
+        unavailable: Number(outcome === 'missing'),
+        review: Number(outcome === 'unverified'),
+        saved: Number(outcome === 'renamed'),
+      },
+    })
+    expect((await db.get('files', item.key))?.path).toBe(
+      outcome === 'renamed' ? `${item.directory}photo (1).png` : undefined,
+    )
+    db.close()
+  },
+)
+
+test.each([true, false])(
+  'timeline evaluates the 3,200 post cutoff after deduplicating the final page (duplicate %s)',
+  async duplicate => {
+    const db = await openArchiveDatabase()
+    const task = createTask(
+      { ...request, source: 'timeline' },
+      normalizePreferences({}),
+    )
+
+    task.scan = 'paused'
+    task.checkpoint.position = 3100
+    await db.put('tasks', task)
+    const data = Array.from({ length: 100 }, (_, index) => ({
+      author_id: profile.userId,
+      id: String(duplicate && index === 99 ? 1 : index + 1),
+    }))
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ data, meta: { result_count: data.length } }),
+      ),
+    )
+    const manager = setupManager()
+
+    expect(
+      await manager.handleArchiveMessage(
+        {
+          type: 'archive-action',
+          action: 'resume',
+          id: task.id,
+          access: 'api-fixture-access',
+        },
+        owner,
+      ),
+    ).toMatchObject({ ok: true })
+    await vi.waitFor(async () => {
+      expect(await readTask(db, task.id)).toMatchObject({
+        scan: 'completed',
+        reason: duplicate ? 'end' : 'limit',
+        checkpoint: { position: duplicate ? 3199 : 3200 },
+      })
+    })
+    db.close()
+  },
+)
+
+test('checking an archive rejects a same-name file outside the recorded directory', async () => {
+  const db = await openArchiveDatabase()
+  const task = createTask(request, normalizePreferences({}))
+  const photo = {
+    kind: 'photo' as const,
+    id: '12',
+    imageUrl: 'https://pbs.twimg.com/media/demo.png',
+    hasHls: false,
+    variants: [],
+  }
+
+  await ingestArchivePosts(
     db,
     task,
-    ['12', '13'].map(id => ({
-      ...post,
-      id,
-      media: [
-        {
-          kind: 'photo',
-          id,
-          imageUrl: 'https://pbs.twimg.com/media/demo.png',
-          hasHls: false,
-          variants: [],
-        },
-      ],
-    })),
+    [{ ...post, media: [photo] }],
     async () => {},
   )
   await finishScan(db, task, 'end')
-  const [, failed] = await db.getAll('media')
+  const [item] = await db.getAll('media')
 
-  if (!failed) {
-    throw new Error('missing')
+  expect.assert(item)
+  item.file = {
+    schemaVersion: 1,
+    key: item.key,
+    path: `${item.directory}photo.png`,
+    bytes: 20,
+    nativeId: 42,
+    savedAt: Date.now(),
   }
-
-  transition(task, failed, 'failed')
-  await commitItems(db, task, [failed])
+  task.bytes = 20
+  setMediaStatus(task, item, 'saved')
+  await commitMediaChanges(db, task, [item])
+  browser.downloads.search.mockResolvedValue([
+    {
+      byExtensionId: 'test',
+      filename: '/Downloads/photo.png',
+      exists: true,
+    },
+  ])
   const manager = setupManager()
-  const { id, run } = task
-  const message = {
-    type: 'archive-select',
-    id,
-    sort: failed.sort,
-    action: 'retry',
-  }
 
   expect(
-    await manager.handle({ ...message, fingerprint: 'b'.repeat(64) }, owner),
-  ).toMatchObject({ ok: false })
-  expect(
-    await manager.handle({ ...message, fingerprint }, owner),
-  ).toMatchObject({
-    ok: true,
-    task: { download: 'downloading', tabId: owner.tab.id },
-  })
-  const claim = { type: 'archive-claim', id, run, fingerprint }
-  const result = await manager.handle(claim, owner)
-
-  if (!('items' in result) || !result.items?.[0]) {
-    throw new Error('missing claim')
-  }
-
-  const item = result.items[0]
-
-  expect(item.sort).toBe(failed.sort)
-  expect(
-    await manager.handle(
-      {
-        type: 'archive-saved',
-        id,
-        run,
-        submission: item.submission,
-        missing: true,
-      },
+    await manager.handleArchiveMessage(
+      { type: 'archive-action', id: task.id, action: 'check' },
       owner,
     ),
-  ).toMatchObject({ ok: true })
-  expect(await manager.handle(claim, owner)).toMatchObject({
+  ).toMatchObject({
     ok: true,
-    items: [],
+    task: { counts: { saved: 0, review: 1 }, bytes: 0 },
   })
-  expect(await readTask(db, id)).toMatchObject({
-    download: 'pending',
-    counts: { waiting: 1, unavailable: 1 },
-  })
+  expect(await db.get('files', item.key)).toBeUndefined()
   db.close()
 })

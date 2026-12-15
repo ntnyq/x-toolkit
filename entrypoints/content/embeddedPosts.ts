@@ -27,6 +27,9 @@ const RE_EMBEDDED_RESULT =
 /**
  * Decode only the serialized JSON strings in X's result records.
  * Never execute page scripts or traverse unrelated parts of the page state.
+ *
+ * @param script - Text of an inline script containing streamed results.
+ * @param onProfile - Receives decoded data for profile extraction.
  */
 export function extractEmbeddedPosts(
   script: string,
@@ -70,6 +73,11 @@ export function extractEmbeddedPosts(
 /**
  * X removes its stream scripts during parsing, before the first debounced DOM scan.
  * Observe only the initial document on public post and profile routes.
+ *
+ * @param options - Observer lifetime and handlers for streamed data.
+ * @param options.signal - Stops observation when the content script is disposed.
+ * @param options.onPost - Receives each extracted media post.
+ * @param options.onProfile - Receives decoded data for profile extraction.
  */
 export function observeEmbeddedPosts({
   signal,

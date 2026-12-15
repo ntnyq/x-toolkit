@@ -3,7 +3,7 @@ import { MAX_MEDIA_URL_LENGTH } from '../../constants/video'
 import {
   createVideoDownloadRequest,
   normalizeVideoDownloadRequest,
-} from '../../features/downloads/requests'
+} from '../../features/downloads/utils/requests'
 import { isAllowedSender } from '../../utils/extension/sender'
 import { isRecord } from '../../utils/isRecord'
 import { normalizeReplayUrl } from '../../utils/replay/url'
@@ -37,7 +37,7 @@ const URL_HLS = 'https://video.twimg.com/ext_tw_video/1/pu/pl/master.m3u8'
  * @param type - Media kind to exercise, defaulting to video.
  * @returns A post response object suitable for extraction and normalization tests.
  */
-export function tweet(id: string, type = 'video') {
+function createTweetFixture(id: string, type = 'video') {
   return {
     rest_id: id,
     legacy: {
@@ -159,8 +159,8 @@ test('record boundaries reject arrays and callable objects with valid-looking fi
 })
 
 test('extracts timeline, quote, retweet, GIF and multiple media independently', () => {
-  const own = tweet('2105974296740811141')
-  const quote = tweet('2105974296740811142', 'animated_gif')
+  const own = createTweetFixture('2105974296740811141')
+  const quote = createTweetFixture('2105974296740811142', 'animated_gif')
 
   own.legacy.extended_entities.media.push({
     ...own.legacy.extended_entities.media[0]!,
@@ -168,7 +168,7 @@ test('extracts timeline, quote, retweet, GIF and multiple media independently', 
   })
   const posts = extractMediaPosts({
     timeline: [{ result: { ...own, quoted_status_result: { result: quote } } }],
-    retweet: { result: tweet('2105974296740811143') },
+    retweet: { result: createTweetFixture('2105974296740811143') },
   })
 
   expect(posts.length).toBe(3)
@@ -181,7 +181,7 @@ test('extracts timeline, quote, retweet, GIF and multiple media independently', 
 
 test('retains the verified media kind through capture and download request normalization', () => {
   for (const kind of ['animated_gif', 'video']) {
-    const [captured] = extractMediaPosts(tweet('123', kind))
+    const [captured] = extractMediaPosts(createTweetFixture('123', kind))
     const post = normalizePost(captured)
     const media = post?.media[0]
     const variant = media?.variants[0]
@@ -237,11 +237,13 @@ test('rejects malformed records and ignores images and numeric IDs', () => {
       media: [{ variants: [{ url: 'https://evil.test/a.mp4' }] }],
     }),
   ).toBeUndefined()
-  expect(extractMediaPosts(tweet('123', 'photo'))).toStrictEqual([])
+  expect(extractMediaPosts(createTweetFixture('123', 'photo'))).toStrictEqual(
+    [],
+  )
 })
 
 test('handles cyclic and malformed response payloads without hanging', () => {
-  const cyclic: Record<string, unknown> = { child: tweet('123') }
+  const cyclic: Record<string, unknown> = { child: createTweetFixture('123') }
 
   cyclic['self'] = cyclic
   expect(extractMediaPosts(cyclic).length).toBe(1)
@@ -300,7 +302,7 @@ test('accepts only this extension popup or an X content script', () => {
 })
 
 test('reads public post media, details and quoted GIFs without merging their owners', () => {
-  const video = tweet('123').legacy.extended_entities.media[0]
+  const video = createTweetFixture('123').legacy.extended_entities.media[0]
   const post = {
     rest_id: '2132001560066724260',
     details: { full_text: 'Public post', created_at_ms: 1797143757000 },
@@ -321,8 +323,8 @@ test('reads public post media, details and quoted GIFs without merging their own
     quoted_status_results: {
       result: {
         rest_id: '2131645224367562964',
-        media_entities2: tweet('456', 'animated_gif').legacy.extended_entities
-          .media,
+        media_entities2: createTweetFixture('456', 'animated_gif').legacy
+          .extended_entities.media,
       },
     },
   }
@@ -347,7 +349,7 @@ test('reads public post media, details and quoted GIFs without merging their own
 })
 
 test('keeps legacy media when the public list is empty or malformed and avoids duplicates', () => {
-  const post = tweet('123')
+  const post = createTweetFixture('123')
 
   for (const media of [
     [],
@@ -366,7 +368,7 @@ test('keeps legacy media when the public list is empty or malformed and avoids d
 })
 
 test('does not let a nested legacy copy replace more complete public media', () => {
-  const post = tweet('123')
+  const post = createTweetFixture('123')
   const [media] = post.legacy.extended_entities.media
   const [captured] = extractMediaPosts({
     ...post,

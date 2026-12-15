@@ -27,7 +27,7 @@ test('media and history share a single client poller and action lock but isolate
     browser,
   }))
   const { useDownloadQueue } =
-    await import('../../features/downloads/useDownloadQueue')
+    await import('../../features/downloads/composables/useDownloadQueue')
   const first = media.run(() => useDownloadQueue(() => ['123']))
   const second = history.run(() => useDownloadQueue())
 

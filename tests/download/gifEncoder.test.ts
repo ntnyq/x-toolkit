@@ -1,16 +1,16 @@
 import { decodeGifFrames, readGifInfo } from '@ntnyq/gifkit/decode'
 import { createDeferred, noop } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
-import { encodeGif } from '../../features/file-jobs/encodeGif'
+import { encodeGif } from '../../features/file-jobs/utils/gif/encodeGif'
 import { stubGlobals } from '../helpers/globals'
-import type { GifEncoderRequest } from '../../features/file-jobs/messages'
+import type { GifEncoderRequest } from '../../features/file-jobs/types'
 
 test('encodes successive video frames as an opaque looping GIF with their original timing', async () => {
   const worker = new EventTarget()
   const postMessage = vi.fn<(message: Blob | null) => void>()
 
   stubGlobals({ self: Object.assign(worker, { postMessage }) })
-  await import('../../features/file-jobs/encode.worker')
+  await import('../../features/file-jobs/utils/gif/encode.worker')
 
   const frames = [
     { pixels: Uint8ClampedArray.of(255, 0, 0, 255, 0, 0, 0, 255), delay: 80 },
