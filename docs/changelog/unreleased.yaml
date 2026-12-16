@@ -211,3 +211,16 @@ changes:
       - features/archive/utils/sources/officialApi.ts
       - features/archive/utils/archiveExport.ts
     commits: []
+  - id: archive-export-retry
+    type: changelog.fix
+    messages:
+      en: If an archive export stops, you can see which files were saved and retry only the remaining files.
+      zh_CN: 归档导出中断时，可查看各文件的保存状态，只重试未保存的文件。
+      zh_TW: 封存檔匯出中斷時，可查看各檔案的儲存狀態，只重試尚未儲存的檔案。
+      ja: アーカイブの書き出しが中断された場合に、各ファイルの保存状況を確認し、未保存のファイルだけを再試行できます。
+      ko: 아카이브 내보내기가 중단되면 각 파일의 저장 상태를 확인하고 저장되지 않은 파일만 다시 시도할 수 있습니다.
+    paths:
+      - features/archive/utils/archiveExport.ts
+      - features/archive/composables/useArchiveTask.ts
+      - features/archive/components/ArchiveProgress.vue
+    commits: []

@@ -36,6 +36,8 @@ archive:
   excluded: 選択解除
   export: 一覧とオフライン索引を出力
   exportFiles: 5 ファイルを書き出す
+  exportInterrupted: 書き出しが中断されました。再試行時は保存済みのファイルをスキップします。
+  exportNotStarted: 未開始
   failed: 失敗
   finish: 収集を終了
   focus: 収集タブに戻る
@@ -112,6 +114,7 @@ archive:
   resume: 収集を再開
   resumeDownload: 保存を再開
   retry: 失敗した項目を再試行
+  retryExport: 残り $1 件を再試行
   review: 要確認
   running: 実行中
   saved: 保存済み

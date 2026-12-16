@@ -13,3 +13,14 @@ export type Manifest = InferOutput<typeof ArchiveManifestSchema>
  * In-memory package retained by the tab for local previews and saves.
  */
 export type LocalData = Awaited<ReturnType<typeof readLocalArchive>>
+
+/** Save receipts for one interrupted export, scoped to a task revision. */
+export interface ArchiveExportFailure {
+  cancelled: boolean
+  failed: string
+  /** Includes the interrupted file and all files not yet attempted. */
+  remaining: number
+  /** Suggested basenames mapped to the names reported by the browser. */
+  saved: Record<string, string>
+  updated: number
+}

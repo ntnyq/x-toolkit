@@ -14,7 +14,7 @@ import type {
   Profile,
   Task,
 } from '~/schemas/archive/model'
-import type { LocalData, Manifest } from '../types'
+import type { ArchiveExportFailure, LocalData, Manifest } from '../types'
 
 /**
  * Coordinates archive actions, local imports and polling while the page is visible.
@@ -37,6 +37,15 @@ export function useArchiveTask() {
   const budget = shallowRef(10)
   const error = shallowRef('')
   const busy = shallowRef(false)
+  // Keep only filenames between attempts, never the generated archive contents.
+  const exportFailures = shallowReactive(
+    new Map<string, ArchiveExportFailure>(),
+  )
+  const exportFailure = computed(() => {
+    const failure = exportFailures.get(selected.value)
+
+    return failure?.updated === task.value?.updated ? failure : undefined
+  })
   const runs = new Map<string, AbortController>()
   let sequence = 0
   let loading = false
@@ -284,8 +293,18 @@ export function useArchiveTask() {
 
   function exportArchiveFiles() {
     return perform(async () => {
-      if (task.value) {
-        await exportTask(task.value)
+      const current = task.value
+
+      if (!current) {
+        return
+      }
+
+      const failure = await exportTask(current, exportFailure.value?.saved)
+
+      if (failure) {
+        exportFailures.set(current.id, failure)
+      } else {
+        exportFailures.delete(current.id)
       }
     })
   }
@@ -329,6 +348,7 @@ export function useArchiveTask() {
     performTaskAction,
     revokeArchiveApiAccess,
     exportArchiveFiles,
+    exportFailure,
     setArchiveError,
   }
 }

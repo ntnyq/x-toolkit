@@ -67,6 +67,7 @@ import ArchiveIcon from './ArchiveIcon.vue'
 import type { VNode } from 'vue'
 import type { actions } from '~/schemas/archive/messages'
 import type { Profile, Task } from '~/schemas/archive/model'
+import type { ArchiveExportFailure } from '../types'
 
 /**
  * Task snapshot and source availability for progress and lifecycle controls.
@@ -84,6 +85,8 @@ interface Props {
    * Operation in progress.
    */
   busy: boolean
+  /** Last interrupted export for this task revision. */
+  exportFailure?: ArchiveExportFailure
   /**
    * Profile available for a new incremental task.
    */
@@ -264,9 +267,24 @@ function idle(t: Task) {
   )
 }
 
-/**
- * Closes the file list and requests the complete export.
- */
+function getOutputLabel(file: string, label: (typeof outputs)[number][1]) {
+  const failure = props.exportFailure
+
+  if (!failure) {
+    return i18n.t(`archive.${label}`)
+  }
+
+  if (failure.saved[file]) {
+    return i18n.t('archive.saved')
+  }
+
+  if (file === failure.failed) {
+    return i18n.t(failure.cancelled ? 'archive.cancelled' : 'archive.failed')
+  }
+
+  return i18n.t('archive.exportNotStarted')
+}
+
 function exportFiles() {
   modal.value = undefined
   emit('export')
@@ -282,6 +300,18 @@ function confirmAction() {
 
   danger.value = undefined
 }
+
+/**
+ * Reopen the file list after a save fails or is cancelled.
+ */
+watch(
+  () => props.exportFailure,
+  failure => {
+    if (failure) {
+      modal.value = 'export'
+    }
+  },
+)
 </script>
 
 <template>
@@ -571,19 +601,44 @@ function confirmAction() {
           :key="file"
           class="output"
         >
-          <component :is="icon" /><b>{{ file }}</b
-          ><span>{{ i18n.t(`archive.${key}`) }}</span>
+          <CircleCheck v-if="exportFailure?.saved[file]" />
+          <CircleAlert v-else-if="file === exportFailure?.failed" />
+          <component
+            v-else
+            :is="icon"
+          />
+          <b>{{ exportFailure?.saved[file] ?? file }}</b>
+          <span>{{ getOutputLabel(file, key) }}</span>
         </div>
-        <div class="hint"><Info />{{ i18n.t('archive.offlineHint') }}</div>
+        <div
+          v-if="exportFailure"
+          class="hint warn"
+          role="alert"
+        >
+          <CircleAlert />{{ i18n.t('archive.exportInterrupted') }}
+        </div>
+        <div
+          v-else
+          class="hint"
+        >
+          <Info />{{ i18n.t('archive.offlineHint') }}
+        </div>
         <div class="buttons">
           <Button
             @click="modal = undefined"
             variant="outline"
-            >{{ i18n.t('common.cancel') }}</Button
+            >{{
+              i18n.t(exportFailure ? 'archive.close' : 'common.cancel')
+            }}</Button
           ><Button
             @click="exportFiles"
             :disabled="busy || !inactive"
-            ><Download />{{ i18n.t('archive.exportFiles') }}</Button
+            ><RotateCcw v-if="exportFailure" /><Download v-else />
+            {{
+              exportFailure
+                ? i18n.t('archive.retryExport', [exportFailure.remaining])
+                : i18n.t('archive.exportFiles')
+            }}</Button
           >
         </div>
       </template>

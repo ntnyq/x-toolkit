@@ -36,6 +36,8 @@ archive:
   excluded: 선택 해제
   export: 목록과 오프라인 색인 내보내기
   exportFiles: 파일 5개 내보내기
+  exportInterrupted: 내보내기가 중단되었습니다. 다시 시도할 때 이미 저장된 파일은 건너뜁니다.
+  exportNotStarted: 시작 전
   failed: 실패
   finish: 수집 종료
   focus: 수집 탭으로 돌아가기
@@ -112,6 +114,7 @@ archive:
   resume: 수집 계속
   resumeDownload: 다운로드 계속
   retry: 실패 항목 재시도
+  retryExport: 남은 파일 $1개 다시 시도
   review: 확인 필요
   running: 작업 진행 중
   saved: 저장됨

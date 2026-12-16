@@ -36,6 +36,8 @@ archive:
   excluded: 未選取
   export: 匯出清單與離線索引
   exportFiles: 匯出 5 個檔案
+  exportInterrupted: 匯出中斷。重試時會略過已儲存的檔案。
+  exportNotStarted: 尚未開始
   failed: 失敗
   finish: 結束收集
   focus: 返回收集頁
@@ -112,6 +114,7 @@ archive:
   resume: 繼續收集
   resumeDownload: 繼續下載
   retry: 重試失敗項目
+  retryExport: 重試剩餘 $1 個檔案
   review: 待核對
   running: 工作執行中
   saved: 已儲存

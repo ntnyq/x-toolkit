@@ -36,6 +36,8 @@ archive:
   excluded: Deselected
   export: Export manifest and offline index
   exportFiles: Export 5 files
+  exportInterrupted: Export interrupted. Retrying skips files already saved.
+  exportNotStarted: Not started
   failed: Failed
   finish: Finish collection
   focus: Return to collection tab
@@ -112,6 +114,7 @@ archive:
   resume: Resume collection
   resumeDownload: Resume download
   retry: Retry failed items
+  retryExport: Retry remaining files ($1)
   review: Verify manually
   running: Task in progress
   saved: Saved

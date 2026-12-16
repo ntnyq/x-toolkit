@@ -60,6 +60,7 @@ const {
   performTaskAction,
   revokeArchiveApiAccess,
   exportArchiveFiles,
+  exportFailure,
   setArchiveError,
 } = useArchiveTask()
 const narrow = useMediaQuery('(max-width: 900px)')
@@ -255,6 +256,7 @@ document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
               @failed="listRef?.showFailed()"
               @increment="choose('', task)"
               :key="task.id"
+              :export-failure
               :task
               :tasks
               :busy

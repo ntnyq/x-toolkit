@@ -4,6 +4,7 @@ import {
   ArchiveTaskSchema,
   StoredArchivePostSchema,
 } from '~/schemas/archive/model'
+import { BlobSaveCancelledError } from '~/utils/download/blobSaveErrors'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { sendArchiveRequest } from './client'
 import {
@@ -12,6 +13,7 @@ import {
   offlineFooter,
 } from './offline'
 import type { Media, Task } from '~/schemas/archive/model'
+import type { ArchiveExportFailure } from '../types'
 
 /**
  * Exported task fields with live scan and retry state removed.
@@ -94,17 +96,16 @@ export { buildOfflinePostHtml } from './offline'
  * Writes the manifest, post stream, media and issue reports, and offline index.
  *
  * @param task - Supplies the destination account, task ID and scan coverage.
+ * @param previous - Confirmed filenames from earlier attempts at this revision.
+ * @returns The interrupted file and completed saves, or undefined on success.
  */
-export async function exportTask(task: Task) {
+export async function exportTask(
+  task: Task,
+  previous: Record<string, string> = {},
+): Promise<ArchiveExportFailure | undefined> {
   const { id, checkpoint } = task
   const prefix = `X-Toolkit/${task.profile.author.replace(/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i, '_$&')}/manifests/${id}/`
   const signal = new AbortController().signal
-  const save = (name: string, chunks: BlobPart[]) =>
-    saveBlob(new Blob(chunks), {
-      filename: prefix + name,
-      saveAs: false,
-      signal,
-    })
   const coverage = {
     earliest: checkpoint.earliest,
     latest: checkpoint.latest,
@@ -224,9 +225,33 @@ export async function exportTask(task: Task) {
 
   manifest.push(']}')
   html.push(offlineFooter)
-  await save('archive.json', manifest)
-  await save('posts.jsonl', posts)
-  await save('media.csv', media)
-  await save('failed.csv', failed)
-  await save('index.html', html)
+  const files = {
+    'archive.json': manifest,
+    'posts.jsonl': posts,
+    'media.csv': media,
+    'failed.csv': failed,
+    'index.html': html,
+  }
+  const saved = { ...previous }
+  const remaining = Object.entries(files).filter(([name]) => !saved[name])
+
+  for (const [index, [name, chunks]] of remaining.entries()) {
+    try {
+      const result = await saveBlob(new Blob(chunks), {
+        filename: prefix + name,
+        saveAs: false,
+        signal,
+      })
+
+      saved[name] = result.filename ?? name
+    } catch (error) {
+      return {
+        updated: task.updated,
+        saved,
+        failed: name,
+        cancelled: error instanceof BlobSaveCancelledError,
+        remaining: remaining.length - index,
+      }
+    }
+  }
 }
