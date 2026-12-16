@@ -14,13 +14,19 @@ export type Manifest = InferOutput<typeof ArchiveManifestSchema>
  */
 export type LocalData = Awaited<ReturnType<typeof readLocalArchive>>
 
-/** Save receipts for one interrupted export, scoped to a task revision. */
+/**
+ * Save receipts for one interrupted export, scoped to a task revision.
+ */
 export interface ArchiveExportFailure {
   cancelled: boolean
   failed: string
-  /** Includes the interrupted file and all files not yet attempted. */
+  /**
+   * Includes the interrupted file and all files not yet attempted.
+   */
   remaining: number
-  /** Suggested basenames mapped to the names reported by the browser. */
+  /**
+   * Suggested basenames mapped to the names reported by the browser.
+   */
   saved: Record<string, string>
   updated: number
 }

@@ -31,6 +31,14 @@ Use two-space indentation, single quotes, no semicolons, and trailing commas. Fo
 
 Follow the [naming guidelines](.agents/rules/naming.md) when adding or renaming functions and values. Follow the [composable parameter guidelines](.agents/rules/composables.md) when adding or refactoring Vue composables.
 
+## Source Comment Workflow
+
+- After adding or modifying source code, always read and apply the global `$add-comments` skill before final validation, task completion, or commit.
+- Review declarations, members, and logic added or modified by the current task, including those in new files.
+- Automatically add missing comments, update outdated comments, and expand single-line JSDoc into multiline blocks. Follow the skill's scope, exclusions, and formatting conventions.
+- Limit comment edits to the current task. Preserve code behavior and unrelated changes.
+- Skip this workflow for read-only tasks and changes outside the skill's supported file types.
+
 ## Testing Guidelines
 
 Use Vitest's `test` and `expect` in `tests/<category>/<feature>.test.ts`, with descriptive behavior-based test names. Add regression coverage for parsing, message validation, downloads, preferences, and lifecycle changes. No numeric coverage threshold is configured. Before submitting, run tests, formatting checks, lint, typecheck, and both browser builds. For UI changes, check popup/content interactions and narrow layouts; distinguish mocked browser checks from real X/Firefox verification.

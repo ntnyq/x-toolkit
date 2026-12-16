@@ -57,7 +57,9 @@ interface QueueAdmissionOptions extends EnqueueOptions {
    * Preserve the previous encoding on retry after a preference change.
    */
   retryFormat?: 'gif' | 'mp4'
-  /** Retain output settings without reattaching an acknowledged submission. */
+  /**
+   * Retain output settings without reattaching an acknowledged submission.
+   */
   retryRecord?: DownloadRecord
   /**
    * Archive settings and media in the same order as the requests.
@@ -1311,7 +1313,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     })
   }
 
-  /** Changes one owned download or retries it with a recaptured source. */
+  /**
+   * Changes one owned download or retries it with a recaptured source.
+   */
   function performAction(
     id: number,
     action: DownloadAction,

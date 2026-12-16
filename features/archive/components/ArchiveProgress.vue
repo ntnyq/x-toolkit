@@ -85,7 +85,9 @@ interface Props {
    * Operation in progress.
    */
   busy: boolean
-  /** Last interrupted export for this task revision. */
+  /**
+   * Last interrupted export for this task revision.
+   */
   exportFailure?: ArchiveExportFailure
   /**
    * Profile available for a new incremental task.
