@@ -185,6 +185,25 @@ changelog:
       fasterTimelineDownloadButton: The download button on a post updates sooner when a video becomes available as you scroll.
       sharedGifDetection: Fixed an issue where the extension missed some GIFs when the player linked to the original post.
       xToolkitBranding: The extension is now called X Toolkit. Look for the new X-shaped wrench icon in your browser toolbar.
+    v0_0_9:
+      archiveExportRetry: If an archive export stops, you can see which files were saved and retry only the remaining files.
+      archiveSourcesAndExport: Import your X archive locally or use your own X API access for automatic paging, which may incur charges. Export post text, file lists and a browsable offline index.
+      articleVideoDetection: Detect cover images and embedded videos in X Articles.
+      backgroundImageQueue: Photos and covers download in the background after you grant access. Filter downloads by video, image or GIF and confirm repeat downloads in the panel.
+      cancelPendingFileJobs: Closing the task page during a permission check now stops image and GIF downloads from starting.
+      cardAndPostMedia: Detect media in X cards and keep additional videos and quality options as the post loads. Unavailable items show the reason when X provides one.
+      compactMediaPanel: The popup adjusts to its contents. Download a single item directly, expand long post text and compare resolution, bitrate and estimated size side by side.
+      downloadActionFeedback: Retrying a download or clearing history no longer shows a success message when the extension receives an invalid response.
+      downloadConfirmationContext: Adding or reordering other posts keeps the download confirmation open. Switching posts lets you start a new download immediately.
+      downloadHistoryDetails: Long filenames keep their resolution and extension visible. Expand a download to see its full name or check why it failed.
+      fileHistoryDuplicateCheck: Damaged history entries no longer prevent duplicate download warnings for images and GIFs with a valid download record.
+      filenameVariableButtons: Click a variable to insert it at the cursor or replace selected text in the filename template. The preview updates as you edit.
+      hlsVideoDownloads: Compare MP4 and HLS by resolution and bitrate or automatically choose the highest quality. Save HLS videos as MP4 alongside images, GIFs and direct videos in one queue with progress, cancellation and retries.
+      mediaDetailsAndAttribution: Preview covers, video duration and long post text in the panel. Open the original post and use its author and ID in filenames.
+      originalImageDownloads: Save original photos, article images and video covers. Select photos and videos together, and see the saved size if the original is unavailable.
+      profileArchive: Collect posts while browsing a profile, filter by date and media type, then download in batches. Resume tasks and skip files saved in earlier archives.
+      sharedVideoDuplicates: Get a reminder when you have already saved the same video from another post, even if its position or quality changes.
+      timelineDownloadButtons: Fixed missing or misplaced download buttons on the redesigned X timeline and videos that stayed on “Find media” after loading.
   title: Changelog
   view: View changelog
 common:

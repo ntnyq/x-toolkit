@@ -185,6 +185,25 @@ changelog:
       fasterTimelineDownloadButton: 捲動瀏覽時間軸時，影片貼文上的按鈕會更快切換為「下載」。
       sharedGifDetection: 修正播放器中有原始貼文連結時，部分動圖無法辨識的問題。
       xToolkitBranding: 擴充功能已更名為「X 工具箱」，瀏覽器工具列中的新圖示結合了字母 X 與扳手。
+    v0_0_9:
+      archiveExportRetry: 封存檔匯出中斷時，可查看各檔案的儲存狀態，只重試尚未儲存的檔案。
+      archiveSourcesAndExport: 支援在本機匯入個人 X 資料封存檔，或使用自己的 X API 權限自動翻頁，介面可能收費。可匯出貼文內文、檔案清單和離線瀏覽索引。
+      articleVideoDetection: 支援辨識 X 長文的封面和內嵌影片。
+      backgroundImageQueue: 授權後，圖片和封面會在背景下載。下載記錄可依影片、圖片或 GIF 篩選，重複下載可直接在面板中確認。
+      cancelPendingFileJobs: 在檢查權限期間關閉工作頁面，圖片和 GIF 下載會隨之取消。
+      cardAndPostMedia: 支援偵測 X 卡片中的媒體，合併貼文載入期間找到的影片與畫質選項。媒體無法使用時會顯示 X 提供的原因。
+      compactMediaPanel: 彈出視窗高度會隨內容調整。可直接下載單項媒體、展開長文，並在選擇畫質時比較解析度、位元速率和預估大小。
+      downloadActionFeedback: 修正重試下載或清除記錄時，擴充功能收到無效回應卻顯示操作成功的問題。
+      downloadConfirmationContext: 清單新增其他貼文或調整順序時，保留重複下載確認。切換貼文後可立即開始新的下載。
+      downloadHistoryDetails: 下載記錄中的長檔名會保留結尾的解析度和副檔名，可展開查看完整檔名和失敗詳情。
+      fileHistoryDuplicateCheck: 修正部分下載記錄損毀時，已儲存的圖片和 GIF 可能未顯示重複下載提醒的問題。
+      filenameVariableButtons: 編輯檔名範本時，點選變數即可在游標處插入或取代選取的文字，並即時預覽檔名。
+      hlsVideoDownloads: 可在同一選單依解析度和位元率選擇 MP4 或 HLS，也可自動選擇最高畫質。HLS 影片會合併儲存為 MP4，可與圖片、GIF 和直連影片一起下載，在同一佇列查看進度、取消和重試。
+      mediaDetailsAndAttribution: 下載面板新增封面預覽、影片長度與長文摘要。可開啟原貼文，並在檔名中使用原作者和原貼文 ID。
+      originalImageDownloads: 支援下載貼文原圖、文章圖片和影片封面，可同時選取圖片與影片批次下載。無法取得原圖時，下載記錄會顯示實際儲存的尺寸。
+      profileArchive: 瀏覽個人頁面時可持續收集貼文，依日期和媒體類型篩選後分批下載。支援繼續工作並略過已封存的檔案。
+      sharedVideoDuplicates: 同一部影片出現在不同貼文時，即使媒體序號或畫質改變，也能依影片 ID 提醒重複下載。
+      timelineDownloadButtons: 修正新版 X 時間軸中下載按鈕消失或位置錯誤，以及部分影片載入後按鈕仍顯示「偵測媒體」的問題。
   title: 更新日誌
   view: 查看更新日誌
 common:

@@ -6,6 +6,84 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-16',
+    version: '0.0.9',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_9.originalImageDownloads',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.cardAndPostMedia',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.mediaDetailsAndAttribution',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.sharedVideoDuplicates',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.compactMediaPanel',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.backgroundImageQueue',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.downloadHistoryDetails',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.filenameVariableButtons',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.downloadConfirmationContext',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.cancelPendingFileJobs',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.fileHistoryDuplicateCheck',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.downloadActionFeedback',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.hlsVideoDownloads',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.articleVideoDetection',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.profileArchive',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.archiveSourcesAndExport',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.archiveExportRetry',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_9.timelineDownloadButtons',
+        type: 'changelog.fix',
+      },
+    ],
+  },
+  {
     date: '2026-12-14',
     version: '0.0.8',
     changes: [
