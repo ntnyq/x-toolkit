@@ -1,2 +1,16 @@
 baseTag: v0.0.9
-changes: []
+changes:
+  - id: searchable-guides
+    type: changelog.improvement
+    messages:
+      en: Search the new English and Simplified Chinese guides for help with downloads, profile archives and troubleshooting.
+      zh_CN: 新增中英文文档站，可搜索下载、主页归档和常见问题的操作说明。
+      zh_TW: 新增英文與簡體中文文件網站，可搜尋下載、個人頁面封存和常見問題的操作說明。
+      ja: 英語と簡体字中国語の新しいドキュメントサイトで、ダウンロードやプロフィールのアーカイブ方法、よくある問題の解決策を検索できます。
+      ko: 새 영어 및 중국어 간체 문서 사이트에서 다운로드 방법, 프로필 아카이브 사용법과 문제 해결 방법을 검색할 수 있습니다.
+    paths:
+      - docs/.vitepress/config.ts
+      - docs/guide/downloads.md
+      - docs/zh/guide/archives.md
+      - docs/zh/guide/troubleshooting.md
+    commits: []

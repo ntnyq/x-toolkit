@@ -1,0 +1,39 @@
+# Getting started
+
+## Install the extension
+
+[**Install from the Chrome Web Store**][chrome-store] · Chrome, Edge, and other Chromium browsers (111+)
+
+After installing or updating, **reload any open X pages**.
+
+For Firefox 140+ or an unpacked installation, follow the [build instructions](../development/local.md#build).
+
+## Save your first file
+
+1. Open a post and wait for its images or video to load.
+2. Click **Download original** for a photo or **Download** for a video.
+3. For a batch, open **Select media**, check the items, and choose **Download selected**.
+4. Open **Quality / progress**, the floating **Download media** button, or the toolbar popup to choose quality and manage downloads.
+
+Press `Alt + O` to open or close the floating panel. It combines media from posts and X cards, shows thumbnails, duration and the original author, and links back to the source post when available.
+
+Files go to your browser's download folder by default. Enable **Choose a save location for each download** in extension settings to choose a folder each time.
+
+## Next steps
+
+- [Choose video quality, save covers or download a batch](./downloads.md).
+- [Archive posts from a profile](./archives.md) and browse them offline.
+- [Change the color theme](../themes.md) or move the floating button by dragging it.
+- [Troubleshoot missing media and interrupted downloads](./troubleshooting.md).
+
+## Language and updates
+
+The extension follows the browser language and supports English, Simplified Chinese, Traditional Chinese, Japanese and Korean.
+
+Version updates open the bundled changelog in a new tab. You can also open it from **Settings → Changelog → View changelog**. Release notes follow your browser language and are available offline.
+
+## Interface preview
+
+![Welcome page with a sample download](../screenshots/welcome.png)
+
+[chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep

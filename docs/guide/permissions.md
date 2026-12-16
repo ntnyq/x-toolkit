@@ -1,0 +1,29 @@
+# Permissions
+
+Regular downloads, page capture and local imports require no API key, backend or third-party extraction service. Preferences and extension download records stay in local storage. Direct downloads accept only HTTPS MP4 URLs from `video.twimg.com`. HLS video and replay tasks request optional access to their media host, fetch the playlist and segments, and package them locally.
+
+Read the [privacy policy](../privacy-policy.md) for details.
+
+## Browser and site access
+
+| Permission / Site scope                            | Purpose                                                              |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| `downloads`                                        | Save selected media files with the browser's download manager        |
+| `storage`                                          | Save preferences, filename templates, and extension download records |
+| `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                |
+| `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
+| `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected           |
+| `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |
+| `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN               |
+| `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN      |
+| `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect media and add download controls on X / Twitter                |
+
+## Media detection
+
+The extension extracts images and video variants from fetch and XHR responses requested by X and from public post data embedded in post and profile pages as they load. It does not call X's private APIs or read or forward page login tokens. Direct MP4 URLs exposed by the page's video player can also be used.
+
+The isolated content script validates captured records and mounts the Vue interface inside a Shadow DOM. The background script validates the sender, post ID, and download URL again before using the browser's downloads API.
+
+## Local records
+
+Detected media stays in the current page's memory, limited to 250 posts. Local storage retains preferences, the floating button's position, the newest 200 finished download records, and up to 1,000 queued, paused, or active tasks. Records include video URLs, filenames, and post metadata to restore progress and support retries. Downloads from other sources are neither read nor displayed.

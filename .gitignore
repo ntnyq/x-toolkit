@@ -22,3 +22,10 @@ web-ext.config.ts
 # Playwright
 .playwright-cli/
 output/
+
+# VitePress
+docs/.vitepress/cache/
+docs/.vitepress/temp/
+
+# Vitest
+.vitest/

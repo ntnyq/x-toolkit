@@ -88,7 +88,10 @@
     "unstub",
     "valibot",
     "VITE",
+    "vitepress",
+    "vitest",
     "vueuse",
-    "WCAG"
+    "WCAG",
+    "webp"
   ]
 }

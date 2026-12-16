@@ -1,6 +1,6 @@
 # HLS download feasibility
 
-Assessment date: 2026-10-05. This document records the original evaluation. The [README](../README.md) describes current support for post videos and replays.
+Assessment date: 2026-10-05. This document records the original evaluation. The [troubleshooting guide](guide/troubleshooting.md) describes current support for post videos and replays.
 
 ## Browser checks on 2026-12-15
 
