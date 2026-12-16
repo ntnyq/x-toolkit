@@ -42,10 +42,121 @@ test('skips unrelated timestamps and malformed media links when locating a post'
   expect(resolveArticlePostId(article)).toBe('456')
 })
 
+test('resolves the timeline button target from a role="link" timestamp without analytics', () => {
+  const { pageMedia } = createPageHarness()
+  const permalink = {
+    href: 'https://x.com/author/status/123',
+    parentElement: { closest: () => null },
+  }
+  const time = {
+    closest(selector: string) {
+      return selector === 'a[href]' || selector.includes('[role="link"]')
+        ? permalink
+        : null
+    },
+  }
+  const article = {
+    querySelector: () => null,
+    querySelectorAll(selector: string) {
+      if (selector === 'time') {
+        return [time]
+      }
+
+      return selector === 'a[href*="/status/"]' ? [permalink] : []
+    },
+  } as unknown as Element
+
+  expect(pageMedia.resolveArticleEntryId(article)).toBe('123')
+})
+
+test('finds a GIF on a timeline with a plain timestamp link and no analytics or time element', () => {
+  const { pageMedia } = createPageHarness()
+  const permalink = {
+    id: '_R_9jlk_-time',
+    href: 'https://x.com/author/status/123',
+    parentElement: { closest: () => null },
+  }
+  const video = {
+    src: 'https://video.twimg.com/tweet_video/sample.mp4',
+    poster: 'https://pbs.twimg.com/tweet_video_thumb/sample.jpg',
+    closest: () => null,
+    querySelectorAll: () => [],
+  }
+  const article = {
+    querySelector: () => null,
+    querySelectorAll(selector: string) {
+      if (selector === 'video') {
+        return [video]
+      }
+
+      return selector === 'a[href*="/status/"]' ? [permalink] : []
+    },
+  } as unknown as Element
+
+  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
+    article,
+  ] as unknown as NodeListOf<Element>)
+  pageMedia.scan()
+  expect(pageMedia.resolveArticleEntryId(article)).toBe('123')
+  expect(pageMedia.snapshot.value.posts).toMatchObject([
+    { id: '123', media: [{ kind: 'animated_gif' }] },
+  ])
+
+  permalink.id = ''
+  expect(pageMedia.resolveArticleEntryId(article)).toBeUndefined()
+})
+
+test('uses the timeline wrapper permalink only outside embedded posts', () => {
+  createPageHarness()
+  let quoted = false
+  const wrapper = {
+    dataset: { href: '/author/status/123' },
+    closest: () => (quoted ? {} : null),
+    matches: (selector: string) => selector.includes('[data-href]'),
+  }
+  const article = {
+    parentElement: wrapper,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  } as unknown as Element
+
+  expect(resolveArticlePostId(article)).toBe('123')
+  quoted = true
+  expect(resolveArticlePostId(article)).toBeUndefined()
+  quoted = false
+  wrapper.dataset.href = '//example.org/author/status/456'
+  expect(resolveArticlePostId(article)).toBeUndefined()
+})
+
+test('ignores timestamps and media permalinks inside a quoted post', () => {
+  const wrapper = {}
+  const permalink = {
+    id: '_R_quoted_-time',
+    href: 'https://x.com/quoted/status/456',
+    parentElement: { closest: () => wrapper },
+  }
+  const time = {
+    closest(selector: string) {
+      return selector === 'a[href]' ? permalink : wrapper
+    },
+  }
+  const article = {
+    querySelector: () => null,
+    querySelectorAll(selector: string) {
+      return selector === 'time' ? [time] : [permalink]
+    },
+  } as unknown as Element
+
+  expect(resolveArticlePostId(article)).toBeUndefined()
+  permalink.href += '/video/1'
+  expect(resolveArticlePostId(article)).toBeUndefined()
+})
+
 test('uses the current permalink on public post pages without a timestamp element', () => {
   const link = {
     href: 'https://x.com/FloodSocial/status/870042717589340160',
-    closest: () => null,
+    closest: () => link,
+    parentElement: { closest: () => null },
   }
   const article = {
     querySelector: () => null,
@@ -473,14 +584,14 @@ test('reads the original photo from its own permalink and skips quotes and other
   const { pageMedia } = createPageHarness('https://x.com/author/status/123')
 
   function photo(id: string, name: string, quote = false) {
-    return {
+    const image = {
       currentSrc: `https://pbs.twimg.com/media/${name}?format=jpg&name=small`,
-      closest() {
-        return {
-          href: `https://x.com/author/status/${id}/photo/1`,
-          parentElement: { closest: () => (quote ? {} : null) },
-        }
-      },
+    }
+
+    return {
+      href: `https://x.com/author/status/${id}/photo/1`,
+      parentElement: { closest: () => (quote ? {} : null) },
+      querySelector: () => image,
     }
   }
 
@@ -491,9 +602,21 @@ test('reads the original photo from its own permalink and skips quotes and other
       }
     },
     querySelectorAll(selector: string) {
-      return selector.includes('/photo/')
+      return selector === 'a[href*="/photo/"]'
         ? [
             photo('123', 'own'),
+            {
+              ...photo('123', 'second'),
+              href: 'https://x.com/author/status/123/photo/2',
+              querySelector: () => null,
+              previousElementSibling: {
+                querySelector() {
+                  return {
+                    src: 'https://pbs.twimg.com/media/second?format=png&name=small',
+                  }
+                },
+              },
+            },
             photo('456', 'other'),
             photo('123', 'quote', true),
           ]
@@ -513,6 +636,10 @@ test('reads the original photo from its own permalink and skips quotes and other
         {
           kind: 'photo',
           imageUrl: 'https://pbs.twimg.com/media/own?format=jpg&name=orig',
+        },
+        {
+          kind: 'photo',
+          imageUrl: 'https://pbs.twimg.com/media/second?format=png&name=orig',
         },
       ],
     },

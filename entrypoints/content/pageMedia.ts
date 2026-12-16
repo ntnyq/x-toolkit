@@ -341,7 +341,7 @@ export function createPageMedia(
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['src', 'href', 'poster'],
+      attributeFilter: ['src', 'href', 'data-href', 'poster'],
     })
 
     if (document.head) {

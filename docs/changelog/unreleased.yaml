@@ -224,3 +224,17 @@ changes:
       - features/archive/composables/useArchiveTask.ts
       - features/archive/components/ArchiveProgress.vue
     commits: []
+  - id: timeline-download-buttons
+    type: changelog.fix
+    messages:
+      en: Fixed missing or misplaced download buttons on the redesigned X timeline and videos that stayed on “Find media” after loading.
+      zh_CN: 修复新版 X 时间线中下载按钮缺失或位置错误，以及部分视频加载后按钮仍显示“检测媒体”的问题。
+      zh_TW: 修正新版 X 時間軸中下載按鈕消失或位置錯誤，以及部分影片載入後按鈕仍顯示「偵測媒體」的問題。
+      ja: 新しい X のタイムラインでダウンロードボタンが表示されない、または位置がずれる問題と、一部の動画の読み込み後もボタンが「メディアを検出」のままになる問題を修正しました。
+      ko: 새로운 X 타임라인에서 다운로드 버튼이 사라지거나 잘못된 위치에 표시되는 문제와 일부 동영상이 로드된 후에도 버튼에 ‘미디어 검색’이 계속 표시되는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/articleControls.ts
+      - entrypoints/content/articleMedia.ts
+      - entrypoints/content/embeddedPosts.ts
+      - entrypoints/content/pageMedia.ts
+    commits: []

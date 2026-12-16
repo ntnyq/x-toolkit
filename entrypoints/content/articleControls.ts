@@ -11,6 +11,7 @@ import {
 } from '~/features/preferences/utils/preferences'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { logger } from '~/utils/logger'
+import { isQuotedContent } from './articleMedia'
 import InlineDownloadButton from './InlineDownloadButton.vue'
 import { createDisposableShadowRootUi } from './shadowUi'
 import ToolbarDownloadButton from './ToolbarDownloadButton.vue'
@@ -138,7 +139,7 @@ export async function observeArticleControls(
   function findActionRow(article: Element) {
     return article
       .querySelector(
-        '[data-testid="reply"], [data-testid="retweet"], [data-testid="like"]',
+        '[data-testid="reply"], [data-testid="retweet"], [data-testid="like"], [data-engagement-action="reply"], [data-engagement-action="retweet"], [data-engagement-action="like"]',
       )
       ?.closest('[role="group"]')
   }
@@ -150,11 +151,10 @@ export async function observeArticleControls(
    * @param article - Post whose own menu should anchor the control.
    */
   function findHeaderAnchor(article: Element) {
-    for (const menu of article.querySelectorAll('[data-testid="caret"]')) {
-      if (
-        menu.closest('article') !== article
-        || menu.closest('[data-testid="quoteTweet"], [role="link"]')
-      ) {
+    for (const menu of article.querySelectorAll(
+      '[data-testid="caret"], [data-slot="xds-menu-trigger"]:has(use[href="#icon-more-dots-hor"])',
+    )) {
+      if (menu.closest('article') !== article || isQuotedContent(menu)) {
         continue
       }
 
@@ -346,8 +346,10 @@ export async function observeArticleControls(
       }
 
       if (
-        article.querySelector('video, [data-testid="videoPlayer"]')
-        || pageMedia.snapshot.value.posts.some(post => post.id === postId)
+        pageMedia.snapshot.value.posts.some(post => post.id === postId)
+        || [
+          ...article.querySelectorAll('video, [data-testid="videoPlayer"]'),
+        ].some(player => !isQuotedContent(player))
       ) {
         mountButton(article, postId)
       }

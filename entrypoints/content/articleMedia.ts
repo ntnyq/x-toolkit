@@ -8,8 +8,23 @@ import { isXGifPreview, normalizeVariants } from '~/utils/video/variants'
 import type { MediaPost } from '~/types/video'
 
 /**
- * Resolves an article's own post ID from analytics, timestamp, or media permalinks.
- * Quoted-post timestamp links are excluded when selecting the owning post.
+ * Checks for quoted content in both X layouts. A role="link" wrapper outside
+ * the article can belong to the timeline itself, so only match cards inside it.
+ *
+ * @param element - Player, menu, or parent of a permalink that may itself have role="link".
+ * @returns Whether a quote or embedded card owns the element.
+ */
+export function isQuotedContent(element: Element | null) {
+  return Boolean(
+    element?.closest(
+      '[data-testid="quoteTweet"], [data-slot="embedded-tweet-frame"], article [role="link"]',
+    ),
+  )
+}
+
+/**
+ * Resolves the post ID from a timeline wrapper, analytics, timestamp, or media link.
+ * Excludes timestamp and media links inside quoted posts.
  *
  * @param article - Timeline article whose owning post should be identified.
  * @param currentPostId - Post ID in the page URL, when available.
@@ -19,23 +34,43 @@ export function resolveArticlePostId(
   article: Element,
   currentPostId?: string,
 ): string | undefined {
+  // Some timelines put the post URL on a clickable wrapper around the article.
+  const wrapper = article.parentElement
+
+  if (
+    wrapper?.matches('[role="link"][data-href]')
+    && !isQuotedContent(wrapper)
+  ) {
+    const href = wrapper.dataset['href']
+    const postId = extractPostIdFromUrl(
+      href && /^\/(?:\w+|i\/web)\/status\//.test(href)
+        ? location.origin + href
+        : href,
+    )
+
+    if (postId) {
+      return postId
+    }
+  }
+
   const analytics = article.querySelector<HTMLAnchorElement>(
     '[role="group"] a[href*="/analytics"]',
   )
 
   const analyticsId = extractPostIdFromUrl(analytics?.href)
 
-  if (analyticsId) {
+  if (analytics && analyticsId && !isQuotedContent(analytics.parentElement)) {
     return analyticsId
   }
 
   for (const time of article.querySelectorAll('time')) {
-    if (time.closest('[data-testid="quoteTweet"], [role="link"]')) {
+    const permalink = time.closest<HTMLAnchorElement>('a[href]')
+
+    if (!permalink || isQuotedContent(permalink.parentElement)) {
       continue
     }
 
-    const permalink = time.closest<HTMLAnchorElement>('a[href]')
-    const postId = extractPostIdFromUrl(permalink?.href)
+    const postId = extractPostIdFromUrl(permalink.href)
 
     if (postId) {
       return postId
@@ -48,7 +83,7 @@ export function resolveArticlePostId(
       'a[aria-current="page"][href*="/status/"]',
     )) {
       if (
-        !link.closest('[data-testid="quoteTweet"], [role="link"]')
+        !isQuotedContent(link.parentElement)
         && extractPostIdFromUrl(link.href) === currentPostId
       ) {
         return currentPostId
@@ -56,12 +91,18 @@ export function resolveArticlePostId(
     }
   }
 
+  // Redesigned timelines render the date directly in an anchor ending in "-time".
   for (const link of article.querySelectorAll<HTMLAnchorElement>(
     'a[href*="/status/"]',
   )) {
     const postId = extractPostIdFromUrl(link.href)
 
-    if (postId && /\/(?:photo|video)\/\d+$/.test(new URL(link.href).pathname)) {
+    if (
+      postId
+      && (link.id?.endsWith('-time')
+        || /\/(?:photo|video)\/\d+$/.test(new URL(link.href).pathname))
+      && !isQuotedContent(link.parentElement)
+    ) {
       return postId
     }
   }
@@ -135,7 +176,7 @@ export function readArticleMedia(
       ? []
       : [...article.querySelectorAll('video')]
   const domVideos = players.flatMap((video, index) => {
-    if (video.closest('[data-testid="quoteTweet"], [role="link"]')) {
+    if (isQuotedContent(video)) {
       return []
     }
 
@@ -180,21 +221,25 @@ export function readArticleMedia(
     ]
   })
 
-  // X gives the photo permalink itself role="link". Only ancestor
-  // wrappers outside that permalink can identify a quoted post.
-  const images = capturedMedia.some(item => item.kind === 'photo')
+  const photoLinks = capturedMedia.some(item => item.kind === 'photo')
     ? []
-    : [...article.querySelectorAll<HTMLImageElement>('a[href*="/photo/"] img')]
-  const domPhotos = images.flatMap((image, index) => {
-    const link = image.closest<HTMLAnchorElement>('a[href]')
-
+    : [...article.querySelectorAll<HTMLAnchorElement>('a[href*="/photo/"]')]
+  const domPhotos = photoLinks.flatMap((link, index) => {
     if (
-      !link
-      || link.parentElement?.closest(
-        '[data-testid="quoteTweet"], [role="link"]',
-      )
+      isQuotedContent(link.parentElement)
       || extractPostIdFromUrl(link.href) !== postId
     ) {
+      return []
+    }
+
+    // The redesigned photo link overlays its adjacent image instead of wrapping it.
+    const image =
+      link.querySelector('img')
+      ?? link.previousElementSibling?.querySelector<HTMLImageElement>(
+        '[data-slot="xds-context-menu-trigger"] img',
+      )
+
+    if (!image) {
       return []
     }
 

@@ -116,6 +116,49 @@ test('captures a transient script once and stops observing at DOM readiness or i
   expect(disconnect).toHaveBeenCalledTimes(2)
 })
 
+test('captures a video when the parser appends the rest of an inline result to its text node', () => {
+  const document = Object.assign(new EventTarget(), { readyState: 'loading' })
+  const observe = vi.fn()
+  const onPost = vi.fn()
+  const data = result({ user_result_by_screen_name: { result: post } })
+
+  class Script {
+    src = ''
+    textContent = data.slice(0, -12)
+  }
+
+  const script = new Script()
+  const text = { parentElement: script }
+  const deliver = vi.fn()
+
+  vi.stubGlobal('document', document)
+  vi.stubGlobal('location', { pathname: '/author' })
+  vi.stubGlobal('HTMLScriptElement', Script)
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      constructor(callback: MutationCallback) {
+        deliver.mockImplementation(callback)
+      }
+      observe = observe
+      disconnect() {}
+    },
+  )
+
+  observeEmbeddedPosts({ signal: new AbortController().signal, onPost })
+  deliver([{ type: 'childList', target: script, addedNodes: [text] }])
+  expect(onPost).not.toHaveBeenCalled()
+  script.textContent = data
+  deliver([{ type: 'characterData', target: text, addedNodes: [] }])
+  expect(onPost).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: '123' }),
+  )
+  expect(observe).toHaveBeenCalledWith(
+    document,
+    expect.objectContaining({ characterData: true }),
+  )
+})
+
 test('detects photo-only posts without a player in public page scripts', () => {
   const data = result({
     tweet_result_by_rest_id: {

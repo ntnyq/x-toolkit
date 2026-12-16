@@ -68,6 +68,7 @@ async function createContent(
   isToolbarButtonEnabled: unknown = false,
   deferFirstControl = false,
   position: unknown = 'actionRow',
+  layout: 'classic' | 'redesign' | 'quoteOnly' = 'classic',
 ) {
   const attached = new Set<unknown>()
   const rendered: string[] = []
@@ -86,11 +87,26 @@ async function createContent(
   let menu: ReturnType<typeof createMenu> | undefined
   const article = {
     isConnected: true,
-    querySelectorAll() {
+    querySelectorAll(selector: string) {
+      if (selector.includes('video')) {
+        return [{ closest: () => (layout === 'quoteOnly' ? {} : null) }]
+      }
+
+      if (layout === 'redesign' && !selector.includes('xds-menu-trigger')) {
+        return []
+      }
+
       return [createMenu(true), ...(menu ? [menu] : [])]
     },
     querySelector(selector: string) {
       if (selector.startsWith('[data-testid="reply"]')) {
+        if (
+          layout === 'redesign'
+          && !selector.includes('data-engagement-action')
+        ) {
+          return null
+        }
+
         return {
           closest: () => actions,
         }
@@ -340,6 +356,28 @@ test('the opted-in icon is appended inside the action row and isolates double-cl
   expect(content.rendered).toContain(
     '~/entrypoints/content/ToolbarDownloadButton.vue',
   )
+})
+
+test('places controls at the redesigned engagement row and More menu', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent(true, false, 'actionRow', 'redesign')
+
+  onTestFinished(() => content.stop())
+  expect(content.created[1]?.options.anchor).toBe(content.actions)
+  content.changePosition('postHeader')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[2]?.options.anchor).toBe(content.menuAnchor)
+  expect(content.attached.size).toBe(1)
+})
+
+test('skips a timeline post whose only player is in a quoted article', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent(false, false, 'actionRow', 'quoteOnly')
+
+  onTestFinished(() => content.stop())
+  expect(content.attached.size).toBe(0)
 })
 
 test('invalid toolbar settings use the legacy control on startup and after storage changes', async ({

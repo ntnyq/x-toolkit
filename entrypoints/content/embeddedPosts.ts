@@ -109,9 +109,12 @@ export function observeEmbeddedPosts({
     // Inserting a script and filling its text can produce two records in one batch.
     const scripts = new Set<HTMLScriptElement>()
 
-    for (const { target, addedNodes } of records) {
-      if (target instanceof HTMLScriptElement && !target.src) {
-        scripts.add(target)
+    for (const { type, target, addedNodes } of records) {
+      // Streaming HTML can extend the existing text node after a partial result.
+      const script = type === 'characterData' ? target.parentElement : target
+
+      if (script instanceof HTMLScriptElement && !script.src) {
+        scripts.add(script)
       }
 
       for (const node of addedNodes) {
@@ -133,7 +136,11 @@ export function observeEmbeddedPosts({
     signal.removeEventListener('abort', stop)
   }
 
-  observer.observe(document, { childList: true, subtree: true })
+  observer.observe(document, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  })
   signal.addEventListener('abort', stop, { once: true })
   document.addEventListener('DOMContentLoaded', stop, { once: true, signal })
 }
