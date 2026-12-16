@@ -18,14 +18,15 @@ import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
+import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
-import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { formats, kinds, layouts } from '~/schemas/archive/model'
 import { buildArchiveDirectory } from '../utils/archiveFilter'
 import { getArchiveChoices } from '../utils/presentation'
 import ArchiveSelect from './ArchiveSelect.vue'
+import ArchiveTimeZone from './ArchiveTimeZone.vue'
 import type { VNode } from 'vue'
 import type { ArchiveOptions, Profile, Task } from '~/schemas/archive/model'
 
@@ -181,15 +182,20 @@ const preview = computed(() => {
 })
 
 /**
- * Groups both API sources under one tab, initially choosing the timeline.
+ * Groups API methods without replacing a selected search when the group is reactivated.
  */
-const tabs = computed({
+const sourceGroup = computed({
   get() {
     return source.value === 'timeline' || source.value === 'search'
       ? 'api'
       : source.value
   },
   set(value) {
+    // Both timeline and search share the same API radio button.
+    if (value === 'api' && source.value === 'search') {
+      return
+    }
+
     source.value = value === 'api' ? 'timeline' : value
   },
 })
@@ -224,9 +230,13 @@ const hint = computed(() =>
 const switches = { text: FileText, skip: FileStack, stream: CloudDownload }
 
 /**
- * Browser-supported time zones for resolving calendar date boundaries.
+ * Collection sources displayed in the same order as keyboard navigation.
  */
-const zones = Intl.supportedValuesOf('timeZone')
+const sourceChoices = [
+  { value: 'page', label: i18n.t('archive.page'), icon: PanelsTopLeft },
+  { value: 'api', label: 'X API', icon: Braces },
+  { value: 'local', label: i18n.t('archive.local'), icon: FileArchive },
+]
 /**
  * Suggested post counts for the latest-post scope.
  */
@@ -316,19 +326,21 @@ watch([source, () => props.profile?.userId], () => {
         ><UserRound />@{{ profile.author }}</span
       >
     </div>
-    <Tabs
-      v-model="tabs"
-      class="sourceTabs"
-      ><TabsList :aria-label="i18n.t('archive.source')">
-        <TabsTrigger value="page"
-          ><PanelsTopLeft />{{ i18n.t('archive.page') }}</TabsTrigger
-        >
-        <TabsTrigger value="api"><Braces />X API</TabsTrigger>
-        <TabsTrigger value="local"
-          ><FileArchive />{{ i18n.t('archive.local') }}</TabsTrigger
-        >
-      </TabsList></Tabs
+    <RadioGroup
+      v-model="sourceGroup"
+      :aria-label="i18n.t('archive.source')"
+      orientation="horizontal"
+      class="sourceChoices flex items-center text-muted-foreground"
     >
+      <RadioGroupItem
+        v-for="choice in sourceChoices"
+        :key="choice.value"
+        :value="choice.value"
+        class="inline-flex h-full w-auto shrink items-center justify-center aspect-auto rounded-none border-0 border-b-2 border-transparent shadow-none text-inherit dark:bg-transparent"
+      >
+        <component :is="choice.icon" />{{ choice.label }}
+      </RadioGroupItem>
+    </RadioGroup>
     <slot />
     <p
       v-if="source !== 'local' && !profile"
@@ -379,19 +391,7 @@ watch([source, () => props.profile?.userId], () => {
               type="date"
               required
             />
-            <Input
-              v-model="zone"
-              list="zones"
-              aria-label="IANA"
-              required
-            />
-            <datalist id="zones">
-              <option
-                v-for="z in zones"
-                :key="z"
-                :value="z"
-              />
-            </datalist>
+            <ArchiveTimeZone v-model="zone" />
           </div>
           <p
             v-if="mode === 'incremental' && previous"

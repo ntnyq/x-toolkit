@@ -31,7 +31,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
-import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '~/components/ui/tooltip'
 import { formats, states } from '~/schemas/archive/model'
 import { formatBytes } from '~/utils/formatBytes'
 import { useArchivePage } from '../composables/useArchivePage'
@@ -85,7 +91,7 @@ const {
   status,
   format,
   tab,
-  grid,
+  view,
   offset,
   total,
   rows,
@@ -119,7 +125,7 @@ const current = computed(() => rows.value[preview.value])
 /**
  * Enables the tile layout only on the media tab.
  */
-const tiles = computed(() => grid.value && tab.value === 'media')
+const tiles = computed(() => view.value === 'grid' && tab.value === 'media')
 /**
  * Unfiltered media count from the task or imported manifest.
  */
@@ -161,6 +167,14 @@ const checked = computed(() => {
       : 'indeterminate'
 })
 
+/**
+ * Layout choices with matching localized tooltips.
+ */
+const views = { grid: LayoutGrid, list: List }
+/**
+ * Both tabs reuse the same page renderer with different data sources.
+ */
+const panels = ['media', 'posts']
 /**
  * Localized media status filters including the unfiltered option.
  */
@@ -279,228 +293,249 @@ defineExpose({
 </script>
 
 <template>
-  <div class="tabsline">
-    <Tabs v-model="tab"
-      ><TabsList>
-        <TabsTrigger value="media"
-          ><Images />{{ i18n.t('archive.media')
-          }}<em>{{ mediaTotal }}</em></TabsTrigger
-        >
-        <TabsTrigger value="posts"
-          ><FileText />{{ i18n.t('archive.posts')
-          }}<em>{{
-            task?.checkpoint.selected ?? manifest?.posts.length
-          }}</em></TabsTrigger
-        >
-      </TabsList></Tabs
-    >
-    <div
-      v-if="tab === 'media'"
-      class="views"
-    >
-      <ArchiveIcon
-        @click="grid = true"
-        :label="i18n.t('archive.grid')"
-        :icon="LayoutGrid"
-        :aria-pressed="grid"
-        size="icon-sm"
-      /><ArchiveIcon
-        @click="grid = false"
-        :label="i18n.t('archive.list')"
-        :icon="List"
-        :aria-pressed="!grid"
-        size="icon-sm"
-      />
-    </div>
-  </div>
-  <div
-    v-if="tab === 'media'"
-    class="bar"
+  <Tabs
+    v-model="tab"
+    class="min-w-0"
   >
-    <template v-if="task && showSelection">
-      <label
-        ><Checkbox
-          @update:model-value="selectPage"
-          :model-value="checked"
-          :disabled="busy || loading || !selectable.length"
-        />{{ i18n.t('archive.selectPage') }}</label
+    <div class="tabsline">
+      <TabsList
+        :aria-label="i18n.t('archive.title')"
+        class="w-auto"
       >
-      <span class="counter"
-        >{{ i18n.t('selection.selected', [task.counts.waiting]) }} /
-        {{ mediaTotal }}</span
+        <TabsTrigger value="media">
+          <Images />{{ i18n.t('archive.media') }}<em>{{ mediaTotal }}</em>
+        </TabsTrigger>
+        <TabsTrigger value="posts">
+          <FileText />{{ i18n.t('archive.posts')
+          }}<em>{{ task?.checkpoint.selected ?? manifest?.posts.length }}</em>
+        </TabsTrigger>
+      </TabsList>
+      <ToggleGroup
+        v-model="view"
+        v-if="tab === 'media'"
+        :aria-label="i18n.t('archive.mediaView')"
+        class="views"
       >
-    </template>
-    <span
-      v-else
-      class="counter"
-      >{{ i18n.t('archive.media') }} {{ total }}</span
-    >
-    <div class="filters">
-      <ArchiveSelect
-        v-model="status"
-        :label="i18n.t('download.progress')"
-        :options="statuses"
-      /><ArchiveSelect
-        v-model="format"
-        :label="i18n.t('archive.formats')"
-        :options="types"
-      />
+        <Tooltip
+          v-for="(icon, key) in views"
+          :key
+        >
+          <TooltipTrigger as-child>
+            <ToggleGroupItem
+              :value="key"
+              :aria-label="i18n.t(`archive.${key}`)"
+            >
+              <component :is="icon" />
+            </ToggleGroupItem>
+          </TooltipTrigger>
+          <TooltipContent :side-offset="7">{{
+            i18n.t(`archive.${key}`)
+          }}</TooltipContent>
+        </Tooltip>
+      </ToggleGroup>
     </div>
-  </div>
-  <div
-    v-if="rows.length"
-    :class="tiles ? 'tiles' : 'rows'"
-    :aria-busy="loading"
-  >
-    <section
-      v-for="({ post, item, url }, index) in rows"
-      :key="item?.sort ?? post.id"
-      :class="[tiles ? 'tile' : 'item', { off: item?.status === 'excluded' }]"
+    <TabsContent
+      v-for="panel in panels"
+      :key="panel"
+      :value="panel"
     >
-      <div :class="tiles ? 'photo' : 'contents'">
-        <Checkbox
-          @update:model-value="emit('select', item, 'toggle')"
-          v-if="tab === 'media' && item && canSelect(item)"
-          :class="tiles ? 'tick' : ''"
-          :aria-label="`${i18n.t('archive.select')} ${shortCaption(post, item)}`"
-          :model-value="item.status === 'waiting'"
-          :disabled="busy || loading"
-        />
-        <button
-          @click="preview = index"
-          :class="tiles ? 'picture' : 'little'"
-          :aria-label="`${i18n.t('archive.preview')} ${shortCaption(post, item)}`"
-          type="button"
-        >
-          <ArchiveThumbnail
-            :item
-            :url
-            :local
-          />
-        </button>
-        <span
-          v-if="tiles && item && !canSelect(item)"
-          class="stamp"
-          >{{ i18n.t(`archive.${item.status}`) }}</span
-        >
-        <ArchiveIcon
-          @click="preview = index"
-          v-if="tiles"
-          :label="i18n.t('archive.preview')"
-          :icon="Expand"
-          size="icon-sm"
-          class="zoom"
-        />
-      </div>
-      <div :class="tiles ? 'tilefoot' : 'contents'">
-        <div :class="tiles ? '' : 'text'">
-          <b class="line-clamp-2">{{ shortCaption(post, item) }}</b>
-          <p>
-            <ImageIcon v-if="tiles" />{{
-              i18n.t(
-                `archive.${tab === 'media' && item ? item.format : post.kind}`,
-              )
-            }}
-            · {{ post.createdAt?.slice(0, 10) ?? i18n.t('archive.undated') }}
-            <template v-if="tab === 'media' && !tiles && item">
-              <span v-if="item.file">
-                · {{ formatBytes(item.file.bytes) }}</span
-              >
-              <span
-                v-if="item.error"
-                class="danger"
-              >
-                · {{ item.error }}</span
-              >
-            </template>
-          </p>
-        </div>
-        <template v-if="tab === 'media' && item">
-          <span
-            v-if="!tiles"
-            :class="[item.status]"
-            class="status"
-            ><i
-              :class="[item.status]"
-              class="dot"
-            />{{ i18n.t(`archive.${item.status}`) }}</span
+      <div
+        v-if="tab === 'media'"
+        class="bar"
+      >
+        <template v-if="task && showSelection">
+          <label
+            ><Checkbox
+              @update:model-value="selectPage"
+              :model-value="checked"
+              :disabled="busy || loading || !selectable.length"
+            />{{ i18n.t('archive.selectPage') }}</label
           >
-          <ArchiveIcon
-            @click="retry(item)"
-            v-if="editable && actionFor(item)"
-            :label="
-              i18n.t(
-                actionFor(item) === 'retry' ? 'common.retry' : 'download.again',
-              )
-            "
-            :icon="actionFor(item) === 'retry' ? RotateCcw : Download"
-            :disabled="busy || loading"
-            size="icon-sm"
-          />
-          <ArchiveIcon
-            @click="preview = index"
-            v-if="item.file && !tiles"
-            :label="i18n.t('archive.path')"
-            :icon="FolderOpen"
-            size="icon-sm"
-          />
+          <span class="counter"
+            >{{ i18n.t('selection.selected', [task.counts.waiting]) }} /
+            {{ mediaTotal }}</span
+          >
         </template>
+        <span
+          v-else
+          class="counter"
+          >{{ i18n.t('archive.media') }} {{ total }}</span
+        >
+        <div class="filters">
+          <ArchiveSelect
+            v-model="status"
+            :label="i18n.t('download.progress')"
+            :options="statuses"
+          /><ArchiveSelect
+            v-model="format"
+            :label="i18n.t('archive.formats')"
+            :options="types"
+          />
+        </div>
+      </div>
+      <div
+        v-if="rows.length"
+        :class="tiles ? 'tiles' : 'rows'"
+        :aria-busy="loading"
+      >
+        <section
+          v-for="({ post, item, url }, index) in rows"
+          :key="item?.sort ?? post.id"
+          :class="[
+            tiles ? 'tile' : 'item',
+            { off: item?.status === 'excluded' },
+          ]"
+        >
+          <div :class="tiles ? 'photo' : 'contents'">
+            <Checkbox
+              @update:model-value="emit('select', item, 'toggle')"
+              v-if="tab === 'media' && item && canSelect(item)"
+              :class="tiles ? 'tick' : ''"
+              :aria-label="`${i18n.t('archive.select')} ${shortCaption(post, item)}`"
+              :model-value="item.status === 'waiting'"
+              :disabled="busy || loading"
+            />
+            <button
+              @click="preview = index"
+              :class="tiles ? 'picture' : 'little'"
+              :aria-label="`${i18n.t('archive.preview')} ${shortCaption(post, item)}`"
+              type="button"
+            >
+              <ArchiveThumbnail
+                :item
+                :url
+                :local
+              />
+            </button>
+            <span
+              v-if="tiles && item && !canSelect(item)"
+              class="stamp"
+              >{{ i18n.t(`archive.${item.status}`) }}</span
+            >
+            <ArchiveIcon
+              @click="preview = index"
+              v-if="tiles"
+              :label="i18n.t('archive.preview')"
+              :icon="Expand"
+              size="icon-sm"
+              class="zoom"
+            />
+          </div>
+          <div :class="tiles ? 'tilefoot' : 'contents'">
+            <div :class="tiles ? '' : 'text'">
+              <b class="line-clamp-2">{{ shortCaption(post, item) }}</b>
+              <p>
+                <ImageIcon v-if="tiles" />{{
+                  i18n.t(
+                    `archive.${tab === 'media' && item ? item.format : post.kind}`,
+                  )
+                }}
+                ·
+                {{ post.createdAt?.slice(0, 10) ?? i18n.t('archive.undated') }}
+                <template v-if="tab === 'media' && !tiles && item">
+                  <span v-if="item.file">
+                    · {{ formatBytes(item.file.bytes) }}</span
+                  >
+                  <span
+                    v-if="item.error"
+                    class="danger"
+                  >
+                    · {{ item.error }}</span
+                  >
+                </template>
+              </p>
+            </div>
+            <template v-if="tab === 'media' && item">
+              <span
+                v-if="!tiles"
+                :class="[item.status]"
+                class="status"
+                ><i
+                  :class="[item.status]"
+                  class="dot"
+                />{{ i18n.t(`archive.${item.status}`) }}</span
+              >
+              <ArchiveIcon
+                @click="retry(item)"
+                v-if="editable && actionFor(item)"
+                :label="
+                  i18n.t(
+                    actionFor(item) === 'retry'
+                      ? 'common.retry'
+                      : 'download.again',
+                  )
+                "
+                :icon="actionFor(item) === 'retry' ? RotateCcw : Download"
+                :disabled="busy || loading"
+                size="icon-sm"
+              />
+              <ArchiveIcon
+                @click="preview = index"
+                v-if="item.file && !tiles"
+                :label="i18n.t('archive.path')"
+                :icon="FolderOpen"
+                size="icon-sm"
+              />
+            </template>
+            <ArchiveIcon
+              :label="i18n.t('archive.openPost')"
+              :icon="ExternalLink"
+              :href="`https://x.com/i/status/${post.originalId ?? post.id}`"
+              size="icon-sm"
+              as="a"
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+          </div>
+        </section>
+      </div>
+      <div
+        v-else
+        class="empty"
+      >
+        <Images />{{ i18n.t(loading ? 'common.loading' : 'archive.empty') }}
+        <Button
+          @click="resetMediaFilters"
+          v-if="
+            tab === 'media'
+            && (status !== 'allStates' || format !== 'allFormats')
+          "
+          variant="outline"
+          >{{ i18n.t('archive.clear') }}</Button
+        >
+      </div>
+      <div class="pager">
+        <span v-if="task"
+          >{{ i18n.t(`archive.${task.reason}`) }} ·
+          {{
+            i18n.t('archive.matched', [
+              task.checkpoint.selected,
+              task.checkpoint.position,
+            ])
+          }}</span
+        >
+        <span v-else>{{ i18n.t('archive.readOnly') }}</span>
+        <span
+          >{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + pageSize, total) }}
+          / {{ total }}</span
+        >
         <ArchiveIcon
-          :label="i18n.t('archive.openPost')"
-          :icon="ExternalLink"
-          :href="`https://x.com/i/status/${post.originalId ?? post.id}`"
+          @click="offset -= pageSize"
+          :label="i18n.t('archive.prevPage')"
+          :icon="ChevronLeft"
+          :disabled="!offset || loading"
           size="icon-sm"
-          as="a"
-          target="_blank"
-          rel="noopener noreferrer"
+        />
+        <ArchiveIcon
+          @click="offset += pageSize"
+          :label="i18n.t('archive.nextPage')"
+          :icon="ChevronRight"
+          :disabled="offset + pageSize >= total || loading"
+          size="icon-sm"
         />
       </div>
-    </section>
-  </div>
-  <div
-    v-else
-    class="empty"
-  >
-    <Images />{{ i18n.t(loading ? 'common.loading' : 'archive.empty') }}
-    <Button
-      @click="resetMediaFilters"
-      v-if="
-        tab === 'media' && (status !== 'allStates' || format !== 'allFormats')
-      "
-      variant="outline"
-      >{{ i18n.t('archive.clear') }}</Button
-    >
-  </div>
-  <div class="pager">
-    <span v-if="task"
-      >{{ i18n.t(`archive.${task.reason}`) }} ·
-      {{
-        i18n.t('archive.matched', [
-          task.checkpoint.selected,
-          task.checkpoint.position,
-        ])
-      }}</span
-    >
-    <span v-else>{{ i18n.t('archive.readOnly') }}</span>
-    <span
-      >{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + pageSize, total) }} /
-      {{ total }}</span
-    >
-    <ArchiveIcon
-      @click="offset -= pageSize"
-      :label="i18n.t('archive.prevPage')"
-      :icon="ChevronLeft"
-      :disabled="!offset || loading"
-      size="icon-sm"
-    />
-    <ArchiveIcon
-      @click="offset += pageSize"
-      :label="i18n.t('archive.nextPage')"
-      :icon="ChevronRight"
-      :disabled="offset + pageSize >= total || loading"
-      size="icon-sm"
-    />
-  </div>
+    </TabsContent>
+  </Tabs>
   <Dialog
     @update:open="preview = -1"
     :open="!!current"

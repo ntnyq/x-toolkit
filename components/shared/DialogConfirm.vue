@@ -1,18 +1,15 @@
 <script lang="ts" setup>
-import { isNull } from '@ntnyq/utils'
+import { i18n } from '#i18n'
 import {
+  AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogOverlay,
-  AlertDialogPortal,
-  AlertDialogRoot,
+  AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from 'reka-ui'
-import { i18n } from '#i18n'
+} from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
-import { useOverlayTarget } from '~/composables/useOverlayTarget'
 import type { VNode } from 'vue'
 
 interface Props {
@@ -35,7 +32,10 @@ interface Props {
   error?: string
 }
 
-defineProps<Props>()
+/**
+ * Pending state shared by the action buttons and dismissal guard.
+ */
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   confirm: [event: MouseEvent]
@@ -47,57 +47,59 @@ defineSlots<{
 
 const open = defineModel<boolean>('open', { required: true })
 
-const overlayTarget = useOverlayTarget()
+/**
+ * Keeps confirmation visible during the pending request, including on Escape.
+ *
+ * @param value - Visibility requested by the trigger or dialog.
+ */
+function setOpen(value: boolean) {
+  if (!props.disabled) {
+    open.value = value
+  }
+}
 </script>
 
 <template>
-  <AlertDialogRoot v-model:open="open">
+  <AlertDialog
+    @update:open="setOpen"
+    :open
+  >
     <AlertDialogTrigger as-child>
       <slot name="trigger" />
     </AlertDialogTrigger>
-    <AlertDialogPortal
-      :to="overlayTarget ?? undefined"
-      :disabled="isNull(overlayTarget)"
+    <AlertDialogContent
+      :disable-outside-pointer-events="false"
+      class="w-[calc(100%-2rem)] max-w-96 sm:max-w-96 rounded-xl p-5 text-foreground gap-3"
     >
-      <AlertDialogOverlay
-        class="pointer-events-auto fixed inset-0 z-50 bg-black/35"
-      />
-      <AlertDialogContent
-        @keydown.esc.stop="open = false"
-        :disable-outside-pointer-events="false"
-        class="pointer-events-auto fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-96 max-h-[calc(100vh-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto border border-border rounded-xl bg-background p-5 text-foreground shadow-lg"
+      <AlertDialogTitle class="text-sm font-semibold">{{
+        title
+      }}</AlertDialogTitle>
+      <AlertDialogDescription
+        class="text-xs text-muted-foreground leading-relaxed"
+        >{{ description }}</AlertDialogDescription
       >
-        <AlertDialogTitle class="text-sm font-semibold">{{
-          title
-        }}</AlertDialogTitle>
-        <AlertDialogDescription
-          class="mt-3 text-xs text-muted-foreground leading-relaxed"
-          >{{ description }}</AlertDialogDescription
+      <p
+        v-if="error"
+        role="alert"
+        class="text-xs text-destructive"
+      >
+        {{ error }}
+      </p>
+      <AlertDialogFooter class="mt-2 flex-row flex-wrap justify-end">
+        <AlertDialogCancel
+          :disabled
+          class="mt-0"
         >
-        <p
-          v-if="error"
-          role="alert"
-          class="mt-3 text-xs text-destructive"
+          {{ i18n.t('common.cancel') }}
+        </AlertDialogCancel>
+        <!-- The caller closes the dialog only after the asynchronous action succeeds. -->
+        <Button
+          @click="emit('confirm', $event)"
+          :disabled
         >
-          {{ error }}
-        </p>
-        <div class="mt-5 flex flex-wrap justify-end gap-2">
-          <AlertDialogCancel as-child>
-            <Button
-              :disabled
-              variant="outline"
-            >
-              {{ i18n.t('common.cancel') }}
-            </Button>
-          </AlertDialogCancel>
-          <Button
-            @click="emit('confirm', $event)"
-            :disabled
-          >
-            {{ title }}
-          </Button>
-        </div>
-      </AlertDialogContent>
-    </AlertDialogPortal>
-  </AlertDialogRoot>
+          {{ title }}
+        </Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 </template>

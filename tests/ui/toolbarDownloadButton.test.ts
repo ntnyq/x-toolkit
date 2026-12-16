@@ -30,6 +30,9 @@ vi.mock('../../features/downloads/components', () => ({
 vi.mock('../../entrypoints/content/usePageTheme', () => ({
   usePageTheme: () => vue.shallowRef('light'),
 }))
+vi.mock('../../composables/useOverlayTarget', () => ({
+  provideOverlayTarget: vi.fn(),
+}))
 vi.mock('../../composables/useTheme', () => ({
   useTheme() {
     return {
@@ -43,7 +46,11 @@ vi.mock('../../features/downloads/composables', () => ({
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  stubGlobals({ computed: vue.computed, watch: vue.watch })
+  stubGlobals({
+    computed: vue.computed,
+    watch: vue.watch,
+    useTemplateRef: () => vue.shallowRef(null),
+  })
 })
 
 afterEach(() => {
@@ -51,6 +58,8 @@ afterEach(() => {
 })
 
 interface ToolbarButtonState {
+  hasNotice: vue.ComputedRef<boolean>
+  dismissNotice: () => void
   handleClick: (event: MouseEvent) => void
   handleDoubleClick: (event: MouseEvent) => Promise<void>
   confirmDuplicate: (event: MouseEvent) => Promise<void> | undefined
@@ -107,19 +116,23 @@ function createButton(value: MediaPost | undefined = post) {
   const props = vue.shallowReactive({ post: value })
   const isPending = vue.shallowRef(false)
   const scope = vue.effectScope()
+  const requestError = vue.shallowRef('')
+  const duplicateRequests = vue.shallowRef<DownloadRequest[]>([])
   let confirmations = 0
 
   useDownloadSubmission.mockReturnValue({
     isPending,
-    requestError: vue.shallowRef(''),
-    duplicateRequests: vue.shallowRef([]),
+    requestError,
+    duplicateRequests,
     async submit(requests: DownloadRequest[]) {
       calls.push(structuredClone(requests))
     },
     async confirmDuplicates() {
       confirmations++
     },
-    dismissDuplicates() {},
+    dismissDuplicates() {
+      duplicateRequests.value = []
+    },
   })
   const state = scope.run(() =>
     setupComponent<{ post?: MediaPost }, ToolbarButtonState>(
@@ -135,6 +148,8 @@ function createButton(value: MediaPost | undefined = post) {
     props,
     state,
     calls,
+    requestError,
+    duplicateRequests,
     events,
     scope,
     isPending,
@@ -278,4 +293,22 @@ test('double-clicks during HLS inspection submit the highest quality only once',
     mediaId: '1',
   })
   expect(button.calls).toMatchObject([[{ type: 'download-hls', rendition }]])
+})
+
+test('dismissing toolbar feedback clears duplicate and error notices without confirming', async ({
+  onTestFinished,
+}) => {
+  const button = createButton()
+
+  onTestFinished(() => button.scope.stop())
+  expect(button.state.hasNotice.value).toBe(false)
+  await button.state.handleDoubleClick(click(2))
+  button.duplicateRequests.value = button.calls[0] ?? []
+  expect(button.state.hasNotice.value).toBe(true)
+  button.requestError.value = 'failed'
+  button.state.dismissNotice()
+  expect(button.state.hasNotice.value).toBe(false)
+  expect(button.confirmations).toBe(0)
+  button.requestError.value = 'failed'
+  expect(button.state.hasNotice.value).toBe(true)
 })

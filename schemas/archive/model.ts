@@ -109,7 +109,7 @@ export const Day = v.pipe(
 /**
  * Time zone recognized by Intl for interpreting the selected calendar dates.
  */
-const Zone = v.pipe(
+export const Zone = v.pipe(
   v.string(),
   v.maxLength(80),
   v.check(timeZone => {

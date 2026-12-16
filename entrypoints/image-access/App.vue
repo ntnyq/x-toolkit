@@ -2,12 +2,10 @@
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
-import { useTheme } from '~/composables/useTheme'
 import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
-
-const { themeStyle } = useTheme()
 
 const pending = shallowRef(false)
 const requestError = shallowRef('')
@@ -46,29 +44,23 @@ async function authorize(event: MouseEvent) {
 </script>
 
 <template>
-  <main
-    :style="themeStyle"
-    class="min-h-screen bg-background px-4 py-12 font-sans text-foreground"
-  >
-    <section
-      class="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-6"
+  <TaskCard :title="i18n.t('image.title')">
+    <p class="text-sm text-muted-foreground">
+      {{ i18n.t('image.permissionHelp') }}
+    </p>
+    <p
+      v-if="requestError"
+      role="alert"
+      class="text-sm text-destructive"
     >
-      <h1 class="text-lg font-semibold">{{ i18n.t('image.title') }}</h1>
-      <p class="text-sm text-muted-foreground">
-        {{ i18n.t('image.permissionHelp') }}
-      </p>
-      <p
-        v-if="requestError"
-        role="alert"
-        class="text-sm text-destructive"
-      >
-        {{ requestError }}
-      </p>
-      <Button
+      {{ requestError }}
+    </p>
+    <template #actions
+      ><Button
         @click="authorize"
         :disabled="pending"
         >{{ i18n.t('image.start') }}</Button
       >
-    </section>
-  </main>
+    </template>
+  </TaskCard>
 </template>

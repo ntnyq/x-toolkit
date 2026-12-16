@@ -6,6 +6,7 @@ import SettingsSection from '~/components/shared/SettingsSection.vue'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { useTheme } from '~/composables/useTheme'
 import { THEME_PRESETS } from '~/constants/theme'
 import { getThemeForeground, parseThemeColor } from '~/utils/ui/theme'
@@ -38,8 +39,8 @@ const isDisabled = computed(() => !isReady.value || isSaving.value)
  *
  * @param value - Preset ID or custom color selected for the theme.
  */
-async function applyTheme(value: string) {
-  if (await saveTheme(value)) {
+async function applyTheme(value: unknown) {
+  if (typeof value === 'string' && (await saveTheme(value))) {
     toast.success(i18n.t('theme.saved'))
   }
 }
@@ -58,27 +59,21 @@ watch(
     :title="i18n.t('theme.title')"
     icon="palette"
   >
-    <div
+    <RadioGroup
+      @update:model-value="applyTheme"
+      :model-value="theme"
+      :disabled="isDisabled"
       :aria-label="i18n.t('theme.presets')"
       class="flex flex-wrap gap-2"
-      role="group"
     >
-      <Button
-        @click="applyTheme(preset.id)"
+      <RadioGroupItem
         v-for="preset in THEME_PRESETS"
+        v-slot="{ checked }"
         :key="preset.id"
-        :disabled="isDisabled"
-        :aria-pressed="theme === preset.id"
+        :value="preset.id"
         :aria-label="i18n.t(preset.label)"
         :title="i18n.t(preset.label)"
-        :class="
-          theme === preset.id
-            ? 'border-foreground bg-control'
-            : 'border-border bg-background hover:bg-secondary'
-        "
-        variant="outline"
-        type="button"
-        class="size-9 rounded-full p-1"
+        class="flex size-9 items-center justify-center border-border bg-background hover:bg-secondary data-[state=checked]:border-foreground data-[state=checked]:bg-control"
       >
         <span
           :style="{
@@ -88,12 +83,12 @@ watch(
           class="h-6 w-6 flex items-center justify-center border border-black/10 rounded-full"
         >
           <UiIcon
-            v-if="theme === preset.id"
+            v-if="checked"
             name="check"
           />
         </span>
-      </Button>
-    </div>
+      </RadioGroupItem>
+    </RadioGroup>
     <HelpDisclosure :title="i18n.t('theme.custom')">
       <form
         @submit.prevent="parsedColor && applyTheme(parsedColor)"

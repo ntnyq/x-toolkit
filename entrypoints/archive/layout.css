@@ -373,17 +373,20 @@ article {
   border-bottom: 1px solid var(--line);
   margin-top: 23px;
 }
-[role="tablist"] {
+[role="tablist"],
+.sourceChoices {
   gap: 28px;
   height: 49px;
 }
-[role="tab"] {
+[role="tab"],
+.sourceChoices [role="radio"] {
   font-size: 15px;
   gap: 8px;
   padding: 0 2px;
   font-weight: 550;
 }
-[role="tab"][data-state="active"] {
+[role="tab"][data-state="active"],
+.sourceChoices [aria-checked="true"] {
   color: var(--blue);
   border-color: var(--blue);
 }
@@ -409,11 +412,6 @@ article {
   width: 33px;
   height: 27px;
   border-radius: 6px;
-}
-.views button[aria-pressed="true"] {
-  background: var(--paper);
-  box-shadow: 0 1px 3px #0a182328;
-  color: var(--ink);
 }
 .bar {
   gap: 15px;
@@ -681,7 +679,7 @@ code {
   width: 29px;
   height: 29px;
 }
-.sourceTabs {
+.sourceChoices {
   margin-top: 24px;
   border-bottom: 1px solid var(--line);
 }
@@ -774,9 +772,6 @@ code {
   margin-top: 12px;
   align-items: center;
 }
-.dates input:last-child {
-  grid-column: 1/-1;
-}
 .drop {
   gap: 12px;
   border: 1px dashed var(--xvd-control-line);
@@ -818,7 +813,7 @@ code {
   .dates {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dates span {
+  .dates > span {
     display: none;
   }
 }
@@ -886,11 +881,13 @@ code {
   .tabsline {
     margin-top: 12px;
   }
-  [role="tablist"] {
+  [role="tablist"],
+  .sourceChoices {
     height: 43px;
     gap: 17px;
   }
-  [role="tab"] {
+  [role="tab"],
+  .sourceChoices [role="radio"] {
     font-size: 14px;
     gap: 5px;
   }
@@ -969,11 +966,11 @@ code {
   .item button[data-slot="button"] {
     width: 30px;
   }
-  .sourceTabs [role="tablist"] {
+  .sourceChoices {
     gap: 12px;
     justify-content: space-between;
   }
-  .sourceTabs [role="tab"] {
+  .sourceChoices [role="radio"] {
     font-size: 13px;
   }
   .apirow {
@@ -991,7 +988,7 @@ code {
   }
 }
 @media (max-width: 370px) {
-  .sourceTabs [role="tab"] svg {
+  .sourceChoices [role="radio"] svg {
     display: none;
   }
   .tilefoot p {
@@ -1098,14 +1095,14 @@ code {
 .accountPick {
   width: 100%;
 }
-.sourceTabs [role="tablist"] {
+.sourceChoices {
   overflow-x: auto;
 }
-.sourceTabs [role="tab"] {
+.sourceChoices [role="radio"] {
   white-space: normal;
   line-height: 1.15;
 }
-.sourceTabs [role="tab"] svg {
+.sourceChoices [role="radio"] svg {
   flex-shrink: 0;
 }
 .filters button {
@@ -1124,7 +1121,7 @@ code {
   .hint > span {
     flex-basis: 75%;
   }
-  .sourceTabs [role="tablist"] {
+  .sourceChoices {
     gap: 7px;
   }
   .setup footer button {

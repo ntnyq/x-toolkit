@@ -67,6 +67,7 @@ archive:
   manual: Scroll the profile manually. Only posts loaded in that tab can be collected. Keep the tab open for HLS and replays.
   matched: $1 matched / $2 browsed
   media: Media
+  mediaView: Media view
   month: Author / Year / Month
   network: Network error
   newTask: New archive
@@ -135,6 +136,7 @@ archive:
   stream: Download while collecting
   suspend: Pause downloads
   text: Save text and text-only posts
+  timeZone: Time zone
   timeline: X API · Timeline
   title: Profile archive
   to: End date

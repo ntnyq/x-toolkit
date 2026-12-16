@@ -2,16 +2,24 @@
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/label'
-import { useTheme } from '~/composables/useTheme'
+import { Progress } from '~/components/ui/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { QUALITY_OPTIONS } from '~/features/preferences/constants'
-import { normalizeQuality } from '~/features/preferences/utils/preferences'
 import {
   BroadcastReplayResponseSchema,
   HlsVideoResponseSchema,
 } from '~/schemas/replay/response'
+import { getProgressPercent } from '~/utils/ui/progress'
 import { useReplayDownload } from './useReplayDownload'
 import type { HlsSource } from '~/schemas/replay/video'
 import type {
@@ -19,10 +27,6 @@ import type {
   ReplayRendition,
 } from '~/utils/replay/playlist'
 
-/**
- * Extension accent variables applied to the replay page.
- */
-const { themeStyle } = useTheme()
 /**
  * Saved quality and filename settings loaded before the replay can be downloaded.
  */
@@ -67,9 +71,12 @@ const replayHost = computed(() =>
 /**
  * Effective quality for the next download, including a page-local override if set.
  */
-const quality = computed(
-  () => selectedQuality.value ?? preferences.value.quality,
-)
+const quality = computed({
+  get: () => selectedQuality.value ?? preferences.value.quality,
+  set(value: ReplayQualityPreference) {
+    selectedQuality.value = value
+  },
+})
 
 const {
   isRunning,
@@ -105,7 +112,7 @@ const title = i18n.t(isVideo ? 'video.downloadHls' : 'replay.title')
 /**
  * Additional resolution caps offered for replay downloads.
  */
-const LOWER_RESOLUTIONS = ['480p', '360p']
+const LOWER_RESOLUTIONS = ['480p', '360p'] as const
 
 /**
  * Formats a replay rendition for display.
@@ -158,20 +165,6 @@ async function loadSource() {
   }
 }
 
-/**
- * Updates the quality override and clears any retry tied to the former quality.
- *
- * @param event - Change event from the replay quality selector.
- */
-function selectQuality(event: Event) {
-  if (event.target instanceof HTMLSelectElement) {
-    const value = event.target.value
-
-    selectedQuality.value =
-      value === '480p' || value === '360p' ? value : normalizeQuality(value)
-  }
-}
-
 onMounted(() => {
   document.title = `${title} · ${i18n.t('extension.name')}`
 
@@ -180,109 +173,101 @@ onMounted(() => {
 </script>
 
 <template>
-  <main
-    :style="themeStyle"
-    class="min-h-screen bg-background px-4 py-8 text-foreground font-sans sm:py-14"
-  >
-    <section
-      class="mx-auto max-w-lg space-y-5 rounded-xl border border-border bg-card p-5 sm:p-7"
-    >
-      <header class="space-y-2">
-        <h1 class="text-xl font-semibold">
-          {{ title }}
-        </h1>
-        <a
-          v-if="postLink"
-          :href="postLink.href"
-          target="_blank"
-          rel="noreferrer"
-          class="block break-words text-sm text-muted-foreground underline-offset-4 hover:underline"
-        >
-          {{ postLink.label }}
-        </a>
-      </header>
-      <p
-        v-if="isLoading"
-        role="status"
-        class="text-sm text-muted-foreground"
+  <TaskCard :title>
+    <template #description>
+      <a
+        v-if="postLink"
+        :href="postLink.href"
+        target="_blank"
+        rel="noreferrer"
+        class="block break-words text-sm text-muted-foreground underline-offset-4 hover:underline"
       >
-        {{ i18n.t('replay.validating') }}
+        {{ postLink.label }}
+      </a>
+    </template>
+    <p
+      v-if="isLoading"
+      role="status"
+      class="text-sm text-muted-foreground"
+    >
+      {{ i18n.t('replay.validating') }}
+    </p>
+    <template v-if="source">
+      <p class="text-sm text-muted-foreground">
+        {{ i18n.t('replay.instructions', [replayHost]) }}
       </p>
-      <template v-if="source">
-        <p class="text-sm text-muted-foreground">
-          {{ i18n.t('replay.instructions', [replayHost]) }}
-        </p>
-        <div class="grid gap-2">
-          <Label for="replay-quality">{{ i18n.t('replay.quality') }}</Label>
-          <select
-            @change="selectQuality"
-            :value="quality"
-            :disabled="isRunning"
-            id="replay-quality"
-            class="min-h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-          >
-            <option
+      <div class="grid gap-2">
+        <Label for="replay-quality">{{ i18n.t('replay.quality') }}</Label>
+        <Select
+          v-model="quality"
+          :disabled="isRunning"
+        >
+          <SelectTrigger id="replay-quality"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem
               v-for="option in QUALITY_OPTIONS"
               :key="option.value"
               :value="option.value"
             >
               {{ i18n.t(option.label) }}
-            </option>
-            <option
+            </SelectItem>
+            <SelectItem
               v-for="resolution in LOWER_RESOLUTIONS"
               :key="resolution"
               :value="resolution"
             >
               {{ i18n.t('replay.preferResolution', [resolution]) }}
-            </option>
-          </select>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            @click="startReplayDownload"
-            :disabled="isRunning || !isReady"
-          >
-            <UiIcon name="download" />
-            {{ i18n.t(isVideo ? 'download.video' : 'replay.download') }}
-          </Button>
-          <Button
-            @click="cancel"
-            v-if="isRunning"
-            variant="outline"
-          >
-            {{ i18n.t('common.cancel') }}
-          </Button>
-        </div>
-        <progress
-          v-if="progress?.phase === 'fetching'"
-          :value="progress.completed"
-          :max="progress.total"
-          :aria-label="progressLabel"
-          class="h-2 w-full accent-primary"
-        />
-        <p
-          v-if="activeRendition"
-          class="text-sm text-muted-foreground"
-        >
-          {{
-            i18n.t('replay.actualQuality', [formatRendition(activeRendition)])
-          }}
-        </p>
-        <p
-          v-if="progressLabel"
-          role="status"
-          class="text-sm text-muted-foreground"
-        >
-          {{ progressLabel }}
-        </p>
-      </template>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <Progress
+        v-if="progress?.phase === 'fetching'"
+        :model-value="getProgressPercent(progress.completed, progress.total)"
+        :aria-label="progressLabel"
+      />
       <p
-        v-if="sourceError || errorMessage || preferenceError"
-        role="alert"
-        class="text-sm text-destructive"
+        v-if="activeRendition"
+        class="text-sm text-muted-foreground"
       >
-        {{ sourceError || errorMessage || preferenceError }}
+        {{ i18n.t('replay.actualQuality', [formatRendition(activeRendition)]) }}
       </p>
+      <p
+        v-if="progressLabel"
+        role="status"
+        class="text-sm text-muted-foreground"
+      >
+        {{ progressLabel }}
+      </p>
+    </template>
+    <p
+      v-if="sourceError || errorMessage || preferenceError"
+      role="alert"
+      class="text-sm text-destructive"
+    >
+      {{ sourceError || errorMessage || preferenceError }}
+    </p>
+    <template
+      v-if="!isLoading"
+      #actions
+    >
+      <template v-if="source">
+        <Button
+          @click="startReplayDownload"
+          :disabled="isRunning || !isReady"
+        >
+          <UiIcon name="download" />
+          {{ i18n.t(isVideo ? 'download.video' : 'replay.download') }}
+        </Button>
+        <Button
+          @click="cancel"
+          v-if="isRunning"
+          variant="outline"
+        >
+          {{ i18n.t('common.cancel') }}
+        </Button>
+      </template>
       <Button
         @click="retry"
         v-if="renditionRetry"
@@ -301,6 +286,6 @@ onMounted(() => {
       >
         {{ i18n.t('common.refresh') }}
       </Button>
-    </section>
-  </main>
+    </template>
+  </TaskCard>
 </template>

@@ -34,7 +34,9 @@ export function useArchivePage(options: UseArchivePageOptions) {
   const tab = shallowRef<'posts' | 'media'>(
     options.manifest || options.task?.scan === 'scanning' ? 'posts' : 'media',
   )
-  const grid = shallowRef(options.task?.download === 'pending')
+  const view = shallowRef<'grid' | 'list'>(
+    options.task?.download === 'pending' ? 'grid' : 'list',
+  )
   const offset = shallowRef(0)
   const total = shallowRef(0)
   const loading = shallowRef(false)
@@ -81,7 +83,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
     tab.value = 'media'
     status.value = 'failed'
     format.value = 'allFormats'
-    grid.value = false
+    view.value = 'list'
   }
 
   watch([status, format, tab, imported], () => {
@@ -92,7 +94,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
     (scan, previous) => {
       if (scan === 'completed' && previous !== 'completed') {
         tab.value = 'media'
-        grid.value = true
+        view.value = 'grid'
       }
     },
   )
@@ -101,7 +103,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
     value => {
       if (value === 'downloading') {
         tab.value = 'media'
-        grid.value = false
+        view.value = 'list'
         resetMediaFilters()
       }
     },
@@ -204,7 +206,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
     status,
     format,
     tab,
-    grid,
+    view,
     offset,
     total,
     rows,

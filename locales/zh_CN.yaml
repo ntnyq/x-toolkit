@@ -67,6 +67,7 @@ archive:
   manual: 请手动浏览主页。仅收集该标签页加载的帖子。保存 HLS 和回放时请保留来源页面。
   matched: 符合条件 $1 条 / 已浏览 $2 条
   media: 媒体
+  mediaView: 媒体视图
   month: 作者 / 年 / 月
   network: 网络异常
   newTask: 新建归档
@@ -135,6 +136,7 @@ archive:
   stream: 边收集边下载
   suspend: 暂停下载
   text: 保存正文和纯文本帖子
+  timeZone: 时区
   timeline: X API · 用户时间线
   title: 主页归档
   to: 结束日

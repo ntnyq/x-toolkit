@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { Badge } from '~/components/ui/badge'
 import { CHANGELOG_ENTRIES } from '~/constants/changelog'
 
 const currentVersion = browser.runtime.getManifest().version
@@ -38,10 +39,10 @@ const entries = CHANGELOG_ENTRIES.map(entry => ({
           >
             v{{ entry.version }}
           </h3>
-          <span
+          <Badge
             v-if="entry.version === currentVersion"
-            class="rounded-full bg-secondary px-2 py-1 text-xs font-medium"
-            >{{ i18n.t('changelog.currentVersion') }}</span
+            variant="secondary"
+            >{{ i18n.t('changelog.currentVersion') }}</Badge
           >
           <time
             :datetime="entry.date"
@@ -55,9 +56,10 @@ const entries = CHANGELOG_ENTRIES.map(entry => ({
             :key="change.key"
             class="flex flex-col items-start gap-2 text-sm leading-relaxed sm:flex-row sm:gap-3"
           >
-            <span
-              class="shrink-0 rounded border border-border px-2 py-0.5 text-xs text-muted-foreground"
-              >{{ i18n.t(change.type) }}</span
+            <Badge
+              variant="outline"
+              class="rounded text-muted-foreground"
+              >{{ i18n.t(change.type) }}</Badge
             >
             <span>{{ i18n.t(change.key) }}</span>
           </li>

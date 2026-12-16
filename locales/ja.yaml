@@ -67,6 +67,7 @@ archive:
   manual: プロフィールを手動でスクロールしてください。表示した投稿のみ収集します。HLS とリプレイの保存中はタブを開いておいてください。
   matched: 該当 $1 件 / 閲覧 $2 件
   media: メディア
+  mediaView: メディアの表示形式
   month: 投稿者 / 年 / 月
   network: 通信エラー
   newTask: 新規作成
@@ -135,6 +136,7 @@ archive:
   stream: 収集と同時に保存
   suspend: 保存を一時停止
   text: 本文とテキストのみの投稿も保存
+  timeZone: タイムゾーン
   timeline: X API · タイムライン
   title: プロフィールの保存
   to: 終了日

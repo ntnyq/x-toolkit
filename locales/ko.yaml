@@ -67,6 +67,7 @@ archive:
   manual: 프로필을 직접 스크롤하세요. 해당 탭에서 불러온 게시물만 수집합니다. HLS 및 다시보기 저장 중에는 탭을 열어 두세요.
   matched: 조건 일치 $1개 / 조회 $2개
   media: 미디어
+  mediaView: 미디어 보기 방식
   month: 작성자 / 연도 / 월
   network: 네트워크 오류
   newTask: 새 보관 작업
@@ -135,6 +136,7 @@ archive:
   stream: 수집하며 다운로드
   suspend: 다운로드 일시 중지
   text: 본문과 텍스트 전용 게시물 저장
+  timeZone: 시간대
   timeline: X API · 타임라인
   title: 프로필 보관
   to: 종료일

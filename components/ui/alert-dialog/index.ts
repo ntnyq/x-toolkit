@@ -1,3 +1,4 @@
+export { AlertDialogTrigger } from 'reka-ui'
 export { default as AlertDialog } from './AlertDialog.vue'
 export { default as AlertDialogTitle } from './AlertDialogTitle.vue'
 export { default as AlertDialogAction } from './AlertDialogAction.vue'

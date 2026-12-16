@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { useDownloadQueue } from '../composables/useDownloadQueue'
 import { HISTORY_TYPES } from '../constants'
 import { filterDownloadHistory, isTerminalDownload } from '../utils/history'
@@ -220,22 +221,19 @@ watch(isClearDialogOpen, value => {
           </SelectContent>
         </Select>
       </div>
-      <div
+      <ToggleGroup
+        v-model="mediaType"
         :aria-label="i18n.t('history.filterType')"
-        role="group"
-        class="mt-2 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1"
+        class="grid grid-cols-4 mt-2"
       >
-        <button
-          @click="mediaType = type"
+        <ToggleGroupItem
           v-for="type in HISTORY_TYPES"
           :key="type"
-          :aria-pressed="mediaType === type"
-          type="button"
-          class="min-h-7 rounded-md px-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs"
+          :value="type"
         >
           {{ i18n.t(`history.${type}`) }}
-        </button>
-      </div>
+        </ToggleGroupItem>
+      </ToggleGroup>
       <div
         class="mt-1 flex flex-wrap items-center justify-between gap-2 border-b border-border"
       >
@@ -267,7 +265,7 @@ watch(isClearDialogOpen, value => {
       </div>
     </template>
     <p
-      v-if="requestError || progressError"
+      v-if="!isClearDialogOpen && (requestError || progressError)"
       role="alert"
       class="py-2 text-xs text-destructive"
     >

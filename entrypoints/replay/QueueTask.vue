@@ -2,15 +2,15 @@
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
-import { useTheme } from '~/composables/useTheme'
+import { Progress } from '~/components/ui/progress'
 import { HlsJobSchema } from '~/schemas/replay/queue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
+import { getProgressPercent } from '~/utils/ui/progress'
 import { useReplayDownload } from './useReplayDownload'
 import type { TaskUpdate } from '~/schemas/download/task'
 import type { HlsJob } from '~/schemas/replay/queue'
-
-const { themeStyle } = useTheme()
 
 const needsPermission = shallowRef(false)
 const failure = shallowRef('')
@@ -233,60 +233,51 @@ window.addEventListener(
 </script>
 
 <template>
-  <main
-    :style="themeStyle"
-    class="min-h-screen bg-background px-4 py-8 text-foreground font-sans sm:py-14"
-  >
-    <section
-      class="mx-auto max-w-lg space-y-5 rounded-xl border border-border bg-card p-5 sm:p-7"
+  <TaskCard :title="i18n.t('video.downloadHls')">
+    <p
+      v-if="job"
+      class="text-sm"
     >
-      <h1 class="text-xl font-semibold">{{ i18n.t('video.downloadHls') }}</h1>
-      <p
-        v-if="job"
-        class="text-sm"
+      <template v-if="'post' in job.video">{{
+        job.video.post.broadcastId
+      }}</template
+      ><template v-else
+        >{{ job.video.author || job.video.postId }} ·
+        {{ i18n.t('video.number', [job.video.mediaIndex]) }}</template
       >
-        <template v-if="'post' in job.video">{{
-          job.video.post.broadcastId
-        }}</template
-        ><template v-else
-          >{{ job.video.author || job.video.postId }} ·
-          {{ i18n.t('video.number', [job.video.mediaIndex]) }}</template
-        >
-      </p>
-      <p
-        v-if="failure"
-        role="alert"
+    </p>
+    <p
+      v-if="failure"
+      role="alert"
+    >
+      {{ failure }}
+    </p>
+    <p
+      v-else
+      role="status"
+      class="text-sm text-muted-foreground"
+    >
+      {{ needsPermission ? i18n.t('replay.permissionDenied') : label }}
+    </p>
+    <Progress
+      v-if="progress?.phase === 'fetching'"
+      :model-value="getProgressPercent(progress.completed, progress.total)"
+      :aria-label="label"
+    />
+    <template
+      v-if="job && !failure"
+      #actions
+    >
+      <Button
+        @click="run"
+        v-if="needsPermission"
+        >{{ i18n.t('download.video') }}</Button
       >
-        {{ failure }}
-      </p>
-      <p
-        v-else
-        role="status"
-        class="text-sm text-muted-foreground"
+      <Button
+        @click="cancelTask"
+        variant="outline"
+        >{{ i18n.t('common.cancel') }}</Button
       >
-        {{ needsPermission ? i18n.t('replay.permissionDenied') : label }}
-      </p>
-      <progress
-        v-if="progress?.phase === 'fetching'"
-        :value="progress.completed"
-        :max="progress.total"
-        class="h-2 w-full accent-primary"
-      />
-      <div
-        v-if="job && !failure"
-        class="flex gap-2"
-      >
-        <Button
-          @click="run"
-          v-if="needsPermission"
-          >{{ i18n.t('download.video') }}</Button
-        >
-        <Button
-          @click="cancelTask"
-          variant="outline"
-          >{{ i18n.t('common.cancel') }}</Button
-        >
-      </div>
-    </section>
-  </main>
+    </template>
+  </TaskCard>
 </template>

@@ -1,7 +1,13 @@
 <script lang="ts" setup>
-import { useTimeoutFn } from '@vueuse/core'
+import { useEventListener, useTimeoutFn } from '@vueuse/core'
 import { i18n } from '#i18n'
 import IconButton from '~/components/shared/IconButton.vue'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '~/components/ui/popover'
+import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { DuplicateDownloadNotice } from '~/features/downloads/components'
 import { useQuickDownload } from '~/features/media-selection/composables'
@@ -18,6 +24,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   open: []
 }>()
+
+/**
+ * Each toolbar button owns a separate shadow root in its post.
+ */
+const overlayRef = useTemplateRef('overlayRef')
+
+provideOverlayTarget(overlayRef)
 
 const pageTheme = usePageTheme()
 const { themeStyle } = useTheme()
@@ -39,6 +52,21 @@ const { start: openPanelLater, stop: cancelPanelOpen } = useTimeoutFn(
   400,
   { immediate: false },
 )
+
+/**
+ * Opens only for submission feedback so the trigger keeps its single and double clicks.
+ */
+const hasNotice = computed(
+  () => !!(duplicateRequests.value.length || requestError.value),
+)
+
+/**
+ * Clears duplicate and error feedback together on Escape or outside interaction.
+ */
+function dismissNotice() {
+  dismissDuplicates()
+  requestError.value = ''
+}
 
 function handleClick(event: MouseEvent) {
   cancelPanelOpen()
@@ -76,6 +104,27 @@ function confirmDuplicate(event: MouseEvent) {
   }
 }
 
+// Reka defers outside detection past the opening pointer event. Toolbar feedback
+// opens asynchronously, so the very next press can already be an outside press.
+watch(hasNotice, (visible, _, cleanup) => {
+  const surface = overlayRef.value
+
+  if (visible && surface) {
+    cleanup(
+      useEventListener(
+        surface.ownerDocument,
+        'pointerdown',
+        event => {
+          if (!event.composedPath().includes(surface)) {
+            dismissNotice()
+          }
+        },
+        { capture: true, once: true },
+      ),
+    )
+  }
+})
+
 watch(
   () => props.post?.id,
   () => {
@@ -87,38 +136,47 @@ watch(
 
 <template>
   <div
+    ref="overlayRef"
     :style="themeStyle"
     :data-xvd-theme="pageTheme"
     class="relative text-foreground font-sans"
   >
-    <IconButton
-      @click.stop.prevent="handleClick"
-      @dblclick.stop.prevent="handleDoubleClick"
-      :label="i18n.t('download.toolbarHint')"
-      :disabled="isPending"
-      :aria-busy="isPending"
-      icon="download"
-      class="rounded-full [&_svg]:size-5 hover:bg-[#1d9bf0]/10 hover:text-[#1d9bf0] dark:hover:bg-[#1d9bf0]/10"
-    />
-    <div
-      @click.stop
-      @dblclick.stop
-      v-if="duplicateRequests.length || requestError"
-      class="absolute top-full right-0 z-20 mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-background p-2 shadow-sm"
+    <Popover
+      @update:open="!$event && dismissNotice()"
+      :open="hasNotice"
     >
-      <DuplicateDownloadNotice
-        @confirm="confirmDuplicate"
-        @dismiss="dismissDuplicates"
-        :count="duplicateRequests.length"
-        :disabled="isPending"
-      />
-      <p
-        v-if="requestError"
-        role="status"
-        class="text-xs text-destructive"
+      <PopoverTrigger as-child>
+        <IconButton
+          @click.stop.prevent="handleClick"
+          @dblclick.stop.prevent="handleDoubleClick"
+          :label="i18n.t('download.toolbarHint')"
+          :disabled="isPending"
+          :aria-busy="isPending"
+          icon="download"
+          class="rounded-full [&_svg]:size-5 hover:bg-[#1d9bf0]/10 hover:text-[#1d9bf0] dark:hover:bg-[#1d9bf0]/10"
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        @click.stop
+        @dblclick.stop
+        :aria-label="i18n.t('download.toolbarHint')"
+        align="end"
+        class="w-64 max-w-[calc(100vw-2rem)] rounded-lg p-2 wrap-anywhere"
       >
-        {{ requestError }}
-      </p>
-    </div>
+        <DuplicateDownloadNotice
+          @confirm="confirmDuplicate"
+          @dismiss="dismissDuplicates"
+          :count="duplicateRequests.length"
+          :disabled="isPending"
+        />
+        <p
+          v-if="requestError"
+          role="status"
+          class="text-xs text-destructive"
+        >
+          {{ requestError }}
+        </p>
+      </PopoverContent>
+    </Popover>
   </div>
 </template>

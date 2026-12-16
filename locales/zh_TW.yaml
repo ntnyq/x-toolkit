@@ -67,6 +67,7 @@ archive:
   manual: 請手動瀏覽個人頁面。僅收集該分頁載入的貼文。儲存 HLS 和重播時請保留來源頁面。
   matched: 符合條件 $1 則 / 已瀏覽 $2 則
   media: 媒體
+  mediaView: 媒體檢視方式
   month: 作者 / 年 / 月
   network: 網路異常
   newTask: 新增封存
@@ -135,6 +136,7 @@ archive:
   stream: 邊收集邊下載
   suspend: 暫停下載
   text: 儲存內文和純文字貼文
+  timeZone: 時區
   timeline: X API · 使用者時間軸
   title: 個人檔案封存
   to: 結束日
