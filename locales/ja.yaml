@@ -148,6 +148,74 @@ archive:
   video: 動画
   waiting: 待機中
   windows: 完了した期間
+browsingHistory:
+  about: 情報とヘルプ
+  absent: このページにポストがありません。元のポストを開いてください。
+  account: X アカウントを選択
+  active: 記録中
+  again: メディアを再選択
+  allActions: すべての操作
+  allDates: すべての日付
+  apply: 適用
+  cleanup: 閲覧履歴を消去
+  clear: 消去する
+  clearExcerpts: 抜粋のみ消去
+  clearPlays: 再生マークのみ消去
+  confirm: '@$1 の履歴 $2 件を消去しますか？元に戻せません。'
+  copied: コピーしました
+  copy: リンクをコピー
+  count: 閲覧履歴 $1 件
+  days: $1 日間
+  detail: ポスト詳細
+  details: ダウンロード詳細
+  disable: オフにする
+  disableClear: オフにして消去
+  disconnected: アカウント未接続
+  downloaded: ダウンロード済み
+  empty: 閲覧履歴はありません
+  emptyHelp: X で閲覧したポストがここに表示されます。
+  enable: 閲覧履歴を有効にする
+  excerptHelp: 各ポストの先頭 280 文字を検索できます。
+  excerpts: 本文の抜粋を保存
+  filters: 絞り込み
+  find: 投稿者、キーワード、日付で閲覧したポストを検索。初期設定はオフで、履歴は端末内にのみ保存されます。
+  fromHistory: 閲覧履歴から
+  home: ホーム
+  last: 前回の位置
+  latest: 最新に戻る
+  local: ローカルデータ
+  locate: 移動
+  new: 新しい履歴
+  off: 記録オフ
+  opened: 開いた
+  other: その他
+  pause: 記録を一時停止
+  pausing: 一時停止中
+  pending: メディアが見つかりません。ポストを再読み込みしてください。
+  playHelp: 手動再生で 3 秒経過、または短い動画が終了すると記録します。自動再生は除きます。
+  playback: 動画の再生を記録
+  played: 再生済み
+  privacy: プライバシー
+  privacyHelp: 履歴は初期設定でオフです。記録はこのブラウザーに X アカウント別に保存されます。履歴を消去してもダウンロード、アーカイブ、ファイルは残ります。
+  profile: プロフィール
+  range: '前面で閲覧したポスト、投稿者、時刻、メディアの種類を記録します。DM とプライベートウィンドウは除外します。各アカウント最大 10,000 件です。'
+  recent: 過去 $1 日間
+  record: 閲覧したポストを記録
+  remaining: 未保存のメディアを選択しました。保存済みの項目も再選択できます。
+  remove: 当日の履歴を削除
+  removeAll: このポストの履歴をすべて削除
+  resume: 記録を再開
+  retention: 保存期間
+  reverse: 閲覧履歴を確認
+  search: 本文、@投稿者、ポスト ID、リンクで検索
+  searchSource: 検索
+  settings: 履歴設定
+  start: 範囲を確認して有効にする
+  text: テキストのみ
+  title: 閲覧履歴
+  unknown: X を開いてアカウントを確認し、再試行してください。
+  view: 履歴を表示
+  yesterday: 昨日
 changelog:
   currentVersion: 現在のバージョン
   description: 各バージョンの新機能、改善点、不具合の修正を確認できます。
@@ -285,7 +353,7 @@ errors:
   retryUnavailable: 失敗、キャンセル、または削除されたダウンロードのみ再試行できます。
   serverError: サーバーエラー
 extension:
-  description: X の原寸画像、動画、GIF、ライブ配信のアーカイブを保存できます。画質の選択、一括ダウンロード、キューの管理に対応しています。
+  description: X の原寸画像、動画、GIF、ライブ配信のアーカイブを画質を選んで一括保存。アカウントごとに閲覧履歴を有効にすると、見たポストを端末内で検索できます。
   language: ja
   name: X ツールキット
 filename:
@@ -452,7 +520,6 @@ selection:
   video: メディア $1 を選択
   videos: メディアを選択
 settings:
-  autoSave: 設定は自動保存
   chooseSaveLocation: 保存場所を毎回確認
   concurrencyHelp: 同時に 1～6 本を転送します（初期値 3）。残りは待機します。一時停止した項目は再開まで保持されます。上限を下げても転送中の項目は停止しません。
   concurrentDownloads: 同時ダウンロード数

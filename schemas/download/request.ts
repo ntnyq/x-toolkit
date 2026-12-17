@@ -75,6 +75,7 @@ const ImageRequestObjectSchema = v.object({
   ...RequestEntries,
   type: v.literal('download-image'),
   url: ImageUrlSchema,
+  mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
   kind: v.picklist(['photo', 'poster']),
 })
 

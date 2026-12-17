@@ -31,6 +31,10 @@ const props = defineProps<{
    * Currently visible posts whose media may be selected for a shared batch.
    */
   posts: MediaPost[]
+  /**
+   * Completed one-based media positions supplied only for a history handoff.
+   */
+  completedMedia?: number[]
 }>()
 
 defineSlots<{
@@ -65,6 +69,7 @@ const {
   posts: () => props.posts,
   quality: () => preferences.value.quality,
   choices,
+  completedMedia: props.completedMedia,
 })
 /**
  * Queue actions and progress restricted to the visible posts.
@@ -275,6 +280,7 @@ function handleConfirmDuplicates(event: MouseEvent) {
           v-for="row in group.rows"
           :key="row.key"
           :row
+          :downloaded="completedMedia?.includes(row.mediaIndex)"
           :gif-download-format="preferences.gifDownloadFormat"
           :disabled="isDisabled || row.loadingChoices"
           :single="isSingleItem && !!downloadableCount"
@@ -295,6 +301,12 @@ function handleConfirmDuplicates(event: MouseEvent) {
           <slot name="tools" />
         </template>
       </MediaPostCard>
+      <p
+        v-if="completedMedia?.length && !isSingleItem"
+        class="py-3 text-xs text-muted-foreground"
+      >
+        {{ i18n.t('browsingHistory.remaining') }}
+      </p>
     </div>
     <BatchDownloadBar
       @download="handleDownload"

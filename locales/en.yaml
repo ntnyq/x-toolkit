@@ -148,6 +148,74 @@ archive:
   video: Videos
   waiting: Waiting
   windows: Completed intervals
+browsingHistory:
+  about: 'About & help'
+  absent: Post unavailable on this page. Open the original post.
+  account: Choose an X account
+  active: Recording
+  again: Select media again
+  allActions: All activity
+  allDates: All dates
+  apply: Apply filters
+  cleanup: Clear browsing history
+  clear: Confirm removal
+  clearExcerpts: Clear excerpts only
+  clearPlays: Clear play markers only
+  confirm: Clear $2 visits for @$1? This cannot be undone.
+  copied: Link copied
+  copy: Copy post link
+  count: $1 visits
+  days: $1 days
+  detail: Post
+  details: Download details
+  disable: Turn off only
+  disableClear: Turn off and clear
+  disconnected: Account disconnected
+  downloaded: Downloaded
+  empty: No visits yet
+  emptyHelp: Posts you view on X will appear here.
+  enable: Enable browsing history
+  excerptHelp: Search up to 280 characters per post.
+  excerpts: Save text excerpts
+  filters: Filters
+  find: 'Find posts by author, keyword or date. Off by default. Visits stay on this device.'
+  fromHistory: From browsing history
+  home: Home
+  last: Last seen
+  latest: Back to latest
+  local: Local data
+  locate: Locate
+  new: New visits
+  off: History off
+  opened: Opened
+  other: Other
+  pause: Pause
+  pausing: Paused
+  pending: No media detected. Refresh the original post and retry.
+  playHelp: Count manual plays after 3 seconds or when a shorter video ends. Excludes autoplay.
+  playback: Record video plays
+  played: Played
+  privacy: Privacy
+  privacyHelp: 'History is off by default. Visits stay in this browser, grouped by X account. Clearing visits keeps downloads, archives and files.'
+  profile: Profile
+  range: 'Save posts viewed in the foreground, their author, time and media types. Excludes messages and private windows. Up to 10,000 visits per account.'
+  recent: Last $1 days
+  record: Record viewed posts
+  remaining: Remaining media selected. You can reselect downloaded items.
+  remove: Remove this visit
+  removeAll: Delete all visits to this post
+  resume: Resume
+  retention: Keep visits for
+  reverse: View visits
+  search: 'Search text, @author, post ID or link'
+  searchSource: Search
+  settings: History settings
+  start: Review and enable
+  text: Text only
+  title: Browsing history
+  unknown: 'Open X and confirm your account, then try again.'
+  view: View history
+  yesterday: Yesterday
 changelog:
   currentVersion: Current version
   description: New features, improvements and fixes in each release.
@@ -285,7 +353,7 @@ errors:
   retryUnavailable: 'Only failed, cancelled or removed downloads can be retried.'
   serverError: Server error
 extension:
-  description: Save original images, videos, GIFs and live replays from X. Choose video quality, download in batches and manage your queue.
+  description: Save X photos, videos, GIFs and replays in batches. Choose quality and optionally keep a local history of posts you view.
   language: en
   name: X Toolkit
 filename:
@@ -452,7 +520,6 @@ selection:
   video: Select media $1
   videos: Select media
 settings:
-  autoSave: Preferences save automatically
   chooseSaveLocation: Ask where to save
   concurrencyHelp: 'Start 1–6 transfers at a time (default: 3). Remaining videos wait in the queue. Paused downloads keep their place until resumed. Lowering the limit does not stop running transfers.'
   concurrentDownloads: Concurrent downloads

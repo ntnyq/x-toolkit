@@ -8,6 +8,7 @@ import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
+import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
@@ -31,6 +32,10 @@ interface Props {
    * Post selected by an inline button, when a post filter is active.
    */
   selectedPostId?: string
+  /**
+   * Completed one-based media positions supplied only for a history handoff.
+   */
+  completedMedia?: number[]
 }
 
 /**
@@ -160,6 +165,7 @@ watch(
         class="animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none xvd-panel-shadow max-h-[inherit] w-full flex flex-col overflow-hidden overscroll-contain border border-border rounded-2xl bg-background"
       >
         <SurfaceHeader :title="i18n.t('extension.name')">
+          <BrowsingHistoryButton />
           <ArchiveButton
             v-if="profile"
             :profile
@@ -186,7 +192,13 @@ watch(
         <DownloadWorkspace
           @refresh="emit('refresh')"
           @show-all="emit('showAll')"
+          :key="
+            completedMedia
+              ? `${selectedPostId}:${completedMedia.join(',')}`
+              : 'normal'
+          "
           :snapshot
+          :completed-media
           :selected-post-id
         />
       </section>

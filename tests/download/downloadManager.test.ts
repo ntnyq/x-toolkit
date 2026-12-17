@@ -997,6 +997,30 @@ function setupFiles() {
   }
 }
 
+test('reserves the stable image identity without retaining its URL in a file task', async () => {
+  const { ports } = setup()
+  const { files } = setupFiles()
+  const manager = createDownloadManager({ ...ports, files })
+  const reserve = vi.fn(async () => {})
+
+  await manager.enqueueDownload(
+    { ...poster, kind: 'photo', mediaId: '1234' },
+    { onReserved: reserve },
+  )
+  expect(reserve).toHaveBeenCalledWith([
+    expect.objectContaining({
+      request: expect.objectContaining({
+        type: 'file-task',
+        kind: 'photo',
+        mediaId: '1234',
+      }),
+    }),
+  ])
+  expect(await ports.readRecords()).toMatchObject([
+    { request: { mediaId: '1234' } },
+  ])
+})
+
 test('a poster reuses one queue ID, cancels independently of its video and ignores late saves', async () => {
   const { ports, items } = setup({ concurrency: 1 })
   const { files, save } = setupFiles()
@@ -1413,6 +1437,9 @@ test('polling only persists durable changes and keeps live progress in memory', 
 
   expect.assert(native)
   native.bytesReceived = 70
+  expect(await manager.getHistorySnapshot()).toMatchObject([
+    { bytesReceived: 70 },
+  ])
   expect(await manager.list()).toMatchObject([{ bytesReceived: 70 }])
   await manager.refresh(1)
   expect(write).not.toHaveBeenCalled()

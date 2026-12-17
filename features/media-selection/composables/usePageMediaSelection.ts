@@ -20,6 +20,10 @@ import type {
  */
 interface UsePageMediaSelectionOptions {
   /**
+   * Initial exclusions, applied once so manual reselection persists.
+   */
+  completedMedia?: number[]
+  /**
    * Posts currently visible in the popup or content panel.
    */
   posts: MaybeRefOrGetter<MediaPost[]>
@@ -70,6 +74,7 @@ function summarize(rows: MediaSelectionRow[]) {
  * Shares per-media quality and selection state between page and post actions.
  *
  * @param options - Reactive inputs shared by the selection controls.
+ * @param options.completedMedia - One-based positions excluded on initial selection.
  * @param options.posts - Posts visible in the current view.
  * @param options.quality - Preferred quality for rows without a manual choice.
  * @param options.choices - Resolved HLS renditions keyed by video identity.
@@ -79,10 +84,12 @@ export function usePageMediaSelection({
   posts,
   quality,
   choices,
+  completedMedia,
 }: UsePageMediaSelectionOptions) {
   const selection = shallowRef<MediaSelectionState>({
     variantUrlByKey: {},
-    excludedKeys: [],
+    excludedKeys:
+      completedMedia?.map(index => `${toValue(posts)[0]?.id}:${index}`) ?? [],
   })
   const isSingleItem = computed(() => {
     const visiblePosts = toValue(posts)

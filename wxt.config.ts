@@ -63,6 +63,7 @@ export default defineConfig({
       ],
       permissions: [
         'storage',
+        'alarms',
         'activeTab',
         'downloads',
         ...(browser === 'chrome' ? ['offscreen' as const] : []),

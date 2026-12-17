@@ -1,0 +1,136 @@
+import * as v from 'valibot'
+import { PostIdSchema } from '~/schemas/shared/identity'
+import { SafeIntegerSchema } from '~/schemas/shared/number'
+import {
+  DaySchema,
+  FilterSchema,
+  MediaSchema,
+  ObservationSchema,
+  PreferencesSchema,
+  RangeSchema,
+  TaskSchema,
+  ViewerSchema,
+  VisitSchema,
+} from './model'
+
+/**
+ * A late capture may only update media on the exact visit already credited.
+ */
+export const VisitMediaSchema = v.strictObject({
+  ...v.pick(ObservationSchema, [
+    'viewerId',
+    'postId',
+    'revision',
+    'at',
+    'source',
+  ]).entries,
+  media: v.pipe(v.array(MediaSchema), v.nonEmpty(), v.maxLength(100)),
+})
+
+/**
+ * Validated media update with the original observation time in milliseconds.
+ */
+export type VisitMedia = v.InferOutput<typeof VisitMediaSchema>
+
+/**
+ * Privileged requests are also checked against the sending surface in the background.
+ */
+export const HistoryRequestSchema = v.variant('type', [
+  v.strictObject({ type: v.literal('visits-media'), event: VisitMediaSchema }),
+  v.strictObject({ type: v.literal('visits-scope'), viewerId: PostIdSchema }),
+  v.strictObject({
+    type: v.literal('visits-record'),
+    event: ObservationSchema,
+  }),
+  v.strictObject({
+    type: v.literal('visits-open'),
+    downloadId: v.optional(SafeIntegerSchema),
+    startedAt: v.optional(SafeIntegerSchema),
+  }),
+  v.strictObject({ type: v.literal('visits-accounts') }),
+  v.strictObject({
+    type: v.literal('visits-count'),
+    viewerId: PostIdSchema,
+    range: RangeSchema,
+  }),
+  v.strictObject({
+    type: v.literal('visits-save'),
+    preferences: PreferencesSchema,
+    clear: v.optional(v.boolean()),
+    expected: v.optional(SafeIntegerSchema),
+  }),
+  v.strictObject({
+    type: v.literal('visits-delete'),
+    viewerId: PostIdSchema,
+    range: RangeSchema,
+    expected: SafeIntegerSchema,
+    field: v.optional(v.picklist(['excerpt', 'played'])),
+  }),
+  v.strictObject({
+    type: v.literal('visits-query'),
+    viewerId: PostIdSchema,
+    filters: FilterSchema,
+    cursor: v.optional(v.tuple([SafeIntegerSchema, PostIdSchema])),
+  }),
+  v.strictObject({ type: v.literal('visits-tasks'), viewerId: PostIdSchema }),
+  v.strictObject({ type: v.literal('visits-links') }),
+  v.strictObject({
+    type: v.picklist(['visits-select', 'visits-locate']),
+    source: v.optional(ObservationSchema.entries.source),
+    viewerId: PostIdSchema,
+    postId: PostIdSchema,
+    day: DaySchema,
+  }),
+])
+
+/**
+ * Supported extension requests.
+ */
+export type HistoryRequest = v.InferOutput<typeof HistoryRequestSchema>
+
+/**
+ * Validated reply from an X tab during a viewer or media handoff.
+ */
+export const TabSchema = v.strictObject({
+  ...ViewerSchema.entries,
+  postId: v.optional(PostIdSchema),
+  source: ObservationSchema.entries.source,
+})
+
+/**
+ * Commands reserved for background-to-tab communication.
+ */
+export const TabRequestSchema = v.union([
+  v.strictObject({ type: v.literal('visits-viewer') }),
+  v.strictObject({
+    type: v.literal('visits-invalidate'),
+    viewerId: PostIdSchema,
+    range: v.optional(RangeSchema),
+  }),
+  v.strictObject({
+    type: v.picklist(['visits-focus', 'visits-scroll']),
+    viewerId: PostIdSchema,
+    postId: PostIdSchema,
+    completed: v.array(SafeIntegerSchema),
+    media: v.pipe(v.array(MediaSchema), v.maxLength(100)),
+    expires: SafeIntegerSchema,
+  }),
+])
+
+/**
+ * Bounded history page with the next seek key and source bookmarks.
+ */
+export const PageSchema = v.strictObject({
+  visits: v.pipe(v.array(VisitSchema), v.maxLength(50)),
+  total: SafeIntegerSchema,
+  positions: v.array(VisitSchema),
+  tasks: v.array(TaskSchema),
+  cursor: v.optional(v.tuple([SafeIntegerSchema, PostIdSchema])),
+})
+
+/**
+ * Accounts with saved preferences or currently confirmed in open X tabs.
+ */
+export const AccountsSchema = v.array(
+  v.strictObject({ ...PreferencesSchema.entries, connected: v.boolean() }),
+)

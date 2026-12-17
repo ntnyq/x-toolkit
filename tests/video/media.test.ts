@@ -193,6 +193,7 @@ test('combines public, legacy, card and repeated captures without losing qualiti
 
     expect(requests.map(r => r.url)).toEqual([sd, imageUrl])
     expect(normalizeVideoDownloadRequest(requests[0])?.mediaId).toBe('555')
+    expect(normalizeDownloadRequest(requests[1])?.mediaId).toBe('123')
     expect(
       buildFilename(requests[0]!, '{sourceAuthor}-{sourcePostId}-{index}'),
     ).toBe('creator-567-1.mp4')

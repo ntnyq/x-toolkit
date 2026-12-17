@@ -11,6 +11,7 @@ import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import App from './App.vue'
 import { observeArticleControls } from './articleControls'
+import { observeBrowsingHistory } from './browsingHistory'
 import { createPageMedia } from './pageMedia'
 import { createDisposableShadowRootUi } from './shadowUi'
 import type { ContentScriptContext } from '#imports'
@@ -37,19 +38,23 @@ export default defineContentScript({
       extractProfileHandleFromUrl(globalThis.location?.href),
     )
     const isOpen = shallowRef(false)
-    const selectedPostId = shallowRef<string>()
+    /**
+     * Reset the post filter and its verified download positions together.
+     */
+    const selection = shallowRef<{ postId: string; completed?: number[] }>()
 
     /**
      * Opens the floating panel and requests freshly captured media.
      *
      * @param postId - Optional post identifier used to focus the panel on an inline selection.
+     * @param completed - Verified one-based media positions to leave unselected at first.
      */
-    function open(postId?: string) {
+    function open(postId?: string, completed?: number[]) {
       if (ctx.isInvalid) {
         return
       }
 
-      selectedPostId.value = postId
+      selection.value = postId ? { postId, completed } : undefined
       isOpen.value = true
       pageMedia.requestCachedMedia()
     }
@@ -155,7 +160,8 @@ export default defineContentScript({
               snapshot: pageMedia.snapshot.value,
               profile: route.value,
               isOpen: isOpen.value,
-              selectedPostId: selectedPostId.value,
+              selectedPostId: selection.value?.postId,
+              completedMedia: selection.value?.completed,
               /**
                * Opens the floating panel without applying a post filter.
                */
@@ -170,7 +176,7 @@ export default defineContentScript({
                * Clears the inline-post selection so the panel displays all captured posts.
                */
               onShowAll() {
-                selectedPostId.value = undefined
+                selection.value = undefined
               },
               onRefresh: pageMedia.requestCachedMedia,
             })
@@ -197,6 +203,7 @@ export default defineContentScript({
 
     ui.mount()
 
+    observeBrowsingHistory(ctx, pageMedia, open)
     await observeArticleControls(ctx, pageMedia, open)
 
     if (ctx.isInvalid) {
@@ -205,7 +212,7 @@ export default defineContentScript({
 
     ctx.addEventListener(window, 'wxt:locationchange', () => {
       route.value = extractProfileHandleFromUrl(globalThis.location?.href)
-      selectedPostId.value = undefined
+      selection.value = undefined
     })
   },
 })

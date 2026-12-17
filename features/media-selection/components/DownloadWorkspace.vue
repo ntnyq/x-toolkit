@@ -20,6 +20,10 @@ interface Props {
    */
   selectedPostId?: string
   /**
+   * Completed one-based media positions supplied only for a history handoff.
+   */
+  completedMedia?: number[]
+  /**
    * Whether the popup is reading the current tab.
    * @default false
    */
@@ -95,7 +99,7 @@ watch(
         </TabsTrigger>
         <TabsTrigger value="history">
           <UiIcon
-            name="history"
+            name="list"
             class="size-4"
           />{{ i18n.t('history.tab') }}</TabsTrigger
         >
@@ -143,6 +147,7 @@ watch(
         @show-all="emit('showAll')"
         v-else
         :snapshot
+        :completed-media
         :selected-post-id
       />
     </TabsContent>

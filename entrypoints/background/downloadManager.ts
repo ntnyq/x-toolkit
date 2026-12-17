@@ -43,6 +43,10 @@ interface TaskOwner {
 
 interface EnqueueOptions {
   /**
+   * Associates newly persisted queue entries, excluding reused tasks.
+   */
+  onReserved?: (records: DownloadRecord[]) => Promise<void>
+  /**
    * Whether another completed download was explicitly confirmed.
    */
   force?: boolean
@@ -945,8 +949,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           mediaIndex: request.mediaIndex,
           author: request.author,
           createdAt: request.createdAt,
-          mediaId:
-            request.type === 'download-video' ? request.mediaId : undefined,
+          mediaId: request.mediaId,
         }
 
         if (request.type === 'download-image') {
@@ -998,6 +1001,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       throw error
     }
+
+    // History storage failures must not strand admitted queue entries.
+    await options
+      .onReserved?.([...added])
+      .catch(error => log.warn('Could not link visits', error))
 
     // Reserve the whole batch in submission order before opening any task surface.
     async function prepareGroup(
@@ -1117,6 +1125,23 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     options: EnqueueOptions = {},
   ) {
     return runSerially(() => enqueue(requests, options))
+  }
+
+  /**
+   * Reconciles browser byte counters and includes in-memory image progress.
+   *
+   * @returns An isolated queue snapshot for account-scoped history lookups.
+   */
+  function getHistorySnapshot() {
+    return runSerially(async () => {
+      await reconcile()
+
+      if (needsPersist) {
+        await persist()
+      }
+
+      return structuredClone(await loadDownloadRecords())
+    })
   }
 
   /**
@@ -1319,7 +1344,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   function performAction(
     id: number,
     action: DownloadAction,
-    { retryTabId }: { retryTabId?: number } = {},
+    {
+      retryTabId,
+      onReserved,
+    }: Pick<EnqueueOptions, 'onReserved'> & { retryTabId?: number } = {},
   ): Promise<EnqueueResult | { ok: true }> {
     return runSerially(async () => {
       await reconcile()
@@ -1347,6 +1375,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
               force: true,
               sourceTabId: retryTabId ?? record.sourceTabId,
               retryFormat: 'mp4',
+              onReserved,
               retryRecord: record,
             })
           )[0]!.result
@@ -1363,7 +1392,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           }
 
           return (
-            await enqueue([image], { force: true, retryRecord: record })
+            await enqueue([image], {
+              force: true,
+              retryRecord: record,
+              onReserved,
+            })
           )[0]!.result
         }
 
@@ -1745,8 +1778,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    *
    * @param id - Queue ID of the original file task.
    * @param request - Replacement request built from the latest capture.
+   * @param onReserved - Links an eligible replacement after the queue write succeeds.
    */
-  function retryFile(id: number, request: DownloadRequest) {
+  function retryFile(
+    id: number,
+    request: DownloadRequest,
+    onReserved?: EnqueueOptions['onReserved'],
+  ) {
     return runSerially(async () => {
       const record = (await loadDownloadRecords()).find(item => item.id === id)
 
@@ -1770,6 +1808,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         await enqueue([request], {
           force: true,
           retryFormat: 'gif',
+          onReserved,
           retryRecord: record,
         })
       )[0]!.result
@@ -1826,6 +1865,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   }
 
   return {
+    getHistorySnapshot,
     getArchiveSnapshot,
     acknowledgeArchiveSubmissions,
     enqueueArchive,

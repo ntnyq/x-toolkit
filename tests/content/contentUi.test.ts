@@ -5,6 +5,11 @@ import { stubGlobals } from '../helpers/globals'
 import { defineContentScript } from '../helpers/wxt'
 import type { ContentScriptContext } from '#imports'
 
+const historyObserver = vi.hoisted(() => vi.fn())
+
+vi.mock('../../entrypoints/content/browsingHistory', () => ({
+  observeBrowsingHistory: historyObserver,
+}))
 vi.mock('../../entrypoints/content/App.vue', () => ({
   default: './App.vue',
 }))
@@ -146,9 +151,16 @@ async function createContent(
   }
 
   menu = createMenu()
+  const locationListeners: (() => void)[] = []
+  let renderPanel = () => {}
+  let panelProps: Record<string, unknown> = {}
   const ctx = {
     isInvalid: false,
-    addEventListener() {},
+    addEventListener(_: unknown, name: string, listener: () => void) {
+      if (name === 'wxt:locationchange') {
+        locationListeners.push(listener)
+      }
+    },
     onInvalidated(callback: () => void) {
       invalidation.add(callback)
 
@@ -162,19 +174,30 @@ async function createContent(
       querySelectorAll: () => (article.isConnected ? [article] : []),
     },
     window: {},
+    location: new URL('https://x.com/home'),
     getComputedStyle: (element: { style: unknown }) => element.style,
   })
   vi.resetModules()
   using _vue = vi.doMock('vue', () => ({
     shallowRef,
-    h(component: string) {
+    h(component: string, props: Record<string, unknown>) {
+      if (component === './App.vue') {
+        panelProps = props
+      }
+
       rendered.push(component)
 
       return {}
     },
     createApp(options: { render: () => unknown }) {
       return {
-        mount: () => options.render(),
+        mount() {
+          if (!rendered.length) {
+            renderPanel = options.render
+          }
+
+          return options.render()
+        },
         unmount() {},
       }
     },
@@ -233,8 +256,8 @@ async function createContent(
         resolveArticleEntryId: () => postId,
         requestCachedMedia() {},
         scan: () => scan(),
-        observe(callback: () => void) {
-          scan = callback
+        observe(callback: (articles: unknown[]) => void) {
+          scan = () => callback(article.isConnected ? [article] : [])
           scan()
         },
       }
@@ -283,6 +306,14 @@ async function createContent(
   return {
     created,
     rendered,
+    panel() {
+      renderPanel()
+
+      return panelProps
+    },
+    navigate() {
+      locationListeners.forEach(listener => listener())
+    },
     attached,
     get actions() {
       return actions
@@ -318,6 +349,28 @@ async function createContent(
     },
   }
 }
+
+test('navigation clears history exclusions without closing the open media panel', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  const open = historyObserver.mock.lastCall?.[2]
+
+  open('123', [1])
+  expect(content.panel()).toMatchObject({
+    isOpen: true,
+    selectedPostId: '123',
+    completedMedia: [1],
+  })
+  content.navigate()
+  expect(content.panel()).toMatchObject({
+    isOpen: true,
+    selectedPostId: undefined,
+    completedMedia: undefined,
+  })
+})
 
 test('reloading the extension detaches its old panel even after the runtime goes away', async () => {
   const content = await createContent()

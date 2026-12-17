@@ -14,6 +14,7 @@ import {
   ImageOffIcon,
   ImagesIcon,
   KeyboardIcon,
+  ListFilterIcon,
   PaletteIcon,
   PauseIcon,
   PlayIcon,
@@ -46,6 +47,10 @@ export const ICONS = {
   imageOff: ImageOffIcon,
   images: ImagesIcon,
   keyboard: KeyboardIcon,
+  /**
+   * Download records tab beside the media selection tab.
+   */
+  list: ListFilterIcon,
   more: EllipsisIcon,
   palette: PaletteIcon,
   pause: PauseIcon,

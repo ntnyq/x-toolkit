@@ -2,7 +2,7 @@
 
 X Toolkit / X 工具箱
 
-Last updated / 最后更新：2026-12-15
+Last updated / 最后更新：2026-12-16
 
 ## English
 
@@ -27,6 +27,16 @@ Queue records for HLS videos, images and GIFs include media and post identifiers
 Image and GIF sources are kept in extension session storage. Image sources are removed after a successful save or when their record is removed. Failed and cancelled images can be retried during the session. GIF sources are removed when the conversion tab closes. Local records store the saved image size and a SHA-256 digest of the original image URL or GIF identifier for duplicate reminders. Earlier versions kept up to 250 entries per format with the image URL or GIF identifier, native download ID and local Blob URL. The extension checks these entries for compatibility and removes matching entries after a successful save.
 
 The extension queries the browser for the state, filename, and byte counts of its recorded download IDs. It verifies the download's extension ID and original URL before using the result. Settings and records are not synchronized through the extension's storage.sync API.
+
+### Optional X browsing history
+
+History is off by default for each X account. The extension matches the account ID and handle already provided by X against the signed-in navigation. It uses no login credentials for this check. Recording stops when the account cannot be confirmed. It excludes private windows, direct messages and promoted posts. The extension does not request access to your browser's history.
+
+When enabled, history records a post after at least half of the shorter of the post and viewport heights is visible for 1.5 continuous seconds in the focused tab. Opening the main post on a detail page counts immediately when visible. Optional manual playback markers require three seconds of playback or the end of a shorter video. Autoplay is excluded.
+
+Extension-local IndexedDB stores per-account preferences, daily visits, reading positions and links to eligible downloads. Visits include the account ID, post ID, author when available, times, page category and media metadata. You may save a text excerpt of up to 280 characters. History excludes search terms, media URLs and playlists. Anyone with access to the same browser profile can select stored accounts and view their records. Selecting media reopens the original post on X to check availability.
+
+In Settings → Browsing history, turn off recording, clear excerpts or play markers, or delete visits by date or account. You can also pause recording and remove individual posts on the history page. History keeps up to 10,000 daily entries per account for 7, 30 (default) or 90 calendar days. The extension checks for expired visits at browser startup and schedules a daily check at local midnight, including while recording is paused or off. Deleting visits preserves downloads, archives, saved files and browser history. Removing a download record removes its status from linked visits.
 
 ### Profile archives
 
@@ -58,7 +68,7 @@ You can search and clear finished records under Downloads. Clearing records remo
 
 ### Limited use and security
 
-The extension uses the information described above only to provide its media detection, saving, customization, and download management features. Its use of information received from Google APIs follows the Chrome Web Store User Data Policy, including the Limited Use requirements. It does not sell or transfer user data for unrelated purposes or use it to determine creditworthiness or eligibility for lending.
+The extension uses the information described above only to provide its media detection, saving, customization, optional X browsing history, and download management features. Its use of information received from Google APIs follows the Chrome Web Store User Data Policy, including the Limited Use requirements. It does not sell or transfer user data for unrelated purposes or use it to determine creditworthiness or eligibility for lending.
 
 Direct download requests accept HTTPS MP4 URLs on video.twimg.com. HLS tasks restrict every playlist and segment to the captured HTTPS media host. Post videos use video.twimg.com. Live replays also support prod-fastly-p.video.pscp.tv. They fetch without credentials or redirects. Local data is stored using browser extension storage; the extension does not add its own encryption layer to that storage. Access to your browser profile and downloaded files depends on your device and browser security.
 
@@ -90,6 +100,16 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 
 扩展按自身记录的下载 ID 向浏览器查询状态、文件名和字节数，并核对下载所属的扩展 ID 和原始地址后才使用查询结果。设置和任务记录不会通过扩展的 storage.sync API 同步。
 
+### 可选的 X 浏览历史
+
+每个 X 账号的浏览历史默认关闭。扩展使用 X 页面已有的账号 ID 和用户名核对登录账号的导航信息，核对过程无需登录凭据。账号无法确认时停止记录。记录范围排除隐私窗口、私信和推广内容。扩展不申请浏览器历史记录权限。
+
+开启后，在前台标签页中，帖子可见高度连续 1.5 秒达到帖子高度和视口高度中较小值的一半时，扩展记录该帖。详情页主帖在前台显示时直接记录。可选的视频播放标记仅记录手动播放满 3 秒或播放至结束的短视频，排除自动播放。
+
+扩展在本机 IndexedDB 中按账号保存偏好、每日浏览记录、阅读位置和可核对的下载关联。记录包含账号 ID、帖子 ID、可用的作者信息、时间、页面类别和媒体元数据，可选保存最多 280 个字符的正文摘要。浏览历史不保存搜索词、媒体地址或播放列表。能使用同一浏览器配置文件的人可以选择已保存的账号并查看记录。选择媒体时会打开 X 原帖，重新检查媒体是否可用。
+
+在“设置 → 浏览历史”中可以关闭记录、单独清除摘要或播放标记、按日期或账号清理记录。浏览历史页支持暂停记录和移除单帖。每个账号最多保留 10,000 条按日合并的记录，保留期限可选 7、30 或 90 个日历日，默认 30 天。扩展在浏览器启动时检查到期记录，并安排在每天本地时间零点清理。暂停或关闭记录后仍会执行清理。清理浏览历史保留下载记录、归档、已保存文件和浏览器历史。移除下载记录会同步移除对应的下载状态。
+
 ### 主页归档
 
 主动启动任务后，扩展在本地 IndexedDB 中保存目标账号 ID 和用户名、设置、帖子 ID 与关联关系、日期、媒体摘要、检查点、文件相对路径、状态、大小和可用的下载 ID。正文按选择保存。会话存储在容量限制内保留待下载和重试所需的临时媒体来源。记录保留至你在“归档记录”中删除任务、清理账号或卸载扩展。其他任务引用的文件索引会保留。清理普通下载记录会保留归档。导出文件和浏览器历史由你单独管理。
@@ -120,7 +140,7 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 ### 有限使用与安全
 
-上述信息仅用于媒体检测、保存、设置定制和下载管理。扩展对从 Google API 获得信息的使用遵循 Chrome Web Store 用户数据政策及有限使用要求，不为无关用途出售或转让数据，不用于判断信用状况或贷款资格。
+上述信息仅用于媒体检测、保存、设置定制、可选的 X 浏览历史和下载管理。扩展对从 Google API 获得信息的使用遵循 Chrome Web Store 用户数据政策及有限使用要求，不为无关用途出售或转让数据，不用于判断信用状况或贷款资格。
 
 直链下载请求只接受 video.twimg.com 的 HTTPS MP4 地址。HLS 任务逐一校验播放列表及分片是否来自捕获的同一 HTTPS 主机，获取时不使用凭据或重定向。普通视频仅支持 video.twimg.com，直播回放还支持 prod-fastly-p.video.pscp.tv。本地数据使用浏览器扩展存储保存，扩展未额外实现存储加密。浏览器配置及下载文件的访问保护依赖你的设备和浏览器安全措施。
 

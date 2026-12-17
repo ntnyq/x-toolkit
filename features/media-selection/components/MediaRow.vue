@@ -35,6 +35,10 @@ interface Props {
    * @default false
    */
   single?: boolean
+  /**
+   * Verified completion associated with this history entry.
+   */
+  downloaded?: boolean
 }
 
 /**
@@ -238,6 +242,14 @@ function handleCheck(value: boolean | 'indeterminate') {
         <div class="min-w-0 flex-1">
           <p class="text-[12.5px] font-medium leading-4.75">
             {{ mediaLabel }}
+            <span
+              v-if="downloaded"
+              class="inline-flex items-center gap-1 text-[11px] text-emerald-600"
+              ><UiIcon
+                name="check"
+                class="size-3"
+              />{{ i18n.t('browsingHistory.downloaded') }}</span
+            >
           </p>
           <p
             class="text-[11.5px] leading-4.75 text-muted-foreground wrap-anywhere tabular-nums"

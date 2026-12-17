@@ -6,6 +6,7 @@ import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
+import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import { useCurrentTabMedia } from './useCurrentTabMedia'
 
@@ -31,6 +32,7 @@ provideOverlayTarget(overlayRef)
     class="max-h-150 w-full max-w-[100vw] flex flex-col overflow-hidden bg-background text-foreground font-sans"
   >
     <SurfaceHeader :title="i18n.t('extension.name')">
+      <BrowsingHistoryButton />
       <ArchiveButton :profile />
       <IconButton
         @click="browser.runtime.openOptionsPage()"

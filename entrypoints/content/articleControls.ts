@@ -321,7 +321,7 @@ export async function observeArticleControls(
     }
   }
 
-  pageMedia.observe(() => {
+  pageMedia.observe(articles => {
     for (const [article, control] of controlByArticle) {
       if (
         !article.isConnected
@@ -334,7 +334,7 @@ export async function observeArticleControls(
       }
     }
 
-    for (const article of document.querySelectorAll('article')) {
+    for (const article of articles) {
       if (controlByArticle.has(article)) {
         continue
       }

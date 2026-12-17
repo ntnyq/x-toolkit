@@ -1,0 +1,368 @@
+<script lang="ts" setup>
+import {
+  ArrowUpRight,
+  CalendarMinus,
+  CheckCircle2,
+  CirclePlay,
+  Clapperboard,
+  ExternalLink,
+  Film,
+  Images,
+  Link,
+  ListChecks,
+  Radio,
+  TextAlignStart,
+} from '@lucide/vue'
+import { formatDurationClock } from '@ntnyq/utils'
+import { i18n } from '#i18n'
+import { Button } from '~/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '~/components/ui/dropdown-menu'
+import { DOWNLOAD_STATE_LABELS } from '~/features/downloads/constants'
+import { summarizeDownloads } from '../utils/downloadLinks'
+import type { LinkedTask, Visit } from '~/schemas/browsing-history/model'
+
+/**
+ * Inputs for one row of the account timeline.
+ */
+interface Props {
+  /**
+   * Daily visit for the current viewer.
+   */
+  visit: Visit
+  /**
+   * Tasks retained by the queue, scoped to this viewer.
+   */
+  tasks: LinkedTask[]
+  /**
+   * Literal search string for excerpt highlighting.
+   */
+  query: string
+  /**
+   * Event timestamp selected by the sort mode.
+   */
+  time: number
+  /**
+   * Marks the first entry in the results.
+   */
+  first: boolean
+}
+
+/**
+ * Current row and its display context.
+ */
+const props = defineProps<Props>()
+
+/**
+ * Passes row actions to the owning view.
+ */
+const emit = defineEmits<{
+  author: [name: string]
+  remove: [all: boolean]
+  select: []
+  copy: [url: string]
+}>()
+
+/**
+ * Whether to reveal the full locally saved excerpt.
+ */
+const expanded = shallowRef(false)
+/**
+ * Whether linked tasks are visible below the daily entry.
+ */
+const details = shallowRef(false)
+
+/**
+ * Canonical post link without query parameters.
+ */
+const link = computed(() => `https://x.com/i/status/${props.visit.postId}`)
+/**
+ * Live download counts and matching tasks for this post.
+ */
+const summary = computed(() => summarizeDownloads(props.visit, props.tasks))
+/**
+ * Most recent unfinished or unsuccessful task, excluding covers.
+ */
+const status = computed(() =>
+  summary.value.related.find(
+    item => item.kind !== 'poster' && item.state !== 'complete',
+  ),
+)
+/**
+ * Primary action for complete, interrupted or selectable media.
+ */
+const actionLabel = computed(() => {
+  if (summary.value.finished) {
+    return i18n.t('browsingHistory.details')
+  }
+
+  return i18n.t(
+    status.value?.state === 'interrupted' ? 'common.retry' : 'selection.videos',
+  )
+})
+
+/**
+ * One label per type with a count or the single item duration.
+ */
+const media = computed(() =>
+  [...new Set(props.visit.media.map(item => item.kind))].map(kind => {
+    const matches = props.visit.media.filter(item => item.kind === kind)
+    const duration = matches[0]?.durationMs
+    const suffix =
+      matches.length > 1
+        ? ` × ${matches.length}`
+        : duration
+          ? ` ${formatDurationClock(Math.round(duration / 1000), {
+              mode: 'totalMinutes',
+            })}`
+          : ''
+
+    return {
+      kind,
+      label: i18n.t(`archive.${kind}`) + suffix,
+    }
+  }),
+)
+/**
+ * Literal text segments before, within and after the first search match.
+ */
+const excerpt = computed(() => {
+  const text = props.visit.excerpt ?? props.visit.postId
+  const query = props.query.trim()
+  const start = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1
+
+  return start < 0
+    ? [text]
+    : [
+        text.slice(0, start),
+        text.slice(start, start + query.length),
+        text.slice(start + query.length),
+      ]
+})
+
+/**
+ * Icons for the supported history media types.
+ */
+const mediaIcons = {
+  video: Clapperboard,
+  photo: Images,
+  animated_gif: Film,
+  replay: Radio,
+}
+
+/**
+ * Local time of day in the extension language.
+ */
+const clock = new Intl.DateTimeFormat(i18n.t('extension.language'), {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * Translation lookup for this view.
+ */
+const { t } = i18n
+</script>
+
+<template>
+  <article
+    class="grid grid-cols-[42px_1fr] gap-2 text-sm min-[700px]:grid-cols-[60px_1fr] min-[700px]:gap-7"
+  >
+    <time
+      class="relative pt-5 text-[13px] tabular-nums text-muted-foreground min-[700px]:border-r"
+    >
+      <span
+        :class="first && '!border-foreground !bg-foreground'"
+        class="absolute top-6 -right-[5px] hidden size-[9px] rounded-full border border-input bg-background ring-4 ring-background min-[700px]:block"
+      />
+      {{ clock.format(time) }}</time
+    >
+    <div class="min-w-0 border-b py-5">
+      <div
+        class="flex flex-col gap-2 min-[700px]:flex-row min-[700px]:items-center"
+      >
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-3">
+            <button
+              @click="emit('author', `@${visit.author}`)"
+              v-if="visit.author"
+              type="button"
+              class="cursor-pointer font-semibold wrap-anywhere hover:underline"
+            >
+              @{{ visit.author }}
+            </button>
+            <span class="border-l pl-3 text-xs text-muted-foreground">{{
+              t(
+                visit.source === 'search'
+                  ? 'browsingHistory.searchSource'
+                  : `browsingHistory.${visit.source}`,
+              )
+            }}</span>
+          </div>
+          <button
+            @click="expanded = !expanded"
+            :class="expanded ? 'block' : 'line-clamp-2'"
+            :aria-expanded="expanded"
+            type="button"
+            class="text-left leading-relaxed wrap-anywhere"
+          >
+            {{ excerpt[0]
+            }}<mark
+              v-if="excerpt[1]"
+              class="rounded-sm bg-amber-400/35 text-inherit"
+              >{{ excerpt[1] }}</mark
+            >{{ excerpt[2] }}
+          </button>
+          <div
+            class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground [&_svg]:size-3.5"
+          >
+            <span
+              v-for="item in media"
+              :key="item.kind"
+              class="flex items-center gap-1"
+              ><component :is="mediaIcons[item.kind]" />{{ item.label }}</span
+            >
+            <span
+              v-if="!media.length"
+              class="flex items-center gap-1"
+              ><TextAlignStart />{{ t('browsingHistory.text') }}</span
+            >
+            <span
+              v-if="visit.opened"
+              class="flex items-center gap-1"
+              ><ExternalLink />{{ t('browsingHistory.opened') }}</span
+            >
+            <span
+              v-if="visit.played"
+              class="flex items-center gap-1"
+              ><CirclePlay />{{ t('browsingHistory.played') }}</span
+            >
+            <button
+              @click="details = !details"
+              v-if="summary.related.length"
+              :aria-expanded="details"
+              type="button"
+              class="flex cursor-pointer flex-wrap items-center gap-1 hover:underline"
+            >
+              <span
+                v-if="summary.completed.size && summary.reliable"
+                class="flex items-center gap-1 text-emerald-600"
+                ><CheckCircle2 v-if="summary.finished" /><template
+                  v-else-if="visit.media.length <= 4"
+                  ><span
+                    v-for="n in visit.media.length"
+                    :key="n"
+                    :class="
+                      summary.completed.has(n) ? 'bg-emerald-600' : 'bg-input'
+                    "
+                    class="h-1.5 w-2 rounded-xs" /></template
+                >{{ t('browsingHistory.downloaded') }}
+                {{ summary.completed.size }}/{{ visit.media.length }}</span
+              >
+              <span v-else-if="!status">{{ t('history.tab') }}</span>
+              <span
+                v-if="status && !summary.finished"
+                :class="
+                  status.state === 'interrupted'
+                    ? 'text-destructive'
+                    : 'text-sky-600'
+                "
+                >{{ t(DOWNLOAD_STATE_LABELS[status.state]) }}
+                {{
+                  status.percent !== undefined && status.state === 'in_progress'
+                    ? `${status.percent}%`
+                    : ''
+                }}</span
+              >
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          <Button
+            :href="link"
+            as="a"
+            target="_blank"
+            rel="noreferrer"
+            variant="ghost"
+            size="sm"
+            class="text-xs text-muted-foreground"
+            ><ArrowUpRight />{{ t('image.source') }}</Button
+          >
+          <Button
+            @click="summary.finished ? (details = !details) : emit('select')"
+            v-if="media.length"
+            :variant="details ? 'default' : 'outline'"
+            size="sm"
+            class="text-xs"
+          >
+            <ListChecks v-if="summary.finished" /><UiIcon
+              v-else
+              :name="status?.state === 'interrupted' ? 'refresh' : 'download'"
+            />{{ actionLabel }}
+          </Button>
+          <DropdownMenu
+            ><DropdownMenuTrigger as-child
+              ><Button
+                :aria-label="t('common.more')"
+                variant="ghost"
+                size="icon-sm"
+                ><UiIcon name="more" /></Button
+            ></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem @select="emit('copy', link)"
+                ><Link />{{ t('browsingHistory.copy') }}</DropdownMenuItem
+              >
+              <DropdownMenuItem @select="emit('remove', false)"
+                ><CalendarMinus />{{
+                  t('browsingHistory.remove')
+                }}</DropdownMenuItem
+              >
+              <DropdownMenuItem
+                @select="emit('remove', true)"
+                class="text-destructive"
+                ><UiIcon name="trash" />{{
+                  t('browsingHistory.removeAll')
+                }}</DropdownMenuItem
+              >
+            </DropdownMenuContent></DropdownMenu
+          >
+        </div>
+      </div>
+      <div
+        v-if="details && summary.related.length"
+        class="mt-4 divide-y rounded-xl bg-secondary px-4 py-2 text-xs"
+      >
+        <div class="flex flex-wrap items-center justify-between py-1">
+          <strong>{{ t('browsingHistory.details') }}</strong
+          ><Button
+            @click="emit('select')"
+            size="sm"
+            variant="ghost"
+            class="text-xs"
+            ><UiIcon name="download" />{{ t('browsingHistory.again') }}</Button
+          >
+        </div>
+        <div
+          v-for="task in summary.related"
+          :key="task.queueId"
+          class="flex flex-wrap items-center gap-3 py-3"
+        >
+          <span>{{ t(`archive.${task.kind}`) }} {{ task.index }}</span
+          ><span class="mr-auto text-muted-foreground">{{ task.format }}</span>
+          <span :class="task.state === 'complete' && 'text-emerald-600'">{{
+            t(DOWNLOAD_STATE_LABELS[task.state])
+          }}</span
+          ><time class="text-muted-foreground"
+            >{{ new Date(task.startedAt).toLocaleDateString() }}
+            {{ clock.format(task.startedAt) }}</time
+          >
+        </div>
+      </div>
+    </div>
+  </article>
+</template>

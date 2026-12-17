@@ -2,7 +2,6 @@
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import HelpDisclosure from '~/components/shared/HelpDisclosure.vue'
-import SettingsSection from '~/components/shared/SettingsSection.vue'
 import { Label } from '~/components/ui/label'
 import {
   Select,
@@ -139,11 +138,19 @@ function updateConcurrency(value: number) {
 </script>
 
 <template>
-  <SettingsSection
-    :title="i18n.t('settings.downloads')"
-    icon="download"
-  >
-    <div class="flex items-start justify-between gap-4">
+  <section>
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold">{{ i18n.t('settings.downloads') }}</h2>
+      <span
+        v-if="isReady && !preferenceError && !requestError"
+        class="flex items-center gap-1 text-xs text-muted-foreground"
+        ><UiIcon
+          name="check"
+          class="size-3"
+        />{{ i18n.t(isSaving ? 'common.saving' : 'settings.saved') }}</span
+      >
+    </div>
+    <div class="flex items-center justify-between gap-4 border-b py-4">
       <div class="min-w-0 space-y-1.5">
         <Label
           for="new-post-ui"
@@ -152,7 +159,13 @@ function updateConcurrency(value: number) {
         >
 
         <p
-          v-if="!preferences.useNewUi"
+          v-if="preferences.useNewUi"
+          class="text-xs text-muted-foreground leading-relaxed"
+        >
+          {{ i18n.t('settings.newUiHelp') }}
+        </p>
+        <p
+          v-else
           id="new-post-ui-deprecation"
           class="text-xs leading-relaxed text-muted-foreground"
         >
@@ -174,7 +187,7 @@ function updateConcurrency(value: number) {
     </div>
     <div
       v-if="preferences.useNewUi"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(7rem,40%)] items-center gap-4"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
         for="download-button-position"
@@ -205,7 +218,7 @@ function updateConcurrency(value: number) {
       </Select>
     </div>
     <div
-      class="grid grid-cols-[minmax(0,1fr)_minmax(7rem,40%)] items-center gap-4"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
         for="default-quality"
@@ -232,6 +245,10 @@ function updateConcurrency(value: number) {
           ></SelectContent
         >
       </Select>
+    </div>
+    <div
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+    >
       <Label
         for="gif-download-format"
         class="text-sm"
@@ -255,7 +272,10 @@ function updateConcurrency(value: number) {
           <SelectItem value="gif">{{ i18n.t('settings.gifAsGif') }}</SelectItem>
         </SelectContent>
       </Select>
-
+    </div>
+    <div
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+    >
       <Label
         for="download-concurrency"
         class="text-sm"
@@ -281,6 +301,10 @@ function updateConcurrency(value: number) {
           ></SelectContent
         >
       </Select>
+    </div>
+    <div
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+    >
       <Label
         for="save-location"
         class="text-sm leading-relaxed"
@@ -295,7 +319,10 @@ function updateConcurrency(value: number) {
         class="justify-self-end"
       />
     </div>
-    <HelpDisclosure :title="i18n.t('settings.rules')">
+    <HelpDisclosure
+      :title="i18n.t('settings.rules')"
+      class="mt-2"
+    >
       <p id="new-post-ui-help">{{ i18n.t('settings.newUiHelp') }}</p>
       <p
         v-if="preferences.useNewUi"
@@ -321,7 +348,7 @@ function updateConcurrency(value: number) {
     >
       {{ preferenceError || requestError }}
     </p>
-  </SettingsSection>
+  </section>
   <FilenameSettings
     :template="preferences.filenameTemplate"
     :disabled="!isReady"

@@ -17,6 +17,7 @@ export type IconName =
   | 'imageOff'
   | 'images'
   | 'keyboard'
+  | 'list'
   | 'more'
   | 'palette'
   | 'pause'

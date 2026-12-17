@@ -40,6 +40,8 @@ export const fileTasks = {
       && result.output.kind === record.request.kind
       && result.output.postId === record.request.postId
       && result.output.mediaIndex === record.request.mediaIndex
+      && (!record.request.mediaId
+        || result.output.mediaId === record.request.mediaId)
       && (await getFileKey(result.output)) === record.fileKey
     ) {
       return result.output

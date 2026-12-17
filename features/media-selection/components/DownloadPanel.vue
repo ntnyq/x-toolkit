@@ -18,6 +18,10 @@ const props = defineProps<{
    * Post to focus when the panel was opened from an inline button.
    */
   selectedPostId?: string
+  /**
+   * Completed one-based media positions supplied only for a history handoff.
+   */
+  completedMedia?: number[]
 }>()
 
 /**
@@ -42,8 +46,16 @@ const visiblePosts = computed(() =>
   <div class="min-h-0 flex flex-auto flex-col">
     <div
       v-if="selectedPostId"
-      class="shrink-0 px-3.5 pt-2"
+      class="flex shrink-0 items-center justify-between bg-secondary px-3.5 py-1"
     >
+      <span
+        v-if="completedMedia"
+        class="flex items-center gap-1 text-xs text-muted-foreground"
+        ><UiIcon
+          name="history"
+          class="size-3.5"
+        />{{ i18n.t('browsingHistory.fromHistory') }}</span
+      >
       <Button
         @click="emit('showAll')"
         variant="ghost"
@@ -54,6 +66,7 @@ const visiblePosts = computed(() =>
     </div>
     <PageMediaList
       v-if="visiblePosts.length"
+      :completed-media
       :posts="visiblePosts"
     >
       <template #tools>

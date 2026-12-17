@@ -81,6 +81,7 @@ export function createImageDownloadRequest(
     postId: post.id,
     mediaIndex,
     url: media.imageUrl,
+    mediaId: normalizeMediaId(media.id),
     author: post.author,
     createdAt: post.createdAt,
     sourcePostId: media.sourcePostId,

@@ -1,0 +1,284 @@
+import { expect, test, vi } from 'vitest'
+import {
+  getHistoryAdmission,
+  handleHistory,
+} from '~/entrypoints/background/browsingHistory'
+import {
+  getDefaults,
+  readTasks,
+} from '~/features/browsing-history/utils/repository'
+import 'fake-indexeddb/auto'
+import type { DownloadRecord } from '~/features/downloads/types'
+
+const mock = vi.hoisted(() => ({
+  viewer: { viewerId: '72', handle: 'reader', source: 'home' },
+  records: [] as DownloadRecord[],
+}))
+
+vi.mock('#imports', () => ({
+  browser: {
+    runtime: {
+      id: 'test',
+      getURL: (path: string) => `chrome-extension://test${path}`,
+      sendMessage: async () => true,
+    },
+    tabs: {
+      query: async () => [{ id: 2, url: 'https://x.com/home' }],
+      async sendMessage(_: number, message: { type: string }) {
+        return message.type === 'visits-viewer' ? mock.viewer : true
+      },
+    },
+  },
+}))
+vi.mock('~/features/downloads/utils/downloadRecords', () => ({
+  downloadRecords: { getValue: async () => mock.records },
+}))
+const options = {
+  id: 'test',
+  url: 'chrome-extension://test/options.html#browsing-history',
+}
+const timeline = {
+  ...options,
+  url: 'chrome-extension://test/browsing-history.html?viewer=72',
+}
+const content = {
+  ...options,
+  url: 'https://x.com/home',
+  frameId: 0,
+  tab: { id: 2, active: true },
+}
+const enabled = {
+  ...getDefaults({ viewerId: '72', handle: 'reader' }),
+  enabled: true,
+}
+const event = {
+  viewerId: '72',
+  revision: 1,
+  postId: '101',
+  media: [{ kind: 'photo' }],
+  action: 'view',
+  center: true,
+  source: 'home',
+}
+const query = {
+  type: 'visits-query',
+  viewerId: '72',
+  filters: { query: '', kind: '', behavior: '' },
+}
+const save = { type: 'visits-save', preferences: enabled }
+
+test('limits each history operation to its extension surface and verifies the signed-in account', async () => {
+  for (const sender of [
+    content,
+    timeline,
+    { ...options, id: 'foreign' },
+    { ...options, frameId: 1 },
+    { ...options, tab: { incognito: true } },
+  ]) {
+    expect(await handleHistory(save, sender)).toBe(false)
+  }
+
+  expect(
+    await handleHistory(
+      { ...save, preferences: { ...enabled, viewerId: '73', enabled: false } },
+      options,
+    ),
+  ).toBe(false)
+  expect(await handleHistory(save, options)).toBe(true)
+
+  for (const sender of [
+    options,
+    content,
+    { ...timeline, tab: { incognito: true } },
+  ]) {
+    expect(await handleHistory(query, sender)).toBe(false)
+  }
+
+  const record = { type: 'visits-record', event: { ...event, at: Date.now() } }
+
+  for (const sender of [
+    options,
+    timeline,
+    { ...content, frameId: 2 },
+    { ...content, url: 'https://x.com/messages' },
+    { ...content, url: 'https://example.com' },
+    { ...content, tab: { id: 2, active: false } },
+    { ...content, tab: { ...content.tab, incognito: true } },
+  ]) {
+    expect(await handleHistory(record, sender)).toBe(false)
+  }
+
+  for (const patch of [
+    { viewerId: '73' },
+    { source: 'detail' },
+    { action: 'open' },
+    { at: Date.now() - 31000 },
+    { revision: 0 },
+  ]) {
+    expect(
+      await handleHistory(
+        { ...record, event: { ...record.event, ...patch } },
+        content,
+      ),
+    ).toBe(false)
+  }
+
+  expect(await handleHistory(record, content)).toBe(true)
+  const media = {
+    type: 'visits-media',
+    event: {
+      viewerId: '72',
+      postId: '101',
+      revision: 1,
+      source: 'home',
+      at: record.event.at,
+      media: [{ kind: 'photo', id: '99' }],
+    },
+  }
+
+  expect(await handleHistory(media, timeline)).toBe(false)
+  expect(
+    await handleHistory(
+      { ...media, event: { ...media.event, revision: 0 } },
+      content,
+    ),
+  ).toBe(false)
+  expect(
+    await handleHistory(
+      { ...media, event: { ...media.event, excerpt: 'unexpected' } },
+      content,
+    ),
+  ).toBe(false)
+  expect(await handleHistory(media, content)).toBe(true)
+  expect(await handleHistory(query, timeline)).toMatchObject({
+    total: 1,
+    visits: [{ media: media.event.media, last: record.event.at }],
+  })
+  const prefs = { ...enabled, revision: 1, paused: true }
+
+  expect(
+    await handleHistory(
+      { ...save, preferences: { ...prefs, playback: true } },
+      timeline,
+    ),
+  ).toBe(false)
+  expect(await handleHistory({ ...save, preferences: prefs }, timeline)).toBe(
+    true,
+  )
+  expect(await handleHistory(record, content)).toBe(false)
+  expect(
+    await handleHistory(
+      { type: 'visits-delete', viewerId: '72', range: {}, expected: 1 },
+      timeline,
+    ),
+  ).toBe(false)
+})
+
+test('verifies a replay open against the live tab after same-document navigation', async () => {
+  const original = mock.viewer
+  const viewer = {
+    viewerId: '76',
+    handle: 'reader',
+    source: 'detail',
+    postId: '105',
+  }
+
+  mock.viewer = viewer
+
+  try {
+    expect(
+      await handleHistory(
+        { ...save, preferences: { ...enabled, viewerId: viewer.viewerId } },
+        options,
+      ),
+    ).toBe(true)
+    const request = {
+      type: 'visits-record',
+      event: {
+        ...event,
+        viewerId: viewer.viewerId,
+        postId: '105',
+        source: 'detail',
+        action: 'open',
+        at: Date.now(),
+        media: [{ kind: 'replay' }],
+      },
+    }
+    const sender = {
+      ...content,
+      tab: { ...content.tab, url: 'https://x.com/mori/status/105' },
+    }
+
+    expect(await handleHistory(request, sender)).toBe(true)
+    expect(
+      await handleHistory(request, { ...sender, url: 'https://example.com/' }),
+    ).toBe(false)
+
+    for (const url of [
+      'https://x.com/mori/status/104',
+      'https://x.com/messages',
+      'https://twitter.com/mori/status/105',
+    ]) {
+      expect(
+        await handleHistory(request, {
+          ...sender,
+          tab: { ...sender.tab, url },
+        }),
+      ).toBe(false)
+    }
+  } finally {
+    mock.viewer = original
+  }
+})
+
+test('rechecks account at queue reservation and only links retries of verified tasks', async () => {
+  mock.viewer.viewerId = '74'
+  const prefs = { ...enabled, viewerId: '74' }
+
+  expect(await handleHistory({ ...save, preferences: prefs }, options)).toBe(
+    true,
+  )
+  expect(
+    await handleHistory(
+      {
+        type: 'visits-record',
+        event: { ...event, viewerId: '74', at: Date.now() },
+      },
+      content,
+    ),
+  ).toBe(true)
+  const record: DownloadRecord = {
+    id: -7,
+    queueId: -7,
+    startedAt: Date.now(),
+    filename: 'test.jpg',
+    state: 'interrupted',
+    request: { type: 'file-task', kind: 'photo', postId: '101', mediaIndex: 1 },
+  }
+
+  mock.records = [record]
+  const reserve = await getHistoryAdmission(content)
+
+  expect.assert(reserve)
+  mock.viewer.viewerId = '75'
+  await reserve([record])
+  expect(await readTasks('74', [record])).toEqual([])
+  mock.viewer.viewerId = '74'
+  expect(await getHistoryAdmission(content, -7)).toBeUndefined()
+  await reserve([record])
+  expect(await readTasks('74', [record])).toHaveLength(1)
+  const live = async (): Promise<DownloadRecord[]> => [
+    { ...record, state: 'in_progress', bytesReceived: 2, totalBytes: 5 },
+  ]
+  const tasks = { type: 'visits-tasks', viewerId: '74' }
+
+  expect(await handleHistory(tasks, timeline, live)).toMatchObject([
+    { percent: 40, state: 'in_progress' },
+  ])
+  expect(
+    await handleHistory({ ...tasks, viewerId: '75' }, timeline, live),
+  ).toEqual([])
+  expect(await handleHistory(tasks, content, live)).toBe(false)
+  expect(await getHistoryAdmission(content, -7)).toBeTypeOf('function')
+  expect(await getHistoryAdmission(content, -8)).toBeUndefined()
+})

@@ -29,6 +29,7 @@ After installing or updating, **reload any open X pages**.
 
 ## ✨ Features
 
+- 🕘 **Browsing history** — Opt in per X account to search viewed posts locally, check download progress and select remaining media.
 - 🖼️ **Original images** — Save photos, article illustrations and video covers.
 - 🎬 **Video quality** — Compare MP4 and HLS by resolution and bitrate. Save animations as GIF or MP4.
 - 📺 **Live replays** — Save supported broadcasts as MP4 after they end.

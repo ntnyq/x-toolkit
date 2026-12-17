@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
-import HelpDisclosure from '~/components/shared/HelpDisclosure.vue'
-import SettingsSection from '~/components/shared/SettingsSection.vue'
 import { Button } from '~/components/ui/button'
+import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
+import { Switch } from '~/components/ui/switch'
 import { useTheme } from '~/composables/useTheme'
 import { THEME_PRESETS } from '~/constants/theme'
 import { getThemeForeground, parseThemeColor } from '~/utils/ui/theme'
@@ -55,107 +55,114 @@ watch(
 </script>
 
 <template>
-  <SettingsSection
-    :title="i18n.t('theme.title')"
-    icon="palette"
-  >
-    <RadioGroup
-      @update:model-value="applyTheme"
-      :model-value="theme"
-      :disabled="isDisabled"
-      :aria-label="i18n.t('theme.presets')"
-      class="flex flex-wrap gap-2"
-    >
-      <RadioGroupItem
-        v-for="preset in THEME_PRESETS"
-        v-slot="{ checked }"
-        :key="preset.id"
-        :value="preset.id"
-        :aria-label="i18n.t(preset.label)"
-        :title="i18n.t(preset.label)"
-        class="flex size-9 items-center justify-center border-border bg-background hover:bg-secondary data-[state=checked]:border-foreground data-[state=checked]:bg-control"
+  <section class="space-y-6">
+    <h2 class="text-xl font-semibold">{{ i18n.t('theme.title') }}</h2>
+    <p class="text-sm text-muted-foreground">
+      {{ i18n.t('theme.description') }}
+    </p>
+    <div>
+      <h3 class="mb-3 font-semibold">{{ i18n.t('theme.presets') }}</h3>
+      <RadioGroup
+        @update:model-value="applyTheme"
+        :model-value="theme"
+        :disabled="isDisabled"
+        :aria-label="i18n.t('theme.presets')"
+        class="grid grid-cols-2 gap-2 sm:grid-cols-4"
       >
-        <span
-          :style="{
-            backgroundColor: preset.color,
-            color: getThemeForeground(preset.color),
-          }"
-          class="h-6 w-6 flex items-center justify-center border border-black/10 rounded-full"
-        >
-          <UiIcon
-            v-if="checked"
-            name="check"
-          />
-        </span>
-      </RadioGroupItem>
-    </RadioGroup>
-    <HelpDisclosure :title="i18n.t('theme.custom')">
-      <form
-        @submit.prevent="parsedColor && applyTheme(parsedColor)"
-        class="space-y-2"
-      >
-        <Label
-          for="theme-rgb"
-          class="block text-sm font-medium"
-          >{{ i18n.t('theme.custom') }}</Label
-        >
-        <div class="flex flex-wrap items-center gap-2">
-          <Input
-            v-model="draft"
-            :disabled="isDisabled"
-            :aria-invalid="isInvalid"
-            id="theme-rgb"
-            name="theme-rgb"
-            aria-describedby="theme-rgb-help theme-rgb-error"
-            placeholder="rgb(29, 155, 240)"
-            maxlength="40"
-            autocomplete="off"
-            spellcheck="false"
-            class="min-w-0 flex-1 basis-44"
-          />
-          <Button
-            :disabled="isDisabled || !parsedColor"
-            type="submit"
-          >
-            {{ i18n.t('theme.apply') }}
-          </Button>
-        </div>
-        <p
-          id="theme-rgb-help"
-          class="text-xs text-muted-foreground leading-relaxed"
-        >
-          {{ i18n.t('theme.rgbHelp') }}
-        </p>
-        <p
-          id="theme-rgb-error"
-          class="text-xs text-destructive"
-          aria-live="polite"
-        >
-          {{ isInvalid ? i18n.t('theme.invalid') : '' }}
-        </p>
-        <div
-          v-if="parsedColor"
-          class="flex items-center gap-3 rounded-xl bg-secondary p-3"
+        <RadioGroupItem
+          v-for="preset in THEME_PRESETS"
+          v-slot="{ checked }"
+          :key="preset.id"
+          :value="preset.id"
+          :aria-label="i18n.t(preset.label)"
+          :title="i18n.t(preset.label)"
+          class="flex aspect-auto h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-foreground border-border bg-background hover:bg-secondary data-[state=checked]:border-foreground data-[state=checked]:bg-control"
         >
           <span
             :style="{
-              backgroundColor: parsedColor,
-              color: getThemeForeground(parsedColor),
+              backgroundColor: preset.color,
+              color: getThemeForeground(preset.color),
             }"
-            class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+            class="size-5 shrink-0 flex items-center justify-center border border-black/10 rounded-full"
           >
-            <UiIcon name="download" />
-            {{ i18n.t('download.videos') }}
+            <UiIcon
+              v-if="checked"
+              name="check"
+            />
           </span>
-          <span class="text-xs text-muted-foreground">{{
-            i18n.t('theme.preview')
-          }}</span>
-        </div>
-      </form>
-    </HelpDisclosure>
-    <p class="text-xs text-muted-foreground leading-relaxed">
-      {{ i18n.t('theme.description') }}
-    </p>
+          {{ i18n.t(preset.label) }}
+        </RadioGroupItem>
+      </RadioGroup>
+    </div>
+    <form
+      @submit.prevent="parsedColor && applyTheme(parsedColor)"
+      class="space-y-2"
+    >
+      <Label
+        for="theme-rgb"
+        class="block text-sm font-medium"
+        >{{ i18n.t('theme.custom') }}</Label
+      >
+      <div class="flex flex-wrap items-center gap-2">
+        <Input
+          v-model="draft"
+          :disabled="isDisabled"
+          :aria-invalid="isInvalid"
+          id="theme-rgb"
+          name="theme-rgb"
+          aria-describedby="theme-rgb-help theme-rgb-error"
+          placeholder="rgb(29, 155, 240)"
+          maxlength="40"
+          autocomplete="off"
+          spellcheck="false"
+          class="min-w-0 flex-1 basis-44"
+        />
+        <Button
+          :disabled="isDisabled || !parsedColor"
+          type="submit"
+        >
+          {{ i18n.t('theme.apply') }}
+        </Button>
+      </div>
+      <p
+        id="theme-rgb-help"
+        class="text-xs text-muted-foreground leading-relaxed"
+      >
+        {{ i18n.t('theme.rgbHelp') }}
+      </p>
+      <p
+        id="theme-rgb-error"
+        class="text-xs text-destructive"
+        aria-live="polite"
+      >
+        {{ isInvalid ? i18n.t('theme.invalid') : '' }}
+      </p>
+    </form>
+    <h3 class="font-semibold">{{ i18n.t('theme.preview') }}</h3>
+    <div
+      :style="
+        parsedColor
+          ? {
+              '--xvd-accent': parsedColor,
+              '--xvd-on-accent': getThemeForeground(parsedColor),
+            }
+          : undefined
+      "
+      class="flex flex-wrap items-center gap-4 rounded-xl border p-5"
+    >
+      <label class="flex items-center gap-2 text-sm"
+        ><Checkbox default-value />{{ i18n.t('archive.photo') }}</label
+      ><Switch
+        :aria-label="i18n.t('theme.preview')"
+        default-value
+      /><Button
+        type="button"
+        class="ml-auto pointer-events-none"
+        tabindex="-1"
+        aria-disabled="true"
+        ><UiIcon name="download" />{{ i18n.t('image.download') }}</Button
+      >
+    </div>
     <p
       v-if="themeError"
       class="text-xs text-destructive"
@@ -163,5 +170,5 @@ watch(
     >
       {{ themeError }}
     </p>
-  </SettingsSection>
+  </section>
 </template>

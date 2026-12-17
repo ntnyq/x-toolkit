@@ -1,0 +1,408 @@
+import * as v from 'valibot'
+import { browser } from '#imports'
+import { summarizeDownloads } from '~/features/browsing-history/utils/downloadLinks'
+import { formatDay } from '~/features/browsing-history/utils/filters'
+import {
+  countVisits,
+  expireVisits,
+  getDefaults,
+  linkDownloads,
+  openHistory,
+  queryVisits,
+  readTasks,
+  recordVisit,
+  updateHistory,
+  updateVisitMedia,
+} from '~/features/browsing-history/utils/repository'
+import { getSource } from '~/features/browsing-history/utils/viewer'
+import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
+import { HistoryRequestSchema } from '~/schemas/browsing-history/messages'
+import { StoredDownloadRecordSchema } from '~/schemas/download/record'
+import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
+import {
+  getSourceTab,
+  openSource,
+  openTimeline,
+  readTab,
+  readTabs,
+} from './historyTabs'
+import type { DownloadRecord } from '~/features/downloads/types'
+import type { Preferences, VisitRange } from '~/schemas/browsing-history/model'
+import type { Sender } from './historyTabs'
+
+/**
+ * Notifies extension views without publishing visit content to page scripts.
+ */
+function notify(
+  viewerId: string,
+  change: 'visit' | 'scope' | 'links' | 'error',
+) {
+  browser.runtime
+    .sendMessage({ type: 'visits-changed', viewerId, change })
+    .catch(() => undefined)
+}
+
+/**
+ * Captures consent before queue admission. Failures never block a normal download.
+ */
+export async function getHistoryAdmission(sender: Sender, retryId?: number) {
+  if (sender.frameId || sender.tab?.incognito) {
+    return
+  }
+
+  const tab = await readTab(await getSourceTab(sender))
+
+  if (!tab) {
+    return
+  }
+
+  const db = await openHistory()
+  const prefs = await db.get('meta', tab.viewerId)
+
+  if (!prefs?.enabled || prefs.paused) {
+    return
+  }
+
+  // Retry requests can originate from the global queue under a different X account.
+  if (
+    retryId !== undefined
+    && !(await getTasks(tab.viewerId)).some(
+      task => task.id === retryId || task.queueId === retryId,
+    )
+  ) {
+    return
+  }
+
+  return async (records: DownloadRecord[]) => {
+    if (!records.length || (await readTab(tab.id))?.viewerId !== tab.viewerId) {
+      return
+    }
+
+    await linkDownloads(prefs, records)
+    notify(tab.viewerId, 'links')
+  }
+}
+
+/**
+ * Parses stored queue rows defensively, including legacy entries.
+ */
+async function getTasks(viewerId: string) {
+  const records = await downloadRecords.getValue()
+
+  return readTasks(
+    viewerId,
+    records.flatMap(record => {
+      const result = v.safeParse(StoredDownloadRecordSchema, record)
+
+      return result.success ? [result.output] : []
+    }),
+  )
+}
+
+/**
+ * Persists a revision before notifying content scripts to discard stale timers.
+ */
+async function announceChange(viewerId: string, range?: VisitRange) {
+  const tabs = await readTabs()
+
+  await Promise.all(
+    tabs
+      .filter(tab => tab.viewerId === viewerId)
+      .map(tab =>
+        browser.tabs
+          .sendMessage(
+            tab.id,
+            { type: 'visits-invalidate', viewerId, range },
+            { frameId: 0 },
+          )
+          .catch(() => undefined),
+      ),
+  )
+  notify(viewerId, 'scope')
+
+  return true
+}
+
+/**
+ * Separate allowlist for history reads, settings writes, and content-only observations.
+ *
+ * @param message - Untrusted runtime request.
+ * @param sender - Browser-provided origin and tab metadata.
+ * @param readSnapshot - Live queue reader reserved for the history page.
+ * @returns The validated operation result or false when rejected.
+ */
+export async function handleHistory(
+  message: unknown,
+  sender: Sender,
+  readSnapshot?: () => Promise<DownloadRecord[]>,
+) {
+  if (
+    sender.id !== browser.runtime.id
+    || sender.frameId
+    || sender.tab?.incognito
+  ) {
+    return false
+  }
+
+  const parsed = v.safeParse(HistoryRequestSchema, message)
+
+  if (!parsed.success) {
+    return false
+  }
+
+  const request = parsed.output
+  const url = sender.url?.split(/[?#]/)[0]
+  const popup = url === browser.runtime.getURL('/popup.html')
+  const options = url === browser.runtime.getURL('/options.html')
+  const history = url === browser.runtime.getURL('/browsing-history.html')
+  // Chromium can keep the injection URL in sender.url after X changes routes.
+  // Verify the original origin and use the browser's current tab for the route.
+  const route = sender.tab?.url ?? sender.url
+  const source = getSource(route)
+  const content =
+    isXUrl(sender.url)
+    && isXUrl(route)
+    && new URL(sender.url).origin === new URL(route).origin
+    && !!source
+    && sender.tab?.id !== undefined
+    && sender.frameId === 0
+
+  if (request.type === 'visits-open' || request.type === 'visits-links') {
+    if (!popup && !content) {
+      return false
+    }
+
+    const tab = await readTab(await getSourceTab(sender))
+
+    if (request.type === 'visits-links') {
+      if (!tab) {
+        return []
+      }
+
+      await expireVisits(tab.viewerId)
+
+      return (await getTasks(tab.viewerId)).map(({ id, startedAt }) => ({
+        id,
+        startedAt,
+      }))
+    }
+
+    if (request.downloadId === undefined) {
+      return openTimeline(tab?.viewerId)
+    }
+
+    if (!tab) {
+      return false
+    }
+
+    await expireVisits(tab.viewerId)
+    const task = (await getTasks(tab.viewerId)).find(
+      item =>
+        item.id === request.downloadId && item.startedAt === request.startedAt,
+    )
+
+    return task ? openTimeline(tab.viewerId, task.postId) : false
+  }
+
+  if (request.type === 'visits-scope' || 'event' in request) {
+    if (!content) {
+      return false
+    }
+
+    const tab = await readTab(sender.tab?.id)
+
+    if (!tab) {
+      return false
+    }
+
+    if (request.type === 'visits-scope') {
+      // The first route-change callback can precede the browser's tab URL update.
+      if (
+        request.viewerId !== tab.viewerId
+        || (tab.source !== source
+          && getSource((await browser.tabs.get(tab.id)).url) !== tab.source)
+      ) {
+        return false
+      }
+
+      return (await (await openHistory()).get('meta', tab.viewerId)) ?? null
+    }
+
+    const { event } = request
+
+    if (
+      !sender.tab?.active
+      || tab.source !== source
+      || tab.viewerId !== event.viewerId
+      || event.source !== source
+      // Only new observations have a 30-second delivery window. Media updates
+      // must match the original timestamp already held in IndexedDB.
+      || (request.type === 'visits-record'
+        && (Math.abs(event.at - Date.now()) > 30000
+          || (request.event.action === 'open'
+            && (tab.postId !== event.postId
+              || extractPostIdFromUrl(route) !== event.postId))))
+    ) {
+      return false
+    }
+
+    try {
+      const ok =
+        request.type === 'visits-media'
+          ? await updateVisitMedia(request.event)
+          : await recordVisit(request.event)
+
+      if (ok) {
+        notify(tab.viewerId, 'visit')
+      }
+
+      return ok
+    } catch (error) {
+      notify(tab.viewerId, 'error')
+
+      throw error
+    }
+  }
+
+  if (!history && !options) {
+    return false
+  }
+
+  const db = await openHistory()
+
+  if (request.type === 'visits-accounts') {
+    const accounts = new Map(
+      (await db.getAll('meta')).map(prefs => [
+        prefs.viewerId,
+        { ...prefs, connected: false },
+      ]),
+    )
+
+    for (const { viewerId, handle } of await readTabs()) {
+      const prefs = accounts.get(viewerId) ?? getDefaults({ viewerId, handle })
+
+      accounts.set(viewerId, { ...prefs, handle, connected: true })
+    }
+
+    return [...accounts.values()]
+  }
+
+  if (request.type === 'visits-save') {
+    const prefs = request.preferences
+    const { viewerId } = prefs
+    const old = await db.get('meta', viewerId)
+
+    if (
+      history
+      && (!old
+        || !old.enabled
+        || request.clear
+        || Object.keys(old).some(
+          key =>
+            key !== 'paused'
+            && key !== 'handle'
+            && Reflect.get(old, key) !== Reflect.get(prefs, key),
+        ))
+    ) {
+      return false
+    }
+
+    if (
+      (!old || old.handle !== prefs.handle || (prefs.enabled && !old.enabled))
+      && !(await readTabs()).some(
+        tab => tab.viewerId === viewerId && tab.handle === prefs.handle,
+      )
+    ) {
+      return false
+    }
+
+    const range = request.clear
+      ? {}
+      : old && prefs.days < old.days
+        ? { to: formatDay(Date.now(), -prefs.days) }
+        : undefined
+
+    if (!(await updateHistory(prefs, range, request.expected))) {
+      return false
+    }
+
+    return announceChange(viewerId, request.clear ? {} : undefined)
+  }
+
+  const { viewerId } = request
+
+  const readViewerTasks = async () =>
+    readSnapshot
+      ? readTasks(viewerId, await readSnapshot())
+      : getTasks(viewerId)
+
+  if (request.type === 'visits-tasks') {
+    return history ? readViewerTasks() : false
+  }
+
+  await expireVisits(viewerId)
+
+  if (request.type === 'visits-count') {
+    return countVisits(viewerId, request.range)
+  }
+
+  if (request.type === 'visits-delete') {
+    if (history && (!request.range.postId || request.field)) {
+      return false
+    }
+
+    const prefs: Preferences | undefined = await db.get('meta', viewerId)
+
+    if (
+      !prefs
+      || !(await updateHistory(
+        prefs,
+        request.range,
+        request.expected,
+        request.field,
+      ))
+    ) {
+      return false
+    }
+
+    return announceChange(viewerId, request.field ? undefined : request.range)
+  }
+
+  if (!history) {
+    return false
+  }
+
+  if (request.type === 'visits-query') {
+    return queryVisits(
+      viewerId,
+      request.filters,
+      await readViewerTasks(),
+      request.cursor,
+    )
+  }
+
+  const visit = await db.get('visits', [viewerId, request.day, request.postId])
+
+  if (!visit) {
+    return 'absent'
+  }
+
+  if (request.type === 'visits-locate') {
+    const source = request.source ?? visit.source
+    const bookmark = await db.get('positions', [viewerId, source])
+
+    if (
+      !bookmark
+      || bookmark.key[1] !== visit.day
+      || bookmark.key[2] !== visit.postId
+    ) {
+      return 'absent'
+    }
+
+    return openSource({ ...visit, source }, true)
+  }
+
+  const { completed } = summarizeDownloads(visit, await readViewerTasks())
+
+  return openSource(visit, false, [...completed])
+}

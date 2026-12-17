@@ -116,6 +116,11 @@ async function createBackground(
   >()
   const erasedListeners = new Set<(id: number) => void>()
   const browser = {
+    alarms: {
+      get: vi.fn(async () => undefined),
+      create: vi.fn(),
+      onAlarm: { addListener: vi.fn() },
+    },
     permissions: { contains: async () => true },
     runtime: {
       sendMessage: vi.fn().mockResolvedValue({ ok: true }),
@@ -1287,9 +1292,15 @@ test('retry uses the validated session source and requires a matching post once 
     ],
   })
 
-  vi.spyOn(background.browser.tabs, 'sendMessage')
+  const readCapture = vi
+    .fn()
     .mockResolvedValueOnce(capture('https://pbs.twimg.com/media/replaced.jpg'))
     .mockResolvedValueOnce(capture(photo.url))
+
+  vi.spyOn(background.browser.tabs, 'sendMessage').mockImplementation(
+    async (_, message) =>
+      message.type === 'get-page-videos' ? readCapture() : undefined,
+  )
   expect(await background.send(retry, popup)).toMatchObject({
     ok: false,
     error: 'sourceUnavailable',
@@ -1390,4 +1401,29 @@ test('filtered removal retains unrelated legacy reminders until unfiltered clean
   expect(background.browser.storage.local.set).toHaveBeenCalledWith({
     imageDownloadHistory: [],
   })
+})
+
+test('schedules another local midnight cleanup when the history alarm fires', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+
+  try {
+    vi.setSystemTime(new Date(2026, 11, 31, 18))
+    const { browser } = await createBackground()
+    const { create, onAlarm } = browser.alarms
+
+    expect(create).toHaveBeenCalledWith('expire-browsing-history', {
+      when: new Date(2027, 0, 1).getTime(),
+    })
+    const fire = onAlarm.addListener.mock.calls[0]![0]
+
+    fire({ name: 'unrelated' })
+    expect(create).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 1))
+    fire({ name: 'expire-browsing-history' })
+    expect(create).toHaveBeenLastCalledWith('expire-browsing-history', {
+      when: new Date(2027, 0, 2).getTime(),
+    })
+  } finally {
+    vi.useRealTimers()
+  }
 })

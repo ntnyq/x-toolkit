@@ -11,6 +11,7 @@ Read the [privacy policy](../privacy-policy.md) for details.
 | `downloads`                                        | Save selected media files with the browser's download manager        |
 | `storage`                                          | Save preferences, filename templates, and extension download records |
 | `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                |
+| `alarms`                                           | Schedule local cleanup of expired X browsing history                 |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
 | `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected           |
 | `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |
@@ -27,3 +28,5 @@ The isolated content script validates captured records and mounts the Vue interf
 ## Local records
 
 Detected media stays in the current page's memory, limited to 250 posts. Local storage retains preferences, the floating button's position, the newest 200 finished download records, and up to 1,000 queued, paused, or active tasks. Records include video URLs, filenames, and post metadata to restore progress and support retries. Downloads from other sources are neither read nor displayed.
+
+Browsing history is off by default. Enable it for a confirmed X account under Settings → Browsing history. The clock button opens your local timeline. You can search up to 10,000 entries per account, choose a 7, 30 or 90 day retention period, and clear visits separately from downloads. Excerpts and manual playback markers are optional. The extension does not request the browser history permission.

@@ -64,3 +64,41 @@ changes:
     paths:
       - features/archive/utils/archiveFilter.ts
     commits: []
+  - id: local-browsing-history
+    type: changelog.feature
+    messages:
+      en: Turn on local browsing history for an X account to find viewed posts by author, date or saved text and resume from your last reading position.
+      zh_CN: 可按 X 账号启用本地浏览历史，按作者、日期或保存的正文搜索浏览过的帖子，并返回上次阅读位置。
+      zh_TW: 可按 X 帳號啟用本機瀏覽紀錄，依作者、日期或已儲存的內文搜尋瀏覽過的貼文，並返回上次閱讀位置。
+      ja: X アカウントごとにローカルの閲覧履歴を有効にし、閲覧したポストを投稿者、日付、保存した本文で検索したり、前回の位置から読み直したりできます。
+      ko: X 계정별로 로컬 방문 기록을 켜고, 본 게시물을 작성자, 날짜 또는 저장된 텍스트로 검색하거나 마지막으로 읽던 위치로 돌아갈 수 있습니다.
+    paths:
+      - entrypoints/browsing-history/App.vue
+      - entrypoints/content/browsingHistory.ts
+      - features/preferences/components/BrowsingHistorySettings.vue
+    commits: []
+  - id: browsing-history-download-links
+    type: changelog.improvement
+    messages:
+      en: Check linked downloads from a browsing history entry and reopen the original post with its remaining media selected.
+      zh_CN: 可在浏览历史中查看关联下载，并打开原帖，预选尚未下载的媒体。
+      zh_TW: 可在瀏覽紀錄中查看關聯的下載項目，並開啟原始貼文，預先選取尚未下載的媒體。
+      ja: 閲覧履歴から関連するダウンロードを確認し、未保存のメディアを選択した状態で元のポストを開けます。
+      ko: 방문 기록에서 연결된 다운로드를 확인하고, 아직 다운로드하지 않은 미디어가 선택된 상태로 원본 게시물을 다시 열 수 있습니다.
+    paths:
+      - features/browsing-history/components/HistoryItem.vue
+      - features/downloads/components/DownloadMenu.vue
+      - features/media-selection/composables/usePageMediaSelection.ts
+    commits: []
+  - id: settings-navigation
+    type: changelog.improvement
+    messages:
+      en: Open dedicated settings sections for downloads, browsing history, and appearance. Preview a custom color before applying it.
+      zh_CN: 可在设置中分别打开下载、浏览历史和外观分类，并在应用自定义颜色前预览效果。
+      zh_TW: 可在設定中分別開啟下載、瀏覽紀錄和外觀分類，並在套用自訂顏色前預覽效果。
+      ja: 設定でダウンロード、閲覧履歴、外観を個別に開けます。カスタムカラーは適用する前にプレビューできます。
+      ko: 설정에서 다운로드, 방문 기록, 모양 항목을 각각 열 수 있습니다. 사용자 지정 색상은 적용하기 전에 미리 볼 수 있습니다.
+    paths:
+      - entrypoints/options/App.vue
+      - features/preferences/components/ThemeSettings.vue
+    commits: []

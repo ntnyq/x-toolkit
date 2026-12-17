@@ -148,6 +148,74 @@ archive:
   video: 동영상
   waiting: 대기 중
   windows: 완료 구간
+browsingHistory:
+  about: 정보 및 도움말
+  absent: 현재 페이지에 게시물이 없습니다. 원본을 여세요.
+  account: X 계정 선택
+  active: 기록 중
+  again: 미디어 다시 선택
+  allActions: 모든 활동
+  allDates: 모든 날짜
+  apply: 필터 적용
+  cleanup: 방문 기록 지우기
+  clear: 삭제 확인
+  clearExcerpts: 요약만 지우기
+  clearPlays: 재생 표시만 지우기
+  confirm: '@$1 계정의 기록 $2개를 지울까요? 되돌릴 수 없습니다.'
+  copied: 링크 복사됨
+  copy: 게시물 링크 복사
+  count: 방문 기록 $1개
+  days: $1일
+  detail: 게시물 상세
+  details: 다운로드 상세
+  disable: 끄기만 하기
+  disableClear: 끄고 지우기
+  disconnected: 계정 연결 안 됨
+  downloaded: 다운로드됨
+  empty: 방문 기록 없음
+  emptyHelp: X에서 본 게시물이 여기에 표시됩니다.
+  enable: 방문 기록 사용
+  excerptHelp: 게시물당 최대 280자를 검색할 수 있습니다.
+  excerpts: 본문 요약 저장
+  filters: 필터
+  find: '작성자, 키워드, 날짜로 본 게시물을 찾습니다. 기본값은 꺼짐이며 기록은 기기에만 저장됩니다.'
+  fromHistory: 방문 기록에서 열림
+  home: 홈
+  last: 마지막으로 본 게시물
+  latest: 최신으로
+  local: 로컬 데이터
+  locate: 위치 찾기
+  new: 새 기록
+  off: 기록 꺼짐
+  opened: 열어봄
+  other: 기타
+  pause: 기록 일시 중지
+  pausing: 기록 일시 중지됨
+  pending: 미디어를 찾지 못했습니다. 원본을 새로고침하고 다시 시도하세요.
+  playHelp: 직접 3초 이상 재생하거나 짧은 영상을 끝까지 보면 기록합니다. 자동 재생은 제외합니다.
+  playback: 동영상 재생 기록
+  played: 재생함
+  privacy: 개인정보 보호
+  privacyHelp: '기본적으로 꺼져 있습니다. 기록은 이 브라우저에 X 계정별로 저장됩니다. 기록을 지워도 다운로드, 보관함 및 파일은 유지됩니다.'
+  profile: 프로필
+  range: '활성 탭에서 본 게시물, 작성자, 시간 및 미디어 유형을 기록합니다. 쪽지와 비공개 창은 제외하며 계정당 최대 10,000개까지 저장합니다.'
+  recent: 최근 $1일
+  record: 본 게시물 기록
+  remaining: 남은 미디어가 선택되었습니다. 다운로드한 항목도 다시 선택할 수 있습니다.
+  remove: 해당 날짜 기록 삭제
+  removeAll: 이 게시물 기록 모두 삭제
+  resume: 기록 재개
+  retention: 보관 기간
+  reverse: 방문 기록 확인
+  search: '본문, @작성자, 게시물 ID 또는 링크 검색'
+  searchSource: 검색
+  settings: 기록 설정
+  start: 범위 확인 후 사용
+  text: 텍스트만
+  title: 방문 기록
+  unknown: X에서 계정을 확인한 후 다시 시도하세요.
+  view: 방문 기록 보기
+  yesterday: 어제
 changelog:
   currentVersion: 현재 버전
   description: 각 버전의 새 기능, 개선 사항 및 오류 수정을 확인하세요.
@@ -285,7 +353,7 @@ errors:
   retryUnavailable: 실패했거나 취소 또는 삭제된 다운로드만 다시 시도할 수 있습니다.
   serverError: 서버 오류
 extension:
-  description: X의 원본 이미지, 동영상, GIF, 라이브 다시보기를 저장하세요. 화질 선택, 일괄 다운로드 및 대기열 관리를 지원합니다.
+  description: X의 원본 이미지, 동영상, GIF, 라이브 다시보기를 화질을 선택해 일괄 저장하세요. 계정별로 열람 기록을 켜면 이 기기에서 본 게시물을 검색할 수 있습니다.
   language: ko
   name: X 도구 모음
 filename:
@@ -452,7 +520,6 @@ selection:
   video: 미디어 $1 선택
   videos: 미디어 선택
 settings:
-  autoSave: 환경설정 자동 저장
   chooseSaveLocation: 저장 위치 매번 확인
   concurrencyHelp: 한 번에 1~6개를 전송합니다(기본 3개). 나머지는 대기합니다. 일시 정지한 항목은 재개할 때까지 유지됩니다. 한도를 낮춰도 진행 중인 전송은 중지되지 않습니다.
   concurrentDownloads: 동시 다운로드 수

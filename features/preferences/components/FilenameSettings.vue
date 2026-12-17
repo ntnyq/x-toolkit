@@ -189,16 +189,6 @@ watch(draft, () => {
     :title="i18n.t('filename.template')"
     icon="file"
   >
-    <template #actions
-      ><Button
-        @click="draft = DEFAULT_FILENAME_TEMPLATE"
-        :disabled="disabled || isSaving"
-        variant="ghost"
-        size="sm"
-        class="text-xs text-muted-foreground"
-        >{{ i18n.t('filename.reset') }}</Button
-      ></template
-    >
     <form
       @submit.prevent="saveTemplate"
       class="space-y-3"
@@ -247,15 +237,14 @@ watch(draft, () => {
             @click="insertToken(token)"
             v-for="token in FILENAME_TOKEN_NAMES"
             :key="token"
+            :title="formatToken(token)"
             type="button"
             size="sm"
             variant="outline"
-            class="h-7 px-2 text-xs shadow-none"
+            class="h-7 border-0 bg-secondary px-2 text-xs shadow-none"
           >
             {{ i18n.t(`filename.${token}`) }}
-            <code class="text-[11px] text-muted-foreground">{{
-              formatToken(token)
-            }}</code>
+            <code class="sr-only">{{ formatToken(token) }}</code>
           </Button>
         </div>
       </fieldset>
@@ -276,22 +265,30 @@ watch(draft, () => {
           class="size-4"
         />
         <p class="min-w-0 break-all">
-          <span class="sr-only">{{ i18n.t('filename.preview') }}: </span
+          <span class="mb-1 block">{{ i18n.t('filename.preview') }} </span
           >{{ filenamePreview }}
         </p>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span class="text-xs text-muted-foreground">{{
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="order-last text-xs text-muted-foreground">{{
           i18n.t('filename.extension')
         }}</span>
         <Button
           :disabled="disabled || isSaving || !isDirty"
-          variant="outline"
           type="submit"
           size="sm"
           >{{
             isSaving ? i18n.t('common.saving') : i18n.t('filename.save')
           }}</Button
+        >
+        <Button
+          @click="draft = DEFAULT_FILENAME_TEMPLATE"
+          :disabled="disabled || isSaving"
+          type="button"
+          variant="outline"
+          size="sm"
+          class="text-xs text-muted-foreground"
+          >{{ i18n.t('filename.reset') }}</Button
         >
       </div>
     </form>

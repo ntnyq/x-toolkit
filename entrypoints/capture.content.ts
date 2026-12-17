@@ -12,6 +12,7 @@ import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from '~/features/archive/utils/sources/pageCapture'
+import { findViewer } from '~/features/browsing-history/utils/viewer'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
@@ -340,10 +341,34 @@ export default defineContentScript({
     let lastCaptureReplyMs = 0
 
     window.addEventListener('message', (event: MessageEvent<unknown>) => {
+      if (event.source !== window || event.origin !== location.origin) {
+        return
+      }
+
+      // Account navigation can hydrate after the initial rate-limited media handshake.
       if (
-        event.source !== window
-        || event.origin !== location.origin
-        || !v.is(CaptureReadyRequestSchema, event.data)
+        v.is(
+          v.object({
+            channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+            type: v.literal('request-viewer'),
+          }),
+          event.data,
+        )
+      ) {
+        const viewer = findViewer(Reflect.get(window, '__INITIAL_STATE__'))
+
+        if (viewer) {
+          window.postMessage(
+            { channel: MEDIA_CAPTURE_CHANNEL, type: 'viewer', viewer },
+            location.origin,
+          )
+        }
+
+        return
+      }
+
+      if (
+        !v.is(CaptureReadyRequestSchema, event.data)
         || Date.now() - lastCaptureReplyMs < MIN_CAPTURE_REPLY_INTERVAL_MS
       ) {
         return

@@ -1,0 +1,507 @@
+<script lang="ts" setup>
+import { HardDrive, ShieldCheck } from '@lucide/vue'
+import * as v from 'valibot'
+import { i18n } from '#i18n'
+import { Button } from '~/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '~/components/ui/dialog'
+import { Switch } from '~/components/ui/switch'
+import HistoryAccount from '~/features/browsing-history/components/HistoryAccount.vue'
+import { useHistoryAccounts } from '~/features/browsing-history/composables/useHistoryAccounts'
+import {
+  changeHistory,
+  requestHistory,
+} from '~/features/browsing-history/utils/client'
+import { formatDay } from '~/features/browsing-history/utils/filters'
+import HistoryFields from './HistoryFields.vue'
+import type { Preferences, VisitRange } from '~/schemas/browsing-history/model'
+
+/**
+ * Accounts discovered from X and saved local preferences.
+ */
+const { account, accounts, viewerId, preferences, refresh, failed, ready } =
+  useHistoryAccounts(true)
+
+/**
+ * Pending confirmation, or undefined while the dialog is closed.
+ */
+const mode = shallowRef<'enable' | 'disable' | 'cleanup' | 'retention'>()
+/**
+ * Temporary choices kept separate from the applied settings.
+ */
+const draft = shallowRef<Preferences>()
+/**
+ * Prevents concurrent updates to the same preference revision.
+ */
+const busy = shallowRef(false)
+/**
+ * Localized persistence or preview error for this account.
+ */
+const requestError = shallowRef('')
+/**
+ * Total retained daily entries for the selected account.
+ */
+const count = shallowRef(0)
+/**
+ * Preview count rechecked in the deletion transaction.
+ */
+const expected = shallowRef<number>()
+/**
+ * Date preset used by the current draft.
+ */
+const period = shallowRef('all')
+/**
+ * Inclusive local start date for custom cleanup.
+ */
+const from = shallowRef(formatDay())
+/**
+ * Inclusive local end date for custom cleanup.
+ */
+const to = shallowRef(formatDay())
+/**
+ * An empty selection deletes entries instead of individual fields.
+ */
+const field = shallowRef<'' | 'excerpt' | 'played'>('')
+
+/**
+ * Heading identifying the action awaiting confirmation.
+ */
+const dialogTitle = computed(() => {
+  if (mode.value === 'enable') {
+    return i18n.t('browsingHistory.enable')
+  }
+
+  if (mode.value === 'retention') {
+    return i18n.t('browsingHistory.retention')
+  }
+
+  return i18n.t(
+    mode.value === 'disable'
+      ? 'browsingHistory.record'
+      : 'browsingHistory.cleanup',
+  )
+})
+
+/**
+ * Final action label, including the combined disable and clear operation.
+ */
+const confirmLabel = computed(() => {
+  if (mode.value === 'enable') {
+    return i18n.t('browsingHistory.enable')
+  }
+
+  return i18n.t(
+    mode.value === 'disable'
+      ? 'browsingHistory.disableClear'
+      : 'browsingHistory.clear',
+  )
+})
+
+/**
+ * Disables destructive actions while a fresh preview is pending.
+ */
+const blocked = computed(
+  () =>
+    busy.value
+    || expected.value === undefined
+    || (!expected.value && mode.value === 'cleanup'),
+)
+/**
+ * Preview and deletion bounds, including newly expired days after a retention change.
+ */
+const range = computed<VisitRange>(() => {
+  if (
+    (mode.value === 'retention'
+      || (mode.value === 'enable'
+        && preferences.value?.revision
+        && draft.value
+        && draft.value.days < preferences.value.days))
+    && draft.value
+  ) {
+    return {
+      to: formatDay(Date.now(), -draft.value.days),
+    }
+  }
+
+  if (mode.value === 'cleanup' && period.value === 'today') {
+    return {
+      from: formatDay(),
+      to: formatDay(),
+    }
+  }
+
+  if (mode.value === 'cleanup' && period.value === 'custom') {
+    return {
+      from: from.value,
+      to: to.value,
+    }
+  }
+
+  return {}
+})
+
+/**
+ * Whether the inclusive custom date range can be applied.
+ */
+const valid = computed(
+  () =>
+    period.value !== 'custom'
+    || (!!from.value && !!to.value && from.value <= to.value),
+)
+/**
+ * Closing the confirmation dialog discards its pending action.
+ */
+const dialogOpen = computed({
+  get: () => !!mode.value,
+  set(value: boolean) {
+    if (!value) {
+      mode.value = undefined
+    }
+  },
+})
+
+/**
+ * Translation lookup for this view.
+ */
+const { t } = i18n
+
+/**
+ * Starts a confirmation with a copy of the current account preferences.
+ */
+function promptChange(
+  action: NonNullable<typeof mode.value>,
+  patch: Partial<Preferences> = {},
+) {
+  if (!preferences.value) {
+    return
+  }
+
+  draft.value = { ...preferences.value, ...patch }
+  period.value = 'all'
+  field.value = ''
+  requestError.value = ''
+  mode.value = action
+}
+
+/**
+ * Commits the confirmed change and reloads the stored revision after success or failure.
+ */
+async function save(prefs: Preferences, clear = false) {
+  if (busy.value || prefs.viewerId !== viewerId.value) {
+    return
+  }
+
+  busy.value = true
+  requestError.value = ''
+
+  try {
+    if (mode.value === 'cleanup') {
+      if (expected.value === undefined || !valid.value) {
+        return
+      }
+
+      await changeHistory({
+        type: 'visits-delete',
+        range: range.value,
+        viewerId: prefs.viewerId,
+        expected: expected.value,
+        field: field.value || undefined,
+      })
+    } else {
+      await changeHistory({
+        type: 'visits-save',
+        preferences: prefs,
+        clear,
+        expected: expected.value,
+      })
+    }
+
+    mode.value = undefined
+    await refresh()
+  } catch {
+    requestError.value = i18n.t('settings.saveFailed')
+    await refresh()
+  } finally {
+    busy.value = false
+  }
+}
+
+/**
+ * Applies ordinary toggles immediately and previews shorter retention periods.
+ */
+function update(patch: Partial<Preferences>) {
+  const current = preferences.value
+
+  if (!current) {
+    return
+  }
+
+  if (patch.days && patch.days < current.days) {
+    promptChange('retention', patch)
+  } else {
+    save({ ...current, ...patch })
+  }
+}
+
+watch(viewerId, () => {
+  mode.value = undefined
+  count.value = 0
+  requestError.value = ''
+})
+watch(
+  [preferences, range, mode, valid],
+  async ([prefs, scope, action, isValid], _, onCleanup) => {
+    let stale = false
+
+    onCleanup(() => {
+      stale = true
+    })
+    expected.value = undefined
+
+    if (!prefs || !isValid) {
+      return
+    }
+
+    try {
+      const result = await requestHistory(
+        { type: 'visits-count', viewerId: prefs.viewerId, range: scope },
+        v.number(),
+      )
+
+      if (stale) {
+        return
+      }
+
+      if (action) {
+        expected.value = result
+      } else {
+        count.value = result
+      }
+    } catch {
+      if (!stale) {
+        requestError.value = i18n.t('archive.storage')
+      }
+    }
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <section class="text-sm">
+    <div class="mb-5 flex flex-wrap items-center gap-2">
+      <h2 class="text-xl font-semibold">{{ t('browsingHistory.title') }}</h2>
+      <HistoryAccount
+        v-model="viewerId"
+        v-if="accounts.length"
+        :accounts
+      />
+    </div>
+    <p
+      class="mb-2 flex gap-3 rounded-xl bg-secondary p-4 text-[13px] leading-relaxed text-muted-foreground"
+    >
+      <ShieldCheck class="size-5 shrink-0" />{{
+        t('browsingHistory.privacyHelp')
+      }}
+    </p>
+    <p
+      v-if="failed || requestError"
+      role="alert"
+      class="py-3 text-destructive"
+    >
+      {{ requestError || t('archive.storage') }}
+    </p>
+    <div
+      v-if="ready && (!account || !account.connected)"
+      class="my-4 flex flex-wrap items-center gap-2 text-muted-foreground"
+    >
+      <p class="mr-auto">
+        {{
+          accounts.length && !account
+            ? t('browsingHistory.account')
+            : t('browsingHistory.unknown')
+        }}
+      </p>
+      <Button
+        as="a"
+        href="https://x.com/home"
+        target="_blank"
+        rel="noreferrer"
+        size="sm"
+        >{{ t('common.openX') }}</Button
+      ><Button
+        @click="refresh"
+        variant="outline"
+        size="sm"
+        >{{ t('common.retry') }}</Button
+      >
+    </div>
+    <template v-if="account && preferences">
+      <label
+        class="flex items-center justify-between gap-4 border-b py-5 font-medium"
+      >
+        <span
+          >{{ t('browsingHistory.record')
+          }}<span
+            class="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground"
+            >{{ t('browsingHistory.range') }}</span
+          ></span
+        >
+        <Switch
+          @update:model-value="
+            promptChange($event ? 'enable' : 'disable', {
+              enabled: $event,
+              paused: false,
+            })
+          "
+          :model-value="preferences.enabled"
+          :disabled="busy || (!account.connected && !preferences.enabled)"
+        />
+      </label>
+      <HistoryFields
+        @change="update"
+        :key="String(mode) + preferences.revision"
+        :preferences
+        :disabled="busy || !preferences.enabled"
+      />
+      <h3 class="mt-8 mb-4 flex items-center gap-2 text-base font-semibold">
+        <HardDrive class="size-4" />{{ t('browsingHistory.local') }}
+      </h3>
+      <div class="flex flex-wrap items-center gap-3 rounded-xl border p-4">
+        <div class="mr-auto">
+          <strong>{{ t('browsingHistory.count', [count]) }}</strong>
+          <p class="mt-1 text-xs text-muted-foreground">
+            @{{ preferences.handle }}
+          </p>
+        </div>
+        <Button
+          :href="`/browsing-history.html?viewer=${viewerId}`"
+          as="a"
+          target="_blank"
+          rel="noreferrer"
+          size="sm"
+          ><UiIcon name="history" />{{ t('browsingHistory.view') }}</Button
+        >
+        <Button
+          @click="promptChange('cleanup')"
+          :disabled="!count || busy"
+          variant="outline"
+          size="sm"
+          class="text-destructive"
+          ><UiIcon name="trash" />{{ t('browsingHistory.cleanup') }}</Button
+        >
+      </div>
+    </template>
+    <Dialog v-model:open="dialogOpen">
+      <DialogContent
+        v-if="draft"
+        class="max-h-[90dvh] overflow-auto rounded-2xl text-sm"
+      >
+        <DialogTitle class="pr-6"
+          >{{ dialogTitle }} · @{{ draft.handle }}</DialogTitle
+        >
+        <DialogDescription>{{
+          t('browsingHistory.privacyHelp')
+        }}</DialogDescription>
+        <div v-if="mode === 'enable'">
+          <p class="text-xs leading-relaxed text-muted-foreground">
+            {{ t('browsingHistory.range') }}
+          </p>
+          <HistoryFields
+            @change="draft = { ...draft, ...$event }"
+            :preferences="draft"
+          />
+        </div>
+        <div
+          v-if="mode === 'cleanup'"
+          class="grid gap-3"
+        >
+          <select
+            v-model="period"
+            :aria-label="t('archive.dateRange')"
+            class="h-10 rounded-lg border bg-background px-3"
+          >
+            <option value="all">{{ t('browsingHistory.allDates') }}</option>
+            <option value="today">{{ t('archive.today') }}</option>
+            <option value="custom">{{ t('archive.dateRange') }}</option>
+          </select>
+          <div
+            v-if="period === 'custom'"
+            class="flex flex-wrap gap-2"
+          >
+            <input
+              v-model="from"
+              :aria-label="t('archive.from')"
+              :max="to"
+              type="date"
+              class="rounded-lg border p-2"
+            /><input
+              v-model="to"
+              :aria-label="t('archive.to')"
+              :min="from"
+              type="date"
+              class="rounded-lg border p-2"
+            />
+          </div>
+          <select
+            v-model="field"
+            :aria-label="t('browsingHistory.cleanup')"
+            class="h-10 rounded-lg border bg-background px-3"
+          >
+            <option value="">{{ t('browsingHistory.cleanup') }}</option>
+            <option value="excerpt">
+              {{ t('browsingHistory.clearExcerpts') }}
+            </option>
+            <option value="played">
+              {{ t('browsingHistory.clearPlays') }}
+            </option>
+          </select>
+        </div>
+        <p v-if="mode === 'retention' || (mode === 'enable' && range.to)">
+          {{ t('browsingHistory.days', [draft.days]) }} · {{ t('archive.to') }}
+          {{ range.to }}
+        </p>
+        <p
+          v-if="(mode !== 'enable' || range.to) && expected !== undefined"
+          class="text-destructive"
+        >
+          {{
+            field
+              ? t('browsingHistory.count', [expected])
+              : t('browsingHistory.confirm', [draft.handle, expected])
+          }}
+        </p>
+        <p
+          v-if="requestError"
+          role="alert"
+          class="text-destructive"
+        >
+          {{ requestError }}
+        </p>
+        <div class="flex flex-wrap justify-end gap-2">
+          <Button
+            @click="dialogOpen = false"
+            variant="outline"
+            >{{ t('common.cancel') }}</Button
+          >
+          <Button
+            @click="save(draft)"
+            v-if="mode === 'disable'"
+            :disabled="busy"
+            >{{ t('browsingHistory.disable') }}</Button
+          >
+          <Button
+            @click="save(draft, mode === 'disable')"
+            :disabled="blocked"
+            :variant="mode === 'enable' ? 'default' : 'destructive'"
+            >{{ confirmLabel }}</Button
+          >
+        </div>
+      </DialogContent>
+    </Dialog>
+  </section>
+</template>

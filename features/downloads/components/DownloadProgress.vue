@@ -7,6 +7,7 @@ import { formatBytes } from '~/utils/formatBytes'
 import { localizeDownloadError } from '~/utils/i18n'
 import { DOWNLOAD_STATE_LABELS } from '../constants'
 import { isTerminalDownload, splitDownloadFilename } from '../utils/history'
+import DownloadMenu from './DownloadMenu.vue'
 import type { IconName } from '~/types/icon'
 import type { DownloadAction, DownloadState, DownloadStatus } from '../types'
 
@@ -43,6 +44,11 @@ const emit = defineEmits<{
   action: [id: number, action: DownloadAction, event: MouseEvent]
   remove: [id: number, event: MouseEvent]
 }>()
+
+/**
+ * Task rows expanded by either the filename or its overflow menu.
+ */
+const detailIds = ref(new Set<number>())
 
 /**
  * Formats history timestamps using the extension language.
@@ -202,6 +208,17 @@ function getStateIcon(state: DownloadState): IconName {
       return 'download'
   }
 }
+
+/**
+ * Toggles one task without changing the other expanded rows.
+ */
+function toggleDetails(id: number) {
+  if (detailIds.value.has(id)) {
+    detailIds.value.delete(id)
+  } else {
+    detailIds.value.add(id)
+  }
+}
 </script>
 
 <template>
@@ -230,8 +247,12 @@ function getStateIcon(state: DownloadState): IconName {
           />
         </div>
         <div class="min-w-0 flex-1">
-          <details class="group">
+          <details
+            :open="detailIds.has(item.id)"
+            class="group"
+          >
             <summary
+              @click.prevent="toggleDetails(item.id)"
               :title="item.filename"
               :aria-label="item.filename"
               class="flex min-h-5 cursor-pointer list-none items-center rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
@@ -276,6 +297,11 @@ function getStateIcon(state: DownloadState): IconName {
           /></a>
         </div>
         <div class="-mr-1 flex shrink-0">
+          <DownloadMenu
+            @details="toggleDetails(item.id)"
+            v-if="showPost"
+            :item
+          />
           <IconButton
             @click="emit('action', item.id, 'pause', $event)"
             v-if="canPause(item)"

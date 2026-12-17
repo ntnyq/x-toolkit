@@ -148,6 +148,74 @@ archive:
   video: 视频
   waiting: 待下载
   windows: 已完成区间
+browsingHistory:
+  about: 关于与帮助
+  absent: 当前页面找不到这条帖子，请打开原帖。
+  account: 选择 X 账号
+  active: 正在记录
+  again: 再次选择媒体
+  allActions: 全部行为
+  allDates: 全部日期
+  apply: 应用筛选
+  cleanup: 清理浏览历史
+  clear: 确认清理
+  clearExcerpts: 仅清除摘要
+  clearPlays: 仅清除播放标记
+  confirm: 清理 @$1 的 $2 条记录？此操作无法撤销。
+  copied: 链接已复制
+  copy: 复制原帖链接
+  count: $1 条浏览记录
+  days: $1 天
+  detail: 帖子详情
+  details: 下载详情
+  disable: 仅关闭
+  disableClear: 关闭并清空
+  disconnected: 账号未连接
+  downloaded: 已下载
+  empty: 还没有浏览记录
+  emptyHelp: 在 X 浏览帖子后，记录会显示在这里。
+  enable: 开启浏览历史
+  excerptHelp: 最多 280 个字符，便于按关键词搜索。
+  excerpts: 保存正文摘要
+  filters: 筛选
+  find: 按作者、关键词或日期找回看过的帖子。默认关闭，开启后记录仅保存在本机。
+  fromHistory: 来自浏览历史
+  home: 首页
+  last: 上次看到
+  latest: 返回最新
+  local: 本地数据
+  locate: 定位
+  new: 有新记录
+  off: 记录已关闭
+  opened: 打开过
+  other: 其他
+  pause: 暂停记录
+  pausing: 记录已暂停
+  pending: 暂未检测到媒体，可在原帖刷新后重试。
+  playHelp: 手动播放满 3 秒或看完短视频时记录，跳过自动播放。
+  playback: 记录视频播放
+  played: 播放过
+  privacy: 隐私说明
+  privacyHelp: 浏览历史默认关闭。开启后，记录仅保存在当前浏览器，按 X 账号分开管理。清理记录会保留下载、归档和磁盘文件。
+  profile: 个人主页
+  range: '仅记录前台浏览的帖子、作者、时间和媒体类型。跳过私信和隐私窗口。每个账号最多保留 10,000 条。'
+  recent: 近 $1 天
+  record: 记录浏览过的帖子
+  remaining: 已勾选剩余媒体，可重新选择已下载项。
+  remove: 移除当天记录
+  removeAll: 删除该帖全部记录
+  resume: 恢复记录
+  retention: 保留期限
+  reverse: 查看浏览记录
+  search: 搜索正文摘要、@作者、帖子 ID 或链接
+  searchSource: 搜索
+  settings: 历史设置
+  start: 查看范围并开启
+  text: 纯文字
+  title: 浏览历史
+  unknown: 请打开 X，确认当前账号后重试。
+  view: 查看浏览历史
+  yesterday: 昨天
 changelog:
   currentVersion: 当前版本
   description: 查看各版本的新功能、改进和问题修复。
@@ -285,7 +353,7 @@ errors:
   retryUnavailable: 只能重试失败、取消或已移除的任务。
   serverError: 服务器错误
 extension:
-  description: 保存 X 上的原图、视频、动图和直播回放，支持选择画质、批量下载和管理下载队列。
+  description: 批量保存 X 上的原图、视频、动图和直播回放，支持选择画质和管理下载队列。可按账号开启本机浏览历史，查找看过的帖子。
   language: zh-CN
   name: X 工具箱
 filename:
@@ -452,7 +520,6 @@ selection:
   video: 选择媒体 $1
   videos: 选择媒体
 settings:
-  autoSave: 自动保存偏好
   chooseSaveLocation: 每次询问保存位置
   concurrencyHelp: 同时下载 1–6 个视频（默认 3 个），其余进入等待队列。暂停的下载会保留，直到继续。降低数量不会中止正在下载的任务。
   concurrentDownloads: 同时下载数量

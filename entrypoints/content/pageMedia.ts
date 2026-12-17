@@ -1,4 +1,4 @@
-import { cancelFrame, isUndefined, noop, requestFrame } from '@ntnyq/utils'
+import { cancelFrame, isUndefined, requestFrame } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { shallowRef } from 'vue'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
@@ -87,9 +87,10 @@ export function createPageMedia(
   let scanTimer: number | undefined
   let scanFrame: number | undefined
   /**
-   * Provides a no-op scan observer until a consumer subscribes.
+   * Shares one DOM traversal between inline controls and opted-in history.
    */
-  let onScan = noop
+  const subscribers = new Set<(articles: Element[]) => void>()
+  let observer: MutationObserver | undefined
 
   /**
    * Cancels the pending DOM scan and clears its scheduling marker.
@@ -178,7 +179,9 @@ export function createPageMedia(
       visiblePostIds.add(currentPostId)
     }
 
-    for (const article of document.querySelectorAll('article')) {
+    const articles = [...document.querySelectorAll('article')]
+
+    for (const article of articles) {
       const { ids, post } = readArticleMedia(
         article,
         currentPostId,
@@ -203,7 +206,10 @@ export function createPageMedia(
     }
 
     updateSnapshot(currentPostId)
-    onScan()
+
+    for (const notify of subscribers) {
+      notify(articles)
+    }
 
     return pageReplay
   }
@@ -326,9 +332,19 @@ export function createPageMedia(
    *
    * @param callback - Subscriber notified after the visible-post snapshot has been refreshed.
    */
-  function observe(callback: () => void) {
-    onScan = callback
-    const observer = new MutationObserver(records => {
+  function observe(callback: (articles: Element[]) => void) {
+    subscribers.add(callback)
+    const unsubscribe = () => {
+      subscribers.delete(callback)
+    }
+
+    if (observer) {
+      scan()
+
+      return unsubscribe
+    }
+
+    observer = new MutationObserver(records => {
       scheduleScan(
         records.some(
           ({ target }) =>
@@ -353,8 +369,13 @@ export function createPageMedia(
       })
     }
 
-    ctx.onInvalidated(() => observer.disconnect())
+    ctx.onInvalidated(() => {
+      observer?.disconnect()
+      subscribers.clear()
+    })
     scan()
+
+    return unsubscribe
   }
 
   function resolveArticleEntryId(article: Element) {

@@ -2,6 +2,10 @@ import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
 import { createArchiveManager } from '~/features/archive/utils/archiveManager'
+import {
+  expireVisits,
+  pruneDownloadLinks,
+} from '~/features/browsing-history/utils/repository'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import {
   createImageDownloadRequest,
@@ -41,6 +45,7 @@ import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
 import { isBroadcastId, isXUrl, normalizeMediaId } from '~/utils/video/identity'
 import { normalizeVideoUrl } from '~/utils/video/variants'
+import { getHistoryAdmission, handleHistory } from './browsingHistory'
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
@@ -115,13 +120,54 @@ function resolveFileRetry(
 
   const image = createImageDownloadRequest(post, source.mediaIndex)
 
-  return image?.kind === source.kind ? image : undefined
+  return image?.kind === source.kind
+    && (!source.mediaId || image.mediaId === source.mediaId)
+    ? image
+    : undefined
 }
 
 /**
  * Registers extension lifecycle handlers and dispatches validated download messages to their task owners.
  */
 export default defineBackground(() => {
+  const expiryAlarm = 'expire-browsing-history'
+
+  function expireHistory() {
+    return expireVisits().catch(error =>
+      log.warn('Could not expire visits', error),
+    )
+  }
+
+  async function scheduleExpiry() {
+    // Recompute local midnight each day so daylight-saving shifts do not accumulate.
+    const midnight = new Date()
+
+    midnight.setHours(24, 0, 0, 0)
+    await browser.alarms.create(expiryAlarm, { when: midnight.getTime() })
+  }
+
+  browser.runtime.onStartup?.addListener(expireHistory)
+  browser.alarms.onAlarm.addListener(alarm => {
+    if (alarm.name === expiryAlarm) {
+      expireHistory()
+      scheduleExpiry().catch(error =>
+        log.warn('Could not schedule history expiry', error),
+      )
+    }
+  })
+  // A browser restart may discard the alarm. Leave an existing deadline intact.
+  browser.alarms
+    .get(expiryAlarm)
+    .then(alarm => {
+      if (!alarm) {
+        return scheduleExpiry()
+      }
+    })
+    .catch(error => log.warn('Could not restore history expiry', error))
+
+  // Compare stable queue identities so byte progress never triggers an IndexedDB sweep.
+  let retainedTasks: Map<number, number> | undefined
+
   async function resumeDownload(id: number) {
     const started = createDeferred<void>()
     const onChanged: Parameters<
@@ -201,6 +247,29 @@ export default defineBackground(() => {
     async writeRecords(records) {
       await downloadRecords.setValue(records)
       scheduleArchiveUpdate?.()
+      const current = new Map<number, number>()
+
+      for (const record of records) {
+        if (record.queueId && record.startedAt) {
+          current.set(record.queueId, record.startedAt)
+        }
+      }
+
+      if (
+        !retainedTasks
+        || [...retainedTasks].some(([id, time]) => current.get(id) !== time)
+      ) {
+        try {
+          await pruneDownloadLinks(current)
+        } catch (error) {
+          retainedTasks = undefined
+          log.warn('Could not remove obsolete history links', error)
+
+          return
+        }
+      }
+
+      retainedTasks = current
     },
     readPreferences: readDownloadPreferences,
     /**
@@ -333,6 +402,18 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
+
+      if (
+        isString(type)
+        && type.startsWith('visits-')
+        && type !== 'visits-changed'
+      ) {
+        handleHistory(message, sender, manager.getHistorySnapshot)
+          .then(sendResponse)
+          .catch(() => sendResponse(null))
+
+        return true
+      }
 
       if (
         isString(type)
@@ -699,7 +780,16 @@ export default defineBackground(() => {
           }
         }
 
-        if (request.type === 'download-action' && request.action === 'retry') {
+        if (request.type === 'download-action' && request.action !== 'retry') {
+          return manager.performAction(request.downloadId, request.action)
+        }
+
+        const onReserved = await getHistoryAdmission(
+          sender,
+          request.type === 'download-action' ? request.downloadId : undefined,
+        ).catch(() => undefined)
+
+        if (request.type === 'download-action') {
           const source = await manager.findRetrySource(request.downloadId)
 
           if (source) {
@@ -724,7 +814,7 @@ export default defineBackground(() => {
                 }
               }
 
-              return manager.retryFile(request.downloadId, original)
+              return manager.retryFile(request.downloadId, original, onReserved)
             }
 
             if (
@@ -737,13 +827,14 @@ export default defineBackground(() => {
             ) {
               return manager.performAction(request.downloadId, request.action, {
                 retryTabId: tabId,
+                onReserved,
               })
             }
           }
-        }
 
-        if (request.type === 'download-action') {
-          return manager.performAction(request.downloadId, request.action)
+          return manager.performAction(request.downloadId, request.action, {
+            onReserved,
+          })
         }
 
         const { force, ...submission } = request
@@ -759,12 +850,17 @@ export default defineBackground(() => {
             ok: true,
             results: await manager.enqueueBatch(submission.requests, {
               force,
+              onReserved,
               sourceTabId,
             }),
           }
         }
 
-        return manager.enqueueDownload(submission, { force, sourceTabId })
+        return manager.enqueueDownload(submission, {
+          force,
+          sourceTabId,
+          onReserved,
+        })
       }
 
       handleMessage()

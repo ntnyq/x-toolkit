@@ -349,3 +349,18 @@ test('combined quality selection applies saved caps, preserves MP4 ties and subm
     normalizeDownloadBatch({ type: 'download-videos', requests: selected }),
   ).toMatchObject([{ type: 'download-hls' }])
 })
+
+test('history initially selects only unsaved media and allows reselection', () => {
+  stubGlobals({ computed, shallowRef, toValue })
+  const selection = usePageMediaSelection({
+    posts: [createPost('123', 3)],
+    quality: 'highest',
+    completedMedia: [1],
+  })
+
+  expect(selection.createRequests().map(item => item.mediaIndex)).toEqual([
+    2, 3,
+  ])
+  selection.setRowChecked('123:1', true)
+  expect(selection.selectedCount.value).toBe(3)
+})
