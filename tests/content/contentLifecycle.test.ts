@@ -271,7 +271,10 @@ function createPageHarness(
    */
   let mutationCallback = (_records: Mutation[]) => {}
   let disconnected = false
-  const location = { href, origin: 'https://x.com' }
+  const location = new URL(href)
+  const observe = vi.fn()
+  const disconnect = vi.fn()
+  let deliver = (_names: string[]) => {}
 
   stubGlobals({
     window: {
@@ -283,6 +286,22 @@ function createPageHarness(
       clearTimeout,
       requestAnimationFrame: (callback: () => void) => setTimeout(callback, 16),
       cancelAnimationFrame: clearTimeout,
+      PerformanceObserver: class {
+        constructor(
+          callback: (list: { getEntries: () => { name: string }[] }) => void,
+        ) {
+          deliver = names =>
+            callback({
+              getEntries() {
+                return names.map(name => ({
+                  name,
+                }))
+              },
+            })
+        }
+        observe = observe
+        disconnect = disconnect
+      },
     },
     document: {
       body: {},
@@ -331,6 +350,13 @@ function createPageHarness(
     ...harness,
     location,
     pageMedia,
+    observe,
+    disconnect,
+    play(...names: string[]) {
+      deliver(names)
+      vi.runAllTimers()
+    },
+
     mutate: (nodeName = 'DIV') => mutationCallback([{ target: { nodeName } }]),
     isDisconnected: () => disconnected,
   }
@@ -678,4 +704,192 @@ test('only the matching visible video exposes a playlist to the background, incl
   capture({ id: '123', media: [video] })
   expect(pageMedia.findVisibleHlsVideo(identity)).toBeUndefined()
   invalidate()
+})
+
+function createPlaybackHarness(withPhoto = false) {
+  const href = 'https://x.com/author/status/123'
+  const harness = createPageHarness(href)
+  const video = {
+    src: 'blob:https://x.com/player',
+    poster:
+      'https://pbs.twimg.com/amplify_video_thumb/456/img/preview?format=jpg&name=medium',
+    closest: vi.fn<() => object | null>(() => null),
+    querySelectorAll: () => [],
+  }
+  const players = [video]
+  const photo = {
+    href: `${href}/photo/1`,
+    querySelector() {
+      return {
+        src: 'https://pbs.twimg.com/media/photo.jpg',
+      }
+    },
+  }
+  const article = {
+    querySelector: () => null,
+    querySelectorAll(selector: string) {
+      if (selector === 'video') {
+        return players
+      }
+
+      if (selector.includes('aria-current')) {
+        return [{ href }]
+      }
+
+      if (withPhoto && selector.includes('/photo/')) {
+        return [photo]
+      }
+
+      return []
+    },
+  }
+
+  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
+    article,
+  ] as unknown as NodeListOf<Element>)
+
+  return {
+    ...harness,
+    video,
+    players,
+  }
+}
+
+const master = 'https://video.twimg.com/amplify_video/456/pl/master.m3u8?tag=29'
+
+test('recovers a playing blob video when the initial post response was missed', () => {
+  const { pageMedia, play, observe, disconnect, invalidate } =
+    createPlaybackHarness()
+
+  play(master)
+  const [post] = pageMedia.snapshot.value.posts
+
+  expect(post?.media).toMatchObject([
+    { id: '456', kind: 'video', hasHls: true },
+  ])
+  expect(post?.media[0]).not.toHaveProperty('hlsUrl')
+  expect(
+    pageMedia.findVisibleHlsVideo({
+      postId: '123',
+      mediaId: '456',
+      mediaIndex: 1,
+    })?.playlist,
+  ).toBe(master)
+  expect(observe).toHaveBeenCalledWith({ type: 'resource', buffered: true })
+  invalidate()
+  expect(disconnect).toHaveBeenCalledOnce()
+})
+
+test('adds a late video to a photo-only post and merges subsequent full metadata', () => {
+  const { pageMedia, play, capture } = createPlaybackHarness(true)
+
+  pageMedia.scan()
+  expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
+    { kind: 'photo' },
+  ])
+  play(master)
+  const [mixed] = pageMedia.snapshot.value.posts
+
+  expect(mixed?.media).toMatchObject([
+    { kind: 'photo' },
+    { kind: 'video', id: '456' },
+  ])
+  expect(
+    pageMedia.findVisibleHlsVideo({
+      postId: '123',
+      mediaId: '456',
+      mediaIndex: 2,
+    })?.playlist,
+  ).toBe(master)
+
+  const url =
+    'https://video.twimg.com/amplify_video/456/vid/720x1280/source.mp4'
+
+  capture({
+    id: '123',
+    author: 'author',
+    media: [
+      {
+        id: '234',
+        kind: 'photo',
+        imageUrl: 'https://pbs.twimg.com/media/photo.jpg',
+      },
+      { id: '456', kind: 'video', variants: [{ url }] },
+    ],
+  })
+  pageMedia.scan()
+  expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
+    { kind: 'photo', id: '234' },
+    { kind: 'video', id: '456', variants: [{ url }] },
+  ])
+})
+
+test('ignores other players, quoted videos, unrelated hosts and child playlists', () => {
+  const { pageMedia, play, video } = createPlaybackHarness()
+
+  play(
+    master.replace('456', '789'),
+    master.replace('amplify_video', 'ext_tw_video'),
+    master.replace('video.twimg.com', 'video.twimg.com.example'),
+    master.replace('pl/master', 'pl/avc1/720x1280/child'),
+    master.replace('https:', 'http:'),
+  )
+  expect(pageMedia.snapshot.value.posts).toEqual([])
+  video.closest.mockReturnValue({})
+  play(master)
+  expect(pageMedia.snapshot.value.posts).toEqual([])
+})
+
+test('keeps gallery order when the image and video are first seen together', () => {
+  const { pageMedia, play } = createPlaybackHarness(true)
+
+  play(master)
+  expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
+    { kind: 'photo' },
+    { kind: 'video' },
+  ])
+})
+
+test('recovers videos that start playing separately in the same post', () => {
+  const { pageMedia, play, video, players } = createPlaybackHarness()
+
+  players.push({ ...video, poster: video.poster.replace('456', '789') })
+  play(master)
+  play(master.replace('456', '789'))
+  expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
+    { id: '456' },
+    { id: '789' },
+  ])
+})
+
+test('does not restore an unavailable video from playback entries', () => {
+  const { pageMedia, play, capture } = createPlaybackHarness()
+
+  capture({
+    id: '123',
+    media: [{ id: '456', kind: 'video', unavailableReason: 'Blocked' }],
+  })
+  play(master)
+  expect(
+    pageMedia.findVisibleHlsVideo({
+      postId: '123',
+      mediaId: '456',
+      mediaIndex: 1,
+    }),
+  ).toBeUndefined()
+  expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
+    { hasHls: false, unavailableReason: 'Blocked' },
+  ])
+})
+
+test('skips playlist entries on private message routes', () => {
+  const { location, pageMedia, play } = createPlaybackHarness()
+
+  for (const path of ['/messages/123', '/i/chat/123']) {
+    location.pathname = path
+    play(master)
+    location.pathname = '/author/status/123'
+    pageMedia.scan()
+    expect(pageMedia.snapshot.value.posts).toEqual([])
+  }
 })

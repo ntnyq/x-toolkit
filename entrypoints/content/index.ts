@@ -1,7 +1,7 @@
 import '~/assets/tailwind.css'
 import { createDeferred } from '@ntnyq/utils'
 import * as v from 'valibot'
-import { createApp, h, shallowRef } from 'vue'
+import { createApp, h, shallowRef, watchEffect } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { X_MATCHES } from '~/constants/video'
@@ -9,6 +9,7 @@ import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
+import { watchLanguage } from '~/utils/language'
 import App from './App.vue'
 import { observeArticleControls } from './articleControls'
 import { observeBrowsingHistory } from './browsingHistory'
@@ -32,6 +33,10 @@ export default defineContentScript({
    * @throws When the floating panel's shadow UI cannot be created.
    */
   async main(ctx) {
+    const language = watchLanguage()
+
+    ctx.onInvalidated(() => stopExtensionListener(language.stop))
+
     const archive = observeProfile(ctx)
     const pageMedia = createPageMedia(ctx, archive.handleEmbeddedProfile)
     const route = shallowRef(
@@ -130,7 +135,7 @@ export default defineContentScript({
       ),
     )
 
-    await waitForBody(ctx)
+    await Promise.all([waitForBody(ctx), language.ready])
 
     if (ctx.isInvalid) {
       return
@@ -148,8 +153,15 @@ export default defineContentScript({
        * @returns The mounted Vue application for later teardown.
        */
       onMount(container) {
-        container.lang = i18n.t('extension.language')
         const app = createApp({
+          /**
+           * Keeps the shadow container's language in sync with the extension.
+           */
+          setup() {
+            watchEffect(() => {
+              container.lang = i18n.t('extension.language')
+            })
+          },
           /**
            * Renders the floating panel with current capture, visibility, and selection state.
            *

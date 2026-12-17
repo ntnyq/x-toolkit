@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="550" viewBox="0 0 1080 550">
+  <title>当前视频 · 片段工具</title>
+  <desc>
+    左侧是海岸视频和原生播放条，右侧工具卡展示 A/B 区间、缓冲与导出入口。
+  </desc>
+  <defs>
+    <linearGradient id="a" x2=".2" y2="1">
+      <stop stop-color="#203e5c"/>
+      <stop offset=".55" stop-color="#a2afb0"/>
+      <stop offset="1" stop-color="#f4c397"/>
+    </linearGradient>
+    <linearGradient id="b" x2=".9" y2="1">
+      <stop stop-color="#48787a"/>
+      <stop offset="1" stop-color="#183847"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="550" fill="#101822" rx="20"/>
+  <g fill="#f5f7fa" font-family="system-ui, sans-serif">
+    <text x="32" y="37" fill="#88d7cb" font-size="13" letter-spacing="2">X TOOLKIT   /   PLAYER STUDY   01</text>
+    <text x="32" y="82" font-size="30" font-weight="700">当前视频</text>
+    <text x="190" y="80" fill="#c1ced5" font-size="15">时间线 · 工具已展开</text>
+    <svg width="634" height="339" x="32" y="108" viewBox="0 0 634 339">
+      <rect width="634" height="339" fill="url(#a)" rx="12"/>
+      <circle cx="451" cy="151" r="31" fill="#ffdbab"/>
+      <path fill="#6d8081" d="M0 175q80-36 161-10t165 3q74-23 138-2t170-9v103H0Z"/>
+      <path fill="url(#b)" d="M0 191q126-5 251 2t383-8v154H0Z"/>
+      <path fill="#35575b" d="m0 125 52 13 58 39 45 3 62 40-67 12-32 18L0 262Z"/>
+      <path fill="#73837a" d="m0 111 53 21 26 20-28 4-51-13Z"/>
+      <path fill="none" stroke="#b5ccbf" stroke-width="2" d="M0 270q130-17 193-41M24 278q103-11 136-25m202-51 72-1m-49 8 38-1m-30 7 25-1" opacity=".8"/>
+      <rect width="141" height="36" x="477" y="16" fill="#183830" rx="18"/>
+      <text x="547" y="40" fill="#bcf2dc" font-size="15" text-anchor="middle">播放器工具 ▴</text>
+      <path fill="#101923" d="M0 280h634v59H0z"/>
+      <rect width="598" height="4" x="18" y="290" fill="#566571" rx="2"/>
+      <rect width="157" height="4" x="18" y="290" fill="#9de1cf" rx="2"/>
+      <text x="18" y="321" font-size="16">Ⅱ<tspan dx="1em">00:18 / 01:10</tspan></text>
+      <text x="455" y="321" font-size="15">1.25×<tspan dx="1em"> 字幕</tspan><tspan dx="1em"> 全屏</tspan></text>
+    </svg>
+    <text x="34" y="483" font-size="18" font-weight="600">海岸的清晨</text>
+    <text x="34" y="512" fill="#b5c5ce" font-size="14">焦点在播放区时<tspan dx="1em"> Space 播放 / 暂停</tspan><tspan dx="1em"> ·</tspan><tspan dx="1em"> ← → 跳转 5 秒</tspan></text>
+    <rect width="362" height="418" x="686" y="108" fill="#202d39" stroke="#40505c" rx="14"/>
+    <text x="706" y="146" font-size="20" font-weight="700">播放器工具</text>
+    <text x="987" y="145" fill="#b5c5ce" font-size="14">收起</text>
+    <text x="721" y="183" fill="#bfccd4" font-size="16">播放</text>
+    <text x="801" y="183" fill="#a6ebd6" font-size="16">片段</text>
+    <path stroke="#45545e" d="M706 196h322"/>
+    <path stroke="#95dfc9" stroke-width="3" d="M785 196h64"/>
+    <text x="706" y="225" fill="#b9cbd2" font-size="13">1920 × 1080<tspan dx="1em"> ·</tspan><tspan dx="1em"> 缓冲 8.2 秒</tspan><tspan dx="1em"> ·</tspan><tspan dx="1em"> 码率未知</tspan></text>
+    <text x="706" y="259" font-size="15">A<tspan dx="1em">开始</tspan></text>
+    <text x="878" y="259" font-size="15">B<tspan dx="1em">结束</tspan></text>
+    <g fill="#16212b" stroke="#526470">
+      <rect width="149" height="39" x="706" y="270" rx="7"/>
+      <rect width="150" height="39" x="878" y="270" rx="7"/>
+    </g>
+    <g font-size="19">
+      <text x="718" y="296">00:12.5</text>
+      <text x="890" y="296">00:25.0</text>
+    </g>
+    <g fill="#a6ebd6" font-size="13">
+      <text x="706" y="330">取当前时间</text>
+      <text x="878" y="330">取当前时间</text>
+    </g>
+    <path stroke="#526470" stroke-width="4" d="M706 354h322"/>
+    <path stroke="#9de1cf" stroke-width="5" d="M765 354h57"/>
+    <g fill="#9de1cf">
+      <circle cx="765" cy="354" r="5"/>
+      <circle cx="822" cy="354" r="5"/>
+    </g>
+    <text x="706" y="388" font-size="15">循环预览 · 12.5 秒</text>
+    <rect width="43" height="22" x="984" y="370" fill="#98dbc6" rx="11"/>
+    <circle cx="1015" cy="381" r="8" fill="#173b36"/>
+    <rect width="322" height="40" x="706" y="407" fill="#a4e6d0" rx="8"/>
+    <text x="867" y="433" fill="#12362e" font-size="16" font-weight="650" text-anchor="middle">下载片段…</text>
+    <text x="706" y="477" font-size="15">提取音频…</text>
+    <text x="948" y="477" font-size="15">播放器设置</text>
+    <text x="706" y="508" fill="#bdcbd3" font-size="12">导出前确认范围与格式</text>
+  </g>
+</svg>

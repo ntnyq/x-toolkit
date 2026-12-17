@@ -16,12 +16,14 @@ import { useDownloadPreferences } from '../composables/useDownloadPreferences'
 import {
   DOWNLOAD_BUTTON_POSITION_OPTIONS,
   MAX_CONCURRENCY,
+  MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
 } from '../constants'
 import {
   concurrencySetting,
   downloadButtonPositionSetting,
   gifDownloadFormatSetting,
+  mixedMediaPrioritySetting,
   qualitySetting,
   saveAsSetting,
   toolbarButtonSetting,
@@ -29,6 +31,7 @@ import {
 import {
   normalizeDownloadButtonPosition,
   normalizeGifDownloadFormat,
+  normalizeMixedMediaPriority,
   normalizeQuality,
 } from '../utils/preferences'
 import FilenameSettings from './FilenameSettings.vue'
@@ -114,6 +117,17 @@ function updateDownloadButtonPosition(value: string) {
  */
 function updateQuality(value: string) {
   return savePreference(() => qualitySetting.setValue(normalizeQuality(value)))
+}
+
+/**
+ * Saves the selection rule for double-clicking the post download icon.
+ *
+ * @param value - Media priority selected in the download settings.
+ */
+function updateMixedMediaPriority(value: string) {
+  return savePreference(() =>
+    mixedMediaPrioritySetting.setValue(normalizeMixedMediaPriority(value)),
+  )
 }
 
 /**
@@ -210,6 +224,38 @@ function updateConcurrency(value: number) {
         <SelectContent>
           <SelectItem
             v-for="option in DOWNLOAD_BUTTON_POSITION_OPTIONS"
+            :key="option.value"
+            :value="option.value"
+            >{{ i18n.t(option.label) }}</SelectItem
+          >
+        </SelectContent>
+      </Select>
+    </div>
+    <div
+      v-if="preferences.useNewUi"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+    >
+      <Label
+        for="mixed-media-priority"
+        class="text-sm"
+      >
+        {{ i18n.t('settings.mixedMediaPriority') }}
+      </Label>
+      <Select
+        @update:model-value="updateMixedMediaPriority"
+        :model-value="preferences.mixedMediaPriority"
+        :disabled="!isReady || isSaving"
+      >
+        <SelectTrigger
+          id="mixed-media-priority"
+          aria-describedby="mixed-media-priority-help"
+          class="text-xs"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem
+            v-for="option in MIXED_MEDIA_PRIORITY_OPTIONS"
             :key="option.value"
             :value="option.value"
             >{{ i18n.t(option.label) }}</SelectItem
@@ -329,6 +375,12 @@ function updateConcurrency(value: number) {
         id="download-button-position-help"
       >
         {{ i18n.t('settings.downloadButtonPositionHelp') }}
+      </p>
+      <p
+        v-if="preferences.useNewUi"
+        id="mixed-media-priority-help"
+      >
+        {{ i18n.t('settings.mixedMediaPriorityHelp') }}
       </p>
       <p id="default-quality-help">{{ i18n.t('settings.qualityHelp') }}</p>
       <p id="gif-download-format-help">

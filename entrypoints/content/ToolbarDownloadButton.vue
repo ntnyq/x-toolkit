@@ -11,6 +11,7 @@ import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { DuplicateDownloadNotice } from '~/features/downloads/components'
 import { useQuickDownload } from '~/features/media-selection/composables'
+import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
 
@@ -34,6 +35,10 @@ provideOverlayTarget(overlayRef)
 
 const pageTheme = usePageTheme()
 const { themeStyle } = useTheme()
+/**
+ * Shared settings reflect changes made while the timeline stays open.
+ */
+const { preferences, isReady } = useDownloadPreferences()
 const {
   isPending,
   requestError,
@@ -82,6 +87,11 @@ function handleClick(event: MouseEvent) {
   }
 }
 
+/**
+ * Downloads the preferred media or opens the panel if the selection is not ready.
+ *
+ * @param event - Toolbar double-click checked for a trusted user gesture.
+ */
 async function handleDoubleClick(event: MouseEvent) {
   cancelPanelOpen()
 
@@ -89,13 +99,13 @@ async function handleDoubleClick(event: MouseEvent) {
     return
   }
 
-  if (!quickRequests.value.length) {
+  if (!isReady.value || !quickRequests.value.length) {
     emit('open')
 
     return
   }
 
-  await submitQuickDownload('batch')
+  await submitQuickDownload('batch', preferences.value.mixedMediaPriority)
 }
 
 function confirmDuplicate(event: MouseEvent) {

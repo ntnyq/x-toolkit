@@ -142,10 +142,13 @@ const position = computed(
 /**
  * Month and day formatted using the extension language.
  */
-const dateFormat = new Intl.DateTimeFormat(i18n.t('extension.language'), {
-  month: 'short',
-  day: 'numeric',
-})
+const dateFormat = computed(
+  () =>
+    new Intl.DateTimeFormat(i18n.t('extension.language'), {
+      month: 'short',
+      day: 'numeric',
+    }),
+)
 
 /**
  * Translation lookup for this view.

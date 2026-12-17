@@ -566,3 +566,44 @@ test('publishes merged media after partial responses for the same post', () => {
     },
   })
 })
+
+test('captures mixed posts on public profile timeline navigation without matching unrelated queries', async () => {
+  const response = Response.json({
+    data: {
+      user_result_by_screen_name: {
+        result: {
+          timeline: [
+            {
+              rest_id: payload.rest_id,
+              media_entities2: [
+                {
+                  type: 'photo',
+                  id_str: '2',
+                  media_url_https: 'https://pbs.twimg.com/media/sample.jpg',
+                },
+                ...payload.legacy.extended_entities.media,
+              ],
+            },
+          ],
+        },
+      },
+    },
+  })
+  const harness = createHarness(response)
+  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const clone = vi.spyOn(response, 'clone')
+
+  await fetch('https://api.x.com/graphql/hash/UserOriginalsTimelineExtra')
+  expect(clone).not.toHaveBeenCalled()
+  await fetch('https://api.x.com/graphql/hash/UserOriginalsTimeline')
+  expect(clone).toHaveBeenCalledOnce()
+  await vi.waitFor(() => {
+    expect(harness.messages.at(-1)).toMatchObject({
+      type: 'post',
+      post: {
+        id: payload.rest_id,
+        media: [{ kind: 'photo' }, { kind: 'video' }],
+      },
+    })
+  })
+})

@@ -1,7 +1,7 @@
 import '~/assets/tailwind.css'
-import { localizeDocument } from '~/utils/i18n'
+import { initializeLocalizedDocument } from '~/utils/i18n'
 import App from './App.vue'
 
-localizeDocument()
+await initializeLocalizedDocument()
 
 createApp(App).mount('#app')

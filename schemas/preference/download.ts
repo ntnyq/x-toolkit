@@ -3,9 +3,11 @@ import {
   DEFAULT_CONCURRENCY,
   DEFAULT_DOWNLOAD_BUTTON_POSITION,
   DEFAULT_FILENAME_TEMPLATE,
+  DEFAULT_MIXED_MEDIA_PRIORITY,
   DEFAULT_QUALITY,
   DOWNLOAD_BUTTON_POSITION_OPTIONS,
   MAX_CONCURRENCY,
+  MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
 } from '~/features/preferences/constants'
 import { validateFilenameTemplate } from '~/features/preferences/utils/filename'
@@ -72,6 +74,14 @@ export const PreferenceFields = {
    * @default 'mp4'
    */
   gifDownloadFormat: v.fallback(GifDownloadFormatSchema, 'mp4'),
+  /**
+   * Media to download on a toolbar double-click when multiple types are available.
+   * @default 'video'
+   */
+  mixedMediaPriority: v.fallback(
+    v.picklist(MIXED_MEDIA_PRIORITY_OPTIONS.map(option => option.value)),
+    DEFAULT_MIXED_MEDIA_PRIORITY,
+  ),
   /**
    * Rendition preference when the user has not selected a specific version.
    * @default 'highest'

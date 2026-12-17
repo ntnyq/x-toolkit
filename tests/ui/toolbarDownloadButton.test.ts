@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
 import ToolbarDownloadButton from '../../entrypoints/content/ToolbarDownloadButton.vue'
+import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
 import type { DownloadRequest } from '../../features/downloads/types'
@@ -9,6 +10,14 @@ import type { MediaPost } from '../../types/video'
 const useDownloadSubmission = vi.hoisted(() => vi.fn())
 
 const sendMessage = vi.hoisted(() => vi.fn())
+const useDownloadPreferences = vi.hoisted(() => vi.fn())
+
+vi.mock(
+  '../../features/preferences/composables/useDownloadPreferences',
+  () => ({
+    useDownloadPreferences,
+  }),
+)
 
 vi.mock('#imports', () => ({
   browser: { runtime: { sendMessage } },
@@ -118,8 +127,11 @@ function createButton(value: MediaPost | undefined = post) {
   const scope = vue.effectScope()
   const requestError = vue.shallowRef('')
   const duplicateRequests = vue.shallowRef<DownloadRequest[]>([])
+  const preferences = vue.shallowRef(normalizePreferences({}))
+  const isReady = vue.shallowRef(true)
   let confirmations = 0
 
+  useDownloadPreferences.mockReturnValue({ preferences, isReady })
   useDownloadSubmission.mockReturnValue({
     isPending,
     requestError,
@@ -153,6 +165,8 @@ function createButton(value: MediaPost | undefined = post) {
     events,
     scope,
     isPending,
+    preferences,
+    isReady,
     get confirmations() {
       return confirmations
     },
@@ -311,4 +325,101 @@ test('dismissing toolbar feedback clears duplicate and error notices without con
   expect(button.confirmations).toBe(0)
   button.requestError.value = 'failed'
   expect(button.state.hasNotice.value).toBe(true)
+})
+
+const mixedPost: MediaPost = {
+  ...post,
+  media: [
+    {
+      id: '10',
+      kind: 'photo',
+      imageUrl: 'https://pbs.twimg.com/media/example.jpg',
+      variants: [],
+      hasHls: false,
+    },
+    { id: '20', kind: 'video', variants: [], hasHls: true },
+    ...post.media,
+    {
+      id: '30',
+      kind: 'animated_gif',
+      variants: post.media[0]!.variants,
+      hasHls: false,
+    },
+  ],
+}
+
+test('double-click prefers every available video at its original index, including HLS', async ({
+  onTestFinished,
+}) => {
+  const button = createButton(mixedPost)
+
+  onTestFinished(() => button.scope.stop())
+  const rendition = { width: 2160, height: 3840, bitrate: 12000000 }
+
+  sendMessage.mockResolvedValueOnce([rendition])
+  await button.state.handleDoubleClick(click(2))
+  expect(button.calls).toMatchObject([
+    [
+      { type: 'download-hls', mediaIndex: 2, mediaId: '20', rendition },
+      {
+        type: 'download-video',
+        mediaIndex: 3,
+        url: 'https://video.twimg.com/high.mp4',
+      },
+    ],
+  ])
+})
+
+test('changes between photos and all media apply to mounted buttons without unnecessary playlist lookups', async ({
+  onTestFinished,
+}) => {
+  const button = createButton(mixedPost)
+
+  onTestFinished(() => button.scope.stop())
+  sendMessage.mockClear()
+  button.preferences.value = normalizePreferences({
+    mixedMediaPriority: 'photo',
+  })
+  await button.state.handleDoubleClick(click(2))
+  expect(sendMessage).not.toHaveBeenCalled()
+  expect(button.calls).toMatchObject([
+    [{ type: 'download-image', mediaIndex: 1 }],
+  ])
+  button.preferences.value = normalizePreferences({ mixedMediaPriority: 'all' })
+  sendMessage.mockResolvedValueOnce([])
+  await button.state.handleDoubleClick(click(2))
+  expect(button.calls[1]?.map(request => request.mediaIndex)).toEqual([
+    1, 2, 3, 4,
+  ])
+})
+
+test('double-click falls back to available media and avoids guessing before preferences load', async ({
+  onTestFinished,
+}) => {
+  const button = createButton({
+    ...post,
+    media: [
+      mixedPost.media[0]!,
+      { ...mixedPost.media[1]!, unavailableReason: 'blocked' },
+    ],
+  })
+
+  onTestFinished(() => button.scope.stop())
+  button.isReady.value = false
+  await button.state.handleDoubleClick(click(2))
+  expect(button.events).toEqual(['open'])
+  expect(button.calls).toEqual([])
+  button.isReady.value = true
+  await button.state.handleDoubleClick(click(2))
+  expect(button.calls[0]).toMatchObject([
+    { type: 'download-image', mediaIndex: 1 },
+  ])
+  button.props.post = post
+  button.preferences.value = normalizePreferences({
+    mixedMediaPriority: 'photo',
+  })
+  await button.state.handleDoubleClick(click(2))
+  expect(button.calls[1]).toMatchObject([
+    { type: 'download-video', mediaIndex: 1 },
+  ])
 })

@@ -535,6 +535,7 @@ settings:
   concurrentDownloads: Concurrent downloads
   confirmEachSave: Confirm each save location.
   defaultQuality: Default quality
+  downloadAll: Download all
   downloadButtonPosition: Download button position
   downloadButtonPositionHelp: The top-right position places the icon to the left of the post’s More (⋯) button. Changes apply immediately.
   downloads: Downloads
@@ -542,11 +543,18 @@ settings:
   gifAsMp4: Save as MP4
   gifDownloadFormat: GIF download format
   gifDownloadFormatHelp: Applies to animations marked as GIF on X. Converted GIF files are usually larger.
+  language: Interface language
+  languageAuto: Automatic
+  languageHelp: Automatic follows your browser’s language preferences.
   legacyUiDeprecated: The legacy download UI will be deprecated soon. We recommend enabling the new download UI.
+  mixedMediaPriority: Double-click on mixed posts
+  mixedMediaPriorityHelp: Double-clicking downloads only the preferred type. If none are available, it downloads all available media.
   newUi: New download UI
-  newUiHelp: Choose where the download icon appears. Click to open the download panel; double-click to save all available media at the highest quality.
+  newUiHelp: Click the icon to open the download panel. Double-click to download at the highest quality.
   positionActionRow: Post action row
   positionPostHeader: Post top right
+  preferImages: Images first
+  preferVideos: Videos first
   qualityHelp: Used for quick and batch downloads. Chooses the best resolution within the target; portrait videos use the shorter edge. “Save space” prefers a lower bitrate.
   readFailed: Could not read download settings. Open the page again.
   rules: Download rules

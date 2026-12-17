@@ -173,12 +173,13 @@ async function createContent(
       body: {},
       querySelectorAll: () => (article.isConnected ? [article] : []),
     },
-    window: {},
+    window: new EventTarget(),
     location: new URL('https://x.com/home'),
     getComputedStyle: (element: { style: unknown }) => element.style,
   })
   vi.resetModules()
-  using _vue = vi.doMock('vue', () => ({
+  using _vue = vi.doMock('vue', async importOriginal => ({
+    ...(await importOriginal<typeof import('vue')>()),
     shallowRef,
     h(component: string, props: Record<string, unknown>) {
       if (component === './App.vue') {
@@ -205,6 +206,10 @@ async function createContent(
   using _imports = vi.doMock('#imports', () => ({
     defineContentScript,
     browser: {
+      storage: {
+        local: { get: async () => ({}) },
+        onChanged: { addListener() {}, removeListener() {} },
+      },
       runtime: {
         get id() {
           return extensionId

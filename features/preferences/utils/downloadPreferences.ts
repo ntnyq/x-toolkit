@@ -4,6 +4,7 @@ import {
   DEFAULT_CONCURRENCY,
   DEFAULT_DOWNLOAD_BUTTON_POSITION,
   DEFAULT_FILENAME_TEMPLATE,
+  DEFAULT_MIXED_MEDIA_PRIORITY,
   DEFAULT_QUALITY,
 } from '../constants'
 import { normalizePreferences } from './preferences'
@@ -12,6 +13,7 @@ import type {
   DownloadButtonPosition,
   DownloadPreferences,
   GifDownloadFormat,
+  MixedMediaPriority,
 } from '../types'
 
 /**
@@ -39,6 +41,14 @@ export const downloadButtonPositionSetting =
   storage.defineItem<DownloadButtonPosition>('local:downloadButtonPosition', {
     fallback: DEFAULT_DOWNLOAD_BUTTON_POSITION,
   })
+/**
+ * Selection used when double-clicking the download icon on a mixed post.
+ * @default 'video'
+ */
+export const mixedMediaPrioritySetting = storage.defineItem<MixedMediaPriority>(
+  'local:mixedMediaPriority',
+  { fallback: DEFAULT_MIXED_MEDIA_PRIORITY },
+)
 /**
  * Maximum number of downloads the queue can start concurrently.
  * @default 3
@@ -84,6 +94,7 @@ const settings = {
   concurrency: concurrencySetting,
   useNewUi: toolbarButtonSetting,
   downloadButtonPosition: downloadButtonPositionSetting,
+  mixedMediaPriority: mixedMediaPrioritySetting,
   gifDownloadFormat: gifDownloadFormatSetting,
 } satisfies Record<keyof DownloadPreferences, unknown>
 

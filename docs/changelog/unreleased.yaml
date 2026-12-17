@@ -114,3 +114,45 @@ changes:
       - components/shared/ExtensionHelp.vue
       - entrypoints/welcome/App.vue
     commits: []
+  - id: interface-language
+    type: changelog.feature
+    messages:
+      en: In Appearance, choose one of five interface languages or follow your browser. Open extension views update immediately.
+      zh_CN: 可在「外观」中选择五种界面语言之一，或跟随浏览器语言。已打开的扩展界面会同步更新。
+      zh_TW: 可在「外觀」中選擇五種介面語言之一，或跟隨瀏覽器語言。已開啟的擴充功能介面會同步更新。
+      ja: 「外観」で表示言語を5言語から選ぶか、ブラウザーの言語に合わせられます。開いている拡張機能の画面にもすぐに反映されます。
+      ko: 모양 설정에서 5개 표시 언어 중 하나를 선택하거나 브라우저 언어를 따를 수 있습니다. 열려 있는 확장 프로그램 화면에도 바로 적용됩니다.
+    paths:
+      - features/preferences/components/LanguageSettings.vue
+      - utils/language.ts
+      - locales/index.ts
+      - entrypoints/content/index.ts
+    commits: []
+  - id: mixed-media-download-priority
+    type: changelog.feature
+    messages:
+      en: Double-clicking the download icon on mixed posts now saves videos by default. You can prioritize images or download everything. If the preferred type is unavailable, all available media are saved.
+      zh_CN: 双击混合媒体帖子的下载图标时，默认优先下载视频，也可设置为图片优先或全部下载。没有可下载的首选媒体时，会下载全部可用媒体。
+      zh_TW: 按兩下混合媒體貼文的下載圖示時，預設優先下載影片，也可設定為圖片優先或全部下載。若無可下載的偏好類型，會下載所有可用媒體。
+      ja: 複数の種類のメディアがあるポストでダウンロードアイコンをダブルクリックすると、既定では動画を優先します。画像優先またはすべて保存に変更できます。優先する種類がない場合は、保存可能なメディアをすべて保存します。
+      ko: 여러 유형의 미디어가 있는 게시물에서 다운로드 아이콘을 두 번 클릭하면 기본적으로 동영상을 우선 저장합니다. 이미지 우선 또는 모두 다운로드로 변경할 수 있습니다. 우선하는 유형이 없으면 다운로드 가능한 미디어를 모두 저장합니다.
+    paths:
+      - features/preferences/components/DownloadSettings.vue
+      - features/preferences/constants/download.ts
+      - entrypoints/content/ToolbarDownloadButton.vue
+      - features/media-selection/utils/selection.ts
+    commits: []
+  - id: missing-post-videos
+    type: changelog.fix
+    messages:
+      en: Fixed missing videos on profile timelines and in posts where videos start playing at different times. Images and videos detected together keep their gallery order.
+      zh_CN: 修复个人主页时间线和同一帖子内多段视频先后播放时漏识别视频的问题。同时识别到的图片和视频按原帖顺序排列。
+      zh_TW: 修正個人頁面時間軸和同一貼文中多部影片先後播放時漏掉影片的問題。同時偵測到的圖片和影片會依原貼文順序排列。
+      ja: プロフィールのタイムラインや、同じポスト内の複数の動画が別々に再生を始めたときに、一部の動画が検出されない問題を修正しました。同時に検出した画像と動画は元の順序で表示されます。
+      ko: 프로필 타임라인이나 한 게시물에서 여러 동영상이 서로 다른 시점에 재생될 때 일부 동영상이 누락되는 문제를 수정했습니다. 함께 감지한 이미지와 동영상은 원래 게시물 순서로 표시됩니다.
+    paths:
+      - entrypoints/capture.content.ts
+      - entrypoints/content/articleMedia.ts
+      - entrypoints/content/videoPlaylists.ts
+      - entrypoints/content/pageMedia.ts
+    commits: []

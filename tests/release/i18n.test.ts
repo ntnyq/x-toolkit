@@ -7,6 +7,7 @@ import { DOWNLOAD_STATE_LABELS } from '../../features/downloads/constants'
 import {
   DOWNLOAD_BUTTON_POSITION_OPTIONS,
   FILENAME_TOKEN_NAMES,
+  MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
 } from '../../features/preferences/constants'
 import { validateFilenameTemplate } from '../../features/preferences/utils/filename'
@@ -107,6 +108,7 @@ test.for(LOCALES)(
       ...FILENAME_TOKEN_NAMES.map(name => `filename.${name}`),
       ...QUALITY_OPTIONS.map(option => option.label),
       ...DOWNLOAD_BUTTON_POSITION_OPTIONS.map(option => option.label),
+      ...MIXED_MEDIA_PRIORITY_OPTIONS.map(option => option.label),
       ...THEME_PRESETS.map(preset => preset.label),
     ]) {
       expect(t(key)).toBeTruthy()

@@ -148,7 +148,6 @@ watchEffect(() => {
     style.setProperty(name, themeStyle.value[name] ?? null)
   }
 })
-document.title = `${i18n.t('archive.title')} · ${i18n.t('extension.name')}`
 </script>
 
 <template>

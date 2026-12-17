@@ -145,6 +145,18 @@ const excerpt = computed(() => {
 })
 
 /**
+ * Local time of day in the extension language.
+ */
+const clock = computed(
+  () =>
+    new Intl.DateTimeFormat(i18n.t('extension.language'), {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }),
+)
+
+/**
  * Icons for the supported history media types.
  */
 const mediaIcons = {
@@ -153,15 +165,6 @@ const mediaIcons = {
   animated_gif: Film,
   replay: Radio,
 }
-
-/**
- * Local time of day in the extension language.
- */
-const clock = new Intl.DateTimeFormat(i18n.t('extension.language'), {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
 
 /**
  * Translation lookup for this view.
@@ -177,8 +180,8 @@ const { t } = i18n
       class="relative pt-5 text-[13px] tabular-nums text-muted-foreground min-[700px]:border-r"
     >
       <span
-        :class="first && '!border-foreground !bg-foreground'"
-        class="absolute top-6 -right-[5px] hidden size-[9px] rounded-full border border-input bg-background ring-4 ring-background min-[700px]:block"
+        :class="first && 'border-foreground! bg-foreground!'"
+        class="absolute top-6 -right-1.25 hidden size-2.25 rounded-full border border-input bg-background ring-4 ring-background min-[700px]:block"
       />
       {{ clock.format(time) }}</time
     >

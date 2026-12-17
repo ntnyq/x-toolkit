@@ -10,6 +10,7 @@ import { Switch } from '~/components/ui/switch'
 import { useTheme } from '~/composables/useTheme'
 import { THEME_PRESETS } from '~/constants/theme'
 import { getThemeForeground, parseThemeColor } from '~/utils/ui/theme'
+import LanguageSettings from './LanguageSettings.vue'
 
 /**
  * Shared theme and storage status for the preset and custom controls.
@@ -57,6 +58,7 @@ watch(
 <template>
   <section class="space-y-6">
     <h2 class="text-xl font-semibold">{{ i18n.t('theme.title') }}</h2>
+    <LanguageSettings class="border-b pb-5" />
     <p class="text-sm text-muted-foreground">
       {{ i18n.t('theme.description') }}
     </p>

@@ -1,4 +1,4 @@
-import { createApp, h } from 'vue'
+import { createApp, h, watchEffect } from 'vue'
 import { i18n } from '#i18n'
 import { DEFAULT_DOWNLOAD_BUTTON_POSITION } from '~/features/preferences/constants'
 import {
@@ -240,8 +240,15 @@ export async function observeArticleControls(
          * @returns The mounted Vue application for later teardown.
          */
         onMount(container) {
-          container.lang = i18n.t('extension.language')
           const app = createApp({
+            /**
+             * Keeps the shadow container's language in sync with the extension.
+             */
+            setup() {
+              watchEffect(() => {
+                container.lang = i18n.t('extension.language')
+              })
+            },
             /**
              * Renders the inline button using the latest captured data for its post.
              *

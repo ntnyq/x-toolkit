@@ -2,10 +2,12 @@ import { filterFalsy } from '@ntnyq/utils'
 import {
   extractBroadcastIdFromUrl,
   extractPostIdFromUrl,
+  normalizeMediaId,
 } from '~/utils/video/identity'
 import { normalizePost } from '~/utils/video/posts'
 import { isXGifPreview, normalizeVariants } from '~/utils/video/variants'
 import type { MediaPost } from '~/types/video'
+import type { observeVideoPlaylists } from './videoPlaylists'
 
 /**
  * Checks for quoted content in both X layouts. A role="link" wrapper outside
@@ -130,11 +132,14 @@ export function readArticleBroadcastIds(article: Element) {
  * @param article - Post element whose links and players should be inspected.
  * @param currentPostId - Post ID from the current route, when available.
  * @param getPost - Looks up a captured post by ID.
+ * @param findPlaylist - Matches a blob player's poster to an observed master playlist.
+ * @returns Related post IDs and any media recovered from the article.
  */
 export function readArticleMedia(
   article: Element,
   currentPostId: string | undefined,
   getPost: (id: string) => MediaPost | undefined,
+  findPlaylist: ReturnType<typeof observeVideoPlaylists>,
 ) {
   const postId = resolveArticlePostId(article, currentPostId)
   const ids = readArticleBroadcastIds(article).map(id => `broadcast-${id}`)
@@ -170,13 +175,30 @@ export function readArticleMedia(
   const capturedMedia =
     getPost(postId)?.media.filter(item => !item.id.startsWith('dom-')) ?? []
   const [otherPostLink] = otherPostLinks
+  const capturedVideos = capturedMedia.filter(item => item.kind !== 'photo')
   const players =
     otherPostLinks.length > 1
-    || capturedMedia.some(item => item.kind !== 'photo')
+    || capturedVideos.some(item => item.unavailableReason !== undefined)
       ? []
       : [...article.querySelectorAll('video')]
   const domVideos = players.flatMap((video, index) => {
     if (isQuotedContent(video)) {
+      return []
+    }
+
+    // Blob players can start independently. Only fill gaps left by post metadata.
+    const playlist =
+      !otherPostLink && (video.currentSrc || video.src)?.startsWith('blob:')
+        ? findPlaylist(video.poster)
+        : undefined
+
+    if (
+      capturedVideos.length
+      && (!playlist
+        || capturedVideos.some(
+          item => normalizeMediaId(item.id) === playlist.id,
+        ))
+    ) {
       return []
     }
 
@@ -190,32 +212,37 @@ export function readArticleMedia(
       })),
     )
 
-    if (!variants.length) {
+    if (!variants.length && !playlist) {
       return []
     }
 
-    const kind = variants.every(variant =>
-      isXGifPreview(variant.url, video.poster),
-    )
-      ? 'animated_gif'
-      : undefined
+    const kind = playlist
+      ? 'video'
+      : variants.every(variant => isXGifPreview(variant.url, video.poster))
+        ? 'animated_gif'
+        : undefined
 
     // X can credit the original post inside a shared GIF's player.
     if (otherPostLink) {
       const player =
         video.closest('[data-testid="videoPlayer"]') ?? video.parentElement
 
-      if (!kind || player === article || !player?.contains(otherPostLink)) {
+      if (
+        kind !== 'animated_gif'
+        || player === article
+        || !player?.contains(otherPostLink)
+      ) {
         return []
       }
     }
 
     return [
       {
-        id: `dom-${index}`,
+        id: playlist?.id ?? `dom-${index}`,
         imageUrl: video.poster,
         variants,
-        hasHls: false,
+        hasHls: !!playlist,
+        hlsUrl: playlist?.hlsUrl,
         kind,
       },
     ]
@@ -246,6 +273,7 @@ export function readArticleMedia(
     return [
       {
         id: `dom-photo-${index}`,
+        position: Number(/\/photo\/(\d+)/.exec(link.href)?.[1]),
         kind: 'photo',
         imageUrl: image.currentSrc || image.src,
         altText: image.alt,
@@ -259,10 +287,23 @@ export function readArticleMedia(
     }
   }
 
+  // X numbers photo permalinks across the whole gallery, including videos.
+  const media: ((typeof domVideos)[number] | (typeof domPhotos)[number])[] = [
+    ...domVideos,
+  ]
+
+  for (const photo of domPhotos) {
+    media.splice(
+      photo.position > 0 ? photo.position - 1 : media.length,
+      0,
+      photo,
+    )
+  }
+
   const post = normalizePost({
     id: postId,
     text: article.querySelector('[data-testid="tweetText"]')?.textContent ?? '',
-    media: [...domVideos, ...domPhotos],
+    media,
   })
 
   return {

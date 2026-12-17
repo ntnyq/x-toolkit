@@ -1,6 +1,7 @@
 import { isUndefined } from '@ntnyq/utils'
 import { useIntervalFn } from '@vueuse/core'
 import * as v from 'valibot'
+import { computed } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { PAGE_MEDIA_REFRESH_INTERVAL_MS } from '~/constants/video'
@@ -20,7 +21,18 @@ export function useCurrentTabMedia() {
     captureReady: false,
   })
   const isLoading = shallowRef(true)
-  const requestError = shallowRef('')
+  /**
+   * Keeps the current connection error available in the active interface language.
+   */
+  const requestErrorKey = shallowRef<
+    'page.disconnected' | 'page.openPostFirst' | 'page.readFailed'
+  >()
+  /**
+   * Localizes the connection error when the error or interface language changes.
+   */
+  const requestError = computed(() =>
+    requestErrorKey.value ? i18n.t(requestErrorKey.value) : '',
+  )
   const isDisconnected = shallowRef(false)
 
   const profile = shallowRef<string>()
@@ -57,7 +69,7 @@ export function useCurrentTabMedia() {
       }
 
       snapshot.value = parsed.output
-      requestError.value = ''
+      requestErrorKey.value = undefined
       isDisconnected.value = false
     } catch {
       if (disposed) {
@@ -65,7 +77,7 @@ export function useCurrentTabMedia() {
       }
 
       snapshot.value = { posts: [], captureReady: false }
-      requestError.value = i18n.t('page.disconnected')
+      requestErrorKey.value = 'page.disconnected'
       isDisconnected.value = true
     } finally {
       if (!disposed) {
@@ -112,7 +124,7 @@ export function useCurrentTabMedia() {
       }
 
       if (!isXUrl(tab?.url) || isUndefined(tab?.id)) {
-        requestError.value = i18n.t('page.openPostFirst')
+        requestErrorKey.value = 'page.openPostFirst'
 
         return
       }
@@ -122,7 +134,7 @@ export function useCurrentTabMedia() {
       await refresh()
     } catch {
       if (!disposed) {
-        requestError.value = i18n.t('page.readFailed')
+        requestErrorKey.value = 'page.readFailed'
       }
     } finally {
       if (!disposed) {

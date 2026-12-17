@@ -21,3 +21,8 @@ export type GifDownloadFormat = InferOutput<typeof GifDownloadFormatSchema>
  * Normalized settings shared by download controls and background tasks.
  */
 export type DownloadPreferences = InferOutput<typeof DownloadPreferencesSchema>
+
+/**
+ * Preferred media type or the entire post for toolbar double-click downloads.
+ */
+export type MixedMediaPriority = DownloadPreferences['mixedMediaPriority']

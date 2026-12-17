@@ -18,6 +18,7 @@ test('legacy preferences recover field by field without losing valid choices', (
     downloadButtonPosition: 'actionRow',
     filenameTemplate: '{author}_{date}_{postId}_{index}_{quality}',
     gifDownloadFormat: 'mp4',
+    mixedMediaPriority: 'video',
     quality: 'highest',
     saveAs: false,
     useNewUi: false,
@@ -40,6 +41,7 @@ test('legacy preferences recover field by field without losing valid choices', (
     v.parse(DownloadPreferencesSchema, {
       useNewUi: 'true',
       gifDownloadFormat: 'gif',
+      mixedMediaPriority: 'invalid',
       quality: 'unknown',
       concurrency: 2.5,
     }),
@@ -49,6 +51,7 @@ test('legacy preferences recover field by field without losing valid choices', (
     ...defaults,
     filenameTemplate: '{postId}',
     downloadButtonPosition: 'postHeader',
+    mixedMediaPriority: 'all',
     concurrency: 6,
   }
 

@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vueComponents from 'unplugin-vue-components/vite'
 import { defineConfig } from 'wxt'
 import { REPLAY_HOST_PERMISSIONS } from './constants/video'
+import { localeCatalog } from './scripts/localeCatalog'
 import { resolveProjectPath } from './scripts/utils'
 
 export default defineConfig({
@@ -15,6 +16,12 @@ export default defineConfig({
 
   autoIcons: {
     baseIconPath: 'assets/images/toolkit.svg',
+  },
+
+  hooks: {
+    'config:resolved': function (wxt) {
+      wxt.config.alias['#i18n'] = resolveProjectPath('locales/index.ts')
+    },
   },
 
   imports: {
@@ -83,6 +90,7 @@ export default defineConfig({
       },
 
       plugins: [
+        localeCatalog(),
         tailwindcss(),
         vueComponents({
           dirs: [resolveProjectPath('components')],

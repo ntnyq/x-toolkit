@@ -8,6 +8,7 @@ import type {
   DownloadButtonPosition,
   DownloadPreferences,
   GifDownloadFormat,
+  MixedMediaPriority,
 } from '../types'
 
 /**
@@ -39,6 +40,18 @@ export function normalizeDownloadButtonPosition(
   value: unknown,
 ): DownloadButtonPosition {
   return v.parse(PreferenceFields.downloadButtonPosition, value)
+}
+
+/**
+ * Resolves the double-click choice before saving the download settings.
+ *
+ * @param value - Untrusted selection from the preference control.
+ * @returns A supported mode, defaulting to videos.
+ */
+export function normalizeMixedMediaPriority(
+  value: unknown,
+): MixedMediaPriority {
+  return v.parse(PreferenceFields.mixedMediaPriority, value)
 }
 
 /**

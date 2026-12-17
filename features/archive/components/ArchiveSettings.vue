@@ -225,18 +225,19 @@ const hint = computed(() =>
 )
 
 /**
+ * Collection sources displayed in the same order as keyboard navigation.
+ */
+const sourceChoices = computed(() => [
+  { value: 'page', label: i18n.t('archive.page'), icon: PanelsTopLeft },
+  { value: 'api', label: 'X API', icon: Braces },
+  { value: 'local', label: i18n.t('archive.local'), icon: FileArchive },
+])
+
+/**
  * Icons for text retention, skipping existing files and downloading during collection.
  */
 const switches = { text: FileText, skip: FileStack, stream: CloudDownload }
 
-/**
- * Collection sources displayed in the same order as keyboard navigation.
- */
-const sourceChoices = [
-  { value: 'page', label: i18n.t('archive.page'), icon: PanelsTopLeft },
-  { value: 'api', label: 'X API', icon: Braces },
-  { value: 'local', label: i18n.t('archive.local'), icon: FileArchive },
-]
 /**
  * Suggested post counts for the latest-post scope.
  */

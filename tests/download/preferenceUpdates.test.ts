@@ -37,13 +37,19 @@ test('storage changes override an in-flight snapshot with normalized values and 
   expect.assert(state)
   watchers.get('local:saveAs')?.('false')
   watchers.get('local:concurrency')?.(6)
+  watchers.get('local:mixedMediaPriority')?.('photo')
   pending.resolve(true)
   await vi.waitFor(() => expect(state.isReady.value).toBe(true))
   expect(state.preferences.value).toMatchObject({
     saveAs: false,
     quality: '720p',
     concurrency: 6,
+    mixedMediaPriority: 'photo',
   })
+  watchers.get('local:mixedMediaPriority')?.('all')
+  expect(state.preferences.value.mixedMediaPriority).toBe('all')
+  watchers.get('local:mixedMediaPriority')?.(null)
+  expect(state.preferences.value.mixedMediaPriority).toBe('video')
   watchers.get('local:saveAs')?.(true)
   expect(state.preferences.value.saveAs).toBe(true)
   watchers.get('local:saveAs')?.('false')

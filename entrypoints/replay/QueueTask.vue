@@ -184,7 +184,6 @@ watch(progress, state => {
 })
 
 onMounted(async () => {
-  document.title = i18n.t('video.downloadHls')
   browser.runtime.onMessage.addListener(onMessage)
 
   try {

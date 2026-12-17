@@ -53,10 +53,13 @@ const detailIds = ref(new Set<number>())
 /**
  * Formats history timestamps using the extension language.
  */
-const dateFormatter = new Intl.DateTimeFormat(i18n.t('extension.language'), {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
+const dateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(i18n.t('extension.language'), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }),
+)
 
 /**
  * Uses fetching progress when available, then falls back to byte counts.

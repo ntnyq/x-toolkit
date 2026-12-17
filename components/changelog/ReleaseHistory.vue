@@ -4,16 +4,32 @@ import { browser } from '#imports'
 import { Badge } from '~/components/ui/badge'
 import { CHANGELOG_ENTRIES } from '~/constants/changelog'
 
-const currentVersion = browser.runtime.getManifest().version
+/**
+ * Formats release dates in UTC for the active interface language.
+ */
+const dateFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat(i18n.t('extension.language'), {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }),
+)
+/**
+ * Release entries with dates formatted for the current locale.
+ */
+const entries = computed(() =>
+  CHANGELOG_ENTRIES.map(entry => ({
+    ...entry,
+    formattedDate: dateFormatter.value.format(
+      new Date(`${entry.date}T00:00:00Z`),
+    ),
+  })),
+)
 
-const dateFormatter = new Intl.DateTimeFormat(i18n.t('extension.language'), {
-  dateStyle: 'medium',
-  timeZone: 'UTC',
-})
-const entries = CHANGELOG_ENTRIES.map(entry => ({
-  ...entry,
-  formattedDate: dateFormatter.format(new Date(`${entry.date}T00:00:00Z`)),
-}))
+/**
+ * Installed version highlighted in the release history.
+ */
+const currentVersion = browser.runtime.getManifest().version
 </script>
 
 <template>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="590" viewBox="0 0 1080 590">
+  <title>播放器设置与紧凑播放面板</title>
+  <desc>
+    左侧是启用增强后的设置示例；右侧模拟 320 像素宽度，当前视频下方依次显示播放控制和文件操作。
+  </desc>
+  <rect width="1080" height="590" fill="#e8efeb" rx="20"/>
+  <g fill="#1c3531" font-family="system-ui, sans-serif">
+    <text x="30" y="36" fill="#386659" font-size="13" letter-spacing="2">X TOOLKIT   /   PLAYER STUDY   02</text>
+    <text x="30" y="82" font-size="29" font-weight="700">播放器设置</text>
+    <text x="739" y="82" font-size="23" font-weight="650">窄屏 · 播放工具</text>
+    <rect width="680" height="457" x="30" y="104" fill="#fff" stroke="#c8d7d0" rx="14"/>
+    <path stroke="#d7e1dc" d="M185 105v455"/>
+    <text x="48" y="146" font-size="20" font-weight="700">X Toolkit</text>
+    <rect width="127" height="39" x="43" y="205" fill="#daeee2" rx="7"/>
+    <g font-size="16">
+      <text x="56" y="192">下载</text>
+      <text x="56" y="231" font-weight="650">播放器</text>
+      <text x="56" y="272">浏览历史</text>
+      <text x="56" y="312">外观</text>
+    </g>
+    <text x="209" y="150" font-size="21" font-weight="700">启用播放器增强</text>
+    <text x="209" y="174" fill="#516b61" font-size="13">应用于 X 网页中的视频</text>
+    <g fill="#276752">
+      <rect width="44" height="24" x="638" y="131" rx="12"/>
+      <rect width="44" height="24" x="638" y="231" rx="12"/>
+      <rect width="44" height="24" x="638" y="428" rx="12"/>
+    </g>
+    <g fill="#fff">
+      <circle cx="670" cy="143" r="8"/>
+      <circle cx="670" cy="243" r="8"/>
+      <circle cx="670" cy="440" r="8"/>
+    </g>
+    <path stroke="#d7e1dc" d="M209 193h473M209 385h473"/>
+    <g fill="#527163" font-size="13" font-weight="650">
+      <text x="209" y="218">播放偏好</text>
+      <text x="209" y="410">离屏与续播</text>
+    </g>
+    <g font-size="16">
+      <text x="209" y="250">记忆音量与静音状态</text>
+      <text x="209" y="303">默认播放速度</text>
+      <text x="209" y="356">默认播放画质</text>
+      <text x="209" y="447">离开可视区域自动暂停</text>
+      <text x="209" y="500">长视频断点续播</text>
+    </g>
+    <rect width="122" height="36" x="560" y="277" fill="#f8faf8" stroke="#c4d3cb" rx="6"/>
+    <text x="574" y="301" font-size="15">1.25×<tspan dx="1em">⌄</tspan></text>
+    <text x="540" y="356" fill="#516b61" font-size="14">由 X 自动选择</text>
+    <rect width="44" height="24" x="638" y="480" fill="#c7d2ce" rx="12"/>
+    <circle cx="650" cy="492" r="8" fill="#fff"/>
+    <text x="209" y="528" fill="#516b61" font-size="13">在此设备上保存 5 分钟及以上视频的进度</text>
+    <svg width="320" height="457" x="731" y="104" viewBox="0 0 320 457">
+      <rect width="320" height="457" fill="#1b2934" rx="14"/>
+      <path fill="#9cafad" d="M0 16Q0 0 16 0h288q16 0 16 16v92H0Z"/>
+      <circle cx="238" cy="42" r="18" fill="#f7d9ad"/>
+      <path fill="#5c7d7b" d="M0 59q41-22 91 2t111 4q67-19 118-2v44H0Z"/>
+      <path fill="#365d66" d="M0 82q77-10 133 3t187-5v40H0Z"/>
+      <path fill="#101a24" d="M0 108h320v35H0z"/>
+      <text x="15" y="131" fill="#f1f5f5" font-size="13">Ⅱ<tspan dx="1em">00:18 / 01:10</tspan></text>
+      <g fill="#f1f5f5">
+        <text x="16" y="178" font-size="19" font-weight="650">播放器工具</text>
+        <text x="267" y="177" font-size="14">收起</text>
+        <text x="16" y="212" fill="#a6ebd6" font-size="15">播放</text>
+        <text x="89" y="212" font-size="15">片段</text>
+        <path stroke="#4d606a" d="M16 222h288"/>
+        <path stroke="#a6ebd6" stroke-width="3" d="M16 222h36"/>
+        <text x="16" y="252" font-size="15">音量<tspan dx="1em">35%</tspan></text>
+        <path stroke="#5d7078" stroke-width="4" d="M127 247h170"/>
+        <path stroke="#a6ebd6" stroke-width="4" d="M127 247h60"/>
+        <circle cx="187" cy="247" r="6" fill="#a6ebd6"/>
+        <text x="16" y="294" font-size="15">播放速度</text>
+        <text x="242" y="294" font-size="15">1.25× ⌄</text>
+        <text x="16" y="333" font-size="15">画中画</text>
+        <text x="261" y="333" fill="#a6ebd6" font-size="15">进入</text>
+        <rect width="288" height="37" x="16" y="352" fill="#334953" rx="6"/>
+        <text x="160" y="376" font-size="15" text-anchor="middle">保存当前帧</text>
+        <text x="16" y="422" fill="#bfd0d5" font-size="14">1080p<tspan dx="1em">·</tspan><tspan dx="1em">前向缓冲 8.2 秒</tspan></text>
+      </g>
+    </svg>
+  </g>
+</svg>

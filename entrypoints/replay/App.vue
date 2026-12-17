@@ -106,8 +106,16 @@ const progressLabel = computed(() => {
   return state ? i18n.t(`replay.${state.phase}`) : ''
 })
 
-const isVideo = location.hash.startsWith('#video/')
-const title = i18n.t(isVideo ? 'video.downloadHls' : 'replay.title')
+/**
+ * Indicates a post video route rather than a broadcast replay route.
+ */
+const isVideo = computed(() => location.hash.startsWith('#video/'))
+/**
+ * Localized heading for the current download source.
+ */
+const title = computed(() =>
+  i18n.t(isVideo.value ? 'video.downloadHls' : 'replay.title'),
+)
 
 /**
  * Additional resolution caps offered for replay downloads.
@@ -138,10 +146,10 @@ async function loadSource() {
 
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: isVideo ? 'get-hls-video-v1' : 'get-broadcast-replay-v1',
+      type: isVideo.value ? 'get-hls-video-v1' : 'get-broadcast-replay-v1',
     })
 
-    if (isVideo) {
+    if (isVideo.value) {
       const result = v.safeParse(HlsVideoResponseSchema, response)
 
       source.value =
@@ -159,16 +167,14 @@ async function loadSource() {
 
     if (!source.value) {
       sourceError.value = i18n.t(
-        isVideo ? 'video.sourceUnavailable' : 'replay.sourceUnavailable',
+        isVideo.value ? 'video.sourceUnavailable' : 'replay.sourceUnavailable',
       )
     }
   }
 }
 
 onMounted(() => {
-  document.title = `${title} · ${i18n.t('extension.name')}`
-
-  return loadSource()
+  loadSource()
 })
 </script>
 
@@ -180,7 +186,7 @@ onMounted(() => {
         :href="postLink.href"
         target="_blank"
         rel="noreferrer"
-        class="block break-words text-sm text-muted-foreground underline-offset-4 hover:underline"
+        class="block wrap-break-word text-sm text-muted-foreground underline-offset-4 hover:underline"
       >
         {{ postLink.label }}
       </a>

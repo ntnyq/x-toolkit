@@ -18,6 +18,7 @@ import type {
   DownloadRequest,
   DownloadStatus,
 } from '~/features/downloads/types'
+import type { MixedMediaPriority } from '~/features/preferences/types'
 import type { MediaPost, QualityPreference } from '~/types/video'
 import type { ReplayRendition } from '~/utils/replay/playlist'
 import type {
@@ -217,6 +218,31 @@ export function createQuickDownloadRequests(
       choices,
     ),
   )
+}
+
+/**
+ * Selects all available items of the preferred type without renumbering them.
+ * GIFs keep their own kind even when X serves them as MP4 files.
+ *
+ * @param requests - Downloadable items in the post's original order.
+ * @param priority - Media type preferred for the double-click action.
+ * @returns All requests when the preference is unrestricted or has no match.
+ */
+export function selectPreferredDownloads(
+  requests: DownloadRequest[],
+  priority: MixedMediaPriority,
+) {
+  if (priority === 'all') {
+    return requests
+  }
+
+  const preferred = requests.filter(request =>
+    priority === 'photo'
+      ? request.type === 'download-image'
+      : request.type !== 'download-image' && request.kind !== 'animated_gif',
+  )
+
+  return preferred.length ? preferred : requests
 }
 
 /**

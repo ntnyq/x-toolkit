@@ -1,5 +1,7 @@
 import { isString } from '@ntnyq/utils'
+import { watchEffect } from 'vue'
 import { i18n } from '#i18n'
+import { watchLanguage } from './language'
 
 /**
  * Translates application error codes while preserving native browser details.
@@ -38,9 +40,20 @@ export function localizeDownloadError(error: unknown): string {
 
 /**
  * Sets the document language and title using the resolved translation locale.
- * The resolved locale includes the English fallback when a language is unavailable.
+ * @param title - Localized tab title, defaulting to the extension name.
  */
-export function localizeDocument() {
+export function localizeDocument(title = i18n.t('extension.name')) {
   document.documentElement.lang = i18n.t('extension.language')
-  document.title = i18n.t('extension.name')
+  document.title = title
+}
+
+/**
+ * Loads the saved preference before rendering and keeps document metadata localized.
+ * @param getTitle - Optional function returning the tab title in the current locale.
+ */
+export async function initializeLocalizedDocument(getTitle?: () => string) {
+  const { ready } = watchLanguage()
+
+  await ready
+  watchEffect(() => localizeDocument(getTitle?.()))
 }

@@ -535,6 +535,7 @@ settings:
   concurrentDownloads: 同時下載數量
   confirmEachSave: 需逐一確認儲存位置。
   defaultQuality: 預設畫質
+  downloadAll: 全部下載
   downloadButtonPosition: 下載按鈕位置
   downloadButtonPositionHelp: 右上角位置顯示在貼文的「⋯」左側，切換後立即生效。
   downloads: 下載
@@ -542,11 +543,18 @@ settings:
   gifAsMp4: 儲存為 MP4
   gifDownloadFormat: GIF 下載格式
   gifDownloadFormatHelp: 僅適用於 X 標記為 GIF 的動圖。轉換後的 GIF 檔案通常較大。
+  language: 介面語言
+  languageAuto: 自動
+  languageHelp: 自動模式會跟隨瀏覽器的語言偏好。
   legacyUiDeprecated: 舊版下載UI 即將棄用，建議開啟新版下載UI。
+  mixedMediaPriority: 混合媒體按兩下下載
+  mixedMediaPriorityHelp: 按兩下時只下載偏好類型的媒體。若沒有可下載的偏好媒體，則下載所有可用媒體。
   newUi: 新版下載UI
-  newUiHelp: 可選擇下載圖示的位置。按一下開啟下載面板，按兩下以最高畫質下載該貼文所有可下載的媒體。
+  newUiHelp: 按一下下載圖示開啟面板，按兩下以最高畫質下載。
   positionActionRow: 貼文操作列
   positionPostHeader: 貼文右上角
+  preferImages: 圖片優先
+  preferVideos: 影片優先
   qualityHelp: 用於快速與批次下載的預設選擇。優先選擇不超過目標的解析度；直式影片以短邊計算。「節省空間」優先選擇低位元率。
   readFailed: 無法讀取下載設定，請重新開啟頁面。
   rules: 下載規則

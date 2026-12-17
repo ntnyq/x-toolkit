@@ -1,9 +1,10 @@
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
+import { localeCatalog } from './scripts/localeCatalog.ts'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), localeCatalog()],
   resolve: {
     alias: {
       '#i18n': resolve(import.meta.dirname, 'tests/helpers/i18n.ts'),

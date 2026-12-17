@@ -20,6 +20,7 @@ import {
   resolveArticlePostId,
 } from './articleMedia'
 import { observeEmbeddedPosts } from './embeddedPosts'
+import { observeVideoPlaylists } from './videoPlaylists'
 import type { ContentScriptContext } from '#imports'
 import type { HlsVideoIdentity } from '~/schemas/replay/video'
 import type { MediaPost, PageMediaSnapshot } from '~/types/video'
@@ -106,6 +107,7 @@ export function createPageMedia(
   }
 
   ctx.onInvalidated(cancelScan)
+  const findPlaylist = observeVideoPlaylists(ctx, scheduleScan)
 
   /**
    * Refreshes a post's cache position and evicts the oldest entry when the cache is full.
@@ -186,6 +188,7 @@ export function createPageMedia(
         article,
         currentPostId,
         id => postById.get(id)?.display,
+        findPlaylist,
       )
 
       for (const id of ids) {
