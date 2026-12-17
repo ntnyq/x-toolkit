@@ -53,3 +53,14 @@ changes:
       - features/file-jobs/components/FileJob.vue
       - utils/ui/progress.ts
     commits: []
+  - id: archive-date-range-processing
+    type: changelog.improvement
+    messages:
+      en: Date-range archives reuse the calculated date boundaries between batches.
+      zh_CN: 按日期范围归档时，各批次共用已计算的日期边界。
+      zh_TW: 按日期範圍封存時，各批次共用已計算的日期邊界。
+      ja: 期間を指定したアーカイブで、計算済みの期間の境界をバッチ間で再利用します。
+      ko: 날짜 범위를 지정한 아카이브에서 계산한 날짜 경계를 각 배치에서 재사용합니다.
+    paths:
+      - features/archive/utils/archiveFilter.ts
+    commits: []

@@ -180,6 +180,112 @@ test('validates archive boundaries before persistence or assignment', () => {
   expect(before - after).toBe(23 * 3600000)
 })
 
+test('date-range batches reuse boundaries across task reads and preserve DST cutoffs', async () => {
+  const { DateTimeFormat } = Intl
+  const format = vi.fn()
+
+  function createFormatter(
+    locale?: Intl.LocalesArgument,
+    options?: Intl.DateTimeFormatOptions,
+  ) {
+    const instance = new DateTimeFormat(locale, options)
+
+    if (locale === 'sv-SE') {
+      const formatDate = instance.format
+
+      Object.defineProperty(instance, 'format', {
+        value(date: number) {
+          format()
+
+          return formatDate(date)
+        },
+      })
+    }
+
+    return instance
+  }
+
+  const formatter = vi
+    .spyOn(Intl, 'DateTimeFormat')
+    .mockImplementation(createFormatter)
+  const ranges = [
+    [
+      'America/Detroit',
+      '2026-03-07',
+      '2026-03-09',
+      '2026-03-07T05:00:00Z',
+      '2026-03-10T04:00:00Z',
+    ],
+    [
+      'America/Detroit',
+      '2026-03-08',
+      '2026-03-09',
+      '2026-03-08T05:00:00Z',
+      '2026-03-10T04:00:00Z',
+    ],
+    [
+      'America/Detroit',
+      '2026-03-08',
+      '2026-03-08',
+      '2026-03-08T05:00:00Z',
+      '2026-03-09T04:00:00Z',
+    ],
+    [
+      'America/Detroit',
+      '2026-11-01',
+      '2026-11-01',
+      '2026-11-01T04:00:00Z',
+      '2026-11-02T05:00:00Z',
+    ],
+    [
+      'Asia/Shanghai',
+      '2026-03-08',
+      '2026-03-08',
+      '2026-03-07T16:00:00Z',
+      '2026-03-08T16:00:00Z',
+    ],
+  ] as const
+
+  for (const [zone, start, end, lower, upper] of ranges) {
+    const db = await openArchiveDatabase(crypto.randomUUID())
+
+    try {
+      const task = create('page', {
+        scope: { mode: 'dateRange', start, end, zone },
+        formats: [],
+        text: true,
+      })
+      const after = Date.parse(lower)
+      const before = Date.parse(upper)
+      const posts = [after - 1, after, before - 1, before].map((ms, index) => ({
+        ...post(index + 1),
+        createdAt: new Date(ms).toISOString(),
+        media: [],
+      }))
+
+      format.mockClear()
+      await ingestArchivePosts(db, task, posts.slice(0, 2), async () => {})
+      const reloaded = await readTask(db, task.id)
+
+      expect(reloaded.options.scope).not.toBe(task.options.scope)
+      await ingestArchivePosts(db, reloaded, posts.slice(2), async () => {})
+      expect(format).not.toHaveBeenCalled()
+      expect((await db.getAll('posts')).map(row => row.eligible)).toEqual([
+        false,
+        true,
+        true,
+        false,
+      ])
+    } finally {
+      db.close()
+    }
+  }
+
+  expect(
+    formatter.mock.calls.filter(([locale]) => locale === 'sv-SE'),
+  ).toHaveLength(2)
+})
+
 test('only timeline owners contribute, including top level quotes, replies, pins and reposts', () => {
   function tweet(
     id: string,

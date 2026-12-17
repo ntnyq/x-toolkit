@@ -1,3 +1,4 @@
+import { memoize } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { DirectorySchema } from '~/schemas/archive/model'
 import { DownloadRequestSchema } from '~/schemas/download/request'
@@ -39,6 +40,22 @@ export function buildArchiveDirectory(
 }
 
 /**
+ * Caches up to 32 calendar-date formatters by time zone.
+ *
+ * @param timeZone - Time zone used to resolve the calendar day.
+ */
+const getLocalDateFormatter = memoize(
+  (timeZone: string) =>
+    new Intl.DateTimeFormat('sv-SE', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }),
+  { resolver: timeZone => timeZone, maxSize: 32 },
+)
+
+/**
  * Formats an instant as a lexically sortable calendar date.
  *
  * @param ms - Milliseconds since the Unix epoch.
@@ -46,12 +63,7 @@ export function buildArchiveDirectory(
  * @returns The local date in YYYY-MM-DD form.
  */
 export function formatLocalDate(ms: number, timeZone: string) {
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(ms)
+  return getLocalDateFormatter(timeZone).format(ms)
 }
 
 /**
@@ -80,6 +92,30 @@ export function getStartOfDay(day: string, zone: string) {
 }
 
 /**
+ * Caches up to 128 resolved ranges across batches and persisted task snapshots.
+ *
+ * @param start - First included local calendar day.
+ * @param end - Last included local calendar day.
+ * @param zone - Time zone in which both dates were selected.
+ * @returns Inclusive lower bound and exclusive upper bound in epoch milliseconds.
+ */
+const getDateRangeBounds = memoize(
+  (start: string, end: string, zone: string) => {
+    // Advance the calendar date before resolving midnight since local days can vary in length.
+    const next = new Date(Date.parse(end) + 86400000).toISOString().slice(0, 10)
+
+    return {
+      after: getStartOfDay(start, zone),
+      before: getStartOfDay(next, zone),
+    }
+  },
+  {
+    resolver: (start, end, zone) => JSON.stringify([start, end, zone]),
+    maxSize: 128,
+  },
+)
+
+/**
  * Converts inclusive calendar dates to a half-open interval in epoch milliseconds.
  *
  * @param scope - Collection scope with optional calendar date limits.
@@ -93,14 +129,9 @@ export function getDateBounds(scope: Task['options']['scope']) {
     }
   }
 
-  // Advance the calendar date before resolving midnight since local days can vary in length.
-  const next = new Date(Date.parse(scope.end) + 86400000)
-    .toISOString()
-    .slice(0, 10)
-
+  // Give callers their own result so writes cannot affect subsequent batches.
   return {
-    after: getStartOfDay(scope.start, scope.zone),
-    before: getStartOfDay(next, scope.zone),
+    ...getDateRangeBounds(scope.start, scope.end, scope.zone),
   }
 }
 
