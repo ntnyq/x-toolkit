@@ -157,6 +157,8 @@ browsingHistory:
   allActions: All activity
   allDates: All dates
   apply: Apply filters
+  archiveGuide: Archive guide
+  archiveHelp: Filter a profile by date and media type. Save files in batches and export an offline index.
   cleanup: Clear browsing history
   clear: Confirm removal
   clearExcerpts: Clear excerpts only
@@ -172,6 +174,7 @@ browsingHistory:
   disableClear: Turn off and clear
   disconnected: Account disconnected
   downloaded: Downloaded
+  downloads: Download settings
   empty: No visits yet
   emptyHelp: Posts you view on X will appear here.
   enable: Enable browsing history
@@ -185,6 +188,9 @@ browsingHistory:
   latest: Back to latest
   local: Local data
   locate: Locate
+  media: Media downloads
+  mediaHelp: 'Save original images, videos, GIFs and replays. Choose quality and format or download across posts.'
+  morning: Waves on the coast at dawn.
   new: New visits
   off: History off
   opened: Opened
@@ -192,6 +198,7 @@ browsingHistory:
   pause: Pause
   pausing: Paused
   pending: No media detected. Refresh the original post and retry.
+  pin: Pin X Toolkit to your browser toolbar for quick access.
   playHelp: Count manual plays after 3 seconds or when a shorter video ends. Excludes autoplay.
   playback: Record video plays
   played: Played
@@ -207,6 +214,7 @@ browsingHistory:
   resume: Resume
   retention: Keep visits for
   reverse: View visits
+  sea: coast
   search: 'Search text, @author, post ID or link'
   searchSource: Search
   settings: History settings
@@ -215,6 +223,8 @@ browsingHistory:
   title: Browsing history
   unknown: 'Open X and confirm your account, then try again.'
   view: View history
+  walk: Walking to the coast.
+  welcome: Welcome to X Toolkit
   yesterday: Yesterday
 changelog:
   currentVersion: Current version
@@ -573,7 +583,4 @@ video:
   post: Post
   sourceUnavailable: Play the video on X, then reopen the download panel.
 welcome:
-  description: X Toolkit is installed. Reload any open X pages to get started.
-  example: Download preview
-  installed: Installed
-  title: Save media from X
+  intro: X Toolkit is installed. Reload any open X pages to get started.

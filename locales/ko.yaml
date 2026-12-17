@@ -157,6 +157,8 @@ browsingHistory:
   allActions: 모든 활동
   allDates: 모든 날짜
   apply: 필터 적용
+  archiveGuide: 보관 가이드
+  archiveHelp: 날짜와 유형별로 프로필 게시물을 필터링합니다. 일괄 저장하고 오프라인 색인을 내보낼 수 있습니다.
   cleanup: 방문 기록 지우기
   clear: 삭제 확인
   clearExcerpts: 요약만 지우기
@@ -172,6 +174,7 @@ browsingHistory:
   disableClear: 끄고 지우기
   disconnected: 계정 연결 안 됨
   downloaded: 다운로드됨
+  downloads: 다운로드 설정
   empty: 방문 기록 없음
   emptyHelp: X에서 본 게시물이 여기에 표시됩니다.
   enable: 방문 기록 사용
@@ -185,6 +188,9 @@ browsingHistory:
   latest: 최신으로
   local: 로컬 데이터
   locate: 위치 찾기
+  media: 미디어 다운로드
+  mediaHelp: '원본 이미지, 동영상, GIF 및 다시 보기를 저장합니다. 화질과 형식을 선택해 여러 게시물에서 일괄 다운로드하세요.'
+  morning: 새벽 다섯 시 바닷가의 파도 소리.
   new: 새 기록
   off: 기록 꺼짐
   opened: 열어봄
@@ -192,6 +198,7 @@ browsingHistory:
   pause: 기록 일시 중지
   pausing: 기록 일시 중지됨
   pending: 미디어를 찾지 못했습니다. 원본을 새로고침하고 다시 시도하세요.
+  pin: 브라우저 도구 모음에 X Toolkit을 고정하면 쉽게 열 수 있습니다.
   playHelp: 직접 3초 이상 재생하거나 짧은 영상을 끝까지 보면 기록합니다. 자동 재생은 제외합니다.
   playback: 동영상 재생 기록
   played: 재생함
@@ -207,6 +214,7 @@ browsingHistory:
   resume: 기록 재개
   retention: 보관 기간
   reverse: 방문 기록 확인
+  sea: 바닷가
   search: '본문, @작성자, 게시물 ID 또는 링크 검색'
   searchSource: 검색
   settings: 기록 설정
@@ -215,6 +223,8 @@ browsingHistory:
   title: 방문 기록
   unknown: X에서 계정을 확인한 후 다시 시도하세요.
   view: 방문 기록 보기
+  walk: 가마쿠라역에서 바닷가까지.
+  welcome: X Toolkit에 오신 것을 환영합니다
   yesterday: 어제
 changelog:
   currentVersion: 현재 버전
@@ -573,7 +583,4 @@ video:
   post: 게시물
   sourceUnavailable: X에서 동영상을 재생한 후 다운로드 패널을 다시 여세요.
 welcome:
-  description: X 도구 모음이 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.
-  example: 다운로드 예시
-  installed: 설치됨
-  title: X 미디어 저장
+  intro: X 도구 모음이 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.

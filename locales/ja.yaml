@@ -157,6 +157,8 @@ browsingHistory:
   allActions: すべての操作
   allDates: すべての日付
   apply: 適用
+  archiveGuide: アーカイブガイド
+  archiveHelp: 日付や種類でプロフィールを絞り込み、一括保存してオフライン用の索引を出力できます。
   cleanup: 閲覧履歴を消去
   clear: 消去する
   clearExcerpts: 抜粋のみ消去
@@ -172,6 +174,7 @@ browsingHistory:
   disableClear: オフにして消去
   disconnected: アカウント未接続
   downloaded: ダウンロード済み
+  downloads: ダウンロード設定
   empty: 閲覧履歴はありません
   emptyHelp: X で閲覧したポストがここに表示されます。
   enable: 閲覧履歴を有効にする
@@ -185,6 +188,9 @@ browsingHistory:
   latest: 最新に戻る
   local: ローカルデータ
   locate: 移動
+  media: メディアのダウンロード
+  mediaHelp: 画像、動画、GIF、ライブのリプレイを保存。画質や形式を選んで複数のポストから一括保存できます。
+  morning: 朝五時の海辺で波の音を聞く。
   new: 新しい履歴
   off: 記録オフ
   opened: 開いた
@@ -192,6 +198,7 @@ browsingHistory:
   pause: 記録を一時停止
   pausing: 一時停止中
   pending: メディアが見つかりません。ポストを再読み込みしてください。
+  pin: ブラウザーのツールバーに X Toolkit を固定すると便利です。
   playHelp: 手動再生で 3 秒経過、または短い動画が終了すると記録します。自動再生は除きます。
   playback: 動画の再生を記録
   played: 再生済み
@@ -207,6 +214,7 @@ browsingHistory:
   resume: 記録を再開
   retention: 保存期間
   reverse: 閲覧履歴を確認
+  sea: 海辺
   search: 本文、@投稿者、ポスト ID、リンクで検索
   searchSource: 検索
   settings: 履歴設定
@@ -215,6 +223,8 @@ browsingHistory:
   title: 閲覧履歴
   unknown: X を開いてアカウントを確認し、再試行してください。
   view: 履歴を表示
+  walk: 鎌倉駅から海辺まで。
+  welcome: X Toolkit へようこそ
   yesterday: 昨日
 changelog:
   currentVersion: 現在のバージョン
@@ -573,7 +583,4 @@ video:
   post: ポスト
   sourceUnavailable: X で動画を再生してから、ダウンロードパネルを開き直してください。
 welcome:
-  description: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。
-  example: ダウンロード例
-  installed: インストール済み
-  title: X のメディアを保存
+  intro: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。

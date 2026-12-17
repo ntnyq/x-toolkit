@@ -102,3 +102,15 @@ changes:
       - entrypoints/options/App.vue
       - features/preferences/components/ThemeSettings.vue
     commits: []
+  - id: welcome-and-help
+    type: changelog.improvement
+    messages:
+      en: Find media downloads, browsing history and profile archives on the welcome page. Open the Help section for setup instructions, privacy details and release notes.
+      zh_CN: 欢迎页集中展示媒体下载、浏览历史和主页归档，可在帮助分类查看设置说明、隐私详情和更新日志。
+      zh_TW: 歡迎頁集中顯示媒體下載、瀏覽紀錄和個人頁面封存，可在說明分類查看設定指引、隱私詳情和更新紀錄。
+      ja: ウェルカム画面からメディアのダウンロード、閲覧履歴、プロフィールのアーカイブを確認できます。ヘルプでは設定手順、プライバシーの詳細、更新履歴を確認できます。
+      ko: 시작 화면에서 미디어 다운로드, 방문 기록, 프로필 아카이브를 확인할 수 있습니다. 도움말에서는 설정 방법, 개인정보 보호 세부 정보, 변경 내역을 볼 수 있습니다.
+    paths:
+      - components/shared/ExtensionHelp.vue
+      - entrypoints/welcome/App.vue
+    commits: []

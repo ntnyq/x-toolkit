@@ -157,6 +157,8 @@ browsingHistory:
   allActions: 全部行为
   allDates: 全部日期
   apply: 应用筛选
+  archiveGuide: 查看归档指南
+  archiveHelp: 按日期和媒体类型筛选个人主页的帖子。批量保存媒体，导出索引后可离线浏览。
   cleanup: 清理浏览历史
   clear: 确认清理
   clearExcerpts: 仅清除摘要
@@ -172,6 +174,7 @@ browsingHistory:
   disableClear: 关闭并清空
   disconnected: 账号未连接
   downloaded: 已下载
+  downloads: 下载设置
   empty: 还没有浏览记录
   emptyHelp: 在 X 浏览帖子后，记录会显示在这里。
   enable: 开启浏览历史
@@ -185,6 +188,9 @@ browsingHistory:
   latest: 返回最新
   local: 本地数据
   locate: 定位
+  media: 媒体下载
+  mediaHelp: 保存原图、视频、动图和直播回放。可选画质和格式，支持跨帖批量下载。
+  morning: 清晨五点的海边，听一段浪声。
   new: 有新记录
   off: 记录已关闭
   opened: 打开过
@@ -192,6 +198,7 @@ browsingHistory:
   pause: 暂停记录
   pausing: 记录已暂停
   pending: 暂未检测到媒体，可在原帖刷新后重试。
+  pin: 将 X 工具箱固定到浏览器工具栏，方便随时打开。
   playHelp: 手动播放满 3 秒或看完短视频时记录，跳过自动播放。
   playback: 记录视频播放
   played: 播放过
@@ -207,6 +214,7 @@ browsingHistory:
   resume: 恢复记录
   retention: 保留期限
   reverse: 查看浏览记录
+  sea: 海边
   search: 搜索正文摘要、@作者、帖子 ID 或链接
   searchSource: 搜索
   settings: 历史设置
@@ -215,6 +223,8 @@ browsingHistory:
   title: 浏览历史
   unknown: 请打开 X，确认当前账号后重试。
   view: 查看浏览历史
+  walk: 从镰仓站走到海边。
+  welcome: 欢迎使用 X 工具箱
   yesterday: 昨天
 changelog:
   currentVersion: 当前版本
@@ -573,7 +583,4 @@ video:
   post: 帖子
   sourceUnavailable: 请先在 X 上播放视频，再重新打开下载面板。
 welcome:
-  description: X 工具箱已安装。刷新已打开的 X 页面，即可开始。
-  example: 下载示意
-  installed: 已安装
-  title: 保存 X 上的媒体
+  intro: X 工具箱已安装。刷新已打开的 X 页面，即可开始。

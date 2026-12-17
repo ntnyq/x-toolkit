@@ -157,6 +157,8 @@ browsingHistory:
   allActions: 所有行為
   allDates: 所有日期
   apply: 套用篩選
+  archiveGuide: 檢視封存指南
+  archiveHelp: 依日期和媒體類型篩選個人頁面的貼文。批次儲存媒體，匯出索引後可離線瀏覽。
   cleanup: 清除瀏覽紀錄
   clear: 確認清除
   clearExcerpts: 僅清除摘要
@@ -172,6 +174,7 @@ browsingHistory:
   disableClear: 關閉並清空
   disconnected: 帳號未連線
   downloaded: 已下載
+  downloads: 下載設定
   empty: 還沒有瀏覽紀錄
   emptyHelp: 在 X 瀏覽貼文後，紀錄會顯示在這裡。
   enable: 開啟瀏覽紀錄
@@ -185,6 +188,9 @@ browsingHistory:
   latest: 回到最新
   local: 本機資料
   locate: 定位
+  media: 媒體下載
+  mediaHelp: 儲存原圖、影片、動圖和直播回放。可選畫質和格式，支援跨貼文批次下載。
+  morning: 清晨五點的海邊，聽一段浪聲。
   new: 有新紀錄
   off: 紀錄已關閉
   opened: 開啟過
@@ -192,6 +198,7 @@ browsingHistory:
   pause: 暫停記錄
   pausing: 記錄已暫停
   pending: 暫未偵測到媒體，請重新整理原貼文後再試。
+  pin: 將 X 工具箱釘選到瀏覽器工具列，方便隨時開啟。
   playHelp: 手動播放滿 3 秒或看完短片時記錄，略過自動播放。
   playback: 記錄影片播放
   played: 播放過
@@ -207,6 +214,7 @@ browsingHistory:
   resume: 繼續記錄
   retention: 保留期限
   reverse: 檢視瀏覽紀錄
+  sea: 海邊
   search: 搜尋內文摘要、@作者、貼文 ID 或連結
   searchSource: 搜尋
   settings: 紀錄設定
@@ -215,6 +223,8 @@ browsingHistory:
   title: 瀏覽紀錄
   unknown: 請開啟 X，確認目前帳號後重試。
   view: 檢視瀏覽紀錄
+  walk: 從鎌倉站走到海邊。
+  welcome: 歡迎使用 X 工具箱
   yesterday: 昨天
 changelog:
   currentVersion: 目前版本
@@ -573,7 +583,4 @@ video:
   post: 貼文
   sourceUnavailable: 請先在 X 上播放影片，再重新開啟下載面板。
 welcome:
-  description: X 工具箱已安裝。重新整理已開啟的 X 頁面，即可開始。
-  example: 下載示意
-  installed: 已安裝
-  title: 儲存 X 上的媒體
+  intro: X 工具箱已安裝。重新整理已開啟的 X 頁面，即可開始。
