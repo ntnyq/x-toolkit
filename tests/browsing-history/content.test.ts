@@ -1,26 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { observeBrowsingHistory } from '~/entrypoints/content/browsingHistory'
 import { observeManualPlayback } from '~/entrypoints/content/manualPlayback'
+import { getDefaults } from '~/features/browsing-history/utils/repository'
 import type { ContentScriptContext } from '#imports'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
 import type { HistoryRequest } from '~/schemas/browsing-history/messages'
 
 const mock = vi.hoisted(() => ({
   addListener: vi.fn(),
-  sendMessage: vi.fn(async (request: HistoryRequest) =>
-    request.type === 'visits-scope'
-      ? {
-          viewerId: request.viewerId,
-          handle: 'reader',
-          revision: 1,
-          enabled: true,
-          days: 30,
-          paused: false,
-          playback: false,
-          excerpts: true,
-        }
-      : true,
-  ),
+  sendMessage: vi.fn<(request: HistoryRequest) => Promise<unknown>>(),
 }))
 
 vi.mock('#imports', () => ({
@@ -37,22 +25,42 @@ vi.mock('~/entrypoints/content/articleMedia', () => ({
   resolveArticlePostId: (article: { id: string }) => article.id,
 }))
 afterEach(() => {
+  vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
-test('restarts foreground dwell for reused nodes, focus and viewer changes, and skips promoted or quoted posts', async () => {
+function createHistoryPage() {
   vi.useFakeTimers()
   const events = new Map<string, () => void>()
   let invalidate = () => {}
   let scan = () => {}
   let focused = true
+  const setFocused = (value: boolean) => {
+    focused = value
+    events.get(value ? 'focus' : 'blur')?.()
+  }
+  const reader = {
+    ...getDefaults({ viewerId: '91', handle: 'reader' }),
+    enabled: true,
+    revision: 1,
+  }
+  const other = { ...reader, viewerId: '92', handle: 'other' }
+  const findAccount = (id: string) =>
+    [reader, other].find(account => account.viewerId === id)
   const nav = {
-    dataset: { userId: '91' },
-    getAttribute: () => '/reader',
+    dataset: { userId: reader.viewerId },
+    getAttribute: () => `/${findAccount(nav.dataset.userId)?.handle ?? ''}`,
     querySelector: () => null,
   }
 
+  mock.sendMessage.mockImplementation(async request => {
+    if (request.type === 'visits-scope') {
+      return structuredClone(findAccount(request.viewerId) ?? null)
+    }
+
+    return true
+  })
   vi.stubGlobal('document', {
     querySelector: () => nav,
     visibilityState: 'visible',
@@ -75,14 +83,16 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
   )
   const article = {
     id: '101',
+    entryId: '',
+    top: 0,
     isConnected: true,
     closest: () => null,
     querySelector: () => null,
     querySelectorAll: () => [],
     getBoundingClientRect() {
       return {
-        top: 0,
-        bottom: 250,
+        top: article.top,
+        bottom: article.top + 250,
         left: 0,
         right: 400,
         width: 400,
@@ -99,10 +109,9 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
     },
   } as unknown as ContentScriptContext
   const posts: unknown[] = []
-  let entryId: string | undefined
   const page = {
     snapshot: { value: { posts } },
-    resolveArticleEntryId: () => entryId ?? article.id,
+    resolveArticleEntryId: () => article.entryId || article.id,
     observe(callback: (nodes: unknown[]) => void) {
       scan = () =>
         callback([
@@ -123,15 +132,94 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
   const open = vi.fn()
 
   observeBrowsingHistory(ctx, page, open)
+
+  return {
+    article,
+    invalidate,
+    nav,
+    open,
+    other,
+    posts,
+    reader,
+    records,
+    scan,
+    setFocused,
+  }
+}
+
+test('cancels dwell on switching to a disabled account and waits for re-entry after clearing history', async () => {
+  const { article, nav, other, reader, records, scan, setFocused } =
+    createHistoryPage()
+
+  other.enabled = false
+  await vi.advanceTimersByTimeAsync(1499)
+  expect(vi.getTimerCount()).toBe(1)
+  nav.dataset.userId = other.viewerId
+  scan()
+  expect(vi.getTimerCount()).toBe(0)
+  expect(mock.sendMessage).toHaveBeenLastCalledWith({
+    type: 'visits-scope',
+    viewerId: other.viewerId,
+  })
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(records()).toEqual([])
+
+  nav.dataset.userId = reader.viewerId
+  scan()
+  await vi.advanceTimersByTimeAsync(1499)
+  expect(records()).toEqual([])
+  await vi.advanceTimersByTimeAsync(1)
+  expect(records()).toMatchObject([
+    {
+      viewerId: reader.viewerId,
+      postId: article.id,
+      action: 'view',
+      revision: 1,
+    },
+  ])
+
+  setFocused(false)
+  reader.revision++
+  const onMessage = mock.addListener.mock.lastCall?.[0]
+
+  onMessage(
+    { type: 'visits-invalidate', viewerId: reader.viewerId, range: {} },
+    { id: 'test' },
+    vi.fn(),
+  )
+  await vi.advanceTimersByTimeAsync(0)
+  setFocused(true)
+  scan()
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(records()).toHaveLength(1)
+
+  article.top = innerHeight
+  scan()
+  article.top = 0
+  scan()
+  await vi.advanceTimersByTimeAsync(1499)
+  expect(records()).toHaveLength(1)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(records()).toHaveLength(2)
+  expect(records()[1]).toMatchObject({
+    viewerId: reader.viewerId,
+    postId: article.id,
+    action: 'view',
+    revision: 2,
+  })
+})
+
+test('restarts foreground dwell for reused nodes, focus and viewer changes, and skips promoted or quoted posts', async () => {
+  const { article, invalidate, nav, open, posts, records, scan, setFocused } =
+    createHistoryPage()
+
   await vi.advanceTimersByTimeAsync(1499)
   article.id = '102'
   scan()
   await vi.advanceTimersByTimeAsync(1000)
-  focused = false
-  events.get('blur')?.()
+  setFocused(false)
   await vi.advanceTimersByTimeAsync(1800)
-  focused = true
-  events.get('focus')?.()
+  setFocused(true)
   await vi.advanceTimersByTimeAsync(1499)
   expect(records()).toEqual([])
   await vi.advanceTimersByTimeAsync(1)
@@ -194,8 +282,8 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
   focus({ ...command, media: [{ kind: 'photo' }] }, { id: 'test' }, vi.fn())
   expect(open).toHaveBeenLastCalledWith('104', [])
   article.id = '105'
-  entryId = 'broadcast-abc'
-  posts.push({ id: entryId, broadcastId: 'abc', media: [] })
+  article.entryId = 'broadcast-abc'
+  posts.push({ id: article.entryId, broadcastId: 'abc', media: [] })
   vi.stubGlobal('location', new URL('https://x.com/home'))
   scan()
   await vi.advanceTimersByTimeAsync(1500)
