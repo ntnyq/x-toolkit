@@ -1,2 +1,16 @@
 baseTag: v0.0.10
-changes: []
+changes:
+  - id: website-download-demo
+    type: changelog.feature
+    messages:
+      en: Try video quality selection and batch downloads in an interactive demo on the new English and Simplified Chinese website.
+      zh_CN: 新增中英文官网，可通过交互演示体验视频画质选择和批量下载。
+      zh_TW: 新增英文與簡體中文官網，可透過互動示範體驗影片畫質選擇和批次下載。
+      ja: 英語と簡体字中国語の公式サイトで、動画の画質選択や一括ダウンロードをデモで試せるようになりました。
+      ko: 영어와 중국어 간체로 제공되는 새 공식 웹사이트에서 동영상 화질 선택과 일괄 다운로드를 체험할 수 있습니다.
+    paths:
+      - site/app/components/LandingPage.vue
+      - site/app/components/DownloadDemo.vue
+      - site/app/pages/index.vue
+      - site/app/pages/zh.vue
+    commits: []

@@ -1,5 +1,6 @@
 packages:
   - docs
+  - site
 
 overrides:
   esbuild: ^0.28.2

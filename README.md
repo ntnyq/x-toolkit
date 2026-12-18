@@ -19,7 +19,7 @@
   Save original photos, videos, GIFs and live replays from X / Twitter in your browser.
 </p>
 
-[Documentation](https://x-toolkit-docs.ntnyq.dev/) · [Privacy policy](./docs/PRIVACY.md)
+[Website](https://x-toolkit.ntnyq.dev/) · [Documentation](https://x-toolkit-docs.ntnyq.dev/) · [Privacy policy](./docs/PRIVACY.md)
 
 ## 📦 Install
 

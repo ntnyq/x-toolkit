@@ -25,5 +25,7 @@ jobs:
       - run: pnpm run build
       - run: pnpm run build:firefox
       - run: pnpm run docs:build
+      - run: pnpm run site:build
+      - run: pnpm run site:typecheck
       - run: pnpm run lint
       - run: pnpm run typecheck

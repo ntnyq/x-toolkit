@@ -27,5 +27,9 @@ output/
 docs/.vitepress/cache/
 docs/.vitepress/temp/
 
+# Nuxt
+site/.nuxt/
+site/.data/
+
 # Vitest
 .vitest/

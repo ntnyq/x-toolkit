@@ -19,7 +19,7 @@
   在浏览器中保存 X / Twitter 上的原图、视频、动图和直播回放。
 </p>
 
-[项目文档](https://x-toolkit-docs.ntnyq.dev/zh/) · [隐私政策](./docs/PRIVACY.md)
+[产品官网](https://x-toolkit.ntnyq.dev/zh/) · [项目文档](https://x-toolkit-docs.ntnyq.dev/zh/) · [隐私政策](./docs/PRIVACY.md)
 
 ## 📦 安装
 
