@@ -22,6 +22,25 @@ import type { createPageMedia } from './pageMedia'
 const log = logger.withTag('content')
 
 /**
+ * Shadow host shared by the inline and toolbar download controls.
+ */
+const BUTTON_HOST = 'x-video-download-button'
+
+/**
+ * Only the outer timeline article owns the control, even when nested articles
+ * resolve to the same photo and action row.
+ *
+ * @param article - Timeline element being scanned or awaiting a mount.
+ * @returns Whether the article has room for a new download control.
+ */
+function canMountButton(article: Element) {
+  return (
+    !article.parentElement?.closest('article')
+    && !article.querySelector(BUTTON_HOST)
+  )
+}
+
+/**
  * Keep each control attached to its original article, post and native anchor.
  *
  * @param ctx - WXT context that owns the injected controls and their cleanup.
@@ -47,6 +66,10 @@ export async function observeArticleControls(
        * Native element used as the control's placement anchor.
        */
       anchor: Element
+      /**
+       * Exact shadow host inserted by this content script.
+       */
+      host: Element
       /**
        * Unmounts the inline control and releases its shadow-UI resources.
        */
@@ -225,7 +248,7 @@ export async function observeArticleControls(
     try {
       const placement = resolveButtonPlacement(article)
       const button = await createDisposableShadowRootUi(ctx, {
-        name: 'x-video-download-button',
+        name: BUTTON_HOST,
         position: 'inline',
         ...placement,
         isolateEvents: ['click', 'dblclick', 'keydown', 'keyup', 'keypress'],
@@ -304,6 +327,8 @@ export async function observeArticleControls(
         || version !== uiVersion
         || !article.isConnected
         || needsRescan
+        // Another instance may have inserted its host while WXT loaded the styles.
+        || !canMountButton(article)
       ) {
         removeButton()
 
@@ -314,6 +339,7 @@ export async function observeArticleControls(
       controlByArticle.set(article, {
         id: postId,
         anchor: placement.anchor,
+        host: button.shadowHost,
         remove: removeButton,
       })
     } catch (error) {
@@ -332,9 +358,10 @@ export async function observeArticleControls(
     for (const [article, control] of controlByArticle) {
       if (
         !article.isConnected
+        || article.parentElement?.closest('article')
         || pageMedia.resolveArticleEntryId(article) !== control.id
         || control.anchor !== resolveButtonPlacement(article).anchor
-        || !article.querySelector('x-video-download-button')
+        || article.querySelector(BUTTON_HOST) !== control.host
       ) {
         control.remove()
         controlByArticle.delete(article)
@@ -342,7 +369,7 @@ export async function observeArticleControls(
     }
 
     for (const article of articles) {
-      if (controlByArticle.has(article)) {
+      if (controlByArticle.has(article) || !canMountButton(article)) {
         continue
       }
 

@@ -14,3 +14,15 @@ changes:
       - site/app/pages/index.vue
       - site/app/pages/zh.vue
     commits: []
+  - id: duplicate-post-download-button
+    type: changelog.fix
+    messages:
+      en: Fixed an issue that could show two download buttons on the same post in the X timeline.
+      zh_CN: 修复 X 时间线中同一条帖子可能显示两个下载按钮的问题。
+      zh_TW: 修正 X 時間軸上同一則貼文可能顯示兩個下載按鈕的問題。
+      ja: X のタイムラインで同じポストにダウンロードボタンが 2 つ表示されることがある問題を修正しました。
+      ko: X 타임라인에서 같은 게시물에 다운로드 버튼이 두 개 표시되는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/articleControls.ts
+      - tests/content/contentUi.test.ts
+    commits: []

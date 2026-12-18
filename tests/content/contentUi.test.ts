@@ -73,7 +73,7 @@ async function createContent(
   isToolbarButtonEnabled: unknown = false,
   deferFirstControl = false,
   position: unknown = 'actionRow',
-  layout: 'classic' | 'redesign' | 'quoteOnly' = 'classic',
+  layout: 'classic' | 'redesign' | 'quoteOnly' | 'nested' = 'classic',
 ) {
   const attached = new Set<unknown>()
   const rendered: string[] = []
@@ -118,12 +118,16 @@ async function createContent(
       }
 
       if (selector === 'x-video-download-button') {
-        return attached.size ? {} : null
+        return attached.values().next().value ?? null
       }
 
       return {}
     },
   }
+  const articles =
+    layout === 'nested'
+      ? [article, { ...article, parentElement: { closest: () => article } }]
+      : [article]
 
   /**
    * Models More controls inside column wrappers, including a quoted-post decoy.
@@ -257,12 +261,17 @@ async function createContent(
   using _pageMedia = vi.doMock('../../entrypoints/content/pageMedia', () => ({
     createPageMedia() {
       return {
-        snapshot: shallowRef({ posts: [] }),
+        snapshot: shallowRef({
+          posts:
+            layout === 'nested'
+              ? [{ id: postId, media: [{ kind: 'photo' }] }]
+              : [],
+        }),
         resolveArticleEntryId: () => postId,
         requestCachedMedia() {},
         scan: () => scan(),
         observe(callback: (articles: unknown[]) => void) {
-          scan = () => callback(article.isConnected ? [article] : [])
+          scan = () => callback(article.isConnected ? articles : [])
           scan()
         },
       }
@@ -286,14 +295,14 @@ async function createContent(
           record.mounted = true
 
           if (options.name === 'x-video-download-button') {
-            attached.add(ui)
+            attached.add(ui.shadowHost)
           }
 
           app = options.onMount({})
         },
         remove() {
           record.removed = true
-          attached.delete(ui)
+          attached.delete(ui.shadowHost)
           options.onRemove?.(app)
         },
       }
@@ -320,6 +329,7 @@ async function createContent(
       locationListeners.forEach(listener => listener())
     },
     attached,
+    scan,
     get actions() {
       return actions
     },
@@ -398,6 +408,41 @@ test('the legacy post control stays below the native action row by default', asy
   expect(content.rendered).toContain(
     '~/entrypoints/content/InlineDownloadButton.vue',
   )
+})
+
+test('nested articles sharing one photo and action row mount a single control', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent(false, false, 'actionRow', 'nested')
+
+  onTestFinished(() => content.stop())
+  expect(content.attached.size).toBe(1)
+  expect(content.created).toHaveLength(2)
+})
+
+test('a pending mount yields to an existing button and recovers when it disappears', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent(false, true)
+
+  onTestFinished(() => content.stop())
+  const otherHost = {}
+
+  content.attached.add(otherHost)
+  content.releaseControl()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.attached.size).toBe(1)
+  expect(content.created[1]?.mounted).toBe(false)
+  expect(content.created[1]?.removed).toBe(true)
+  content.scan()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created).toHaveLength(2)
+
+  content.attached.delete(otherHost)
+  content.scan()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.attached.size).toBe(1)
+  expect(content.created[2]?.mounted).toBe(true)
 })
 
 test('the opted-in icon is appended inside the action row and isolates double-clicks', async ({
