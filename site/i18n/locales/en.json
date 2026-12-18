@@ -17,78 +17,66 @@
     "saving": "Downloading…",
     "time": "2h"
   },
-  "description": "Download original photos, videos, GIFs and live replays from X (Twitter) with the free, open-source X Toolkit browser extension.",
+  "description": "X Toolkit is a free, open-source browser extension for X (Twitter). Download photos, videos, GIFs and live replays, opt in to local browsing history and archive profiles.",
   "development": "Development",
   "docs": "Docs",
   "faq": "FAQ",
   "features": "Features",
-  "heading": "From a single post to a whole profile",
+  "heading": "What you can do with X Toolkit",
+  "imageAlt": "X Toolkit showing video quality options for a train video on X.",
   "install": "Add to Chrome",
-  "lang": "en",
   "name": "X Toolkit",
-  "pageTitle": "Save media from X",
   "privacy": "Privacy policy",
-  "questions": [
-    {
-      "label": "Build instructions",
-      "link": "development/local#build",
-      "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). For Firefox 140+, follow the local build instructions.",
-      "title": "Which browsers can I use?"
-    },
-    {
-      "label": "Getting started",
-      "link": "guide/getting-started",
-      "text": "Reload any open X tabs after installing. Open a post and click the download button, or press Alt + O to choose media and quality.",
-      "title": "How do I download my first file?"
-    },
-    {
+  "questions": {
+    "api": {
       "label": "Profile archives",
-      "link": "guide/archives",
       "text": "No key is needed to download media or collect posts as you browse. Only the optional X API archive mode requires your own credentials and may incur fees from X.",
       "title": "Do I need an API key?"
     },
-    {
+    "browsers": {
+      "label": "Build instructions",
+      "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). For Firefox 140+, follow the local build instructions.",
+      "title": "Which browsers can I use?"
+    },
+    "download": {
+      "label": "Getting started",
+      "text": "Reload any open X tabs after installing. Open a post and click the download button, or press Alt + O to choose media and quality.",
+      "title": "How do I download my first file?"
+    },
+    "privacy": {
       "label": "Extension permissions",
-      "link": "guide/permissions",
       "text": "Preferences and download records stay in your browser. Browsing history is off by default and can be enabled separately for each X account.",
       "title": "Where is my data stored?"
     }
-  ],
+  },
   "release": "What's new",
   "source": "View on GitHub",
-  "suffix": "",
-  "tagline": "Download original photos, videos, GIFs, and live replays directly from your timeline.",
-  "title": "Save media from",
-  "tools": [
-    {
-      "link": "guide/downloads",
-      "text": "Save full-size photos, article images, or a video cover straight from the post.",
-      "title": "Originals and covers"
-    },
-    {
-      "link": "guide/downloads",
-      "text": "Compare resolutions and bitrates before saving a video. Keep animated posts as GIF or MP4.",
-      "title": "Video quality"
-    },
-    {
-      "link": "guide/troubleshooting#replay",
-      "text": "Choose a resolution and save supported broadcasts as MP4 once the stream ends.",
-      "title": "Live replays"
-    },
-    {
-      "link": "guide/downloads",
-      "text": "Select up to 100 items across posts and download up to six files at a time.",
-      "title": "Batch downloads"
-    },
-    {
-      "link": "guide/archives",
+  "tagline": "Download media, rediscover posts you’ve viewed, and archive profiles. All in one free, open-source browser extension.",
+  "title": "Make {x} work better for you",
+  "tools": {
+    "archives": {
       "text": "Filter posts by date and media type, then export an index you can browse offline.",
       "title": "Profile archives"
     },
-    {
-      "link": "guide/downloads",
+    "batch": {
+      "text": "Select up to 100 items across posts and download up to six files at a time.",
+      "title": "Batch downloads"
+    },
+    "browsingHistory": {
+      "text": "Opt in for each X account. Find posts locally by author or date and return to where you left off.",
+      "title": "Browsing history"
+    },
+    "downloadHistory": {
       "text": "Search past downloads by author or file name and get a warning before saving duplicates.",
-      "title": "Local history"
+      "title": "Download history"
+    },
+    "downloads": {
+      "text": "Save original photos, videos, GIFs and live replays. Download article images and video covers separately.",
+      "title": "Media downloads"
+    },
+    "quality": {
+      "text": "Compare resolutions and bitrates before saving a video. Keep animated posts as GIF or MP4.",
+      "title": "Video quality"
     }
-  ]
+  }
 }

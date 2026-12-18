@@ -1,10 +1,10 @@
 {
   "oxc.enable": true,
   "eslint.enable": true,
-  "prettier.enable": false,
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.codeActionsOnSave": {
+    "source.format.oxc": "explicit",
     "source.fixAll.eslint": "explicit",
     "source.organizeImports": "never",
     "source.sortImports": "never"
@@ -58,6 +58,7 @@
     "nocheck",
     "nums",
     "nuxt",
+    "nuxtjs",
     "ofetch",
     "OPFS",
     "oxfmt",

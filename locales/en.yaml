@@ -376,7 +376,7 @@ errors:
   retryUnavailable: 'Only failed, cancelled or removed downloads can be retried.'
   serverError: Server error
 extension:
-  description: Save X photos, videos, GIFs and replays in batches. Choose quality and optionally keep a local history of posts you view.
+  description: Enhance your X (Twitter) experience with media downloads, optional local browsing history, and profile archives.
   language: en
   name: X Toolkit
 filename:

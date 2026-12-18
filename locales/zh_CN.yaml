@@ -376,7 +376,7 @@ errors:
   retryUnavailable: 只能重试失败、取消或已移除的任务。
   serverError: 服务器错误
 extension:
-  description: 批量保存 X 上的原图、视频、动图和直播回放，支持选择画质和管理下载队列。可按账号开启本机浏览历史，查找看过的帖子。
+  description: 增强你的 X（Twitter）浏览体验。批量下载原图、视频、动图和直播回放，按需开启本地浏览历史，归档用户主页。
   language: zh-CN
   name: X 工具箱
 filename:

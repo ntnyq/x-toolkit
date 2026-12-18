@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  Save original photos, videos, GIFs and live replays from X / Twitter in your browser.
+  A free and open-source browser toolkit for X (Twitter).
 </p>
 
 [Website](https://x-toolkit.ntnyq.dev/) · [Documentation](https://x-toolkit-docs.ntnyq.dev/) · [Privacy policy](./docs/PRIVACY.md)

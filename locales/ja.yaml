@@ -376,7 +376,7 @@ errors:
   retryUnavailable: 失敗、キャンセル、または削除されたダウンロードのみ再試行できます。
   serverError: サーバーエラー
 extension:
-  description: X の原寸画像、動画、GIF、ライブ配信のアーカイブを画質を選んで一括保存。アカウントごとに閲覧履歴を有効にすると、見たポストを端末内で検索できます。
+  description: X（Twitter）をもっと便利に。原寸画像、動画、GIF、ライブ配信のアーカイブを一括ダウンロード。必要に応じて閲覧履歴を端末に保存したり、プロフィールの投稿をアーカイブしたりできます。
   language: ja
   name: X ツールキット
 filename:

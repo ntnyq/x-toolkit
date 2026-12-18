@@ -4,9 +4,20 @@
   "version": "0.0.10",
   "private": true,
   "packageManager": "pnpm@12.29.0",
-  "description": "Save original images, videos, GIFs and live replays from X. Choose video quality, download in batches and manage your queue.",
+  "description": "A free and open-source browser toolkit for X (Twitter).",
   "keywords": [
-    "wxt"
+    "browser-extension",
+    "browsing-history",
+    "chrome-extension",
+    "firefox-extension",
+    "gif-downloader",
+    "image-downloader",
+    "media-downloader",
+    "profile-archive",
+    "twitter",
+    "video-downloader",
+    "wxt",
+    "x"
   ],
   "scripts": {
     "build": "wxt build",

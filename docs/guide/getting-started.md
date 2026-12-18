@@ -19,6 +19,12 @@ Press `Alt + O` to open or close the floating panel. It combines media from post
 
 Files go to your browser's download folder by default. Enable **Choose a save location for each download** in extension settings to choose a folder each time.
 
+## Find a post you've viewed {#browsing-history}
+
+Browsing history is off by default. In **Settings → Browsing history**, enable it for the X account you want to use. New visits are stored in this browser, separately for each account.
+
+Click the clock icon to find a post by author or date and reopen it on X. You can also [choose how long to keep your history](./permissions.md#local-records).
+
 ## Next steps
 
 - [Choose video quality, save covers or download a batch](./downloads.md).

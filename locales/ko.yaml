@@ -376,7 +376,7 @@ errors:
   retryUnavailable: 실패했거나 취소 또는 삭제된 다운로드만 다시 시도할 수 있습니다.
   serverError: 서버 오류
 extension:
-  description: X의 원본 이미지, 동영상, GIF, 라이브 다시보기를 화질을 선택해 일괄 저장하세요. 계정별로 열람 기록을 켜면 이 기기에서 본 게시물을 검색할 수 있습니다.
+  description: X(Twitter)를 더 편리하게 이용하세요. 원본 이미지, 동영상, GIF, 라이브 다시보기를 일괄 다운로드하고 프로필 게시물을 보관하세요. 원할 때만 이 기기에 열람 기록을 저장할 수 있습니다.
   language: ko
   name: X 도구 모음
 filename:

@@ -1,7 +1,357 @@
 <script lang="ts" setup>
-import copy from '../locales/en.json'
+import {
+  Archive,
+  ArrowUpRight,
+  ChevronRight,
+  Download,
+  Files,
+  History,
+  Languages,
+  ListChecks,
+  MonitorPlay,
+  Moon,
+  Plus,
+  Sun,
+} from '@lucide/vue'
+import { useDark, useMounted } from '@vueuse/core'
+import { computed } from 'vue'
+import { useI18n } from '#imports'
+import toolkitIcon from '../../../assets/images/toolkit.svg'
+import { version } from '../../../package.json'
+
+/**
+ * Project links for the source code and published release notes.
+ */
+const repository = 'https://github.com/ntnyq/x-toolkit'
+
+/**
+ * Follow the system theme until the visitor picks an appearance.
+ */
+const isDark = useDark({ storageKey: 'x-toolkit-theme' })
+/**
+ * Defer the browser preference in the toggle label until hydration.
+ */
+const isMounted = useMounted()
+
+/**
+ * Current translations and the languages available in the header.
+ */
+const { locale, locales, setLocale, t } = useI18n()
+
+/**
+ * Exclude the active language from the switcher.
+ */
+const otherLocales = computed(() =>
+  locales.value.filter(item => item.code !== locale.value),
+)
+
+/**
+ * Only the separate documentation site uses a Chinese path prefix.
+ */
+const docs = computed(
+  () =>
+    `https://x-toolkit-docs.ntnyq.dev/${locale.value === 'zh' ? 'zh/' : ''}`,
+)
+
+/**
+ * Use plain text in place of the X logo in browser and social card titles.
+ */
+const title = computed(() => `${t('title', { x: 'X' })} | ${t('name')}`)
+/**
+ * Summary reused by search engines and social cards.
+ */
+const description = computed(() => t('description'))
+/**
+ * Localized alternative text for the shared preview image.
+ */
+const imageAlt = computed(() => t('imageAlt'))
+
+useHead(useLocaleHead())
+useHead({ link: [{ rel: 'icon', href: toolkitIcon }] })
+useSeoMeta({
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  ogSiteName: () => t('name'),
+  ogImageAlt: imageAlt,
+  twitterTitle: title,
+  twitterDescription: description,
+  twitterImageAlt: imageAlt,
+})
+
+/**
+ * List the three main tools before the additional download features.
+ */
+const tools = [
+  { key: 'downloads', icon: Download, link: 'guide/downloads' },
+  {
+    key: 'browsingHistory',
+    icon: History,
+    link: 'guide/getting-started#browsing-history',
+  },
+  { key: 'archives', icon: Archive, link: 'guide/archives' },
+  { key: 'quality', icon: MonitorPlay, link: 'guide/downloads' },
+  { key: 'batch', icon: ListChecks, link: 'guide/downloads' },
+  { key: 'downloadHistory', icon: Files, link: 'guide/downloads' },
+]
+
+/**
+ * Guide section linked from each answer.
+ */
+const questions = [
+  { key: 'browsers', link: 'development/local#build' },
+  { key: 'download', link: 'guide/getting-started' },
+  { key: 'api', link: 'guide/archives' },
+  { key: 'privacy', link: 'guide/permissions' },
+]
 </script>
 
 <template>
-  <LandingPage :copy />
+  <div>
+    <header class="border-b border-line">
+      <div
+        class="page-width grid grid-cols-[1fr_auto] items-center gap-y-3.5 py-3.5 md:h-19 md:grid-cols-[1fr_auto_1fr] md:py-0 compact:h-16.5"
+      >
+        <NuxtLink
+          to="/"
+          class="flex w-fit items-center gap-1.5 text-[19px] font-[760] tracking-[-0.034em] sm:gap-2.5 sm:text-[21px]"
+        >
+          <img
+            :src="toolkitIcon"
+            width="36"
+            height="36"
+            alt=""
+          />
+          {{ t('name') }}
+        </NuxtLink>
+        <nav
+          class="col-span-full row-start-2 flex items-center justify-center gap-8.5 text-[14px] font-[550] md:col-auto md:row-auto md:text-[15px]"
+        >
+          <a
+            href="#features"
+            class="hover:text-accent"
+            >{{ t('features') }}</a
+          >
+          <a
+            href="#faq"
+            class="hover:text-accent"
+            >{{ t('faq') }}</a
+          >
+          <a
+            :href="docs"
+            class="flex items-center gap-0.75 hover:text-accent"
+          >
+            {{ t('docs') }} <ArrowUpRight :size="15" />
+          </a>
+        </nav>
+        <div class="flex items-center justify-self-end sm:gap-1.5">
+          <button
+            @click="setLocale(item.code)"
+            v-for="item in otherLocales"
+            :key="item.code"
+            :lang="item.language"
+            :aria-label="item.name"
+            :title="item.name"
+            type="button"
+            class="grid size-9.5 place-items-center rounded-full hover:bg-hover"
+          >
+            <Languages :size="20" />
+          </button>
+          <button
+            @click="isDark = !isDark"
+            :aria-label="t('appearance')"
+            :aria-pressed="isMounted && isDark"
+            type="button"
+            class="grid size-9.5 place-items-center rounded-full hover:bg-hover"
+          >
+            <Sun
+              :size="20"
+              class="hidden dark:block"
+            />
+            <Moon
+              :size="19"
+              class="dark:hidden"
+            />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div
+        class="relative isolate px-4 pt-9.5 pb-10 text-center md:pt-[clamp(38px,5.6vh,76px)] md:pb-18 compact:pt-8"
+      >
+        <div
+          aria-hidden="true"
+          class="absolute inset-x-0 top-[32%] bottom-0 -z-10 bg-linear-to-b from-transparent to-tint mask-[linear-gradient(transparent,black_45%,black_72%,transparent)]"
+        >
+          <div
+            class="size-full bg-[radial-gradient(circle,#77b8e480_1px,transparent_1.3px)] bg-size-[16px_16px] bg-center"
+          />
+        </div>
+        <a
+          :href="`${repository}/releases`"
+          class="mx-auto flex w-fit items-center gap-2 rounded-full border border-line py-1 pr-2.5 pl-1.25 text-[13px] font-[550] hover:bg-hover"
+        >
+          <span
+            class="rounded-full bg-tint px-2.25 py-0.5 font-[660] text-accent"
+            >v{{ version }}</span
+          >
+          {{ t('release') }}
+          <ChevronRight :size="14" />
+        </a>
+        <I18nT
+          :class="
+            locale === 'zh'
+              ? 'text-[10.5vw] tracking-tight md:text-[clamp(34px,5.7vw,80px)]'
+              : 'text-[9.7vw] tracking-[-0.033em] md:text-[clamp(36px,6.3vw,88px)] compact:text-[min(6.3vw,72px)]'
+          "
+          keypath="title"
+          tag="h1"
+          scope="global"
+          class="mt-5.25 mb-3.75 leading-[1.09] font-[780] text-balance [word-spacing:0.025em] compact:mt-4 compact:mb-3"
+        >
+          <template #x>
+            <span
+              role="img"
+              aria-label="X"
+              class="inline-block size-[1em] mask-[url('simple-icons/icons/x.svg')] mask-contain mask-center mask-no-repeat bg-current align-[-0.035em] text-[0.85em]"
+            />
+          </template>
+        </I18nT>
+        <p
+          class="mx-auto max-w-135 text-[17px] tracking-[-0.017em] text-balance text-muted md:text-[20px]"
+        >
+          {{ t('tagline') }}
+        </p>
+        <div
+          class="mt-6 mb-9 flex items-center justify-center gap-2 md:mt-7 md:mb-12 md:gap-3.5 compact:mt-6 compact:mb-9.5"
+        >
+          <a
+            class="hero-action border-transparent bg-ink text-surface hover:bg-ink/85"
+            href="https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep"
+          >
+            <img
+              src="/landing/chrome.svg"
+              alt=""
+              width="22"
+              height="22"
+              class="w-4.75 md:w-5.5"
+            />
+            {{ t('install') }}
+          </a>
+          <a
+            :href="repository"
+            class="hero-action border-[#aab8c2] bg-surface hover:bg-hover"
+          >
+            <span
+              aria-hidden="true"
+              class="size-4.75 mask-[url('simple-icons/icons/github.svg')] mask-contain mask-center mask-no-repeat bg-current md:size-5.5"
+            />
+            {{ t('source') }}
+          </a>
+        </div>
+        <DownloadDemo />
+      </div>
+      <section
+        id="features"
+        class="page-width py-9 max-sm:w-[86%] sm:py-13"
+      >
+        <h2 class="section-title">{{ t('heading') }}</h2>
+        <div
+          class="grid gap-8 sm:grid-cols-2 md:grid-cols-3 md:gap-x-13 md:gap-y-11"
+        >
+          <a
+            v-for="tool in tools"
+            :key="tool.key"
+            :href="docs + tool.link"
+            class="group"
+          >
+            <component
+              :is="tool.icon"
+              :size="27"
+              class="text-brand"
+            />
+            <h3
+              class="mt-3.5 mb-1.5 flex items-center gap-1.25 text-[19px] font-bold tracking-tight group-hover:text-accent"
+            >
+              {{ t(`tools.${tool.key}.title`) }}
+              <ChevronRight
+                :size="17"
+                class="text-muted"
+              />
+            </h3>
+            <p class="leading-[1.65] text-muted">
+              {{ t(`tools.${tool.key}.text`) }}
+            </p>
+          </a>
+        </div>
+      </section>
+      <section
+        id="faq"
+        class="page-width max-w-184 py-9 max-sm:w-[86%] sm:py-13"
+      >
+        <h2 class="section-title">{{ t('faq') }}</h2>
+        <details
+          v-for="item in questions"
+          :key="item.key"
+          class="group border-t border-line"
+        >
+          <summary
+            class="flex cursor-pointer items-center justify-between gap-3 py-5.5 text-[18px] font-semibold [&::-webkit-details-marker]:hidden"
+          >
+            {{ t(`questions.${item.key}.title`) }}
+            <Plus
+              :size="20"
+              class="flex-none group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-200"
+            />
+          </summary>
+          <p class="pr-6.5 pb-5.5 leading-[1.65] text-muted">
+            {{ t(`questions.${item.key}.text`) }}
+            <a
+              :href="docs + item.link"
+              class="text-accent hover:underline"
+              >{{ t(`questions.${item.key}.label`) }}</a
+            >
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer
+      class="page-width flex flex-wrap items-center justify-center gap-3.75 border-t border-line pt-8 pb-10.5 text-[14px] text-muted md:gap-6"
+    >
+      <NuxtLink
+        to="/"
+        class="mr-auto flex w-full items-center justify-center gap-1.5 text-[16px] font-[760] tracking-[-0.034em] text-ink hover:text-accent sm:gap-2.5 md:w-fit"
+      >
+        <img
+          :src="toolkitIcon"
+          width="25"
+          height="25"
+          alt=""
+        />
+        {{ t('name') }}
+      </NuxtLink>
+      <a
+        :href="docs"
+        class="hover:text-accent"
+        >{{ t('docs') }}</a
+      >
+      <a
+        :href="`${docs}development/local`"
+        class="hover:text-accent"
+        >{{ t('development') }}</a
+      >
+      <a
+        :href="`${docs}privacy-policy`"
+        class="hover:text-accent"
+        >{{ t('privacy') }}</a
+      >
+      <a
+        :href="repository"
+        class="hover:text-accent"
+        >GitHub</a
+      >
+    </footer>
+  </div>
 </template>

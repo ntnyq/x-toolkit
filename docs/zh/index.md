@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: X 工具箱
-  text: 下载 X 上的媒体文件
-  tagline: 在浏览器中保存原图、视频、动图和直播回放。
+  text: 让 X 更好用
+  tagline: 使用这款免费开源的浏览器扩展，在 X（Twitter）上下载媒体、找回看过的帖子、归档用户主页。
   image:
     src: /toolkit.svg
     alt: X 工具箱
@@ -17,10 +17,14 @@ hero:
       link: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 
 features:
-  - title: 批量下载
+  - title: 媒体下载
     details: 比较视频画质，选择保存格式。每批可从多个帖子中选择最多 100 项媒体。
     link: /zh/guide/downloads
     linkText: 管理下载
+  - title: 浏览历史
+    details: 按 X 账号单独开启本地浏览历史，按作者或日期查找看过的帖子。
+    link: /zh/guide/getting-started#browsing-history
+    linkText: 设置浏览历史
   - title: 主页归档
     details: 浏览用户主页时收集帖子，按日期筛选媒体，导出可离线浏览的索引。
     link: /zh/guide/archives

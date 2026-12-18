@@ -376,7 +376,7 @@ errors:
   retryUnavailable: 只能重試失敗、取消或已移除的下載工作。
   serverError: 伺服器錯誤
 extension:
-  description: 批次儲存 X 上的原圖、影片、動圖和直播回放，支援選擇畫質和管理下載佇列。可依帳號開啟本機瀏覽紀錄，尋找看過的貼文。
+  description: 提升你的 X（Twitter）瀏覽體驗。批次下載原圖、影片、動圖和直播回放，依需要啟用本機瀏覽紀錄，也能封存個人頁面的貼文。
   language: zh-TW
   name: X 工具箱
 filename:

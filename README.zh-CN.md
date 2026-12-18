@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  在浏览器中保存 X / Twitter 上的原图、视频、动图和直播回放。
+  为 X（Twitter）打造的免费开源浏览器工具箱。
 </p>
 
-[产品官网](https://x-toolkit.ntnyq.dev/zh/) · [项目文档](https://x-toolkit-docs.ntnyq.dev/zh/) · [隐私政策](./docs/PRIVACY.md)
+[产品官网](https://x-toolkit.ntnyq.dev/) · [项目文档](https://x-toolkit-docs.ntnyq.dev/zh/) · [隐私政策](./docs/PRIVACY.md)
 
 ## 📦 安装
 

@@ -6,6 +6,7 @@
 @source "../components";
 @source "../features";
 @source "../entrypoints";
+@source not "../site";
 
 @custom-variant dark (&:where([data-xtk-theme="dark"], [data-xtk-theme="dark"] *, [data-xtk-theme="dim"], [data-xtk-theme="dim"] *));
 

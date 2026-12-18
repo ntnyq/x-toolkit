@@ -3,16 +3,18 @@ changes:
   - id: website-download-demo
     type: changelog.feature
     messages:
-      en: Try video quality selection and batch downloads in an interactive demo on the new English and Simplified Chinese website.
-      zh_CN: 新增中英文官网，可通过交互演示体验视频画质选择和批量下载。
-      zh_TW: 新增英文與簡體中文官網，可透過互動示範體驗影片畫質選擇和批次下載。
-      ja: 英語と簡体字中国語の公式サイトで、動画の画質選択や一括ダウンロードをデモで試せるようになりました。
-      ko: 영어와 중국어 간체로 제공되는 새 공식 웹사이트에서 동영상 화질 선택과 일괄 다운로드를 체험할 수 있습니다.
+      en: Try video quality selection and batch downloads on the new English and Simplified Chinese website. Follow the guides to set up local browsing history and archive profiles.
+      zh_CN: 新增中英文官网，可体验视频画质选择和批量下载，也可查看开启本地浏览历史和归档用户主页的操作指南。
+      zh_TW: 新增英文與簡體中文官網，可試用影片畫質選擇和批次下載，也可查看啟用本機瀏覽紀錄和封存個人頁面的操作指南。
+      ja: 英語と簡体字中国語の公式サイトで、動画の画質選択や一括ダウンロードを試せます。閲覧履歴を端末に保存する設定やプロフィールのアーカイブ方法も確認できます。
+      ko: 영어와 중국어 간체로 제공되는 새 공식 웹사이트에서 동영상 화질 선택과 일괄 다운로드를 체험하고 로컬 방문 기록 설정 방법과 프로필 보관 방법을 확인할 수 있습니다.
     paths:
-      - site/app/components/LandingPage.vue
       - site/app/components/DownloadDemo.vue
       - site/app/pages/index.vue
-      - site/app/pages/zh.vue
+      - site/i18n/locales/en.json
+      - site/i18n/locales/zh.json
+      - docs/guide/getting-started.md
+      - docs/zh/guide/getting-started.md
     commits: []
   - id: duplicate-post-download-button
     type: changelog.fix

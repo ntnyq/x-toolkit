@@ -2,7 +2,8 @@ import { defineConfig } from 'vitepress'
 
 export default defineConfig({
   title: 'X Toolkit',
-  description: 'Save media from X, manage downloads and archive profiles.',
+  description:
+    'Learn how to download media, search your local browsing history and archive profiles on X (Twitter).',
   cleanUrls: true,
   head: [
     [
@@ -99,7 +100,8 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       title: 'X 工具箱',
-      description: '保存 X 上的媒体文件，管理下载任务并归档用户主页。',
+      description:
+        '了解如何在 X（Twitter）上下载媒体、搜索本地浏览历史和归档用户主页。',
       themeConfig: {
         nav: [
           {

@@ -17,78 +17,66 @@
     "saving": "下载中…",
     "time": "2 小时"
   },
-  "description": "X 工具箱是一款免费开源的浏览器扩展，可在 X（Twitter）上保存原图、视频、动图和直播回放。",
+  "description": "X 工具箱是一款免费开源的浏览器扩展，可在 X（Twitter）上批量下载原图、视频、动图和直播回放，按需开启本地浏览历史，归档用户主页。",
   "development": "开发指南",
   "docs": "文档",
   "faq": "常见问题",
   "features": "功能",
-  "heading": "从单条帖子下载到用户主页归档",
+  "heading": "工具箱功能",
+  "imageAlt": "X 工具箱展示 X 上一段列车视频的下载画质选项。",
   "install": "添加到 Chrome",
-  "lang": "zh-CN",
   "name": "X 工具箱",
-  "pageTitle": "保存 X 上的媒体",
   "privacy": "隐私政策",
-  "questions": [
-    {
-      "label": "本地构建说明",
-      "link": "development/local#build",
-      "text": "Chrome、Edge 和其他 Chromium 浏览器（111+）可从 Chrome 应用商店安装。Firefox 140+ 可按本地构建说明安装。",
-      "title": "支持哪些浏览器？"
-    },
-    {
-      "label": "快速开始",
-      "link": "guide/getting-started",
-      "text": "安装后刷新已打开的 X 页面。打开帖子，点击下载按钮，或按 Alt + O 打开面板，选择媒体和画质。",
-      "title": "如何下载第一个文件？"
-    },
-    {
+  "questions": {
+    "api": {
       "label": "主页归档",
-      "link": "guide/archives",
       "text": "普通下载和浏览时收集帖子都无需密钥。仅在主动选择 X API 归档时需要提供自己的凭据，X 可能按用量收费。",
       "title": "需要 API 密钥吗？"
     },
-    {
+    "browsers": {
+      "label": "本地构建说明",
+      "text": "Chrome、Edge 和其他 Chromium 浏览器（111+）可从 Chrome 应用商店安装。Firefox 140+ 可按本地构建说明安装。",
+      "title": "支持哪些浏览器？"
+    },
+    "download": {
+      "label": "快速开始",
+      "text": "安装后刷新已打开的 X 页面。打开帖子，点击下载按钮，或按 Alt + O 打开面板，选择媒体和画质。",
+      "title": "如何下载第一个文件？"
+    },
+    "privacy": {
       "label": "扩展权限",
-      "link": "guide/permissions",
       "text": "偏好设置和下载记录保存在本地浏览器中。浏览历史默认关闭，可以按 X 账号单独开启。",
       "title": "数据保存在什么地方？"
     }
-  ],
+  },
   "release": "更新日志",
   "source": "在 GitHub 上查看",
-  "suffix": "上的媒体",
-  "tagline": "在时间线上直接下载原图、视频、动图和直播回放。",
-  "title": "保存",
-  "tools": [
-    {
-      "link": "guide/downloads",
-      "text": "从帖子中直接保存原图，也能单独下载文章配图和视频封面。",
-      "title": "原图与封面"
-    },
-    {
-      "link": "guide/downloads",
-      "text": "下载前比较分辨率与码率，动图可保存为 GIF 或 MP4。",
-      "title": "视频画质"
-    },
-    {
-      "link": "guide/troubleshooting#replay",
-      "text": "直播结束后，选择画质，将支持的回放保存为 MP4 文件。",
-      "title": "直播回放"
-    },
-    {
-      "link": "guide/downloads",
-      "text": "从多条帖子中选择最多 100 项媒体，最多同时下载 6 个文件。",
-      "title": "批量下载"
-    },
-    {
-      "link": "guide/archives",
+  "tagline": "下载媒体、找回看过的帖子、归档用户主页。一个免费开源的浏览器工具箱。",
+  "title": "让 {x} 更好用",
+  "tools": {
+    "archives": {
       "text": "按日期和媒体类型筛选帖子，导出索引后可离线浏览。",
       "title": "主页归档"
     },
-    {
-      "link": "guide/downloads",
+    "batch": {
+      "text": "从多条帖子中选择最多 100 项媒体，最多同时下载 6 个文件。",
+      "title": "批量下载"
+    },
+    "browsingHistory": {
+      "text": "按 X 账号单独开启，在本机按作者或日期查找看过的帖子，返回上次阅读的位置。",
+      "title": "浏览历史"
+    },
+    "downloadHistory": {
       "text": "按作者或文件名查找下载记录，重复下载时会收到提醒。",
-      "title": "本地记录"
+      "title": "下载记录"
+    },
+    "downloads": {
+      "text": "从帖子中保存原图、视频、动图和直播回放，也能单独下载文章配图和视频封面。",
+      "title": "媒体下载"
+    },
+    "quality": {
+      "text": "下载前比较分辨率与码率，动图可保存为 GIF 或 MP4。",
+      "title": "视频画质"
     }
-  ]
+  }
 }
