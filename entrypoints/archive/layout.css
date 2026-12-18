@@ -12,12 +12,12 @@
   --bad: #bf3728;
   --amber: #a95809;
   --lemon: #fff5e3;
-  --xvd-theme-accent: var(--blue);
-  --xvd-theme-on-accent: white;
-  --xvd-hover: var(--hover);
-  --xvd-control-line: #d7dfe7;
+  --xtk-theme-accent: var(--blue);
+  --xtk-theme-on-accent: white;
+  --xtk-hover: var(--hover);
+  --xtk-control-line: #d7dfe7;
 }
-:root[data-xvd-theme="dim"] {
+:root[data-xtk-theme="dim"] {
   --ink: #f3f6fd;
   --soft: #adbdca;
   --line: #334250;
@@ -31,8 +31,8 @@
   --bad: #ff9182;
   --lemon: #432e16;
   --amber: #ffc987;
-  --xvd-theme-accent: #286ed1;
-  --xvd-control-line: #425568;
+  --xtk-theme-accent: #286ed1;
+  --xtk-control-line: #425568;
 }
 body {
   background: var(--paper);
@@ -774,7 +774,7 @@ code {
 }
 .drop {
   gap: 12px;
-  border: 1px dashed var(--xvd-control-line);
+  border: 1px dashed var(--xtk-control-line);
   padding: 25px 20px;
   border-radius: 12px;
   margin-top: 20px;

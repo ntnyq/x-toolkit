@@ -90,7 +90,7 @@ async function confirmDuplicate(event: MouseEvent) {
 <template>
   <div
     :style="themeStyle"
-    :data-xvd-theme="pageTheme"
+    :data-xtk-theme="pageTheme"
     class="px-1 py-2 text-foreground font-sans"
   >
     <div class="inline-flex max-w-full items-stretch gap-0.5 align-middle">

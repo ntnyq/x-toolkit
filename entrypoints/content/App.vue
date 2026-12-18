@@ -148,7 +148,7 @@ watch(
     @keydown.esc.stop="emit('close')"
     ref="surfaceRef"
     :style="themeStyle"
-    :data-xvd-theme="pageTheme"
+    :data-xtk-theme="pageTheme"
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
@@ -162,7 +162,7 @@ watch(
         v-if="isOpen"
         :aria-label="i18n.t('panel.options')"
         :id="panelId"
-        class="animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none xvd-panel-shadow max-h-[inherit] w-full flex flex-col overflow-hidden overscroll-contain border border-border rounded-2xl bg-background"
+        class="animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none xtk-panel-shadow max-h-[inherit] w-full flex flex-col overflow-hidden overscroll-contain border border-border rounded-2xl bg-background"
       >
         <SurfaceHeader :title="i18n.t('extension.name')">
           <BrowsingHistoryButton />

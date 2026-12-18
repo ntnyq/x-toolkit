@@ -26,3 +26,28 @@ changes:
       - entrypoints/content/articleControls.ts
       - tests/content/contentUi.test.ts
     commits: []
+  - id: toolkit-theme-selectors
+    type: changelog.improvement
+    messages:
+      en: If you use custom CSS on X, update your selectors to x-toolkit for the floating panel and x-toolkit-download-button for post buttons. Theme variables now start with --xtk-.
+      zh_CN: 如果在 X 上使用自定义 CSS，请将悬浮面板和帖子下载按钮的选择器分别改为 x-toolkit 和 x-toolkit-download-button，主题变量前缀改为 --xtk-。
+      zh_TW: 如果在 X 上使用自訂 CSS，請將浮動面板和貼文下載按鈕的選取器分別改為 x-toolkit 和 x-toolkit-download-button，主題變數的前綴改為 --xtk-。
+      ja: X でカスタム CSS を使用している場合は、フローティングパネルのセレクターを x-toolkit、ポストのダウンロードボタンのセレクターを x-toolkit-download-button に変更してください。テーマ変数の接頭辞は --xtk- に変わりました。
+      ko: X에서 사용자 지정 CSS를 사용하는 경우 플로팅 패널 선택자를 x-toolkit으로, 게시물 다운로드 버튼 선택자를 x-toolkit-download-button으로 변경하세요. 테마 변수의 접두사는 --xtk-로 변경되었습니다.
+    paths:
+      - entrypoints/content/index.ts
+      - entrypoints/content/articleControls.ts
+      - assets/theme.css
+      - docs/themes.md
+    commits: []
+  - id: firefox-extension-id
+    type: changelog.improvement
+    messages:
+      en: The Firefox extension ID has changed. Firefox installs this version separately, so it does not automatically update the previous installation or carry over its settings and local history.
+      zh_CN: Firefox 扩展 ID 已变更。Firefox 会单独安装此版本，旧版不会自动更新到此版本，原有设置和本地记录也不会自动迁移。
+      zh_TW: Firefox 擴充功能 ID 已變更。Firefox 會另外安裝此版本，舊版不會自動更新至此版本，原有設定和本機紀錄也不會自動移轉。
+      ja: Firefox 版の拡張機能 ID が変わりました。Firefox ではこのバージョンが別の拡張機能としてインストールされるため、旧版からの自動更新や設定とローカル履歴の自動移行は行われません。
+      ko: Firefox 확장 프로그램 ID가 변경되어 이 버전은 별도로 설치됩니다. 이전 버전에서 자동으로 업데이트되지 않으며 기존 설정과 로컬 기록도 자동으로 이전되지 않습니다.
+    paths:
+      - wxt.config.ts
+    commits: []

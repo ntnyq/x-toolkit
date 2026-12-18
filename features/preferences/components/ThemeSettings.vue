@@ -145,8 +145,8 @@ watch(
       :style="
         parsedColor
           ? {
-              '--xvd-accent': parsedColor,
-              '--xvd-on-accent': getThemeForeground(parsedColor),
+              '--xtk-accent': parsedColor,
+              '--xtk-on-accent': getThemeForeground(parsedColor),
             }
           : undefined
       "

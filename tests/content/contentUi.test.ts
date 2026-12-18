@@ -117,7 +117,7 @@ async function createContent(
         }
       }
 
-      if (selector === 'x-video-download-button') {
+      if (selector === 'x-toolkit-download-button') {
         return attached.values().next().value ?? null
       }
 
@@ -283,7 +283,7 @@ async function createContent(
 
       created.push(record)
 
-      if (options.name === 'x-video-download-button' && deferred) {
+      if (options.name === 'x-toolkit-download-button' && deferred) {
         deferred = false
         await gate.promise
       }
@@ -294,7 +294,7 @@ async function createContent(
         mount() {
           record.mounted = true
 
-          if (options.name === 'x-video-download-button') {
+          if (options.name === 'x-toolkit-download-button') {
             attached.add(ui.shadowHost)
           }
 
@@ -364,6 +364,18 @@ async function createContent(
     },
   }
 }
+
+test('exposes the documented shadow hosts for custom styles on X', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  expect(content.created.map(ui => ui.options.name)).toStrictEqual([
+    'x-toolkit',
+    'x-toolkit-download-button',
+  ])
+})
 
 test('navigation clears history exclusions without closing the open media panel', async ({
   onTestFinished,

@@ -24,7 +24,7 @@ const log = logger.withTag('content')
 /**
  * Shadow host shared by the inline and toolbar download controls.
  */
-const BUTTON_HOST = 'x-video-download-button'
+const BUTTON_HOST = 'x-toolkit-download-button'
 
 /**
  * Only the outer timeline article owns the control, even when nested articles

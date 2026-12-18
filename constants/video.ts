@@ -1,7 +1,7 @@
 /**
  * Versioned message channel shared by page capture and isolated content scripts.
  */
-export const MEDIA_CAPTURE_CHANNEL = 'x-video-downloader:v2'
+export const MEDIA_CAPTURE_CHANNEL = 'x-toolkit:v2'
 
 /**
  * Supported X and Twitter URL patterns for extension content scripts.

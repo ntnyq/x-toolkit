@@ -73,6 +73,13 @@ test('chooses readable button text for bright and dark custom colors', () => {
   for (const color of ['0,0,0', '15,20,25', '79,70,229', '147,51,234']) {
     expect(getThemeForeground(color)).toBe('#ffffff')
   }
+})
 
-  expect(getThemeStyle('blue')).toStrictEqual(getThemeStyle('29,155,240'))
+test('presets and custom colors set only the X Toolkit accent fallbacks', () => {
+  for (const value of ['blue', '29,155,240']) {
+    expect(getThemeStyle(value)).toStrictEqual({
+      '--xtk-theme-accent': 'rgb(29, 155, 240)',
+      '--xtk-theme-on-accent': '#000000',
+    })
+  }
 })

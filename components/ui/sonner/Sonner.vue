@@ -19,10 +19,10 @@ const props = defineProps<ToasterProps>()
   <Sonner
     :class="cn('toaster group', props.class)"
     :style="{
-      '--normal-bg': 'var(--xvd-background, var(--xvd-default-background))',
-      '--normal-text': 'var(--xvd-ink, var(--xvd-default-ink))',
+      '--normal-bg': 'var(--xtk-background, var(--xtk-default-background))',
+      '--normal-text': 'var(--xtk-ink, var(--xtk-default-ink))',
       '--normal-border':
-        'var(--xvd-control-line, var(--xvd-default-control-line))',
+        'var(--xtk-control-line, var(--xtk-default-control-line))',
       '--border-radius': 'var(--radius)',
     }"
     v-bind="props"

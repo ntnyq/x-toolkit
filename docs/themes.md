@@ -16,38 +16,39 @@ The toolbar popup, settings, and welcome page follow the system color scheme.
 ## CSS overrides
 
 Public variables override the saved accent and built-in surface defaults. Set them
-on `:root` for extension pages, or on the shadow hosts with a user stylesheet on X:
+on `:root` for extension pages. On X, use a user stylesheet to target the floating
+panel (`x-toolkit`) and the download controls on each post (`x-toolkit-download-button`).
 
 ```css
-x-video-downloader,
-x-video-download-button {
-  --xvd-accent: rgb(29, 155, 240);
-  --xvd-on-accent: #000;
-  --xvd-background: #fff;
-  --xvd-input: #eff3f4;
-  --xvd-ink: #0f1419;
-  --xvd-line: #eff3f4;
+x-toolkit,
+x-toolkit-download-button {
+  --xtk-accent: rgb(29, 155, 240);
+  --xtk-on-accent: #000;
+  --xtk-background: #fff;
+  --xtk-input: #eff3f4;
+  --xtk-ink: #0f1419;
+  --xtk-line: #eff3f4;
 }
 ```
 
 | Variable             | Role                                     |
 | -------------------- | ---------------------------------------- |
-| `--xvd-accent`       | Primary actions, selection and progress  |
-| `--xvd-on-accent`    | Text and icons on the accent background  |
-| `--xvd-background`   | Panel and page background                |
-| `--xvd-surface`      | Secondary surfaces and previews          |
-| `--xvd-input`        | Input background and selected theme tile |
-| `--xvd-ink`          | Main text and icon buttons               |
-| `--xvd-muted`        | Secondary text                           |
-| `--xvd-line`         | Dividers and panel outline               |
-| `--xvd-control-line` | Input and secondary button borders       |
-| `--xvd-hover`        | Neutral button hover background          |
-| `--xvd-danger`       | Error text                               |
-| `--xvd-shadow`       | Floating panel and launcher shadow       |
+| `--xtk-accent`       | Primary actions, selection and progress  |
+| `--xtk-on-accent`    | Text and icons on the accent background  |
+| `--xtk-background`   | Panel and page background                |
+| `--xtk-surface`      | Secondary surfaces and previews          |
+| `--xtk-input`        | Input background and selected theme tile |
+| `--xtk-ink`          | Main text and icon buttons               |
+| `--xtk-muted`        | Secondary text                           |
+| `--xtk-line`         | Dividers and panel outline               |
+| `--xtk-control-line` | Input and secondary button borders       |
+| `--xtk-hover`        | Neutral button hover background          |
+| `--xtk-danger`       | Error text                               |
+| `--xtk-shadow`       | Floating panel and launcher shadow       |
 
-When overriding the accent in CSS, also set `--xvd-on-accent` to a readable color;
+When overriding the accent in CSS, also set `--xtk-on-accent` to a readable color;
 automatic foreground selection applies to colors saved through Settings.
-Variables prefixed `--xvd-default-*` and `--xvd-theme-*` are internal fallbacks.
+Variables prefixed `--xtk-default-*` and `--xtk-theme-*` are internal fallbacks.
 
 ## UI implementation
 
@@ -93,4 +94,4 @@ checks do not verify real X downloads or Firefox runtime behavior.
 
 ![Select in narrow dark settings](screenshots/shadcn-select-settings-narrow.png)
 
-![Select in the shadow panel](screenshots/shadcn-select-shadow-panel.png)
+![Video quality options in the floating panel](screenshots/shadcn-select-shadow-panel.png)

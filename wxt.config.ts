@@ -44,7 +44,7 @@ export default defineConfig({
             browser_specific_settings: {
               gecko: {
                 data_collection_permissions: { required: ['none'] },
-                id: 'x-video-downloader@ntnyq',
+                id: 'x-toolkit@ntnyq',
                 strict_min_version: '140.0',
               },
             },

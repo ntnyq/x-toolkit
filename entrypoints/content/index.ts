@@ -142,7 +142,7 @@ export default defineContentScript({
     }
 
     const ui = await createDisposableShadowRootUi(ctx, {
-      name: 'x-video-downloader',
+      name: 'x-toolkit',
       position: 'inline',
       anchor: document.body,
       isolateEvents: ['keydown', 'keyup', 'keypress', 'click'],

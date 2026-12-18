@@ -51,7 +51,7 @@ export function getThemeForeground(color: string): string {
 }
 
 /**
- * Produces private fallback variables so public --xvd-* overrides retain precedence.
+ * Produces private fallback variables so public --xtk-* overrides retain precedence.
  *
  * @param value - Stored preset or custom color.
  * @returns Accent CSS variables, or an empty object so Grok inherits the adaptive defaults.
@@ -67,7 +67,7 @@ export function getThemeStyle(value: unknown): Record<string, string> {
     THEME_PRESETS.find(preset => preset.id === theme)?.color ?? theme
 
   return {
-    '--xvd-theme-accent': color,
-    '--xvd-theme-on-accent': getThemeForeground(color),
+    '--xtk-theme-accent': color,
+    '--xtk-theme-on-accent': getThemeForeground(color),
   }
 }

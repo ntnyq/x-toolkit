@@ -8,36 +8,36 @@ X 页面中的面板和按钮跟随页面的浅色、暗蓝或黑色背景。工
 
 ## 自定义 CSS
 
-可在扩展页面的 `:root` 或 X 页面的用户样式表中覆盖公开变量。在 X 页面中，选择器应指向 Shadow DOM 的宿主元素。
+在扩展页面中，可在 `:root` 上覆盖公开变量。在 X 页面中，可通过用户样式表分别设置悬浮面板（`x-toolkit`）和帖子下载按钮（`x-toolkit-download-button`）的样式。
 
 ```css
-x-video-downloader,
-x-video-download-button {
-  --xvd-accent: rgb(29, 155, 240);
-  --xvd-on-accent: #000;
-  --xvd-background: #fff;
-  --xvd-input: #eff3f4;
-  --xvd-ink: #0f1419;
-  --xvd-line: #eff3f4;
+x-toolkit,
+x-toolkit-download-button {
+  --xtk-accent: rgb(29, 155, 240);
+  --xtk-on-accent: #000;
+  --xtk-background: #fff;
+  --xtk-input: #eff3f4;
+  --xtk-ink: #0f1419;
+  --xtk-line: #eff3f4;
 }
 ```
 
 | 变量                 | 用途                     |
 | -------------------- | ------------------------ |
-| `--xvd-accent`       | 主要操作、选中状态和进度 |
-| `--xvd-on-accent`    | 强调色背景上的文字和图标 |
-| `--xvd-background`   | 面板和页面背景           |
-| `--xvd-surface`      | 次级区域和预览背景       |
-| `--xvd-input`        | 输入框和选中主题的背景   |
-| `--xvd-ink`          | 正文和图标按钮           |
-| `--xvd-muted`        | 辅助文字                 |
-| `--xvd-line`         | 分隔线和面板边框         |
-| `--xvd-control-line` | 输入框和次要按钮边框     |
-| `--xvd-hover`        | 悬停背景                 |
-| `--xvd-danger`       | 错误文字                 |
-| `--xvd-shadow`       | 面板和悬浮按钮阴影       |
+| `--xtk-accent`       | 主要操作、选中状态和进度 |
+| `--xtk-on-accent`    | 强调色背景上的文字和图标 |
+| `--xtk-background`   | 面板和页面背景           |
+| `--xtk-surface`      | 次级区域和预览背景       |
+| `--xtk-input`        | 输入框和选中主题的背景   |
+| `--xtk-ink`          | 正文和图标按钮           |
+| `--xtk-muted`        | 辅助文字                 |
+| `--xtk-line`         | 分隔线和面板边框         |
+| `--xtk-control-line` | 输入框和次要按钮边框     |
+| `--xtk-hover`        | 悬停背景                 |
+| `--xtk-danger`       | 错误文字                 |
+| `--xtk-shadow`       | 面板和悬浮按钮阴影       |
 
-通过 CSS 设置强调色时，请同时设置 `--xvd-on-accent` 以保证文字清晰。自动前景色仅适用于在设置页保存的颜色。扩展内部使用 `--xvd-default-*` 和 `--xvd-theme-*` 作为回退值。
+通过 CSS 设置强调色时，请同时设置 `--xtk-on-accent` 以保证文字清晰。自动前景色仅适用于在设置页保存的颜色。扩展内部使用 `--xtk-default-*` 和 `--xtk-theme-*` 作为回退值。
 
 ## 界面实现
 
@@ -59,4 +59,4 @@ x-video-download-button {
 
 ![窄屏设置页中的下拉菜单](../screenshots/shadcn-select-settings-narrow.png)
 
-![悬浮面板中的下拉菜单](../screenshots/shadcn-select-shadow-panel.png)
+![悬浮面板中的视频画质选项](../screenshots/shadcn-select-shadow-panel.png)

@@ -148,7 +148,7 @@ watch(
   <div
     ref="overlayRef"
     :style="themeStyle"
-    :data-xvd-theme="pageTheme"
+    :data-xtk-theme="pageTheme"
     class="relative text-foreground font-sans"
   >
     <Popover

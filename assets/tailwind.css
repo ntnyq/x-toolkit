@@ -7,28 +7,28 @@
 @source "../features";
 @source "../entrypoints";
 
-@custom-variant dark (&:where([data-xvd-theme="dark"], [data-xvd-theme="dark"] *, [data-xvd-theme="dim"], [data-xvd-theme="dim"] *));
+@custom-variant dark (&:where([data-xtk-theme="dark"], [data-xtk-theme="dark"] *, [data-xtk-theme="dim"], [data-xtk-theme="dim"] *));
 
 @theme inline {
-  --color-background: var(--xvd-background, var(--xvd-default-background));
-  --color-foreground: var(--xvd-ink, var(--xvd-default-ink));
-  --color-card: var(--xvd-background, var(--xvd-default-background));
-  --color-card-foreground: var(--xvd-ink, var(--xvd-default-ink));
-  --color-popover: var(--xvd-background, var(--xvd-default-background));
-  --color-popover-foreground: var(--xvd-ink, var(--xvd-default-ink));
-  --color-secondary: var(--xvd-surface, var(--xvd-default-surface));
-  --color-secondary-foreground: var(--xvd-ink, var(--xvd-default-ink));
-  --color-muted: var(--xvd-surface, var(--xvd-default-surface));
-  --color-muted-foreground: var(--xvd-muted, var(--xvd-default-muted));
-  --color-accent: var(--xvd-hover, var(--xvd-default-hover));
-  --color-accent-foreground: var(--xvd-ink, var(--xvd-default-ink));
-  --color-destructive: var(--xvd-danger, var(--xvd-default-danger));
-  --color-border: var(--xvd-line, var(--xvd-default-line));
-  --color-input: var(--xvd-control-line, var(--xvd-default-control-line));
-  --color-ring: var(--xvd-ink, var(--xvd-default-ink));
-  --color-control: var(--xvd-input, var(--xvd-default-input));
-  --color-primary: var(--xvd-accent, var(--xvd-theme-accent));
-  --color-primary-foreground: var(--xvd-on-accent, var(--xvd-theme-on-accent));
+  --color-background: var(--xtk-background, var(--xtk-default-background));
+  --color-foreground: var(--xtk-ink, var(--xtk-default-ink));
+  --color-card: var(--xtk-background, var(--xtk-default-background));
+  --color-card-foreground: var(--xtk-ink, var(--xtk-default-ink));
+  --color-popover: var(--xtk-background, var(--xtk-default-background));
+  --color-popover-foreground: var(--xtk-ink, var(--xtk-default-ink));
+  --color-secondary: var(--xtk-surface, var(--xtk-default-surface));
+  --color-secondary-foreground: var(--xtk-ink, var(--xtk-default-ink));
+  --color-muted: var(--xtk-surface, var(--xtk-default-surface));
+  --color-muted-foreground: var(--xtk-muted, var(--xtk-default-muted));
+  --color-accent: var(--xtk-hover, var(--xtk-default-hover));
+  --color-accent-foreground: var(--xtk-ink, var(--xtk-default-ink));
+  --color-destructive: var(--xtk-danger, var(--xtk-default-danger));
+  --color-border: var(--xtk-line, var(--xtk-default-line));
+  --color-input: var(--xtk-control-line, var(--xtk-default-control-line));
+  --color-ring: var(--xtk-ink, var(--xtk-default-ink));
+  --color-control: var(--xtk-input, var(--xtk-default-input));
+  --color-primary: var(--xtk-accent, var(--xtk-theme-accent));
+  --color-primary-foreground: var(--xtk-on-accent, var(--xtk-theme-on-accent));
   --font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Microsoft YaHei", sans-serif;

@@ -38,7 +38,7 @@ const NEXT_NAMESPACE = `v${NEXT_VERSION.replaceAll('.', '_')}`
  * Runs release commands in a disposable repository without a remote.
  */
 function createReleaseFixture() {
-  const cwd = mkdtempSync(join(tmpdir(), 'xvd-release-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'xtk-release-'))
 
   onTestFinished(() => rmSync(cwd, { recursive: true, force: true }))
 

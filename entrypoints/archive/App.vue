@@ -140,11 +140,11 @@ watch(source, () => {
 })
 watchEffect(() => {
   Object.assign(document.documentElement.dataset, {
-    xvdTheme: dark.value ? 'dim' : 'light',
+    xtkTheme: dark.value ? 'dim' : 'light',
   })
   const style = document.documentElement.style
 
-  for (const name of ['--xvd-theme-accent', '--xvd-theme-on-accent']) {
+  for (const name of ['--xtk-theme-accent', '--xtk-theme-on-accent']) {
     style.setProperty(name, themeStyle.value[name] ?? null)
   }
 })
