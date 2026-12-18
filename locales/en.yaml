@@ -238,6 +238,19 @@ changelog:
       download: Download X videos as MP4 with quality selection and batch downloads from a post.
       languages: Available in English, Simplified Chinese, Traditional Chinese, Japanese and Korean.
       preferences: Customize filenames and color themes. Save directly to your browser’s download folder by default.
+    v0_0_10:
+      archiveDateRangeProcessing: Date-range archives reuse the calculated date boundaries between batches.
+      archiveTimeZonePicker: Search for a time zone when setting an archive date range. Typing a search keeps the current zone until you select a result.
+      browsingHistoryDownloadLinks: Check linked downloads from a browsing history entry and reopen the original post with its remaining media selected.
+      interfaceLanguage: In Appearance, choose one of five interface languages or follow your browser. Open extension views update immediately.
+      localBrowsingHistory: Turn on local browsing history for an X account to find viewed posts by author, date or saved text and resume from your last reading position.
+      missingPostVideos: Fixed missing videos on profile timelines and in posts where videos start playing at different times. Images and videos detected together keep their gallery order.
+      mixedMediaDownloadPriority: Double-clicking the download icon on mixed posts now saves videos by default. You can prioritize images or download everything. If the preferred type is unavailable, all available media are saved.
+      searchableGuides: Search the new English and Simplified Chinese guides for help with downloads, profile archives and troubleshooting.
+      settingsNavigation: Open dedicated settings sections for downloads, browsing history, and appearance. Preview a custom color before applying it.
+      taskProgressDisplay: Replay, HLS and GIF tasks now use consistent progress bars that show activity when the total is unknown.
+      toolbarNoticeDismissal: Press Esc or click outside the notice to dismiss duplicate download warnings and errors in the post toolbar.
+      welcomeAndHelp: Find media downloads, browsing history and profile archives on the welcome page. Open the Help section for setup instructions, privacy details and release notes.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.

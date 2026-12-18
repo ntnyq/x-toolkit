@@ -6,6 +6,60 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-18',
+    version: '0.0.10',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_10.searchableGuides',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.archiveTimeZonePicker',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.toolbarNoticeDismissal',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.taskProgressDisplay',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.archiveDateRangeProcessing',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.localBrowsingHistory',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.browsingHistoryDownloadLinks',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.settingsNavigation',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.welcomeAndHelp',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.interfaceLanguage',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.mixedMediaDownloadPriority',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_10.missingPostVideos',
+        type: 'changelog.fix',
+      },
+    ],
+  },
+  {
     date: '2026-12-16',
     version: '0.0.9',
     changes: [

@@ -238,6 +238,19 @@ changelog:
       download: 将 X 视频保存为 MP4，支持选择画质和批量下载单条帖文中的视频。
       languages: 支持英语、简体中文、繁体中文、日语和韩语。
       preferences: 支持自定义文件名和颜色主题，默认直接保存到浏览器的下载文件夹。
+    v0_0_10:
+      archiveDateRangeProcessing: 按日期范围归档时，各批次共用已计算的日期边界。
+      archiveTimeZonePicker: 设置归档日期范围时可搜索时区，选中搜索结果后才会更改当前时区。
+      browsingHistoryDownloadLinks: 可在浏览历史中查看关联下载，并打开原帖，预选尚未下载的媒体。
+      interfaceLanguage: 可在「外观」中选择五种界面语言之一，或跟随浏览器语言。已打开的扩展界面会同步更新。
+      localBrowsingHistory: 可按 X 账号启用本地浏览历史，按作者、日期或保存的正文搜索浏览过的帖子，并返回上次阅读位置。
+      missingPostVideos: 修复个人主页时间线和同一帖子内多段视频先后播放时漏识别视频的问题。同时识别到的图片和视频按原帖顺序排列。
+      mixedMediaDownloadPriority: 双击混合媒体帖子的下载图标时，默认优先下载视频，也可设置为图片优先或全部下载。没有可下载的首选媒体时，会下载全部可用媒体。
+      searchableGuides: 新增中英文文档站，可搜索下载、主页归档和常见问题的操作说明。
+      settingsNavigation: 可在设置中分别打开下载、浏览历史和外观分类，并在应用自定义颜色前预览效果。
+      taskProgressDisplay: 直播回放、HLS 视频和 GIF 任务统一使用进度条，总量未知时显示正在处理的状态。
+      toolbarNoticeDismissal: 按 Esc 键或点击提示框外部，即可关闭帖子工具栏中的重复下载提醒和错误提示。
+      welcomeAndHelp: 欢迎页集中展示媒体下载、浏览历史和主页归档，可在帮助分类查看设置说明、隐私详情和更新日志。
     v0_0_2:
       batch: 支持跨帖文选择并批量下载当前页面的视频。
       interface: 使用 shadcn-vue 更新控件和设置界面。

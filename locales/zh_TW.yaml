@@ -238,6 +238,19 @@ changelog:
       download: 將 X 影片儲存為 MP4，支援選擇畫質與批次下載單則貼文中的影片。
       languages: 支援英語、簡體中文、繁體中文、日語與韓語。
       preferences: 支援自訂檔名與色彩主題，預設直接儲存至瀏覽器的下載資料夾。
+    v0_0_10:
+      archiveDateRangeProcessing: 按日期範圍封存時，各批次共用已計算的日期邊界。
+      archiveTimeZonePicker: 設定封存日期範圍時可搜尋時區，選取搜尋結果後才會變更目前的時區。
+      browsingHistoryDownloadLinks: 可在瀏覽紀錄中查看關聯的下載項目，並開啟原始貼文，預先選取尚未下載的媒體。
+      interfaceLanguage: 可在「外觀」中選擇五種介面語言之一，或跟隨瀏覽器語言。已開啟的擴充功能介面會同步更新。
+      localBrowsingHistory: 可按 X 帳號啟用本機瀏覽紀錄，依作者、日期或已儲存的內文搜尋瀏覽過的貼文，並返回上次閱讀位置。
+      missingPostVideos: 修正個人頁面時間軸和同一貼文中多部影片先後播放時漏掉影片的問題。同時偵測到的圖片和影片會依原貼文順序排列。
+      mixedMediaDownloadPriority: 按兩下混合媒體貼文的下載圖示時，預設優先下載影片，也可設定為圖片優先或全部下載。若無可下載的偏好類型，會下載所有可用媒體。
+      searchableGuides: 新增英文與簡體中文文件網站，可搜尋下載、個人頁面封存和常見問題的操作說明。
+      settingsNavigation: 可在設定中分別開啟下載、瀏覽紀錄和外觀分類，並在套用自訂顏色前預覽效果。
+      taskProgressDisplay: 直播回放、HLS 影片和 GIF 工作使用一致的進度列，總量未知時會顯示處理中的狀態。
+      toolbarNoticeDismissal: 按 Esc 鍵或點選提示框外部，即可關閉貼文工具列中的重複下載提醒和錯誤訊息。
+      welcomeAndHelp: 歡迎頁集中顯示媒體下載、瀏覽紀錄和個人頁面封存，可在說明分類查看設定指引、隱私詳情和更新紀錄。
     v0_0_2:
       batch: 支援跨貼文選取並批次下載目前頁面的影片。
       interface: 使用 shadcn-vue 更新控制項與設定介面。

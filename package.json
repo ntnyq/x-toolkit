@@ -1,7 +1,7 @@
 {
   "name": "x-toolkit",
   "type": "module",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "description": "Save original images, videos, GIFs and live replays from X. Choose video quality, download in batches and manage your queue.",
