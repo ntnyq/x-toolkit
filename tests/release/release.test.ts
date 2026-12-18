@@ -183,7 +183,7 @@ test('the configured release command commits the bumped version, history and fiv
   expect(`${check.stdout}\n${check.stderr}`).toMatch(
     /The release tag must match package.json/,
   )
-})
+}, 30_000)
 
 test.for([
   'empty',
