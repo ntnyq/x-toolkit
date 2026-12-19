@@ -15,9 +15,28 @@ import {
 } from '@lucide/vue'
 import { useDark, useMounted } from '@vueuse/core'
 import { computed } from 'vue'
-import { useI18n } from '#imports'
+import { definePageMeta, navigateTo, useI18n, useNuxtApp } from '#imports'
 import toolkitIcon from '../../../assets/images/toolkit.svg'
 import { version } from '../../../package.json'
+
+definePageMeta({
+  alias: '/zh',
+  /**
+   * Open legacy Chinese bookmarks in Simplified Chinese on the shared homepage.
+   */
+  async middleware(to) {
+    if (to.path === '/') {
+      return
+    }
+
+    await useNuxtApp().$i18n.setLocale('zh')
+
+    return navigateTo(
+      { path: '/', query: to.query, hash: to.hash },
+      { replace: true },
+    )
+  },
+})
 
 /**
  * Project links for the source code and published release notes.

@@ -1,5 +1,16 @@
 baseTag: v0.0.10
 changes:
+  - id: website-legacy-chinese-links
+    type: changelog.fix
+    messages:
+      en: Older links to the Chinese homepage now open in Simplified Chinese, even when the browser uses another language.
+      zh_CN: 修复官网旧版中文链接无法打开的问题。即使浏览器使用其他语言，访问旧链接也会显示简体中文首页。
+      zh_TW: 修正官網舊版中文連結無法開啟的問題。即使瀏覽器使用其他語言，開啟舊連結也會顯示簡體中文首頁。
+      ja: ブラウザーの言語設定にかかわらず、公式サイトの旧中国語版リンクから簡体字中国語のトップページを開けるようになりました。
+      ko: 브라우저 언어 설정과 관계없이 공식 웹사이트의 기존 중국어 링크를 열면 중국어 간체 홈페이지가 표시됩니다.
+    paths:
+      - site/app/pages/index.vue
+    commits: []
   - id: website-download-demo
     type: changelog.feature
     messages:
