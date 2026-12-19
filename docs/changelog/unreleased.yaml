@@ -1,5 +1,20 @@
 baseTag: v0.0.10
 changes:
+  - id: browsing-history-account-detection
+    type: changelog.fix
+    messages:
+      en: Fixed an issue where browsing history settings could miss your signed-in X account. Retry now checks the open X page again.
+      zh_CN: 修复浏览历史设置有时无法识别已登录 X 账号的问题。点击「重试」会重新检查已打开的 X 页面。
+      zh_TW: 修正瀏覽紀錄設定有時無法辨識已登入的 X 帳號的問題。點選「重試」會重新檢查已開啟的 X 頁面。
+      ja: 閲覧履歴の設定でログイン中の X アカウントを認識できないことがある問題を修正しました。「再試行」を押すと、開いている X のページを再確認します。
+      ko: 방문 기록 설정에서 로그인한 X 계정을 인식하지 못하는 문제를 수정했습니다. ‘다시 시도’를 누르면 열려 있는 X 페이지를 다시 확인합니다.
+    paths:
+      - entrypoints/capture.content.ts
+      - entrypoints/content/browsingHistory.ts
+      - entrypoints/content/historyMessages.ts
+      - features/browsing-history/utils/viewer.ts
+      - features/browsing-history/composables/useHistoryAccounts.ts
+    commits: []
   - id: website-legacy-chinese-links
     type: changelog.fix
     messages:

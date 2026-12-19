@@ -1,7 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { observeBrowsingHistory } from '~/entrypoints/content/browsingHistory'
 import { observeManualPlayback } from '~/entrypoints/content/manualPlayback'
 import { getDefaults } from '~/features/browsing-history/utils/repository'
+import { createContentScriptContext } from '../helpers/contentScript'
 import type { ContentScriptContext } from '#imports'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
 import type { HistoryRequest } from '~/schemas/browsing-history/messages'
@@ -30,15 +32,14 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function createHistoryPage() {
+function createHistoryPage(hasNavId = true) {
   vi.useFakeTimers()
-  const events = new Map<string, () => void>()
-  let invalidate = () => {}
+  const { ctx, events, invalidate, sendMessage } = createContentScriptContext()
   let scan = () => {}
   let focused = true
   const setFocused = (value: boolean) => {
     focused = value
-    events.get(value ? 'focus' : 'blur')?.()
+    events.dispatchEvent(new Event(value ? 'focus' : 'blur'))
   }
   const reader = {
     ...getDefaults({ viewerId: '91', handle: 'reader' }),
@@ -49,8 +50,10 @@ function createHistoryPage() {
   const findAccount = (id: string) =>
     [reader, other].find(account => account.viewerId === id)
   const nav = {
-    dataset: { userId: reader.viewerId },
-    getAttribute: () => `/${findAccount(nav.dataset.userId)?.handle ?? ''}`,
+    dataset: { userId: hasNavId ? reader.viewerId : undefined },
+    getAttribute() {
+      return `/${findAccount(nav.dataset.userId ?? reader.viewerId)?.handle ?? ''}`
+    },
     querySelector: () => null,
   }
 
@@ -100,14 +103,6 @@ function createHistoryPage() {
       }
     },
   }
-  const ctx = {
-    addEventListener(_: unknown, type: string, fn: () => void) {
-      return events.set(type, fn)
-    },
-    onInvalidated(fn: () => void) {
-      invalidate = fn
-    },
-  } as unknown as ContentScriptContext
   const posts: unknown[] = []
   const page = {
     snapshot: { value: { posts } },
@@ -144,6 +139,13 @@ function createHistoryPage() {
     records,
     scan,
     setFocused,
+    sendViewer({ viewerId, handle }: typeof reader) {
+      sendMessage({
+        channel: MEDIA_CAPTURE_CHANNEL,
+        type: 'viewer',
+        viewer: { viewerId, handle },
+      })
+    },
   }
 }
 
@@ -391,4 +393,34 @@ test('only explicit play gestures can credit later playback', () => {
   play(new Control('play'))
   play(video, 'k')
   expect(record).toHaveBeenCalledTimes(2)
+})
+
+test('a settings retry asks the page for a missing viewer and checks the live navigation', () => {
+  const { sendViewer, reader, other } = createHistoryPage(false)
+  const onMessage = mock.addListener.mock.lastCall?.[0]
+  const respond = vi.fn()
+
+  vi.mocked(window.postMessage).mockClear()
+  expect(onMessage({ type: 'visits-viewer' }, { id: 'test' }, respond)).toBe(
+    true,
+  )
+  expect(window.postMessage).toHaveBeenCalledWith(
+    { channel: MEDIA_CAPTURE_CHANNEL, type: 'request-viewer' },
+    location.origin,
+  )
+  expect(respond).not.toHaveBeenCalled()
+  sendViewer(reader)
+  expect(respond).toHaveBeenCalledWith(
+    expect.objectContaining({
+      viewerId: reader.viewerId,
+      handle: reader.handle,
+      source: 'home',
+    }),
+  )
+
+  sendViewer(other)
+  respond.mockClear()
+  onMessage({ type: 'visits-viewer' }, { id: 'test' }, respond)
+  vi.advanceTimersByTime(1000)
+  expect(respond).toHaveBeenCalledWith(null)
 })

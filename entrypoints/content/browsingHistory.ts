@@ -79,6 +79,8 @@ export function observeBrowsingHistory(
   }
 
   let identity: Viewer | undefined
+  const viewerRetries = new Set<() => void>()
+  let retryTimer: number | undefined
   let prefs: Preferences | undefined
   let binding = ''
   let generation = 0
@@ -367,6 +369,10 @@ export function observeBrowsingHistory(
     const current = viewer()
     const key = current && getSource(location.href) ? current.viewerId : ''
 
+    if (key && viewerRetries.size) {
+      finishViewerRetries()
+    }
+
     if (!force && binding === key) {
       return
     }
@@ -473,8 +479,30 @@ export function observeBrowsingHistory(
     refresh(true)
   }
 
+  /**
+   * Releases all pending tab queries after navigation hydration or timeout.
+   */
+  function finishViewerRetries() {
+    window.clearTimeout(retryTimer)
+
+    for (const done of viewerRetries) {
+      done()
+    }
+
+    viewerRetries.clear()
+  }
+
   listenForHistoryMessages(ctx, {
     viewer,
+    retryViewer(done) {
+      viewerRetries.add(done)
+
+      if (viewerRetries.size === 1) {
+        // Bound the wait for an unresponsive page when listing all open tabs.
+        retryTimer = window.setTimeout(finishViewerRetries, 500)
+        requestViewer()
+      }
+    },
     findPost,
     open,
     getArticles: () => articles.filter(canRecord),
@@ -582,6 +610,7 @@ export function observeBrowsingHistory(
   ctx.addEventListener(window, 'load', requestViewer)
   ctx.onInvalidated(() => {
     generation++
+    finishViewerRetries()
     stop()
     unsubscribe()
 

@@ -7,6 +7,10 @@ import { requestHistory } from '../utils/client'
 
 /**
  * Provides account switching without guessing the last logged-in account.
+ *
+ * @param options - Allow settings to select the sole connected account when
+ * the requested account is absent from both local preferences and open tabs.
+ * @returns Account selection, preferences and refresh state for the current page.
  */
 export function useHistoryAccounts(options = false) {
   const initial = new URLSearchParams(location.search).get('viewer') ?? ''
@@ -44,7 +48,7 @@ export function useHistoryAccounts(options = false) {
       accounts.value = list
       const connected = list.filter(item => item.connected)
 
-      if (options && !viewerId.value && connected.length === 1) {
+      if (options && !account.value && connected.length === 1) {
         viewerId.value = connected[0]?.viewerId ?? ''
       }
 

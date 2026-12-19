@@ -139,3 +139,68 @@ test('native ID reassignment retains a verified queue link while collisions and 
     ).reliable,
   ).toBe(false)
 })
+
+test('matches a nested screen name to the session ID without using the visited profile', () => {
+  const session = { user_id: '10' }
+  const entities = {
+    users: {
+      entities: {
+        10: { core: { screen_name: 'Reader' } },
+        11: { screen_name: 'Visited' },
+      },
+    },
+  }
+
+  expect(findViewer({ session, entities })).toEqual({
+    viewerId: '10',
+    handle: 'Reader',
+  })
+  expect(findViewer({ session: { user_id: '12' }, entities })).toBeUndefined()
+})
+
+test('confirms the signed-in navigation when the account switcher is collapsed', () => {
+  const identity = { viewerId: '10', handle: 'Reader' }
+  const profile = { dataset: {}, getAttribute: () => '/reader' }
+
+  vi.stubGlobal('document', {
+    querySelector(selector: string) {
+      return selector.includes('AppTabBar_Profile_Link') ? profile : null
+    },
+  })
+  expect(readViewer(identity)).toEqual({ viewerId: '10', handle: 'reader' })
+  expect(readViewer()).toBeUndefined()
+  expect(readViewer({ ...identity, handle: 'other' })).toBeUndefined()
+})
+
+test('rejects conflicting IDs and handles while the account switcher is updating', () => {
+  const identity = { viewerId: '10', handle: 'reader' }
+  const avatar = { dataset: { testid: 'UserAvatar-Container-Reader' } }
+  const switcher = { dataset: { userId: '10' }, querySelector: () => avatar }
+  const profile = {
+    dataset: { userId: '11' },
+    getAttribute: () => '/reader?lang=en',
+  }
+
+  vi.stubGlobal('document', {
+    querySelector(selector: string) {
+      return selector.includes('AppTabBar_Profile_Link') ? profile : switcher
+    },
+  })
+  expect(readViewer(identity)).toBeUndefined()
+  profile.dataset.userId = '10'
+  expect(readViewer(identity)).toEqual(identity)
+  avatar.dataset.testid = 'UserAvatar-Container-other'
+  expect(readViewer(identity)).toBeUndefined()
+
+  vi.stubGlobal('document', {
+    querySelector(selector: string) {
+      return selector.includes('SideNav_AccountSwitcher_Button')
+        ? switcher
+        : null
+    },
+  })
+  expect(readViewer(identity)).toBeUndefined()
+  avatar.dataset.testid = 'UserAvatar-Container-reader'
+  expect(readViewer(identity)).toEqual(identity)
+  expect(readViewer()).toBeUndefined()
+})

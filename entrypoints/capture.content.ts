@@ -12,7 +12,10 @@ import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from '~/features/archive/utils/sources/pageCapture'
-import { findViewer } from '~/features/browsing-history/utils/viewer'
+import {
+  findResponseViewer,
+  findViewer,
+} from '~/features/browsing-history/utils/viewer'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
@@ -21,6 +24,7 @@ import {
 import { isXUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
+import type { Viewer } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
 
 /**
@@ -57,6 +61,49 @@ export default defineContentScript({
       )
     })
     const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
+    let initialViewer: Viewer | undefined
+    let responseViewer: Viewer | undefined
+    let viewerRequested = false
+
+    /**
+     * Replays the latest account response when capture ran before the isolated
+     * listener, or reads the initial state if X has not fetched a viewer.
+     */
+    function publishViewer() {
+      const state: unknown = Reflect.get(window, '__INITIAL_STATE__')
+      const viewer =
+        responseViewer ?? (state == null ? initialViewer : findViewer(state))
+
+      if (viewer) {
+        window.postMessage(
+          { channel: MEDIA_CAPTURE_CHANNEL, type: 'viewer', viewer },
+          location.origin,
+        )
+      }
+    }
+
+    // X can discard the initial directory before the isolated UI mounts.
+    // Keep only the public identity and stop observing as soon as it is available.
+    if (document.readyState === 'loading') {
+      const observer = new MutationObserver(() => {
+        initialViewer = findViewer(Reflect.get(window, '__INITIAL_STATE__'))
+
+        if (initialViewer || responseViewer) {
+          observer.disconnect()
+
+          if (viewerRequested && !responseViewer) {
+            publishViewer()
+          }
+        }
+      })
+
+      observer.observe(document, { childList: true, subtree: true })
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => observer.disconnect(),
+        { once: true },
+      )
+    }
 
     /**
      * Checks that a request targets an X/Twitter API endpoint outside direct messages.
@@ -73,7 +120,7 @@ export default defineContentScript({
           isXUrl(url.href)
           && (/^\/(?:i\/api|1\.1|2)\//.test(path)
             || (url.hostname === 'api.x.com'
-              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetResultByRestId|tweetMediaViewerQuery|UserOriginalsTimeline)$/.test(
+              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetResultByRestId|tweetMediaViewerQuery|UserOriginalsTimeline|Viewer)$/.test(
                 path,
               )))
           && !/direct[_-]?messages|\/dm(?:\/|$)|\/graphql\/[^/]+\/dm/i.test(
@@ -103,7 +150,7 @@ export default defineContentScript({
     }
 
     /**
-     * Extracts media, updates the post cache, and publishes the captured entries.
+     * Handles account responses separately from media and public profile results.
      *
      * @param url - URL of the observed X request.
      * @param payload - Parsed JSON response body from an eligible fetch or XHR request.
@@ -114,11 +161,24 @@ export default defineContentScript({
       payload: unknown,
       route?: string,
     ) {
+      const path = new URL(url, location.href).pathname
+      const viewer = findResponseViewer(path, payload)
+
+      if (viewer) {
+        responseViewer = viewer
+
+        if (viewerRequested) {
+          publishViewer()
+        }
+
+        return
+      }
+
       if (
         route
         && route === extractProfileHandleFromUrl(location.href)
         && /\/(?:UserByScreenName|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
-          new URL(url, location.href).pathname,
+          path,
         )
       ) {
         const result = extractProfileAndPosts(payload, route)
@@ -355,14 +415,8 @@ export default defineContentScript({
           event.data,
         )
       ) {
-        const viewer = findViewer(Reflect.get(window, '__INITIAL_STATE__'))
-
-        if (viewer) {
-          window.postMessage(
-            { channel: MEDIA_CAPTURE_CHANNEL, type: 'viewer', viewer },
-            location.origin,
-          )
-        }
+        viewerRequested = true
+        publishViewer()
 
         return
       }

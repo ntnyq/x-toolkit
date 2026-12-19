@@ -1,39 +1,28 @@
 import * as v from 'valibot'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
-import { isRecord } from '~/utils/isRecord'
-import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
+import { readAuthor, readField } from '~/utils/video/entities'
+import { extractPostIdFromUrl, isPostId, isXUrl } from '~/utils/video/identity'
 import type { Viewer, Visit } from '~/schemas/browsing-history/model'
 
 /**
- * Reads only the public user ID and handle from the page's existing user directory.
+ * Keeps only the public ID and handle, rejecting rounded numeric IDs and
+ * profiles that disagree with the session's user directory key.
+ *
+ * @param profile - Signed-in user from page state or a viewer response.
+ * @param sessionId - Expected ID when reading the keyed user directory.
+ * @returns Validated account fields when both are available.
  */
-export function findViewer(state: unknown) {
-  if (!isRecord(state) || !isRecord(state['session'])) {
-    return
-  }
+function parseViewer(profile: unknown, sessionId?: string) {
+  const viewerId =
+    readField(profile, 'rest_id') ?? readField(profile, 'id_str') ?? sessionId
 
-  const viewerId = state['session']['user_id']
-  const entities = state['entities']
-
-  if (typeof viewerId !== 'string' || !isRecord(entities)) {
-    return
-  }
-
-  const users = entities['users']
-
-  if (!isRecord(users) || !isRecord(users['entities'])) {
-    return
-  }
-
-  const profile = users['entities'][viewerId]
-
-  if (!isRecord(profile)) {
+  if (sessionId && sessionId !== viewerId) {
     return
   }
 
   const parsed = v.safeParse(ViewerSchema, {
     viewerId,
-    handle: profile['screen_name'],
+    handle: readField(profile, 'screen_name') ?? readAuthor(profile),
   })
 
   if (parsed.success) {
@@ -42,7 +31,47 @@ export function findViewer(state: unknown) {
 }
 
 /**
- * Matches the signed-in navigation, never a timeline avatar or the visited profile.
+ * Reads the signed-in account from X's initial user directory.
+ *
+ * @param state - Initial state exposed by the current document.
+ * @returns Only the profile keyed by the current session's ID.
+ */
+export function findViewer(state: unknown) {
+  const id = readField(state, 'session', 'user_id')
+  const viewerId = Number.isSafeInteger(id) ? String(id) : id
+
+  if (isPostId(viewerId)) {
+    return parseViewer(
+      readField(state, 'entities', 'users', 'entities', viewerId),
+      viewerId,
+    )
+  }
+}
+
+/**
+ * Extracts only the signed-in user from an existing account response.
+ *
+ * @param path - Path of the observed X API response.
+ * @param payload - Parsed response body from the page.
+ * @returns The viewer when the operation and user fields match.
+ */
+export function findResponseViewer(path: string, payload: unknown) {
+  if (/^\/(?:i\/api\/)?graphql\/[^/]+\/Viewer$/.test(path)) {
+    return parseViewer(
+      readField(payload, 'data', 'viewer', 'user_results', 'result'),
+    )
+  }
+
+  if (/^\/(?:i\/api\/)?1\.1\/account\/verify_credentials\.json$/.test(path)) {
+    return parseViewer(payload)
+  }
+}
+
+/**
+ * Cross-checks account data with the signed-in navigation on every read.
+ *
+ * @param identity - Account reported by the current page, if available.
+ * @returns A viewer only when all available navigation signals agree.
  */
 export function readViewer(identity?: Viewer) {
   const switcher = document.querySelector<HTMLElement>(
@@ -51,34 +80,36 @@ export function readViewer(identity?: Viewer) {
   const profile = document.querySelector<HTMLElement>(
     'a[data-testid="AppTabBar_Profile_Link"]',
   )
-  const handle = profile?.getAttribute('href')?.match(/^\/(\w{1,30})\/?$/)?.[1]
-
-  if (!handle || !switcher) {
-    return
-  }
-
+  const link = profile
+    ?.getAttribute('href')
+    ?.match(/^\/(\w{1,30})\/?(?:[?#].*)?$/)?.[1]
   const avatar = switcher
-    .querySelector<HTMLElement>('[data-testid^="UserAvatar-Container-"]')
+    ?.querySelector<HTMLElement>('[data-testid^="UserAvatar-Container-"]')
     ?.dataset['testid']?.slice('UserAvatar-Container-'.length)
+  const handle = link ?? avatar
+  const switcherId = switcher?.dataset['userId']
+  const profileId = profile?.dataset['userId']
 
-  if (avatar && avatar.toLowerCase() !== handle.toLowerCase()) {
-    return
-  }
-
-  const id = switcher.dataset['userId'] ?? profile?.dataset['userId']
-
+  // Compact navigation can omit one control. Require a matching page identity
+  // in that case, and reject partially updated controls during account switches.
   if (
-    identity
-    && (identity.handle.toLowerCase() !== handle.toLowerCase()
-      || (id && identity.viewerId !== id))
+    !handle
+    || (profile && !link)
+    || (!identity && (!switcher || !link))
+    || (avatar && avatar.toLowerCase() !== handle.toLowerCase())
+    || (identity && identity.handle.toLowerCase() !== handle.toLowerCase())
+    || (switcherId && profileId && switcherId !== profileId)
   ) {
     return
   }
 
-  const result = v.safeParse(ViewerSchema, {
-    handle,
-    viewerId: id ?? identity?.viewerId,
-  })
+  const viewerId = switcherId ?? profileId ?? identity?.viewerId
+
+  if (identity && identity.viewerId !== viewerId) {
+    return
+  }
+
+  const result = v.safeParse(ViewerSchema, { handle, viewerId })
 
   if (result.success) {
     return result.output

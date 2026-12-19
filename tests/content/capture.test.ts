@@ -4,7 +4,6 @@ import capture from '../../entrypoints/capture.content'
 import { isRecord } from '../../utils/isRecord'
 import * as broadcast from '../../utils/replay/broadcast'
 import { stubGlobals } from '../helpers/globals'
-import type { ContentScriptContext } from '#imports'
 
 /**
  * Allowed MP4 URL embedded in the observed response fixture.
@@ -33,10 +32,11 @@ const payload = {
  * Executes the page capture script with mocked fetch, XHR, and message channels.
  *
  * @param response - Native response that the fetch stub should resolve with.
+ * @param readyState - Document loading phase at capture startup.
  * @returns The simulated page APIs, captured messages, replay listeners, and XHR class.
  * @throws When the entrypoint cannot be loaded or imports an unexpected module.
  */
-function createHarness(response: Response) {
+function createHarness(response: Response, readyState = 'complete') {
   const messages: unknown[] = []
   const listeners: Array<(event: unknown) => void> = []
   const promise = Promise.resolve(response)
@@ -96,7 +96,7 @@ function createHarness(response: Response) {
      *
      * @returns The promise resolving to the supplied response.
      */
-    fetch: () => promise,
+    fetch: (_url: string) => promise,
     /**
      * Records messages published by the capture script.
      *
@@ -117,11 +117,13 @@ function createHarness(response: Response) {
   }
 
   stubGlobals({
+    document: Object.assign(new EventTarget(), { readyState }),
     window,
     XMLHttpRequest: MockXhr,
     location: { href: 'https://x.com/home', origin: 'https://x.com' },
   })
-  capture.main({} as ContentScriptContext)
+  expect.assert(capture.world === 'MAIN')
+  capture.main()
 
   function expectObserversReleased(xhr: MockXhr) {
     const observers = xhr.addedListeners.mock.calls.filter(
@@ -150,7 +152,7 @@ function createHarness(response: Response) {
 test('boots independently, preserves fetch promise and leaves response readable', async () => {
   const response = Response.json(payload)
   const harness = createHarness(response)
-  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const { fetch } = harness.window
 
   expect(fetch('https://x.com/i/api/graphql/hash/TweetDetail')).toBe(
     harness.promise,
@@ -181,12 +183,9 @@ test('ignores direct-message operations and responses redirected outside the cap
   ] as const) {
     const clone = vi.spyOn(response, 'clone')
     const harness = createHarness(response)
-    const captureFetch = harness.window.fetch as (
-      url: string,
-    ) => Promise<Response>
     const xhr = new harness.MockXhr()
 
-    await captureFetch(input)
+    await harness.window.fetch(input)
     xhr.open('GET', input)
     xhr.responseURL = response.url || input
     xhr.send()
@@ -230,7 +229,7 @@ test('joins a direct BroadcastQuery response with a Periscope playback response 
     ),
   )
   const harness = createHarness(response)
-  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const { fetch } = harness.window
   const xhr = new harness.MockXhr()
 
   expect(response.headers.get('content-type')).toBeNull()
@@ -340,7 +339,7 @@ test('ignores unrelated requests, direct messages and cross-origin replay messag
   const response = Response.json(payload)
   const clone = vi.spyOn(response, 'clone')
   const harness = createHarness(response)
-  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const { fetch } = harness.window
 
   await fetch('https://other.test/i/api/graphql/hash/TweetDetail')
   await fetch('https://x.com/i/api/1.1/dm/inbox_initial_state.json')
@@ -483,7 +482,7 @@ test('captures the public post query on api.x.com without opening unrelated Grap
     data: { tweet_result_by_rest_id: { result } },
   })
   const harness = createHarness(response)
-  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const { fetch } = harness.window
   const clone = vi.spyOn(response, 'clone')
 
   for (const path of [
@@ -590,7 +589,7 @@ test('captures mixed posts on public profile timeline navigation without matchin
     },
   })
   const harness = createHarness(response)
-  const fetch = harness.window.fetch as (url: string) => Promise<Response>
+  const { fetch } = harness.window
   const clone = vi.spyOn(response, 'clone')
 
   await fetch('https://api.x.com/graphql/hash/UserOriginalsTimelineExtra')
@@ -604,6 +603,116 @@ test('captures mixed posts on public profile timeline navigation without matchin
         id: payload.rest_id,
         media: [{ kind: 'photo' }, { kind: 'video' }],
       },
+    })
+  })
+})
+
+test('replies to a viewer retry after X loads the signed-in account through GraphQL', () => {
+  const { window, messages, listeners, MockXhr } = createHarness(
+    Response.json({}),
+  )
+  const request = () =>
+    listeners[0]?.({
+      source: window,
+      origin: location.origin,
+      data: {
+        channel: constants.MEDIA_CAPTURE_CHANNEL,
+        type: 'request-viewer',
+      },
+    })
+  const viewer = { viewerId: '2105974296740811141', handle: 'reader' }
+  const xhr = new MockXhr()
+
+  Object.assign(xhr, {
+    response: {
+      data: {
+        viewer: {
+          user_results: {
+            result: {
+              rest_id: viewer.viewerId,
+              core: { screen_name: viewer.handle },
+            },
+          },
+        },
+      },
+    },
+  })
+  xhr.open('GET', 'https://api.x.com/graphql/hash/Viewer')
+  xhr.send()
+  messages.length = 0
+  request()
+  expect(messages).toContainEqual({
+    channel: constants.MEDIA_CAPTURE_CHANNEL,
+    type: 'viewer',
+    viewer,
+  })
+})
+
+test('retains only the account fields when X removes its initial state before the first viewer request', () => {
+  const disconnect = vi.fn()
+  let deliver = () => {}
+
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      constructor(callback: () => void) {
+        deliver = callback
+      }
+      observe() {}
+      disconnect = disconnect
+    },
+  )
+
+  const { window, listeners, messages } = createHarness(
+    Response.json({}),
+    'loading',
+  )
+
+  Reflect.set(window, '__INITIAL_STATE__', {
+    session: { user_id: '10' },
+    entities: {
+      users: { entities: { 10: { screen_name: 'reader', name: 'Reader' } } },
+    },
+  })
+  deliver()
+  Reflect.deleteProperty(window, '__INITIAL_STATE__')
+  listeners[0]?.({
+    source: window,
+    origin: location.origin,
+    data: { channel: constants.MEDIA_CAPTURE_CHANNEL, type: 'request-viewer' },
+  })
+  expect(messages.at(-1)).toStrictEqual({
+    channel: constants.MEDIA_CAPTURE_CHANNEL,
+    type: 'viewer',
+    viewer: { viewerId: '10', handle: 'reader' },
+  })
+  expect(disconnect).toHaveBeenCalledOnce()
+})
+
+test('publishes a late account response but ignores a visited user with the same fields', async () => {
+  const account = { id_str: '21', screen_name: 'new_reader', name: 'Reader' }
+  const { window, messages, listeners, MockXhr } = createHarness(
+    Response.json(account),
+  )
+
+  listeners[0]?.({
+    source: window,
+    origin: location.origin,
+    data: { channel: constants.MEDIA_CAPTURE_CHANNEL, type: 'request-viewer' },
+  })
+  const xhr = new MockXhr()
+
+  Object.assign(xhr, { response: account })
+  xhr.open('GET', 'https://x.com/i/api/1.1/users/show.json')
+  xhr.send()
+  expect(messages).toHaveLength(1)
+
+  await window.fetch('https://x.com/i/api/1.1/account/verify_credentials.json')
+  await vi.waitFor(() => {
+    expect(messages.at(-1)).toStrictEqual({
+      channel: constants.MEDIA_CAPTURE_CHANNEL,
+      type: 'viewer',
+      viewer: { viewerId: '21', handle: 'new_reader' },
     })
   })
 })

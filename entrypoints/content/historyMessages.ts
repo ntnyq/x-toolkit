@@ -18,6 +18,10 @@ interface HistoryMessageOptions {
    */
   viewer: () => Viewer | undefined
   /**
+   * Requests a fresh page identity and wakes the caller on success or timeout.
+   */
+  retryViewer: (done: () => void) => void
+  /**
    * Discards pending timers and suppresses deleted visits until they leave the viewport.
    */
   invalidate: (range?: VisitRange) => void
@@ -65,6 +69,19 @@ export function listenForHistoryMessages(
     const request = parsed.output
 
     if (request.type === 'visits-viewer') {
+      if (!current && source) {
+        const url = location.href
+
+        options.retryViewer(() => {
+          const updated = !ctx.isInvalid && url === location.href && viewer()
+
+          respond(updated ? { ...updated, source, postId } : null)
+        })
+
+        // Keep the runtime reply channel open for the page-world round trip.
+        return true
+      }
+
       respond(current && source ? { ...current, source, postId } : null)
 
       return
