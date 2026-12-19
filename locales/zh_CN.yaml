@@ -251,6 +251,13 @@ changelog:
       taskProgressDisplay: 直播回放、HLS 视频和 GIF 任务统一使用进度条，总量未知时显示正在处理的状态。
       toolbarNoticeDismissal: 按 Esc 键或点击提示框外部，即可关闭帖子工具栏中的重复下载提醒和错误提示。
       welcomeAndHelp: 欢迎页集中展示媒体下载、浏览历史和主页归档，可在帮助分类查看设置说明、隐私详情和更新日志。
+    v0_0_11:
+      browsingHistoryAccountDetection: 修复浏览历史设置有时无法识别已登录 X 账号的问题。点击「重试」会重新检查已打开的 X 页面。
+      duplicatePostDownloadButton: 修复 X 时间线中同一条帖子可能显示两个下载按钮的问题。
+      firefoxExtensionId: Firefox 扩展 ID 已变更。Firefox 会单独安装此版本，旧版不会自动更新到此版本，原有设置和本地记录也不会自动迁移。
+      toolkitThemeSelectors: 如果在 X 上使用自定义 CSS，请将悬浮面板和帖子下载按钮的选择器分别改为 x-toolkit 和 x-toolkit-download-button，主题变量前缀改为 --xtk-。
+      websiteDownloadDemo: 新增中英文官网，可体验视频画质选择和批量下载，也可查看开启本地浏览历史和归档用户主页的操作指南。
+      websiteLegacyChineseLinks: 修复官网旧版中文链接无法打开的问题。即使浏览器使用其他语言，访问旧链接也会显示简体中文首页。
     v0_0_2:
       batch: 支持跨帖文选择并批量下载当前页面的视频。
       interface: 使用 shadcn-vue 更新控件和设置界面。

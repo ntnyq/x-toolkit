@@ -6,6 +6,36 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-19',
+    version: '0.0.11',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_11.browsingHistoryAccountDetection',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_11.websiteLegacyChineseLinks',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_11.websiteDownloadDemo',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_11.duplicatePostDownloadButton',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_11.toolkitThemeSelectors',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_11.firefoxExtensionId',
+        type: 'changelog.improvement',
+      },
+    ],
+  },
+  {
     date: '2026-12-18',
     version: '0.0.10',
     changes: [

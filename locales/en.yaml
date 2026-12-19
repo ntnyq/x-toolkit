@@ -251,6 +251,13 @@ changelog:
       taskProgressDisplay: Replay, HLS and GIF tasks now use consistent progress bars that show activity when the total is unknown.
       toolbarNoticeDismissal: Press Esc or click outside the notice to dismiss duplicate download warnings and errors in the post toolbar.
       welcomeAndHelp: Find media downloads, browsing history and profile archives on the welcome page. Open the Help section for setup instructions, privacy details and release notes.
+    v0_0_11:
+      browsingHistoryAccountDetection: Fixed an issue where browsing history settings could miss your signed-in X account. Retry now checks the open X page again.
+      duplicatePostDownloadButton: Fixed an issue that could show two download buttons on the same post in the X timeline.
+      firefoxExtensionId: The Firefox extension ID has changed. Firefox installs this version separately, so it does not automatically update the previous installation or carry over its settings and local history.
+      toolkitThemeSelectors: If you use custom CSS on X, update your selectors to x-toolkit for the floating panel and x-toolkit-download-button for post buttons. Theme variables now start with --xtk-.
+      websiteDownloadDemo: Try video quality selection and batch downloads on the new English and Simplified Chinese website. Follow the guides to set up local browsing history and archive profiles.
+      websiteLegacyChineseLinks: Older links to the Chinese homepage now open in Simplified Chinese, even when the browser uses another language.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.
