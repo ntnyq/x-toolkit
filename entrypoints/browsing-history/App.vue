@@ -156,6 +156,27 @@ const dateFormat = computed(
 const { t } = i18n
 
 /**
+ * Selects a reading position offered by the current account.
+ *
+ * @param event - Change from the reading position selector.
+ */
+function selectSource(event: Event) {
+  const { target } = event
+
+  if (!(target instanceof HTMLSelectElement)) {
+    return
+  }
+
+  const mark = page.value?.positions.find(
+    visit => visit.source === target.value,
+  )
+
+  if (mark) {
+    selectedSource.value = mark.source
+  }
+}
+
+/**
  * Reloads account preferences before retrying the timeline query.
  */
 async function retry() {
@@ -384,10 +405,7 @@ watch(viewerId, () => {
             >
               <Bookmark class="size-3.5" />
               <select
-                @change="
-                  selectedSource = ($event.target as HTMLSelectElement)
-                    .value as Visit['source']
-                "
+                @change="selectSource"
                 v-if="page && page.positions.length > 1"
                 :aria-label="t('browsingHistory.last')"
                 :value="position.source"

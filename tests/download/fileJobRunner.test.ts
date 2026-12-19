@@ -2,6 +2,7 @@ import { createDeferred } from '@ntnyq/utils'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { useFileJobRunner } from '../../features/file-jobs/composables/useFileJobRunner'
+import { createClick } from '../helpers/events'
 
 const { read, save, contains, request } = vi.hoisted(() => ({
   read: vi.fn(),
@@ -52,8 +53,7 @@ vi.mock('@vueuse/core', () => ({
     }
   },
 }))
-const trusted: Partial<MouseEvent> = { isTrusted: true }
-const click = trusted as MouseEvent
+const click = createClick(true)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -124,7 +124,7 @@ test('GIFs register once after a trusted permission gesture and wait for the man
 
   expect.assert(job)
   await mount()
-  await job.start({ isTrusted: false } as MouseEvent)
+  await job.start(createClick(false))
   expect(request).not.toHaveBeenCalled()
   await job.start(click)
   const pageId = read.mock.calls[0]?.[0]

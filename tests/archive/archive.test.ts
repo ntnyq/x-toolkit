@@ -681,7 +681,7 @@ test('incremental archives reject foreign accounts, overlap recent successes and
   previous.scan = 'completed'
   previous.download = 'completed'
   previous.checkpoint.latest = '2025-03-02T12:00:00.000Z'
-  const next = () =>
+  const next = (custom: Partial<ArchiveOptions> = {}) =>
     createTask(
       {
         type: 'archive-create',
@@ -690,6 +690,7 @@ test('incremental archives reject foreign accounts, overlap recent successes and
         budget: 3,
         options: {
           ...options,
+          ...custom,
           scope: { mode: 'incremental', previousTaskId: previous.id },
         },
       },
@@ -697,7 +698,14 @@ test('incremental archives reject foreign accounts, overlap recent successes and
       previous,
     )
 
-  expect(next().checkpoint.after).toBe(Date.parse('2025-03-01T12:00:00Z'))
+  const overlap = Date.parse('2025-03-01T12:00:00Z')
+
+  expect(next().checkpoint.after).toBe(overlap)
+  expect(next({ formats: ['photo'] }).checkpoint.after).toBe(overlap)
+  expect(next({ kinds: ['original', 'reply'] }).checkpoint.after).toBe(0)
+  previous.options.formats = ['photo']
+  expect(next().checkpoint.after).toBe(0)
+  previous.options.formats = options.formats
   previous.counts.failed = 1
   expect(next().checkpoint.after).toBe(0)
   previous.profile.userId = '987'

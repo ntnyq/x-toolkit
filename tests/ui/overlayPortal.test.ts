@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import { useOverlayPortal } from '../../composables/useOverlayPortal'
 import { useOverlayTarget } from '../../composables/useOverlayTarget'
+import { createEscapeKeyDown } from '../helpers/events'
 
 vi.mock('../../composables/useOverlayTarget', () => ({
   useOverlayTarget: vi.fn(),
@@ -42,9 +43,9 @@ test('the current overlay can cancel Escape before the root closes', () => {
   )
   const { handleEscape } = useOverlayPortal({ onOpenChange, onEscapeKeyDown })
 
-  handleEscape(new Event('keydown', { cancelable: true }) as KeyboardEvent)
+  handleEscape(createEscapeKeyDown())
   expect(onOpenChange).not.toHaveBeenCalled()
   onEscapeKeyDown.mockImplementation(() => {})
-  handleEscape(new Event('keydown', { cancelable: true }) as KeyboardEvent)
+  handleEscape(createEscapeKeyDown())
   expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 })

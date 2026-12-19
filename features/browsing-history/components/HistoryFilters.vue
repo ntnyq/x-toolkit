@@ -109,6 +109,17 @@ const choices = [
 ] as const
 
 /**
+ * Replaces the applied filters so the timeline reacts to each search edit.
+ *
+ * @param event - Input from the search field.
+ */
+function updateQuery(event: Event) {
+  if (event.target instanceof HTMLInputElement) {
+    filters.value = { ...filters.value, query: event.target.value }
+  }
+}
+
+/**
  * Clears the draft filters while retaining the search text.
  */
 function reset() {
@@ -186,12 +197,7 @@ watch(open, show => {
       class="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-control px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring"
     >
       <UiIcon name="search" /><input
-        @input="
-          filters = {
-            ...filters,
-            query: ($event.target as HTMLInputElement).value,
-          }
-        "
+        @input="updateQuery"
         :value="filters.query"
         :placeholder="t('browsingHistory.search')"
         :aria-label="t('browsingHistory.search')"

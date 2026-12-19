@@ -58,10 +58,10 @@ const groups = computed(() => {
   const recent = new Date(today)
 
   recent.setDate(today.getDate() - 30)
-  const result = {
-    today: [] as Task[],
-    recent: [] as Task[],
-    older: [] as Task[],
+  const result: Record<'today' | 'recent' | 'older', Task[]> = {
+    today: [],
+    recent: [],
+    older: [],
   }
 
   for (const task of props.tasks) {

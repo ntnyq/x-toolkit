@@ -52,29 +52,38 @@ backup.m3u8
     return Promise.resolve(new Response(body))
   })
 
+  const writer: Pick<
+    FileSystemWritableFileStream,
+    'write' | 'close' | 'abort'
+  > = {
+    async write(bytes: FileSystemWriteChunkType) {
+      expect.assert(bytes instanceof Uint8Array)
+      written.push(Uint8Array.from(bytes))
+    },
+    close: async () => {},
+    abort: async () => {},
+  }
   const directory = {
-    getFileHandle(name: string) {
+    async getFileHandle(name: string) {
       expect(name).toBe('video.ts')
 
       return {
-        createWritable() {
-          return {
-            write: (bytes: Uint8Array<ArrayBuffer>) => written.push(bytes),
-            close: () => {},
-            abort: () => Promise.resolve(),
-          }
-        },
-        getFile: () => new File(written, name),
+        createWritable: async () => writer,
+        getFile: async () => new File(written, name),
       }
     },
-  } as unknown as FileSystemDirectoryHandle
+  }
 
-  const staged = await stageReplay(master, directory, {
-    quality: 'highest',
-    inputBudgetBytes: first.byteLength + backup.byteLength,
-    signal: new AbortController().signal,
-    onProgress: ({ completed }) => progress.push(completed),
-  })
+  const staged = await stageReplay(
+    master,
+    directory as FileSystemDirectoryHandle,
+    {
+      quality: 'highest',
+      inputBudgetBytes: first.byteLength + backup.byteLength,
+      signal: new AbortController().signal,
+      onProgress: ({ completed }) => progress.push(completed),
+    },
+  )
 
   expect.assert(!(staged.video instanceof Blob))
   expect(staged.video.segmentOffsets).toStrictEqual([0, first.byteLength])

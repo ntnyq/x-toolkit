@@ -20,7 +20,7 @@ const { get, set, getUILanguage, listeners } = vi.hoisted(() => ({
 
 vi.mock('#imports', () => ({
   browser: {
-    i18n: { getUILanguage },
+    i18n: { getUILanguage, getMessage: (key: string) => `browser:${key}` },
     storage: {
       local: { get, set },
       onChanged: {
@@ -30,6 +30,11 @@ vi.mock('#imports', () => ({
     },
   },
 }))
+
+test('resolves reserved message keys through the browser', () => {
+  expect(i18n.t('@@ui_locale')).toBe('browser:@@ui_locale')
+  expect(i18n.t('@@bidi_dir')).toBe('browser:@@bidi_dir')
+})
 
 test('matches regional browser languages and honors explicit Chinese scripts', () => {
   expect(resolveBrowserLocale(['fr-FR', 'zh_HK'])).toBe('zh-TW')

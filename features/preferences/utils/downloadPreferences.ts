@@ -1,4 +1,5 @@
 import { mapAsync } from '@ntnyq/utils'
+import { objectEntries } from '@vueuse/core'
 import { storage } from '#imports'
 import {
   DEFAULT_CONCURRENCY,
@@ -99,9 +100,9 @@ const settings = {
 } satisfies Record<keyof DownloadPreferences, unknown>
 
 /**
- * Common field list for the initial read and subsequent subscriptions.
+ * Typed storage entries shared by the initial read and subsequent subscriptions.
  */
-const keys = Object.keys(settings) as (keyof DownloadPreferences)[]
+const preferenceEntries = objectEntries(settings)
 
 /**
  * Subscribes to individual storage changes before the initial read.
@@ -112,17 +113,20 @@ const keys = Object.keys(settings) as (keyof DownloadPreferences)[]
 export function watchDownloadPreferences(
   update: (key: keyof DownloadPreferences, value: unknown) => void,
 ) {
-  return keys.map(key => settings[key].watch(value => update(key, value)))
+  return preferenceEntries.map(([key, setting]) =>
+    setting.watch(value => update(key, value)),
+  )
 }
 
 /**
- * Read and validate all stored preferences using the same keys as the
- * subscription.
+ * Reads the same storage entries used by the preference subscriptions.
+ *
+ * @returns Normalized preferences with defaults for missing or invalid fields.
  */
 export async function readDownloadPreferences() {
   const entries = await mapAsync(
-    keys,
-    async key => [key, await settings[key].getValue()] as const,
+    preferenceEntries,
+    async ([key, setting]) => [key, await setting.getValue()] as const,
   )
 
   return normalizePreferences(Object.fromEntries(entries))

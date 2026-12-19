@@ -20,7 +20,9 @@ vi.mock('../../utils/download/saveBlob', () => ({
   saveBlob: vi.fn(),
 }))
 
-test('concurrent Chrome saves share one offscreen document and close it after the last native save', async () => {
+function createWorkerDownload() {
+  vi.clearAllMocks()
+
   class WorkerURL extends URL {}
 
   Object.defineProperty(WorkerURL, 'createObjectURL', { value: undefined })
@@ -32,24 +34,6 @@ test('concurrent Chrome saves share one offscreen document and close it after th
         new Response('image', { headers: { 'content-type': 'image/webp' } }),
     ),
   )
-  const client = {
-    url: 'chrome-extension://test/blob.html',
-    postMessage(file: Blob, [port]: MessagePort[]) {
-      expect(file.size).toBe(5)
-      port?.postMessage('blob:chrome-extension://test/fixture')
-      port?.close()
-    },
-  }
-
-  vi.stubGlobal('clients', {
-    matchAll: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([client]),
-  })
-  const first = createDeferred<void>()
-  const second = createDeferred<void>()
-
-  saveBlobUrl
-    .mockReturnValueOnce(first.promise)
-    .mockReturnValueOnce(second.promise)
   const onSaving = vi.fn()
   const onProgress = vi.fn()
   const run = (mediaIndex: number, directory?: string) =>
@@ -70,6 +54,56 @@ test('concurrent Chrome saves share one offscreen document and close it after th
         onProgress,
       },
     )
+
+  return {
+    run,
+    onSaving,
+    onProgress,
+  }
+}
+
+test.each([
+  { reason: 'missing API', clients: undefined },
+  { reason: 'invalid client list', clients: { matchAll: async () => null } },
+  {
+    reason: 'missing message handler',
+    clients: {
+      async matchAll() {
+        return [null, { url: 'chrome-extension://test/blob.html' }]
+      },
+    },
+  },
+])(
+  'rejects unusable worker clients before starting a save ($reason)',
+  async ({ clients }) => {
+    const { run } = createWorkerDownload()
+
+    vi.stubGlobal('clients', clients)
+    await expect(run(1)).rejects.toThrow('downloadFailed')
+    expect(saveBlobUrl).not.toHaveBeenCalled()
+  },
+)
+
+test('concurrent Chrome saves share one offscreen document and close it after the last native save', async () => {
+  const { run, onSaving, onProgress } = createWorkerDownload()
+  const client = {
+    url: 'chrome-extension://test/blob.html',
+    postMessage(file: Blob, [port]: MessagePort[]) {
+      expect(file.size).toBe(5)
+      port?.postMessage('blob:chrome-extension://test/fixture')
+      port?.close()
+    },
+  }
+
+  vi.stubGlobal('clients', {
+    matchAll: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([client]),
+  })
+  const first = createDeferred<void>()
+  const second = createDeferred<void>()
+
+  saveBlobUrl
+    .mockReturnValueOnce(first.promise)
+    .mockReturnValueOnce(second.promise)
   const saves = [run(1), run(2, 'archive/')]
 
   await vi.waitFor(() => expect(saveBlobUrl).toHaveBeenCalledTimes(2))

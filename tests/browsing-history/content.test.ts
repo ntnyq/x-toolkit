@@ -1,12 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { shallowRef } from 'vue'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { observeBrowsingHistory } from '~/entrypoints/content/browsingHistory'
 import { observeManualPlayback } from '~/entrypoints/content/manualPlayback'
 import { getDefaults } from '~/features/browsing-history/utils/repository'
+import { createArticle } from '../helpers/article'
 import { createContentScriptContext } from '../helpers/contentScript'
-import type { ContentScriptContext } from '#imports'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
 import type { HistoryRequest } from '~/schemas/browsing-history/messages'
+import type { MediaPost } from '~/types/video'
 
 const mock = vi.hoisted(() => ({
   addListener: vi.fn(),
@@ -103,22 +105,33 @@ function createHistoryPage(hasNavId = true) {
       }
     },
   }
-  const posts: unknown[] = []
-  const page = {
-    snapshot: { value: { posts } },
+  const posts: MediaPost[] = []
+  const page: ReturnType<typeof createPageMedia> = {
+    snapshot: shallowRef({ posts, captureReady: true }),
     resolveArticleEntryId: () => article.entryId || article.id,
-    observe(callback: (nodes: unknown[]) => void) {
-      scan = () =>
-        callback([
+    findVisibleReplay: vi.fn(),
+    findVisibleHlsVideo: vi.fn(),
+    requestCachedMedia: vi.fn(),
+    scan() {
+      scan()
+
+      return undefined
+    },
+    observe(callback) {
+      scan = () => {
+        const nodes = [
           article,
           { ...article, id: '800', quote: true },
-          { ...article, id: '801', querySelector: () => true },
-        ])
+          { ...article, id: '801', querySelector: () => ({}) },
+        ]
+
+        callback(nodes.map(createArticle))
+      }
       scan()
 
       return vi.fn()
     },
-  } as unknown as ReturnType<typeof createPageMedia>
+  }
   const records = () =>
     mock.sendMessage.mock.calls.flatMap(([request]) =>
       request.type === 'visits-record' ? [request.event] : [],
@@ -248,7 +261,11 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
     postId: '104',
     media: [],
   })
-  posts.push({ id: '104', media: [{ id: '3_42', kind: 'photo' }] })
+  posts.push({
+    id: '104',
+    text: '',
+    media: [{ id: '3_42', kind: 'photo', hasHls: false, variants: [] }],
+  })
   scan()
   scan()
   await vi.advanceTimersByTimeAsync(0)
@@ -285,7 +302,7 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
   expect(open).toHaveBeenLastCalledWith('104', [])
   article.id = '105'
   article.entryId = 'broadcast-abc'
-  posts.push({ id: article.entryId, broadcastId: 'abc', media: [] })
+  posts.push({ id: article.entryId, broadcastId: 'abc', text: '', media: [] })
   vi.stubGlobal('location', new URL('https://x.com/home'))
   scan()
   await vi.advanceTimersByTimeAsync(1500)
@@ -302,18 +319,8 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
 
 test('only explicit play gestures can credit later playback', () => {
   vi.useFakeTimers()
-  const listeners = new Map<string, (event: unknown) => void>()
-  const ctx = {
-    addEventListener(
-      _: unknown,
-      type: string,
-      listener: (event: unknown) => void,
-    ) {
-      listeners.set(type, listener)
-    },
-  } as unknown as ContentScriptContext
+  const { ctx, events } = createContentScriptContext()
   const article = {}
-
   const player = { querySelector: vi.fn() }
 
   class Control {
@@ -357,16 +364,31 @@ test('only explicit play gestures can credit later playback', () => {
   vi.stubGlobal('HTMLVideoElement', Video)
   observeManualPlayback(ctx, () => record)
 
+  function dispatch(
+    type: 'click' | 'keydown' | 'timeupdate',
+    target: Control,
+    key?: string,
+  ) {
+    const event = new Event(type)
+
+    Object.defineProperties(event, {
+      target: { value: target },
+      isTrusted: { value: true },
+    })
+
+    if (key) {
+      Object.assign(event, { key })
+    }
+
+    events.dispatchEvent(event)
+  }
+
   function play(target?: Control, key?: string) {
     video.paused = true
     video.currentTime = 0
 
     if (target) {
-      listeners.get(key ? 'keydown' : 'click')?.({
-        target,
-        isTrusted: true,
-        ...(key ? { key } : {}),
-      })
+      dispatch(key ? 'keydown' : 'click', target, key)
     }
 
     vi.advanceTimersByTime(800)
@@ -375,7 +397,7 @@ test('only explicit play gestures can credit later playback', () => {
     for (let i = 1; i <= 4; i++) {
       video.currentTime = i
       vi.advanceTimersByTime(1000)
-      listeners.get('timeupdate')?.({ type: 'timeupdate', target: video })
+      dispatch('timeupdate', video)
     }
   }
 

@@ -36,10 +36,9 @@ export function createTask(
   const bounds = getDateBounds(scope)
   const same =
     previous
-    && (['kinds', 'formats'] as const).every(key =>
-      options[key].every(value =>
-        (previous.options[key] as string[]).includes(value),
-      ),
+    && options.kinds.every(kind => previous.options.kinds.includes(kind))
+    && options.formats.every(format =>
+      previous.options.formats.includes(format),
     )
     && (!options.text || previous.options.text)
   // Reuse compatible, completed downloads with a 24-hour overlap at the latest post.

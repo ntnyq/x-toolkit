@@ -60,14 +60,19 @@ async function createLauncher(
     top: 736,
   })
   // Only pointer capture and geometry are needed from the button in this harness.
-  const button = vue.shallowRef({
+  const button: Pick<
+    HTMLButtonElement,
+    'setPointerCapture' | 'hasPointerCapture' | 'releasePointerCapture'
+  > & { getBoundingClientRect: () => Pick<DOMRect, 'left' | 'top'> } = {
     getBoundingClientRect() {
       return getRect()
     },
     setPointerCapture: () => {},
     hasPointerCapture: () => false,
-  } as unknown as HTMLButtonElement)
-  const state = scope.run(() => useFloatingLauncher(button))
+    releasePointerCapture: vi.fn(),
+  }
+  const buttonRef = vue.shallowRef(button as HTMLButtonElement)
+  const state = scope.run(() => useFloatingLauncher(buttonRef))
 
   expect.assert(state)
   getRect = () => ({
@@ -92,7 +97,15 @@ async function createLauncher(
  * @returns A primary pointer event fixture.
  */
 function pointer(x: number, y: number): PointerEvent {
-  const event: Partial<PointerEvent> = {
+  const event: Pick<
+    PointerEvent,
+    | 'pointerId'
+    | 'isPrimary'
+    | 'button'
+    | 'clientX'
+    | 'clientY'
+    | 'preventDefault'
+  > = {
     pointerId: 1,
     isPrimary: true,
     button: 0,

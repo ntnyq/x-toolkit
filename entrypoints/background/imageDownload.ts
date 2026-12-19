@@ -1,9 +1,10 @@
-import { createDeferred, isFunction, isString } from '@ntnyq/utils'
+import { createDeferred, isArray, isFunction, isString } from '@ntnyq/utils'
 import { browser } from '#imports'
 import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { fetchBestAvailableImage } from '~/features/file-jobs/utils/image'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { saveBlob, saveBlobUrl } from '~/utils/download/saveBlob'
+import { isRecord } from '~/utils/isRecord'
 import type {
   DownloadSaveOptions,
   ImageDownloadRequest,
@@ -45,25 +46,47 @@ let closing: Promise<void> | undefined
 let users = 0
 
 /**
+ * Finds the extension document that can receive a Blob from the service worker.
+ *
+ * @param url - Exact extension URL of the offscreen document.
+ * @returns The matching client, or undefined while the document is absent.
+ * @throws When the worker cannot enumerate clients.
+ */
+async function findBlobClient(url: string) {
+  const clients: unknown = Reflect.get(globalThis, 'clients')
+
+  if (!isRecord(clients) || !isFunction(clients['matchAll'])) {
+    throw new Error('downloadFailed')
+  }
+
+  const matches: unknown = await clients['matchAll']({
+    includeUncontrolled: true,
+  })
+
+  if (!isArray(matches)) {
+    throw new Error('downloadFailed')
+  }
+
+  return matches.find(
+    (client): client is BlobClient =>
+      isRecord(client)
+      && client['url'] === url
+      && isFunction(client['postMessage']),
+  )
+}
+
+/**
  * Chrome MV3 workers cannot create object URLs. Reuse one document for concurrent saves.
+ *
+ * @returns The client shared by the active image saves.
+ * @throws When the offscreen document cannot be created or reached.
  */
 async function openBlobDocument() {
   await closing
   const url = browser.runtime.getURL('/blob.html')
-  const { clients } = globalThis as typeof globalThis & {
-    clients: {
-      matchAll: (options: {
-        includeUncontrolled: boolean
-      }) => Promise<BlobClient[]>
-    }
-  }
-  const find = async () =>
-    (await clients.matchAll({ includeUncontrolled: true })).find(
-      client => client.url === url,
-    )
 
   // Discard orphan URLs if the previous worker stopped during a save.
-  if (await find()) {
+  if (await findBlobClient(url)) {
     await browser.offscreen.closeDocument()
   }
 
@@ -72,7 +95,7 @@ async function openBlobDocument() {
     reasons: [browser.offscreen.Reason.BLOBS],
     justification: 'Create temporary object URLs for locally saved images.',
   })
-  const client = await find()
+  const client = await findBlobClient(url)
 
   if (!client) {
     throw new Error('downloadFailed')

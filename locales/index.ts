@@ -14,13 +14,25 @@ const catalogs = import.meta.glob<Record<string, string>>('./*.yaml', {
 })
 
 /**
+ * Identifies generated message keys provided by the browser.
+ *
+ * @param key - Message key from the WXT schema.
+ * @returns Whether the browser resolves this key directly.
+ */
+function isBrowserMessageKey(
+  key: keyof GeneratedI18nStructure,
+): key is Extract<keyof GeneratedI18nStructure, `@@${string}`> {
+  return key.startsWith('@@')
+}
+
+/**
  * Returns localized text using WXT's positional, plural and named arguments.
  * @param key - Message key from the generated WXT schema.
  * @param args - Substitution values or a plural count.
  * @returns The localized message, falling back to English and then an empty string.
  */
 const translate: typeof wxtI18n.t = (
-  key: string,
+  key: keyof GeneratedI18nStructure,
   ...args: (
     | number
     | (string | number)[]
@@ -31,10 +43,8 @@ const translate: typeof wxtI18n.t = (
   const locale = activeLocale.value.replace('-', '_')
   const messageKey = key.replaceAll('.', '_')
 
-  if (key.startsWith('@@')) {
-    return browser.i18n.getMessage(
-      key as Extract<keyof GeneratedI18nStructure, `@@${string}`>,
-    )
+  if (isBrowserMessageKey(key)) {
+    return browser.i18n.getMessage(key)
   }
 
   const message =

@@ -4,6 +4,7 @@ import { effectScope, shallowRef } from 'vue'
 import { ReplaySegmentError } from '../../entrypoints/replay/replayErrors'
 import { useReplayDownload } from '../../entrypoints/replay/useReplayDownload'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
+import { createClick } from '../helpers/events'
 import type { HlsSource } from '~/schemas/replay/video'
 
 const { download, request } = vi.hoisted(() => ({
@@ -20,8 +21,7 @@ vi.mock('../../entrypoints/replay/downloadReplay', () => ({
 vi.mock('@vueuse/core', () => ({
   useEventListener: vi.fn(),
 }))
-const trusted: Partial<MouseEvent> = { isTrusted: true }
-const click = trusted as MouseEvent
+const click = createClick(true)
 
 function setup(source?: HlsSource) {
   vi.resetAllMocks()
@@ -55,7 +55,7 @@ test('cancel or disposal during permission lookup prevents replay execution', as
     const permission = createDeferred<boolean>()
 
     request.mockReturnValue(permission.promise)
-    await state.startReplayDownload({ isTrusted: false } as MouseEvent)
+    await state.startReplayDownload(createClick(false))
     expect(request).not.toHaveBeenCalled()
     const pending = state.startReplayDownload(click)
 

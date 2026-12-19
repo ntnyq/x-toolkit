@@ -4,8 +4,10 @@ import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
 import { resolveArticlePostId } from '../../entrypoints/content/articleMedia'
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
 import { createDisposableShadowRootUi } from '../../entrypoints/content/shadowUi'
+import { createArticle } from '../helpers/article'
 import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
+import type { ArticleStub } from '../helpers/article'
 
 vi.mock('wxt/utils/content-script-ui/shadow-root', () => ({
   createShadowRootUi: vi.fn(),
@@ -18,16 +20,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
 })
-
-interface ArticleStub {
-  parentElement?: object | null
-  querySelector: (selector: string) => object | null
-  querySelectorAll: (selector: string) => Iterable<object>
-}
-
-function createArticle(article: ArticleStub) {
-  return article as Element
-}
 
 test('skips unrelated timestamps and malformed media links when locating a post', () => {
   const timestamp = (href: string) => ({
