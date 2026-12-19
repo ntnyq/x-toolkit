@@ -1,9 +1,9 @@
 import { createDeferred } from '@ntnyq/utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { shallowRef } from 'vue'
+import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
 import { defineContentScript } from '../helpers/wxt'
-import type { ContentScriptContext } from '#imports'
 
 const historyObserver = vi.hoisted(() => vi.fn())
 
@@ -79,7 +79,7 @@ async function createContent(
   const rendered: string[] = []
   const created: { options: UiOptions; mounted: boolean; removed: boolean }[] =
     []
-  const invalidation = new Set<() => void>()
+  const { ctx, events, invalidate } = createContentScriptContext()
   const gate = createDeferred<void>()
   let deferred = deferFirstControl
   let actions = {}
@@ -155,22 +155,8 @@ async function createContent(
   }
 
   menu = createMenu()
-  const locationListeners: (() => void)[] = []
   let renderPanel = () => {}
   let panelProps: Record<string, unknown> = {}
-  const ctx = {
-    isInvalid: false,
-    addEventListener(_: unknown, name: string, listener: () => void) {
-      if (name === 'wxt:locationchange') {
-        locationListeners.push(listener)
-      }
-    },
-    onInvalidated(callback: () => void) {
-      invalidation.add(callback)
-
-      return () => invalidation.delete(callback)
-    },
-  }
 
   stubGlobals({
     document: {
@@ -314,7 +300,7 @@ async function createContent(
   }))
   const { default: content } = await import('../../entrypoints/content')
 
-  await content.main(ctx as unknown as ContentScriptContext)
+  await content.main(ctx)
   await vi.advanceTimersByTimeAsync(0)
 
   return {
@@ -326,7 +312,7 @@ async function createContent(
       return panelProps
     },
     navigate() {
-      locationListeners.forEach(listener => listener())
+      events.dispatchEvent(new Event('wxt:locationchange'))
     },
     attached,
     scan,
@@ -352,15 +338,11 @@ async function createContent(
       scan()
     },
     stop(extensionReloaded = false) {
-      ctx.isInvalid = true
-
       if (extensionReloaded) {
         extensionId = undefined
       }
 
-      for (const callback of invalidation) {
-        callback()
-      }
+      invalidate()
     },
   }
 }

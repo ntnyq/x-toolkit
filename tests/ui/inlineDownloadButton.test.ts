@@ -5,6 +5,7 @@ import InlineDownloadButton from '../../entrypoints/content/InlineDownloadButton
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
 import { useDownloadSubmission } from '../../features/downloads/composables'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
+import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
 import type { DownloadRequest } from '../../features/downloads/types'
@@ -59,8 +60,8 @@ beforeEach(() => {
 
 interface InlineButtonState {
   quickLabel: vue.ComputedRef<string>
-  handleQuickDownload: (event: MouseEvent) => Promise<void>
-  confirmDuplicate: (event: MouseEvent) => Promise<void>
+  handleQuickDownload: (event: Pick<MouseEvent, 'isTrusted'>) => Promise<void>
+  confirmDuplicate: (event: Pick<MouseEvent, 'isTrusted'>) => Promise<void>
 }
 
 /**
@@ -87,11 +88,7 @@ const post: MediaPost = {
 /**
  * Event fixture that passes the component's trusted-click check.
  */
-const click: Partial<MouseEvent> = { isTrusted: true }
-/**
- * Trusted-click fixture passed to component handlers typed for native mouse events.
- */
-const trustedClick = click as MouseEvent
+const trustedClick = { isTrusted: true }
 
 /**
  * Runs the actual inline component setup with controlled download responses.
@@ -165,7 +162,6 @@ test('a visible post offers download as soon as its MP4 is captured', async ({
   onTestFinished(() => {
     vi.useRealTimers()
   })
-  let receive: (event: Partial<MessageEvent<unknown>>) => void = () => {}
   const queryArticles = vi.fn(() =>
     [post.id, '456'].map(id => ({
       querySelector() {
@@ -182,25 +178,14 @@ test('a visible post offers download as soon as its MP4 is captured', async ({
     window: { postMessage() {}, setTimeout, clearTimeout },
     document: { querySelectorAll: queryArticles },
   })
-  const pageMedia = createPageMedia({
-    isInvalid: false,
-    onInvalidated() {},
-    addEventListener(_target: unknown, type: string, listener: typeof receive) {
-      if (type === 'message') {
-        receive = listener
-      }
-    },
-  } as unknown as Parameters<typeof createPageMedia>[0])
+  const { ctx, sendMessage } = createContentScriptContext()
+  const pageMedia = createPageMedia(ctx)
 
   function capture(id: string) {
-    receive({
-      origin: location.origin,
-      source: window,
-      data: {
-        channel: MEDIA_CAPTURE_CHANNEL,
-        type: 'post',
-        post: { ...post, id },
-      },
+    sendMessage({
+      channel: MEDIA_CAPTURE_CHANNEL,
+      type: 'post',
+      post: { ...post, id },
     })
   }
 
@@ -278,7 +263,7 @@ test('untrusted or pending quick-download clicks do not queue or open anything',
   const button = createButton()
 
   onTestFinished(() => button.scope.stop())
-  await button.state.handleQuickDownload({ isTrusted: false } as MouseEvent)
+  await button.state.handleQuickDownload({ isTrusted: false })
   button.isPending.value = true
   await button.state.handleQuickDownload(trustedClick)
   expect(button.calls).toStrictEqual([])

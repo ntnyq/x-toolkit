@@ -4,6 +4,7 @@ import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
 import { resolveArticlePostId } from '../../entrypoints/content/articleMedia'
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
 import { createDisposableShadowRootUi } from '../../entrypoints/content/shadowUi'
+import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
 
 vi.mock('wxt/utils/content-script-ui/shadow-root', () => ({
@@ -18,6 +19,16 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+interface ArticleStub {
+  parentElement?: object | null
+  querySelector: (selector: string) => object | null
+  querySelectorAll: (selector: string) => Iterable<object>
+}
+
+function createArticle(article: ArticleStub) {
+  return article as Element
+}
+
 test('skips unrelated timestamps and malformed media links when locating a post', () => {
   const timestamp = (href: string) => ({
     closest: (selector: string) => (selector === 'a[href]' ? { href } : null),
@@ -30,12 +41,12 @@ test('skips unrelated timestamps and malformed media links when locating a post'
     { href: 'https://[invalid/status/999/video/1' },
     { href: 'https://x.com/author/status/456/video/1' },
   ]
-  const article = {
+  const article = createArticle({
     querySelector: () => null,
     querySelectorAll(selector: string) {
       return selector === 'time' ? timestamps : links
     },
-  } as unknown as Element
+  })
 
   expect(resolveArticlePostId(article)).toBe('123')
   timestamps.pop()
@@ -55,7 +66,7 @@ test('resolves the timeline button target from a role="link" timestamp without a
         : null
     },
   }
-  const article = {
+  const article = createArticle({
     querySelector: () => null,
     querySelectorAll(selector: string) {
       if (selector === 'time') {
@@ -64,13 +75,13 @@ test('resolves the timeline button target from a role="link" timestamp without a
 
       return selector === 'a[href*="/status/"]' ? [permalink] : []
     },
-  } as unknown as Element
+  })
 
   expect(pageMedia.resolveArticleEntryId(article)).toBe('123')
 })
 
 test('finds a GIF on a timeline with a plain timestamp link and no analytics or time element', () => {
-  const { pageMedia } = createPageHarness()
+  const { articles, pageMedia } = createPageHarness()
   const permalink = {
     id: '_R_9jlk_-time',
     href: 'https://x.com/author/status/123',
@@ -82,7 +93,7 @@ test('finds a GIF on a timeline with a plain timestamp link and no analytics or 
     closest: () => null,
     querySelectorAll: () => [],
   }
-  const article = {
+  const article = createArticle({
     querySelector: () => null,
     querySelectorAll(selector: string) {
       if (selector === 'video') {
@@ -91,11 +102,9 @@ test('finds a GIF on a timeline with a plain timestamp link and no analytics or 
 
       return selector === 'a[href*="/status/"]' ? [permalink] : []
     },
-  } as unknown as Element
+  })
 
-  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
-    article,
-  ] as unknown as NodeListOf<Element>)
+  articles.push(article)
   pageMedia.scan()
   expect(pageMedia.resolveArticleEntryId(article)).toBe('123')
   expect(pageMedia.snapshot.value.posts).toMatchObject([
@@ -114,11 +123,11 @@ test('uses the timeline wrapper permalink only outside embedded posts', () => {
     closest: () => (quoted ? {} : null),
     matches: (selector: string) => selector.includes('[data-href]'),
   }
-  const article = {
+  const article = createArticle({
     parentElement: wrapper,
     querySelector: () => null,
     querySelectorAll: () => [],
-  } as unknown as Element
+  })
 
   expect(resolveArticlePostId(article)).toBe('123')
   quoted = true
@@ -140,12 +149,12 @@ test('ignores timestamps and media permalinks inside a quoted post', () => {
       return selector === 'a[href]' ? permalink : wrapper
     },
   }
-  const article = {
+  const article = createArticle({
     querySelector: () => null,
     querySelectorAll(selector: string) {
       return selector === 'time' ? [time] : [permalink]
     },
-  } as unknown as Element
+  })
 
   expect(resolveArticlePostId(article)).toBeUndefined()
   permalink.href += '/video/1'
@@ -158,12 +167,12 @@ test('uses the current permalink on public post pages without a timestamp elemen
     closest: () => link,
     parentElement: { closest: () => null },
   }
-  const article = {
+  const article = createArticle({
     querySelector: () => null,
     querySelectorAll(selector: string) {
       return selector.includes('aria-current') ? [link] : []
     },
-  } as unknown as Element
+  })
 
   expect(resolveArticlePostId(article, '870042717589340160')).toBe(
     '870042717589340160',
@@ -171,85 +180,6 @@ test('uses the current permalink on public post pages without a timestamp elemen
   expect(resolveArticlePostId(article, '123')).toBeUndefined()
   expect(resolveArticlePostId(article)).toBeUndefined()
 })
-
-/**
- * Creates a controllable WXT context with observable timers and invalidation callbacks.
- *
- * @returns The mock context, tracked resources, and helpers for timer execution and teardown.
- */
-function createContext() {
-  const invalidationCallbacks = new Set<() => void>()
-  let receive: (event: Partial<MessageEvent<unknown>>) => void = () => {}
-  const ctx = {
-    isInvalid: false,
-    /**
-     * Exposes the inverse of the simulated context's invalidation flag.
-     *
-     * @returns Whether the mock context can still schedule work.
-     */
-    get isValid(): boolean {
-      return !ctx.isInvalid
-    },
-    options: { cssInjectionMode: 'ui' },
-    /**
-     * Tracks a teardown callback and exposes its unregister operation.
-     *
-     * @param callback - Cleanup registered by the code under test.
-     * @returns A function that removes the callback from the tracked set.
-     */
-    onInvalidated(callback: () => void) {
-      invalidationCallbacks.add(callback)
-
-      return () => invalidationCallbacks.delete(callback)
-    },
-    /**
-     * Accepts page event registration without installing real DOM listeners.
-     */
-    addEventListener(_target: unknown, type: string, listener: typeof receive) {
-      if (type === 'message') {
-        receive = listener
-      }
-    },
-    /**
-     * Schedules a timer with the per-timer invalidation behavior of the WXT fixture.
-     *
-     * @param callback - Work to execute when the fixture flushes timers.
-     * @param delay - Milliseconds to delay the callback.
-     * @returns The fake timer identifier.
-     */
-    setTimeout(callback: () => void, delay: number) {
-      const id = setTimeout(callback, delay)
-
-      ctx.onInvalidated(() => clearTimeout(id))
-
-      return id
-    },
-  }
-
-  /**
-   * Marks the simulated context invalid and invokes its registered cleanup callbacks.
-   */
-  function invalidate() {
-    ctx.isInvalid = true
-
-    for (const callback of invalidationCallbacks) {
-      callback()
-    }
-  }
-
-  return {
-    ctx,
-    capture(post: unknown) {
-      receive({
-        origin: location.origin,
-        source: window,
-        data: { channel: MEDIA_CAPTURE_CHANNEL, type: 'post', post },
-      })
-    },
-    invalidationCallbacks,
-    invalidate,
-  }
-}
 
 /**
  * Creates an isolated page harness for testing content-script capture and scans.
@@ -262,7 +192,8 @@ function createPageHarness(
   href = 'https://x.com/home',
   metadata = new Map<string, string>(),
 ) {
-  const harness = createContext()
+  const harness = createContentScriptContext()
+  const articles: ArticleStub[] = []
 
   type Mutation = { target: { nodeName: string } }
 
@@ -312,12 +243,7 @@ function createPageHarness(
           return content === undefined ? null : { content }
         },
       },
-      /**
-       * Simulates a page with no timeline articles or video elements.
-       *
-       * @returns An empty element list.
-       */
-      querySelectorAll: () => [],
+      querySelectorAll: () => articles,
     },
     location,
     MutationObserver: class {
@@ -342,12 +268,18 @@ function createPageHarness(
     },
   })
   vi.stubGlobal('self', window)
-  const pageMedia = createPageMedia(
-    harness.ctx as unknown as Parameters<typeof createPageMedia>[0],
-  )
+  const pageMedia = createPageMedia(harness.ctx)
 
   return {
     ...harness,
+    articles,
+    capture(post: unknown) {
+      harness.sendMessage({
+        channel: MEDIA_CAPTURE_CHANNEL,
+        type: 'post',
+        post,
+      })
+    },
     location,
     pageMedia,
     observe,
@@ -394,11 +326,9 @@ test('recognizes a GIF with a source credit only inside its own player', () => {
   }
 
   function scan() {
-    const { pageMedia } = createPageHarness(permalink.href)
+    const { articles, pageMedia } = createPageHarness(permalink.href)
 
-    vi.spyOn(document, 'querySelectorAll').mockReturnValue([
-      article,
-    ] as unknown as NodeListOf<Element>)
+    articles.push(article)
     pageMedia.scan()
 
     return pageMedia.snapshot.value.posts
@@ -488,9 +418,7 @@ test('video source changes share one frame and take priority over a pending scan
     },
   }
 
-  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
-    article,
-  ] as unknown as NodeListOf<Element>)
+  harness.articles.push(article)
   harness.pageMedia.observe(scan)
   expect(harness.pageMedia.snapshot.value.posts).toEqual([])
   harness.mutate()
@@ -543,7 +471,7 @@ test('repeated scans keep cleanup bounded and cancel pending work on invalidatio
 })
 
 test('removed shadow UIs release callbacks while live UIs still invalidate', async () => {
-  const harness = createContext()
+  const harness = createContentScriptContext()
   let removals = 0
   let shouldFail = false
 
@@ -568,22 +496,17 @@ test('removed shadow UIs release callbacks while live UIs still invalidate', asy
    * @throws When the configured mock factory fails.
    */
   const createUi = () =>
-    createDisposableShadowRootUi(
-      harness.ctx as unknown as Parameters<
-        typeof createDisposableShadowRootUi
-      >[0],
-      {
-        name: 'test-shadow-ui',
-        position: 'inline',
-        onMount: () => undefined,
-        /**
-         * Counts UI removals observed by the fixture.
-         *
-         * @returns The removal count before this callback increments it.
-         */
-        onRemove: () => removals++,
-      },
-    )
+    createDisposableShadowRootUi(harness.ctx, {
+      name: 'test-shadow-ui',
+      position: 'inline',
+      onMount: () => undefined,
+      /**
+       * Counts UI removals observed by the fixture.
+       *
+       * @returns The removal count before this callback increments it.
+       */
+      onRemove: () => removals++,
+    })
 
   for (let index = 0; index < 100; index++) {
     const ui = await createUi()
@@ -607,7 +530,9 @@ test('removed shadow UIs release callbacks while live UIs still invalidate', asy
 })
 
 test('reads the original photo from its own permalink and skips quotes and other posts', () => {
-  const { pageMedia } = createPageHarness('https://x.com/author/status/123')
+  const { articles, pageMedia } = createPageHarness(
+    'https://x.com/author/status/123',
+  )
 
   function photo(id: string, name: string, quote = false) {
     const image = {
@@ -650,9 +575,7 @@ test('reads the original photo from its own permalink and skips quotes and other
     },
   }
 
-  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
-    article,
-  ] as unknown as NodeListOf<Element>)
+  articles.push(article)
   pageMedia.scan()
   pageMedia.scan()
   expect(pageMedia.snapshot.value.posts).toMatchObject([
@@ -744,9 +667,7 @@ function createPlaybackHarness(withPhoto = false) {
     },
   }
 
-  vi.spyOn(document, 'querySelectorAll').mockReturnValue([
-    article,
-  ] as unknown as NodeListOf<Element>)
+  harness.articles.push(article)
 
   return {
     ...harness,

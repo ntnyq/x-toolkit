@@ -66,12 +66,14 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+type ToolbarClick = Pick<MouseEvent, 'detail' | 'isTrusted'>
+
 interface ToolbarButtonState {
   hasNotice: vue.ComputedRef<boolean>
   dismissNotice: () => void
-  handleClick: (event: MouseEvent) => void
-  handleDoubleClick: (event: MouseEvent) => Promise<void>
-  confirmDuplicate: (event: MouseEvent) => Promise<void> | undefined
+  handleClick: (event: ToolbarClick) => void
+  handleDoubleClick: (event: ToolbarClick) => Promise<void>
+  confirmDuplicate: (event: ToolbarClick) => Promise<void> | undefined
 }
 
 /**
@@ -108,10 +110,11 @@ const post: MediaPost = {
  * @param detail - Click count, with zero representing keyboard activation.
  * @param isTrusted - Trust flag exposed to the component's event guard.
  */
-function click(detail = 1, isTrusted = true) {
-  const event: Partial<MouseEvent> = { detail, isTrusted }
-
-  return event as MouseEvent
+function click(detail = 1, isTrusted = true): ToolbarClick {
+  return {
+    detail,
+    isTrusted,
+  }
 }
 
 /**
