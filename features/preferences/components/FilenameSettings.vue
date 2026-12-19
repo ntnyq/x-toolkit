@@ -224,9 +224,7 @@ watch(draft, () => {
         </legend>
         <p
           :class="
-            isHelpVisible
-              ? 'text-xs leading-relaxed text-muted-foreground'
-              : 'sr-only'
+            isHelpVisible ? 'text-xs/relaxed text-muted-foreground' : 'sr-only'
           "
           id="filename-help"
         >

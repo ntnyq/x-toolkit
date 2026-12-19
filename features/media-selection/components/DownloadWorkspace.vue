@@ -93,7 +93,7 @@ watch(
           />{{ i18n.t('page.tab')
           }}<span
             v-if="mediaCount"
-            class="rounded bg-secondary px-1.5 text-xs tabular-nums"
+            class="rounded-sm bg-secondary px-1.5 text-xs tabular-nums"
             >{{ mediaCount }}</span
           >
         </TabsTrigger>

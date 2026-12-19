@@ -53,8 +53,8 @@ const version = browser.runtime.getManifest().version
           </p>
         </div>
         <div>
-          <kbd class="rounded border px-2 py-1">Alt</kbd> +
-          <kbd class="rounded border px-2 py-1">O</kbd>
+          <kbd class="rounded-sm border px-2 py-1">Alt</kbd> +
+          <kbd class="rounded-sm border px-2 py-1">O</kbd>
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 py-5">

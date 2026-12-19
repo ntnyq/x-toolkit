@@ -98,7 +98,7 @@ const examples = [t('browsingHistory.morning'), t('browsingHistory.walk')].map(
         }}</span></Button
       >
     </SurfaceHeader>
-    <div class="mx-auto max-w-[1120px] px-4 py-8 text-center sm:px-5 sm:py-14">
+    <div class="mx-auto max-w-280 px-4 py-8 text-center sm:px-5 sm:py-14">
       <h2 class="text-2xl font-semibold sm:text-[32px] sm:leading-tight">
         {{ t('browsingHistory.welcome') }}
       </h2>
@@ -142,7 +142,7 @@ const examples = [t('browsingHistory.morning'), t('browsingHistory.walk')].map(
                     ><Play class="size-3.5 fill-current"
                   /></span>
                   <span
-                    class="absolute right-1 bottom-1 rounded bg-black/65 px-1 text-[10px] text-white"
+                    class="absolute right-1 bottom-1 rounded-sm bg-black/65 px-1 text-[10px] text-white"
                     >01:24</span
                   >
                 </div>
@@ -214,9 +214,7 @@ const examples = [t('browsingHistory.morning'), t('browsingHistory.walk')].map(
                 class="size-5 shrink-0"
               />{{ t(feature.title) }}
             </h3>
-            <p
-              class="mt-3 mb-5 flex-1 text-sm leading-relaxed text-muted-foreground"
-            >
+            <p class="mt-3 mb-5 flex-1 text-sm/relaxed text-muted-foreground">
               {{ t(feature.description) }}
             </p>
             <a

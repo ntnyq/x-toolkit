@@ -74,10 +74,9 @@ function setOpen(value: boolean) {
       <AlertDialogTitle class="text-sm font-semibold">{{
         title
       }}</AlertDialogTitle>
-      <AlertDialogDescription
-        class="text-xs text-muted-foreground leading-relaxed"
-        >{{ description }}</AlertDialogDescription
-      >
+      <AlertDialogDescription class="text-xs/relaxed text-muted-foreground">{{
+        description
+      }}</AlertDialogDescription>
       <p
         v-if="error"
         role="alert"

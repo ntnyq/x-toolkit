@@ -174,14 +174,14 @@ function updateConcurrency(value: number) {
 
         <p
           v-if="preferences.useNewUi"
-          class="text-xs text-muted-foreground leading-relaxed"
+          class="text-xs/relaxed text-muted-foreground"
         >
           {{ i18n.t('settings.newUiHelp') }}
         </p>
         <p
           v-else
           id="new-post-ui-deprecation"
-          class="text-xs leading-relaxed text-muted-foreground"
+          class="text-xs/relaxed text-muted-foreground"
         >
           {{ i18n.t('settings.legacyUiDeprecated') }}
         </p>
@@ -353,7 +353,7 @@ function updateConcurrency(value: number) {
     >
       <Label
         for="save-location"
-        class="text-sm leading-relaxed"
+        class="text-sm/relaxed"
         >{{ i18n.t('settings.chooseSaveLocation') }}</Label
       >
       <Switch

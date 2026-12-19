@@ -62,7 +62,7 @@ function changeSection(event: Event) {
   >
     <SurfaceHeader
       :title="t('extension.name')"
-      class="border-b px-4 py-4 sm:px-8"
+      class="border-b p-4 sm:px-8"
     >
       <a
         :aria-label="t('guide.title')"
@@ -73,7 +73,7 @@ function changeSection(event: Event) {
       /></a>
     </SurfaceHeader>
     <div
-      class="mx-auto grid max-w-[930px] gap-7 px-4 py-7 sm:px-5 md:grid-cols-[178px_minmax(0,1fr)] md:gap-12 md:py-12"
+      class="mx-auto grid max-w-232.5 gap-7 px-4 py-7 sm:px-5 md:grid-cols-[178px_minmax(0,1fr)] md:gap-12 md:py-12"
     >
       <aside>
         <h2 class="mb-5 px-2 text-2xl font-semibold">
@@ -88,7 +88,7 @@ function changeSection(event: Event) {
             :key="item.id"
             :href="`#${item.id}`"
             :aria-current="section.id === item.id ? 'page' : undefined"
-            class="flex items-center gap-2 rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-secondary aria-[current=page]:bg-control aria-[current=page]:text-foreground md:gap-3"
+            class="flex items-center gap-2 rounded-lg p-3 text-sm font-medium text-muted-foreground hover:bg-secondary aria-[current=page]:bg-control aria-[current=page]:text-foreground md:gap-3"
             ><UiIcon :name="item.icon" />{{ t(item.label) }}</a
           >
         </nav>

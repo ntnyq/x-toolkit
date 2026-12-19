@@ -37,7 +37,7 @@ const forwardedProps = useForwardProps(delegatedProps)
         class="relative flex items-center justify-center"
       >
         <CircleIcon
-          class="fill-primary absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2"
+          class="fill-primary absolute top-1/2 left-1/2 size-2 -translate-1/2"
         />
       </RadioGroupIndicator>
     </slot>

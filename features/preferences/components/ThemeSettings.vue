@@ -128,7 +128,7 @@ watch(
       </div>
       <p
         id="theme-rgb-help"
-        class="text-xs text-muted-foreground leading-relaxed"
+        class="text-xs/relaxed text-muted-foreground"
       >
         {{ i18n.t('theme.rgbHelp') }}
       </p>

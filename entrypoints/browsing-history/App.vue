@@ -211,7 +211,7 @@ watch(viewerId, () => {
   >
     <SurfaceHeader
       :title="t('extension.name')"
-      class="border-b px-4 py-4 sm:px-8"
+      class="border-b p-4 sm:px-8"
     >
       <Button
         :href="settings"
@@ -224,7 +224,7 @@ watch(viewerId, () => {
         ><UiIcon name="settings" />{{ t('browsingHistory.settings') }}</Button
       >
     </SurfaceHeader>
-    <div class="mx-auto max-w-[930px] px-4 py-6 sm:px-5 sm:py-10">
+    <div class="mx-auto max-w-232.5 px-4 py-6 sm:px-5 sm:py-10">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pb-3">
         <h2 class="text-2xl font-semibold">{{ t('browsingHistory.title') }}</h2>
         <HistoryAccount

@@ -35,7 +35,7 @@ const slots = defineSlots<{
     <h2 class="text-sm font-semibold">{{ title }}</h2>
     <p
       v-if="description"
-      class="mt-2 max-w-72 text-balance whitespace-pre-line text-xs text-muted-foreground leading-relaxed"
+      class="mt-2 max-w-72 text-balance whitespace-pre-line text-xs/relaxed text-muted-foreground"
     >
       {{ description }}
     </p>

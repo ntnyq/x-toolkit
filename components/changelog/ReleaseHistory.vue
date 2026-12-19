@@ -35,7 +35,7 @@ const currentVersion = browser.runtime.getManifest().version
 <template>
   <div class="mx-auto max-w-170 px-5 py-8 sm:py-10">
     <h2 class="text-2xl font-semibold">{{ i18n.t('changelog.title') }}</h2>
-    <p class="mt-3 text-sm text-muted-foreground leading-relaxed">
+    <p class="mt-3 text-sm/relaxed text-muted-foreground">
       {{ i18n.t('changelog.description') }}
     </p>
     <p class="mt-3 text-xs text-muted-foreground">
@@ -70,11 +70,11 @@ const currentVersion = browser.runtime.getManifest().version
           <li
             v-for="change in entry.changes"
             :key="change.key"
-            class="flex flex-col items-start gap-2 text-sm leading-relaxed sm:flex-row sm:gap-3"
+            class="flex flex-col items-start gap-2 text-sm/relaxed sm:flex-row sm:gap-3"
           >
             <Badge
               variant="outline"
-              class="rounded text-muted-foreground"
+              class="rounded-sm text-muted-foreground"
               >{{ i18n.t(change.type) }}</Badge
             >
             <span>{{ i18n.t(change.key) }}</span>

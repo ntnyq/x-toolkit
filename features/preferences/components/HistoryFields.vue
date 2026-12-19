@@ -64,7 +64,7 @@ function changeDays(event: Event) {
     <span
       >{{ t(`browsingHistory.${field.key}`)
       }}<span
-        class="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground"
+        class="mt-1 block text-xs/relaxed font-normal text-muted-foreground"
         >{{ t(`browsingHistory.${field.help}`) }}</span
       ></span
     >

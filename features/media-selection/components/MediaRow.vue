@@ -240,7 +240,7 @@ function handleCheck(value: boolean | 'indeterminate') {
           />
         </div>
         <div class="min-w-0 flex-1">
-          <p class="text-[12.5px] font-medium leading-4.75">
+          <p class="text-[12.5px]/4.75 font-medium">
             {{ mediaLabel }}
             <span
               v-if="downloaded"
@@ -252,7 +252,7 @@ function handleCheck(value: boolean | 'indeterminate') {
             >
           </p>
           <p
-            class="text-[11.5px] leading-4.75 text-muted-foreground wrap-anywhere tabular-nums"
+            class="text-[11.5px]/4.75 text-muted-foreground wrap-anywhere tabular-nums"
           >
             {{ mediaDetails
             }}<span v-if="durationLabel && !isUnavailable">

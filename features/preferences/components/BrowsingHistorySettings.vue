@@ -347,7 +347,7 @@ watch(
         <span
           >{{ t('browsingHistory.record')
           }}<span
-            class="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground"
+            class="mt-1 block text-xs/relaxed font-normal text-muted-foreground"
             >{{ t('browsingHistory.range') }}</span
           ></span
         >
@@ -408,7 +408,7 @@ watch(
           t('browsingHistory.privacyHelp')
         }}</DialogDescription>
         <div v-if="mode === 'enable'">
-          <p class="text-xs leading-relaxed text-muted-foreground">
+          <p class="text-xs/relaxed text-muted-foreground">
             {{ t('browsingHistory.range') }}
           </p>
           <HistoryFields

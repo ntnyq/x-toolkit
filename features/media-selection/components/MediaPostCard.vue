@@ -144,7 +144,7 @@ watch(
       :is="isTruncated ? 'button' : 'p'"
       :aria-expanded="isTruncated ? isExpanded : undefined"
       :type="isTruncated ? 'button' : undefined"
-      class="mt-1 mb-1.5 flex w-full items-start gap-1.5 rounded-sm text-left text-xs leading-4.5 text-muted-foreground enabled:cursor-pointer enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      class="mt-1 mb-1.5 flex w-full items-start gap-1.5 rounded-sm text-left text-xs/4.5 text-muted-foreground enabled:cursor-pointer enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span
         ref="textRef"

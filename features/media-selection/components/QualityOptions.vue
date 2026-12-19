@@ -189,9 +189,9 @@ watch(
     v-if="isQualityOpen && variants.length > 1"
     ref="panelRef"
     :id="qualityId"
-    class="col-span-full row-start-2 mb-[5px] rounded-lg border border-border bg-popover p-1 text-xs text-popover-foreground shadow-sm tabular-nums @container"
+    class="col-span-full row-start-2 mb-1.25 rounded-lg border border-border bg-popover p-1 text-xs text-popover-foreground shadow-sm tabular-nums @container"
   >
-    <div class="quality-line h-[26px] text-[11px] text-muted-foreground">
+    <div class="quality-line h-6.5 text-[11px] text-muted-foreground">
       <span>{{ i18n.t('quality.resolution') }}</span>
       <span>{{ i18n.t('quality.bitrate') }}</span>
       <span>{{ i18n.t('quality.estimatedSize') }}</span>
@@ -221,7 +221,7 @@ watch(
               {{ 'hls' in item ? 'HLS' : 'MP4' }}
               <span
                 v-if="!index && (item.width || item.bitrate)"
-                class="rounded border border-input px-0.5 text-[10px] leading-3.5 text-muted-foreground"
+                class="rounded-sm border border-input px-0.5 text-[10px]/3.5 text-muted-foreground"
                 >{{ i18n.t('quality.highestSuffix') }}</span
               >
             </span>

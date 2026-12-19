@@ -14,6 +14,9 @@ export default defineESLintConfig(
         },
       },
     },
+    tailwind: {
+      entryPoint: './assets/tailwind.css',
+    },
     vue: {
       vuePerfectionist: {
         autoImport: true,
@@ -21,6 +24,14 @@ export default defineESLintConfig(
         overrides: {
           'vue-perfectionist/prefer-define-model': 'off',
         },
+      },
+    },
+  },
+  {
+    files: ['site/**/*'],
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: './site/app/assets/main.css',
       },
     },
   },

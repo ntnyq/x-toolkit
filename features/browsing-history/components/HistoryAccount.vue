@@ -19,7 +19,7 @@ const viewerId = defineModel<string>({ required: true })
   <select
     v-model="viewerId"
     :aria-label="i18n.t('browsingHistory.account')"
-    class="min-h-9 max-w-full [field-sizing:content] cursor-pointer rounded-md bg-background px-1 text-sm text-muted-foreground hover:bg-secondary"
+    class="min-h-9 max-w-full field-sizing-content cursor-pointer rounded-md bg-background px-1 text-sm text-muted-foreground hover:bg-secondary"
   >
     <option
       value=""
