@@ -216,8 +216,7 @@ function handleConfirmDuplicates(event: MouseEvent) {
       >
         <span v-if="downloadableCount">{{
           i18n.t('selection.available', [downloadableCount])
-        }}</span
-        ><slot name="tools" />
+        }}</span><slot name="tools" />
       </div>
     </div>
     <div

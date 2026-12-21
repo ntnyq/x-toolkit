@@ -172,8 +172,7 @@ const examples = [t('browsingHistory.morning'), t('browsingHistory.walk')].map(
                     >{{ example[0]
                     }}<mark class="rounded-sm bg-amber-400/40 text-inherit">{{
                       keyword
-                    }}</mark
-                    >{{ example[1] }}</span
+                    }}</mark>{{ example[1] }}</span
                   ><component
                     :is="i ? Images : Clapperboard"
                     class="size-3.5 shrink-0"

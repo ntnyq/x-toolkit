@@ -218,8 +218,7 @@ const { t } = i18n
             }}<mark
               v-if="excerpt[1]"
               class="rounded-sm bg-amber-400/35 text-inherit"
-              >{{ excerpt[1] }}</mark
-            >{{ excerpt[2] }}
+              >{{ excerpt[1] }}</mark>{{ excerpt[2] }}
           </button>
           <div
             class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground [&_svg]:size-3.5"
