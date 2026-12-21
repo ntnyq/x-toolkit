@@ -716,3 +716,58 @@ test('publishes a late account response but ignores a visited user with the same
     })
   })
 })
+
+test('publishes originals for the current archive alongside downloadable media', () => {
+  const { MockXhr, messages } = createHarness(Response.json({}))
+  const xhr = new MockXhr()
+  const owner = { rest_id: '123', core: { screen_name: 'Example' } }
+  const tweet = {
+    rest_id: payload.rest_id,
+    media_entities2: payload.legacy.extended_entities.media,
+    core: { user_results: { result: owner } },
+    details: { full_text: 'Public post', created_at_ms: 1797143757000 },
+  }
+  const entry = {
+    entry_id: `tweet-${tweet.rest_id}`,
+    content: { itemContent: { tweet_results: { result: tweet } } },
+  }
+  const timeline = { instructions: [{ entries: [entry] }] }
+  const result = { profile_user_originals_timeline: { timeline } }
+
+  Object.assign(xhr, {
+    response: { data: { user_result_by_screen_name: { result } } },
+  })
+  location.href = 'https://x.com/Example'
+  xhr.open(
+    'GET',
+    'https://api.x.com/graphql/hash/UserOriginalsTimeline?cursor=next',
+  )
+  xhr.send()
+  expect(messages).toContainEqual(expect.objectContaining({ type: 'post' }))
+  expect(messages).toContainEqual(
+    expect.objectContaining({
+      type: 'profile',
+      route: 'example',
+      profile: { userId: '123', author: 'Example' },
+      posts: [expect.objectContaining({ id: tweet.rest_id, userId: '123' })],
+    }),
+  )
+})
+
+test('identifies a profile from the public user query before any posts arrive', () => {
+  const { MockXhr, messages } = createHarness(Response.json({}))
+  const xhr = new MockXhr()
+  const result = { rest_id: '123', core: { screen_name: 'Example' } }
+
+  Object.assign(xhr, {
+    response: { data: { user_result_by_screen_name: { result } } },
+  })
+  location.href = 'https://x.com/Example'
+  xhr.open('GET', 'https://api.x.com/graphql/hash/UserByScreenName')
+  xhr.send()
+  expect(messages.at(-1)).toMatchObject({
+    type: 'profile',
+    profile: { userId: '123', author: 'Example' },
+    posts: [],
+  })
+})

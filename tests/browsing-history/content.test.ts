@@ -2,8 +2,10 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { observeBrowsingHistory } from '~/entrypoints/content/browsingHistory'
+import { extractEmbeddedPosts } from '~/entrypoints/content/embeddedPosts'
 import { observeManualPlayback } from '~/entrypoints/content/manualPlayback'
 import { getDefaults } from '~/features/browsing-history/utils/repository'
+import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { createArticle } from '../helpers/article'
 import { createContentScriptContext } from '../helpers/contentScript'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
@@ -34,7 +36,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function createHistoryPage(hasNavId = true) {
+function createHistoryPage(
+  hasNavId = true,
+  getEmbeddedViewer?: () => ReturnType<typeof findGraphqlViewer>,
+) {
   vi.useFakeTimers()
   const { ctx, events, invalidate, sendMessage } = createContentScriptContext()
   let scan = () => {}
@@ -67,7 +72,18 @@ function createHistoryPage(hasNavId = true) {
     return true
   })
   vi.stubGlobal('document', {
-    querySelector: () => nav,
+    querySelector(selector: string) {
+      if (getEmbeddedViewer) {
+        return selector.includes('nav')
+          && selector.includes(':has(a[href="/home"])')
+          && !selector.includes('header')
+          && selector.includes('a[href="/reader" i]')
+          ? nav
+          : null
+      }
+
+      return nav
+    },
     visibilityState: 'visible',
     hasFocus: () => focused,
   })
@@ -139,7 +155,7 @@ function createHistoryPage(hasNavId = true) {
 
   const open = vi.fn()
 
-  observeBrowsingHistory(ctx, page, open)
+  observeBrowsingHistory(ctx, page, open, getEmbeddedViewer)
 
   return {
     article,
@@ -445,4 +461,35 @@ test('a settings retry asks the page for a missing viewer and checks the live na
   onMessage({ type: 'visits-viewer' }, { id: 'test' }, respond)
   vi.advanceTimersByTime(1000)
   expect(respond).toHaveBeenCalledWith(null)
+})
+
+test('records a streamed viewer only while the live profile navigation confirms it', async () => {
+  let embeddedViewer: ReturnType<typeof findGraphqlViewer>
+  const { article, records, scan, sendViewer, other } = createHistoryPage(
+    false,
+    () => embeddedViewer,
+  )
+  const visited = { rest_id: '92', core: { screen_name: 'other' } }
+  const reader = { rest_id: '91', core: { screen_name: 'reader' } }
+
+  for (const data of [
+    { user_result_by_screen_name: { result: visited } },
+    { viewer: { user_result: { result: reader } } },
+  ]) {
+    const value = JSON.stringify(JSON.stringify({ data }))
+
+    extractEmbeddedPosts(`result:$R[1]={kind:0,value:${value}}`, payload => {
+      embeddedViewer ??= findGraphqlViewer(payload)
+    })
+    scan()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(records()).toHaveLength('viewer' in data ? 1 : 0)
+  }
+
+  expect(records()[0]).toMatchObject({ viewerId: '91', postId: '101' })
+  sendViewer(other)
+  article.id = '102'
+  scan()
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(records()).toHaveLength(1)
 })

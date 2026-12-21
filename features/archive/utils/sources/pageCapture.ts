@@ -159,7 +159,8 @@ export function extractProfileAndPosts(payload: unknown, route: string) {
     readField(payload, 'data', 'user', 'result')
     ?? readField(payload, 'data', 'user_result_by_screen_name', 'result')
   const timeline =
-    readField(user, 'timeline_response', 'timeline')
+    readField(user, 'profile_user_originals_timeline', 'timeline')
+    ?? readField(user, 'timeline_response', 'timeline')
     ?? readField(user, 'timeline_v2', 'timeline')
     ?? readField(user, 'timeline', 'timeline')
     ?? readField(user, 'timeline')
@@ -202,7 +203,7 @@ export function extractProfileAndPosts(payload: unknown, route: string) {
         ? entries
         : [readField(instruction, 'entry')]
       ).slice(0, 500)) {
-        const id = readField(entry, 'entryId')
+        const id = readField(entry, 'entryId') ?? readField(entry, 'entry_id')
         const content = readField(entry, 'content')
 
         if (

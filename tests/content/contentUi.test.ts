@@ -84,7 +84,11 @@ async function createContent(
   let deferred = deferFirstControl
   let actions = {}
   let postId = '123'
-  let scan = () => {}
+  const subscribers = new Set<(articles: unknown[]) => void>()
+  const panelHost = { isConnected: true, style: {} }
+  const append = vi.fn(() => {
+    panelHost.isConnected = true
+  })
   let extensionId: string | undefined = 'test'
   let changeSetting = (_value: unknown) => {}
   let changePosition = (_value: unknown) => {}
@@ -154,13 +158,19 @@ async function createContent(
     return control
   }
 
+  function scan() {
+    for (const callback of subscribers) {
+      callback(article.isConnected ? articles : [])
+    }
+  }
+
   menu = createMenu()
   let renderPanel = () => {}
   let panelProps: Record<string, unknown> = {}
 
   stubGlobals({
     document: {
-      body: {},
+      body: { append },
       querySelectorAll: () => (article.isConnected ? [article] : []),
     },
     window: new EventTarget(),
@@ -257,7 +267,7 @@ async function createContent(
         requestCachedMedia() {},
         scan: () => scan(),
         observe(callback: (articles: unknown[]) => void) {
-          scan = () => callback(article.isConnected ? articles : [])
+          subscribers.add(callback)
           scan()
         },
       }
@@ -276,7 +286,7 @@ async function createContent(
 
       let app: { unmount: () => void } | undefined
       const ui = {
-        shadowHost: { style: {} },
+        shadowHost: options.name === 'x-toolkit' ? panelHost : { style: {} },
         mount() {
           record.mounted = true
 
@@ -305,6 +315,8 @@ async function createContent(
 
   return {
     created,
+    panelHost,
+    append,
     rendered,
     panel() {
       renderPanel()
@@ -629,4 +641,16 @@ test('a position change discards an older pending mount', async ({
   expect(content.created[1]?.removed).toBe(true)
   expect(content.created[2]?.options.anchor).toBe(content.menuAnchor)
   expect(content.attached.size).toBe(1)
+})
+
+test('restores the same archive panel when X removes it during hydration', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  content.panelHost.isConnected = false
+  content.scan()
+  content.scan()
+  expect(content.append).toHaveBeenCalledExactlyOnceWith(content.panelHost)
 })

@@ -120,7 +120,7 @@ export default defineContentScript({
           isXUrl(url.href)
           && (/^\/(?:i\/api|1\.1|2)\//.test(path)
             || (url.hostname === 'api.x.com'
-              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetResultByRestId|tweetMediaViewerQuery|UserOriginalsTimeline|Viewer)$/.test(
+              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetResultByRestId|tweetMediaViewerQuery|UserByScreenName|UserOriginalsTimeline|Viewer)$/.test(
                 path,
               )))
           && !/direct[_-]?messages|\/dm(?:\/|$)|\/graphql\/[^/]+\/dm/i.test(
@@ -177,7 +177,7 @@ export default defineContentScript({
       if (
         route
         && route === extractProfileHandleFromUrl(location.href)
-        && /\/(?:UserByScreenName|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
+        && /\/(?:UserByScreenName|UserOriginalsTimeline|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
           path,
         )
       ) {

@@ -7,6 +7,7 @@ import { browser, defineContentScript } from '#imports'
 import { X_MATCHES } from '~/constants/video'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
+import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
@@ -16,6 +17,7 @@ import { observeBrowsingHistory } from './browsingHistory'
 import { createPageMedia } from './pageMedia'
 import { createDisposableShadowRootUi } from './shadowUi'
 import type { ContentScriptContext } from '#imports'
+import type { Viewer } from '~/schemas/browsing-history/model'
 
 /**
  * Maintains the isolated content script's download surfaces and coordinates them with page capture and the background.
@@ -38,7 +40,13 @@ export default defineContentScript({
     ctx.onInvalidated(() => stopExtensionListener(language.stop))
 
     const archive = observeProfile(ctx)
-    const pageMedia = createPageMedia(ctx, archive.handleEmbeddedProfile)
+    // Streamed results can disappear before the history observer mounts.
+    // Retain only the public identity and share the existing script parser.
+    let embeddedViewer: Viewer | undefined
+    const pageMedia = createPageMedia(ctx, payload => {
+      embeddedViewer ??= findGraphqlViewer(payload)
+      archive.handleEmbeddedProfile(payload)
+    })
     const route = shallowRef(
       extractProfileHandleFromUrl(globalThis.location?.href),
     )
@@ -215,7 +223,15 @@ export default defineContentScript({
 
     ui.mount()
 
-    observeBrowsingHistory(ctx, pageMedia, open)
+    // X can remove the floating launcher while hydrating the document body.
+    // Reattach the mounted host on the next shared scan to preserve panel state.
+    pageMedia.observe(() => {
+      if (!ctx.isInvalid && !ui.shadowHost.isConnected) {
+        document.body.append(ui.shadowHost)
+      }
+    })
+
+    observeBrowsingHistory(ctx, pageMedia, open, () => embeddedViewer)
     await observeArticleControls(ctx, pageMedia, open)
 
     if (ctx.isInvalid) {

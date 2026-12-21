@@ -8,9 +8,9 @@ import { requestHistory } from '../utils/client'
 /**
  * Provides account switching without guessing the last logged-in account.
  *
- * @param options - Allow settings to select the sole connected account when
- * the requested account is absent from both local preferences and open tabs.
- * @returns Account selection, preferences and refresh state for the current page.
+ * @param options - Track visit changes for settings and select the sole connected
+ * account when the requested account is absent from local preferences and open tabs.
+ * @returns Account selection, preferences, visit revision and refresh state.
  */
 export function useHistoryAccounts(options = false) {
   const initial = new URLSearchParams(location.search).get('viewer') ?? ''
@@ -30,6 +30,8 @@ export function useHistoryAccounts(options = false) {
   })
   const failed = shallowRef(false)
   const ready = shallowRef(false)
+  // A visit can update an existing row, so settings must query the stored total.
+  const visitRevision = shallowRef(0)
   let version = 0
 
   async function refresh() {
@@ -80,16 +82,23 @@ export function useHistoryAccounts(options = false) {
     typeof browser.runtime.onMessage.addListener
   >[0] = (message: unknown, sender) => {
     if (
-      sender.id === browser.runtime.id
-      && v.is(
+      sender.id !== browser.runtime.id
+      || !v.is(
         v.object({
           type: v.literal('visits-changed'),
-          change: v.literal('scope'),
+          change: v.picklist(['scope', 'visit']),
+          viewerId: v.string(),
         }),
         message,
       )
     ) {
+      return
+    }
+
+    if (message.change === 'scope') {
       refresh()
+    } else if (options && message.viewerId === viewerId.value) {
+      visitRevision.value++
     }
   }
 
@@ -103,6 +112,7 @@ export function useHistoryAccounts(options = false) {
     account,
     accounts,
     preferences,
+    visitRevision,
     ready,
     failed,
     refresh,

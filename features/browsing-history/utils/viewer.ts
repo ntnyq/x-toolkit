@@ -49,6 +49,21 @@ export function findViewer(state: unknown) {
 }
 
 /**
+ * Reads the explicit viewer field shared by streamed results and Viewer requests.
+ *
+ * @param payload - GraphQL result, which may also contain a visited profile.
+ * @returns The signed-in account when its public ID and handle are valid.
+ */
+export function findGraphqlViewer(payload: unknown) {
+  const viewer = readField(payload, 'data', 'viewer')
+
+  return parseViewer(
+    readField(viewer, 'user_results', 'result')
+      ?? readField(viewer, 'user_result', 'result'),
+  )
+}
+
+/**
  * Extracts only the signed-in user from an existing account response.
  *
  * @param path - Path of the observed X API response.
@@ -57,9 +72,7 @@ export function findViewer(state: unknown) {
  */
 export function findResponseViewer(path: string, payload: unknown) {
   if (/^\/(?:i\/api\/)?graphql\/[^/]+\/Viewer$/.test(path)) {
-    return parseViewer(
-      readField(payload, 'data', 'viewer', 'user_results', 'result'),
-    )
+    return findGraphqlViewer(payload)
   }
 
   if (/^\/(?:i\/api\/)?1\.1\/account\/verify_credentials\.json$/.test(path)) {
@@ -77,9 +90,16 @@ export function readViewer(identity?: Viewer) {
   const switcher = document.querySelector<HTMLElement>(
     '[data-testid="SideNav_AccountSwitcher_Button"]',
   )
-  const profile = document.querySelector<HTMLElement>(
-    'a[data-testid="AppTabBar_Profile_Link"]',
-  )
+  // The redesigned navigation has no test IDs or enclosing header.
+  // Scope the known handle to the navigation containing Home, outside posts.
+  const profile =
+    document.querySelector<HTMLElement>(
+      'a[data-testid="AppTabBar_Profile_Link"]',
+    )
+    ?? (identity
+      && document.querySelector<HTMLElement>(
+        `:is(nav, [role="navigation"]):has(a[href="/home"]) a[href="/${identity.handle}" i]`,
+      ))
   const link = profile
     ?.getAttribute('href')
     ?.match(/^\/(\w{1,30})\/?(?:[?#].*)?$/)?.[1]

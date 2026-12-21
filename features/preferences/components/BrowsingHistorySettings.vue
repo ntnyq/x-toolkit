@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { HardDrive, ShieldCheck } from '@lucide/vue'
+import { refDebounced } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
@@ -23,8 +24,16 @@ import type { Preferences, VisitRange } from '~/schemas/browsing-history/model'
 /**
  * Accounts discovered from X and saved local preferences.
  */
-const { account, accounts, viewerId, preferences, refresh, failed, ready } =
-  useHistoryAccounts(true)
+const {
+  account,
+  accounts,
+  viewerId,
+  preferences,
+  visitRevision,
+  refresh,
+  failed,
+  ready,
+} = useHistoryAccounts(true)
 
 /**
  * Pending confirmation, or undefined while the dialog is closed.
@@ -165,6 +174,11 @@ const dialogOpen = computed({
 })
 
 /**
+ * Coalesces timeline bursts for 160 ms, with a maximum debounce delay of one second.
+ */
+const countRevision = refDebounced(visitRevision, 160, { maxWait: 1000 })
+
+/**
  * Translation lookup for this view.
  */
 const { t } = i18n
@@ -253,7 +267,14 @@ watch(viewerId, () => {
   requestError.value = ''
 })
 watch(
-  [preferences, range, mode, valid],
+  [
+    preferences,
+    range,
+    mode,
+    valid,
+    // Keep the confirmed deletion scope stable. Closing the dialog recounts all visits.
+    () => (mode.value ? undefined : countRevision.value),
+  ],
   async ([prefs, scope, action, isValid], _, onCleanup) => {
     let stale = false
 

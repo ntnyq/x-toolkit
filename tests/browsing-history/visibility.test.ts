@@ -204,3 +204,22 @@ test('rejects conflicting IDs and handles while the account switcher is updating
   expect(readViewer(identity)).toEqual(identity)
   expect(readViewer()).toBeUndefined()
 })
+
+test('confirms the viewer against the primary profile link without test IDs', () => {
+  const identity = { viewerId: '10', handle: 'Reader' }
+  const profile = { dataset: {}, getAttribute: () => '/reader' }
+
+  vi.stubGlobal('document', {
+    querySelector(selector: string) {
+      return selector.includes('nav')
+        && selector.includes(':has(a[href="/home"])')
+        && !selector.includes('header')
+        && selector.includes('a[href="/Reader" i]')
+        ? profile
+        : null
+    },
+  })
+  expect(readViewer(identity)).toEqual({ viewerId: '10', handle: 'reader' })
+  expect(readViewer()).toBeUndefined()
+  expect(readViewer({ ...identity, handle: 'other' })).toBeUndefined()
+})

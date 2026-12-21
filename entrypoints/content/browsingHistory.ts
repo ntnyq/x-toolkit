@@ -68,11 +68,13 @@ function canRecord(article: Element) {
  * @param ctx - Content script lifetime and document listeners.
  * @param page - Current media snapshot and article subscription.
  * @param open - Opens the selected post with verified media exclusions.
+ * @param getEmbeddedViewer - Initial account used until a live viewer message arrives.
  */
 export function observeBrowsingHistory(
   ctx: ContentScriptContext,
   page: ReturnType<typeof createPageMedia>,
   open: (id: string, completed: number[]) => void,
+  getEmbeddedViewer?: () => Viewer | undefined,
 ) {
   if (browser.extension?.inIncognitoContext || window.top !== window.self) {
     return
@@ -116,7 +118,7 @@ export function observeBrowsingHistory(
 
     return () => record(article, state, 'play')
   })
-  const viewer = () => readViewer(identity)
+  const viewer = () => readViewer(identity ?? getEmbeddedViewer?.())
   const foreground = () =>
     !ctx.isInvalid
     && document.visibilityState === 'visible'

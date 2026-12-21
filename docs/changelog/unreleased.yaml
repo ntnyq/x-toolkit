@@ -1,2 +1,50 @@
 baseTag: v0.0.11
-changes: []
+changes:
+  - id: profile-archive-originals
+    type: changelog.fix
+    messages:
+      en: Fixed an issue that could leave profile archives empty even when original posts were visible on X.
+      zh_CN: 修复 X 个人主页已显示原创帖子，归档结果却为空的问题。
+      zh_TW: 修正 X 個人檔案頁面已顯示原創貼文，封存結果卻為空的問題。
+      ja: X のプロフィールに本人のポストが表示されていても、アーカイブが空になることがある問題を修正しました。
+      ko: X 프로필에 직접 작성한 게시물이 표시되어도 아카이브가 비어 있는 문제를 수정했습니다.
+    paths:
+      - entrypoints/capture.content.ts
+      - features/archive/utils/sources/pageCapture.ts
+    commits: []
+  - id: floating-download-button
+    type: changelog.fix
+    messages:
+      en: Fixed an issue that could make the floating download button disappear as X finished loading.
+      zh_CN: 修复 X 页面加载完成后悬浮下载按钮有时会消失的问题。
+      zh_TW: 修正 X 頁面載入完成後浮動下載按鈕有時會消失的問題。
+      ja: X のページの読み込みが完了すると、フローティングダウンロードボタンが消えることがある問題を修正しました。
+      ko: X 페이지 로딩이 끝나면 플로팅 다운로드 버튼이 사라지는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/index.ts
+    commits: []
+  - id: browsing-history-viewer-recognition
+    type: changelog.fix
+    messages:
+      en: Fixed an issue where browsing history missed posts because it could not identify the signed-in account in the new X layout.
+      zh_CN: 修复新版 X 页面上因无法识别已登录账号而漏记浏览历史的问题。
+      zh_TW: 修正新版 X 頁面因無法辨識已登入的帳號而漏記瀏覽紀錄的問題。
+      ja: X の新しい画面でログイン中のアカウントを認識できず、閲覧したポストが履歴に残らない問題を修正しました。
+      ko: 새로운 X 화면에서 로그인한 계정을 인식하지 못해 본 게시물이 방문 기록에서 누락되는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/browsingHistory.ts
+      - entrypoints/content/index.ts
+      - features/browsing-history/utils/viewer.ts
+    commits: []
+  - id: browsing-history-count
+    type: changelog.fix
+    messages:
+      en: Settings now updates the browsing history count automatically when new visits are saved for the selected account.
+      zh_CN: 所选账号新增浏览记录后，设置页会自动更新记录总数。
+      zh_TW: 所選帳號新增瀏覽紀錄後，設定頁面會自動更新紀錄總數。
+      ja: 選択中のアカウントに閲覧履歴が追加されると、設定画面の件数が自動で更新されます。
+      ko: 선택한 계정에 방문 기록이 추가되면 설정 화면의 기록 수가 자동으로 업데이트됩니다.
+    paths:
+      - features/browsing-history/composables/useHistoryAccounts.ts
+      - features/preferences/components/BrowsingHistorySettings.vue
+    commits: []
