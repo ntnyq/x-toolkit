@@ -19,7 +19,11 @@
   A free and open-source browser toolkit for X (Twitter).
 </p>
 
-[Website](https://x-toolkit.ntnyq.dev/) · [Documentation](https://x-toolkit-docs.ntnyq.dev/) · [Privacy policy](./docs/PRIVACY.md)
+<p align="center">
+  <a href="https://x-toolkit.ntnyq.dev/">Website</a> ·
+  <a href="https://x-toolkit-docs.ntnyq.dev/">Documentation</a> ·
+  <a href="./docs/PRIVACY.md">Privacy policy</a>
+</p>
 
 ## 📦 Install
 

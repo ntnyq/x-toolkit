@@ -48,3 +48,15 @@ changes:
       - features/browsing-history/composables/useHistoryAccounts.ts
       - features/preferences/components/BrowsingHistorySettings.vue
     commits: []
+  - id: website-navigation
+    type: changelog.improvement
+    messages:
+      en: The website now scrolls smoothly between sections, opens documentation in a new tab, and shows one FAQ answer at a time.
+      zh_CN: 官网支持平滑滚动到指定板块，文档链接在新标签页打开，常见问题每次只展开一项。
+      zh_TW: 官網可平滑捲動至指定區塊，文件連結會在新分頁開啟，常見問題每次只展開一項。
+      ja: 公式サイトで各セクションへ滑らかにスクロールできるようになりました。ドキュメントは新しいタブで開き、よくある質問は一度に一つだけ展開されます。
+      ko: 공식 웹사이트에서 각 섹션으로 부드럽게 스크롤할 수 있습니다. 문서는 새 탭에서 열리고 자주 묻는 질문은 한 번에 하나씩 펼쳐집니다.
+    paths:
+      - site/app/pages/index.vue
+      - site/app/assets/main.css
+    commits: []

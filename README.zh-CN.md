@@ -19,7 +19,11 @@
   为 X（Twitter）打造的免费开源浏览器工具箱。
 </p>
 
-[产品官网](https://x-toolkit.ntnyq.dev/) · [项目文档](https://x-toolkit-docs.ntnyq.dev/zh/) · [隐私政策](./docs/PRIVACY.md)
+<p align="center">
+  <a href="https://x-toolkit.ntnyq.dev/">产品官网</a> ·
+  <a href="https://x-toolkit-docs.ntnyq.dev/zh/">项目文档</a> ·
+  <a href="./docs/PRIVACY.md">隐私政策</a>
+</p>
 
 ## 📦 安装
 

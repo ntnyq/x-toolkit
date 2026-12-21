@@ -104,7 +104,7 @@ function toggleDemo() {
   >
     <div
       :class="{ 'md:mr-85': isOpen }"
-      class="demo-card min-w-0 pb-1.75 motion-safe:animate-enter md:w-131 md:max-w-[calc(100%-340px)] md:px-5 md:pt-4.5 md:pb-2.5 motion-safe:md:transition-[margin-right] motion-safe:md:duration-350"
+      class="demo-card min-w-0 pb-1.75 motion-safe:animate-enter md:w-131 md:max-w-[calc(100%-340px)] md:px-5 md:pt-4.5 md:pb-2.5 motion-safe:md:transition-[margin-right,background-color,border-color] motion-safe:md:duration-350"
     >
       <div class="flex items-center gap-1 text-muted max-[461px]:text-[13px]">
         <img

@@ -51,6 +51,34 @@
 }
 
 @layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+
+    :where(body, body *) {
+      transition:
+        color 250ms ease-out,
+        background-color 250ms ease-out,
+        border-color 250ms ease-out;
+    }
+
+    #faq details::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 200ms ease-out,
+        opacity 200ms ease-out,
+        content-visibility 200ms allow-discrete;
+    }
+
+    #faq details[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+
   .dark {
     --color-surface: #080b0e;
     --color-ink: #e7e9ea;
@@ -78,12 +106,24 @@
   @apply mx-auto w-[92%] max-w-270;
 }
 
+@utility theme-icon {
+  @apply col-start-1 row-start-1 motion-safe:transition-[rotate,scale,opacity] motion-safe:duration-300 motion-safe:ease-out;
+}
+
+@utility nav-link {
+  @apply hover:text-accent motion-safe:transition-colors motion-safe:duration-200;
+}
+
 @utility section-title {
   @apply mb-7.5 text-center text-[clamp(28px,3.6vw,44px)] leading-[1.2] font-[740] tracking-[-0.035em] text-balance sm:mb-11.5;
 }
 
+@utility hero-link {
+  @apply flex items-center rounded-full border hover:shadow-md active:shadow-sm motion-safe:transition-[color,background-color,border-color,box-shadow,translate] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0;
+}
+
 @utility hero-action {
-  @apply flex h-11.5 items-center justify-center gap-1.75 rounded-full border px-3.75 text-[14px] font-[660] tracking-[-0.02em] transition-[background-color,translate] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none max-[381px]:gap-1.25 max-[381px]:px-1.75 max-[381px]:text-[13px] md:h-13 md:gap-2.5 md:px-6.25 md:text-[16px];
+  @apply hero-link h-11.5 justify-center gap-1.75 px-3.75 text-[14px] font-[660] tracking-[-0.02em] max-[381px]:gap-1.25 max-[381px]:px-1.75 max-[381px]:text-[13px] md:h-13 md:gap-2.5 md:px-6.25 md:text-[16px];
 }
 
 @utility demo-card {

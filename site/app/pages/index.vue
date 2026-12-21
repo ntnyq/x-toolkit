@@ -46,7 +46,10 @@ const repository = 'https://github.com/ntnyq/x-toolkit'
 /**
  * Follow the system theme until the visitor picks an appearance.
  */
-const isDark = useDark({ storageKey: 'x-toolkit-theme' })
+const isDark = useDark({
+  storageKey: 'x-toolkit-theme',
+  disableTransition: false,
+})
 /**
  * Defer the browser preference in the toggle label until hydration.
  */
@@ -134,7 +137,7 @@ const questions = [
       >
         <NuxtLink
           to="/"
-          class="flex w-fit items-center gap-1.5 text-[19px] font-[760] tracking-[-0.034em] sm:gap-2.5 sm:text-[21px]"
+          class="nav-link flex w-fit items-center gap-1.5 text-[19px] font-[760] tracking-[-0.034em] sm:gap-2.5 sm:text-[21px]"
         >
           <img
             :src="toolkitIcon"
@@ -149,17 +152,19 @@ const questions = [
         >
           <a
             href="#features"
-            class="hover:text-accent"
+            class="nav-link"
             >{{ t('features') }}</a
           >
           <a
             href="#faq"
-            class="hover:text-accent"
+            class="nav-link"
             >{{ t('faq') }}</a
           >
           <a
             :href="docs"
-            class="flex items-center gap-0.75 hover:text-accent"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-0.75 nav-link"
           >
             {{ t('docs') }} <ArrowUpRight :size="15" />
           </a>
@@ -173,7 +178,7 @@ const questions = [
             :aria-label="item.name"
             :title="item.name"
             type="button"
-            class="grid size-9.5 place-items-center rounded-full hover:bg-hover"
+            class="grid size-9.5 place-items-center rounded-full hover:bg-hover motion-safe:transition-colors motion-safe:duration-200"
           >
             <Languages :size="20" />
           </button>
@@ -182,15 +187,15 @@ const questions = [
             :aria-label="t('appearance')"
             :aria-pressed="isMounted && isDark"
             type="button"
-            class="grid size-9.5 place-items-center rounded-full hover:bg-hover"
+            class="grid size-9.5 place-items-center rounded-full hover:bg-hover motion-safe:transition-colors motion-safe:duration-200"
           >
             <Sun
               :size="20"
-              class="hidden dark:block"
+              class="theme-icon -rotate-90 scale-50 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100"
             />
             <Moon
               :size="19"
-              class="dark:hidden"
+              class="theme-icon dark:rotate-90 dark:scale-50 dark:opacity-0"
             />
           </button>
         </div>
@@ -210,14 +215,19 @@ const questions = [
         </div>
         <a
           :href="`${repository}/releases`"
-          class="mx-auto flex w-fit items-center gap-2 rounded-full border border-line py-1 pr-2.5 pl-1.25 text-[13px] font-[550] hover:bg-hover"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group hero-link mx-auto w-fit gap-2 border-line bg-surface py-1 pr-2.5 pl-1.25 text-[13px] font-[550] hover:border-brand/40 hover:text-accent"
         >
           <span
             class="rounded-full bg-tint px-2.25 py-0.5 font-[660] text-accent"
             >v{{ version }}</span
           >
           {{ t('release') }}
-          <ChevronRight :size="14" />
+          <ChevronRight
+            :size="14"
+            class="motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:translate-x-0.5"
+          />
         </a>
         <I18nT
           :class="
@@ -247,8 +257,10 @@ const questions = [
           class="mt-6 mb-9 flex items-center justify-center gap-2 md:mt-7 md:mb-12 md:gap-3.5 compact:mt-6 compact:mb-9.5"
         >
           <a
-            class="hero-action border-transparent bg-ink text-surface hover:bg-ink/85"
+            class="hero-action border-transparent bg-ink text-surface hover:bg-ink/90 hover:shadow-lg"
             href="https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep"
+            target="_blank"
+            rel="noopener noreferrer"
           >
             <img
               src="/landing/chrome.svg"
@@ -261,7 +273,9 @@ const questions = [
           </a>
           <a
             :href="repository"
-            class="hero-action border-[#aab8c2] bg-surface hover:bg-hover"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hero-action border-[#aab8c2] bg-surface hover:border-ink/60 hover:bg-hover"
           >
             <span
               aria-hidden="true"
@@ -277,30 +291,34 @@ const questions = [
         class="page-width py-9 max-sm:w-[86%] sm:py-13"
       >
         <h2 class="section-title">{{ t('heading') }}</h2>
-        <div
-          class="grid gap-8 sm:grid-cols-2 md:grid-cols-3 md:gap-x-13 md:gap-y-11"
-        >
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           <a
             v-for="tool in tools"
             :key="tool.key"
             :href="docs + tool.link"
-            class="group"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group rounded-[22px] border border-line bg-surface px-5 py-7 text-center shadow-[0_4px_16px_-4px_#172e461a] hover:border-brand/40 hover:shadow-panel motion-safe:transition-[translate,box-shadow,border-color,background-color] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 dark:bg-hover/25"
           >
-            <component
-              :is="tool.icon"
-              :size="27"
-              class="text-brand"
-            />
+            <div
+              class="mx-auto grid size-16 place-items-center rounded-2xl bg-hover text-brand group-hover:bg-tint motion-safe:transition-colors motion-safe:duration-200"
+            >
+              <component
+                :is="tool.icon"
+                :size="34"
+                :stroke-width="1.8"
+              />
+            </div>
             <h3
-              class="mt-3.5 mb-1.5 flex items-center gap-1.25 text-[19px] font-bold tracking-tight group-hover:text-accent"
+              class="mt-4 mb-2 flex items-center justify-center gap-1.25 text-[19px] font-bold tracking-tight group-hover:text-accent motion-safe:transition-colors motion-safe:duration-200"
             >
               {{ t(`tools.${tool.key}.title`) }}
               <ChevronRight
                 :size="17"
-                class="text-muted"
+                class="shrink-0 text-muted group-hover:text-accent motion-safe:transition-[color,translate] motion-safe:duration-200 motion-safe:group-hover:translate-x-1"
               />
             </h3>
-            <p class="leading-[1.65] text-muted">
+            <p class="leading-[1.65] text-balance text-muted">
               {{ t(`tools.${tool.key}.text`) }}
             </p>
           </a>
@@ -314,10 +332,11 @@ const questions = [
         <details
           v-for="item in questions"
           :key="item.key"
+          name="faq"
           class="group border-t border-line"
         >
           <summary
-            class="flex cursor-pointer items-center justify-between gap-3 py-5.5 text-[18px] font-semibold [&::-webkit-details-marker]:hidden"
+            class="flex cursor-pointer items-center justify-between gap-3 py-5.5 text-[18px] font-semibold group-open:text-accent hover:text-accent motion-safe:transition-colors motion-safe:duration-200 [&::-webkit-details-marker]:hidden"
           >
             {{ t(`questions.${item.key}.title`) }}
             <Plus
@@ -325,14 +344,18 @@ const questions = [
               class="flex-none group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-200"
             />
           </summary>
-          <p class="pr-6.5 pb-5.5 leading-[1.65] text-muted">
-            {{ t(`questions.${item.key}.text`) }}
-            <a
-              :href="docs + item.link"
-              class="text-accent hover:underline"
-              >{{ t(`questions.${item.key}.label`) }}</a
-            >
-          </p>
+          <div class="min-h-0 overflow-hidden">
+            <p class="pr-6.5 pb-5.5 leading-[1.65] text-muted">
+              {{ t(`questions.${item.key}.text`) }}
+              <a
+                :href="docs + item.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-accent hover:underline"
+                >{{ t(`questions.${item.key}.label`) }}</a
+              >
+            </p>
+          </div>
         </details>
       </section>
     </main>
@@ -341,7 +364,9 @@ const questions = [
     >
       <NuxtLink
         to="/"
-        class="mr-auto flex w-full items-center justify-center gap-1.5 text-[16px] font-[760] tracking-[-0.034em] text-ink hover:text-accent sm:gap-2.5 md:w-fit"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mr-auto flex w-full items-center justify-center gap-1.5 text-[16px] font-[760] tracking-[-0.034em] text-ink nav-link sm:gap-2.5 md:w-fit"
       >
         <img
           :src="toolkitIcon"
@@ -353,22 +378,30 @@ const questions = [
       </NuxtLink>
       <a
         :href="docs"
-        class="hover:text-accent"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-link"
         >{{ t('docs') }}</a
       >
       <a
         :href="`${docs}development/local`"
-        class="hover:text-accent"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-link"
         >{{ t('development') }}</a
       >
       <a
         :href="`${docs}privacy-policy`"
-        class="hover:text-accent"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-link"
         >{{ t('privacy') }}</a
       >
       <a
         :href="repository"
-        class="hover:text-accent"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nav-link"
         >GitHub</a
       >
     </footer>
