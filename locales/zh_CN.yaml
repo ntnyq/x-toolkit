@@ -264,6 +264,22 @@ changelog:
       toolkitThemeSelectors: 如果在 X 上使用自定义 CSS，请将悬浮面板和帖子下载按钮的选择器分别改为 x-toolkit 和 x-toolkit-download-button，主题变量前缀改为 --xtk-。
       websiteDownloadDemo: 新增中英文官网，可体验视频画质选择和批量下载，也可查看开启本地浏览历史和归档用户主页的操作指南。
       websiteLegacyChineseLinks: 修复官网旧版中文链接无法打开的问题。即使浏览器使用其他语言，访问旧链接也会显示简体中文首页。
+    v0_0_12:
+      archiveCountPresets: 归档最近的帖子时，可从下拉列表选择 100、500 或 1000 条，也可直接输入自定义数量。
+      browsingHistoryCount: 所选账号新增浏览记录后，设置页会自动更新记录总数。
+      browsingHistoryDateInputs: 筛选或清理浏览历史、设置归档日期范围时，可以在同一个日历中选择起始日和结束日。
+      browsingHistorySelects: 浏览历史及其设置中的下拉菜单会用勾选标记显示当前选项。小屏幕上的设置分类菜单也会标出当前页面。
+      browsingHistoryViewerRecognition: 修复新版 X 页面上因无法识别已登录账号而漏记浏览历史的问题。
+      downloadAuthorSearch: 在下载记录的作者筛选框中输入部分用户名，即可搜索作者。
+      downloadTooltipsAndBadges: 鼠标悬停或用键盘聚焦下载按钮时会显示操作提示。最高画质和浏览历史中的打开、播放状态新增了标记。重复下载提醒、下载错误和归档警告会在独立的提示框中显示。
+      firefoxInstallLinks: 官网和安装指南新增 Firefox 附加组件网站链接，Firefox 140 及以上版本的用户可直接前往安装 X 工具箱。
+      floatingDownloadButton: 修复 X 页面加载完成后悬浮下载按钮有时会消失的问题。
+      mediaListLoadingAndScrolling: 媒体、画质和下载记录列表各自显示滚动条。检测媒体或首次读取浏览历史时会显示加载提示。
+      mp4RetryFilename: 重试普通 MP4 视频下载时，即使已修改命名模板，也会保留首次下载时生成的文件名。
+      profileArchiveOriginals: 修复 X 个人主页已显示原创帖子，归档结果却为空的问题。
+      separateAboutAndHelp: 设置中的「关于」和「使用帮助」已分开。「关于」页面用两张卡片分别展示项目链接和作者信息，可查看更新日志、访问 GitHub 仓库、插件文档和官网，或前往作者的 X 主页和个人网站。
+      shortDramaFilenames: 开启「短剧智能命名」后，扩展会在本地从帖子正文中识别剧名和集数，为下载的 MP4 文件命名。可在设置中预览自定义模板、调整识别规则。未匹配时沿用常规模板。
+      websiteNavigation: 官网支持平滑滚动到指定板块，文档链接在新标签页打开，常见问题每次只展开一项。
     v0_0_2:
       batch: 支持跨帖文选择并批量下载当前页面的视频。
       interface: 使用 shadcn-vue 更新控件和设置界面。

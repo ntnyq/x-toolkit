@@ -264,6 +264,22 @@ changelog:
       toolkitThemeSelectors: If you use custom CSS on X, update your selectors to x-toolkit for the floating panel and x-toolkit-download-button for post buttons. Theme variables now start with --xtk-.
       websiteDownloadDemo: Try video quality selection and batch downloads on the new English and Simplified Chinese website. Follow the guides to set up local browsing history and archive profiles.
       websiteLegacyChineseLinks: Older links to the Chinese homepage now open in Simplified Chinese, even when the browser uses another language.
+    v0_0_12:
+      archiveCountPresets: When archiving recent posts, select 100, 500 or 1,000 from the list or enter a custom count.
+      browsingHistoryCount: Settings now updates the browsing history count automatically when new visits are saved for the selected account.
+      browsingHistoryDateInputs: Choose both dates in one calendar when filtering or clearing browsing history or setting an archive date range.
+      browsingHistorySelects: Dropdowns in Browsing History and its settings now mark the selected option with a checkmark. On small screens, the Settings menu also marks the current page.
+      browsingHistoryViewerRecognition: Fixed an issue where browsing history missed posts because it could not identify the signed-in account in the new X layout.
+      downloadAuthorSearch: Search for an author by typing part of their handle in the download history filter.
+      downloadTooltipsAndBadges: Hover over download buttons or focus them with the keyboard to see what they do. Badges highlight the highest video quality and post activity in browsing history. Duplicate download prompts, errors and archive warnings appear in separate boxes.
+      firefoxInstallLinks: The website and installation guide now link directly to X Toolkit on Firefox Add-ons for Firefox 140 and later.
+      floatingDownloadButton: Fixed an issue that could make the floating download button disappear as X finished loading.
+      mediaListLoadingAndScrolling: Media, video quality and download history lists now have their own scrollbars. Loading indicators show when the extension is scanning for media or fetching browsing history.
+      mp4RetryFilename: Retrying a direct MP4 video download keeps the original filename even if you have changed the template.
+      profileArchiveOriginals: Fixed an issue that could leave profile archives empty even when original posts were visible on X.
+      separateAboutAndHelp: About and Help now have separate pages in Settings. About groups the changelog, repository, documentation and website links in one card and the author’s links in another.
+      shortDramaFilenames: Enable smart naming for short dramas to name MP4 downloads using series titles and episode numbers detected locally in post text. Preview a custom template and adjust recognition rules in Settings. Unmatched posts use your regular template.
+      websiteNavigation: The website now scrolls smoothly between sections, opens documentation in a new tab, and shows one FAQ answer at a time.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.

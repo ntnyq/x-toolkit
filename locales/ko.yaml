@@ -264,6 +264,22 @@ changelog:
       toolkitThemeSelectors: X에서 사용자 지정 CSS를 사용하는 경우 플로팅 패널 선택자를 x-toolkit으로, 게시물 다운로드 버튼 선택자를 x-toolkit-download-button으로 변경하세요. 테마 변수의 접두사는 --xtk-로 변경되었습니다.
       websiteDownloadDemo: 영어와 중국어 간체로 제공되는 새 공식 웹사이트에서 동영상 화질 선택과 일괄 다운로드를 체험하고 로컬 방문 기록 설정 방법과 프로필 보관 방법을 확인할 수 있습니다.
       websiteLegacyChineseLinks: 브라우저 언어 설정과 관계없이 공식 웹사이트의 기존 중국어 링크를 열면 중국어 간체 홈페이지가 표시됩니다.
+    v0_0_12:
+      archiveCountPresets: 최근 게시물을 아카이브할 때 목록에서 100개, 500개, 1,000개 중 하나를 선택하거나 원하는 개수를 직접 입력할 수 있습니다.
+      browsingHistoryCount: 선택한 계정에 방문 기록이 추가되면 설정 화면의 기록 수가 자동으로 업데이트됩니다.
+      browsingHistoryDateInputs: 방문 기록을 필터링하거나 삭제할 때, 또는 아카이브 기간을 설정할 때 하나의 달력에서 시작일과 종료일을 선택할 수 있습니다.
+      browsingHistorySelects: 방문 기록과 해당 설정의 드롭다운 메뉴에서 선택한 항목에 체크 표시가 나타납니다. 작은 화면에서는 설정 메뉴에도 현재 페이지가 표시됩니다.
+      browsingHistoryViewerRecognition: 새로운 X 화면에서 로그인한 계정을 인식하지 못해 본 게시물이 방문 기록에서 누락되는 문제를 수정했습니다.
+      downloadAuthorSearch: 다운로드 기록의 작성자 필터에서 사용자 아이디의 일부를 입력해 작성자를 검색할 수 있습니다.
+      downloadTooltipsAndBadges: 다운로드 버튼에 마우스를 올리거나 키보드로 포커스를 이동하면 설명이 표시됩니다. 최고 화질과 방문 기록의 열람 및 재생 상태를 배지로 표시합니다. 중복 다운로드 안내, 다운로드 오류, 아카이브 경고는 별도의 알림 상자에 표시합니다.
+      firefoxInstallLinks: 웹사이트와 설치 가이드의 Firefox 부가 기능 링크를 통해 Firefox 140 이상에서 X Toolkit을 설치할 수 있습니다.
+      floatingDownloadButton: X 페이지 로딩이 끝나면 플로팅 다운로드 버튼이 사라지는 문제를 수정했습니다.
+      mediaListLoadingAndScrolling: 미디어, 화질, 다운로드 기록 목록에 각각 스크롤 막대가 표시됩니다. 미디어를 검색하거나 방문 기록을 처음 불러올 때 로딩 상태를 확인할 수 있습니다.
+      mp4RetryFilename: MP4 동영상 직접 다운로드를 다시 시도하면 템플릿을 변경한 후에도 처음 생성한 파일 이름이 유지됩니다.
+      profileArchiveOriginals: X 프로필에 직접 작성한 게시물이 표시되어도 아카이브가 비어 있는 문제를 수정했습니다.
+      separateAboutAndHelp: 설정에서 정보와 도움말을 별도 페이지로 분리했습니다. 정보 페이지에서 변경 내역, GitHub 저장소, 문서, 공식 웹사이트 링크와 개발자의 X 프로필 및 개인 웹사이트 링크를 별도의 카드로 구분했습니다.
+      shortDramaFilenames: ‘숏드라마 자동 파일명’을 켜면 기기에서 게시물 본문의 작품명과 회차를 인식해 다운로드할 MP4 파일의 이름을 지정합니다. 설정에서 사용자 지정 템플릿을 미리 보고 인식 조건을 조정할 수 있습니다. 조건에 맞지 않으면 기본 템플릿을 사용합니다.
+      websiteNavigation: 공식 웹사이트에서 각 섹션으로 부드럽게 스크롤할 수 있습니다. 문서는 새 탭에서 열리고 자주 묻는 질문은 한 번에 하나씩 펼쳐집니다.
     v0_0_2:
       batch: 현재 페이지의 여러 게시물에서 동영상을 선택하여 일괄 다운로드할 수 있습니다.
       interface: shadcn-vue를 사용하여 컨트롤과 설정 화면을 개선했습니다.

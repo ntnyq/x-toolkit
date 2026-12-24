@@ -264,6 +264,22 @@ changelog:
       toolkitThemeSelectors: 如果在 X 上使用自訂 CSS，請將浮動面板和貼文下載按鈕的選取器分別改為 x-toolkit 和 x-toolkit-download-button，主題變數的前綴改為 --xtk-。
       websiteDownloadDemo: 新增英文與簡體中文官網，可試用影片畫質選擇和批次下載，也可查看啟用本機瀏覽紀錄和封存個人頁面的操作指南。
       websiteLegacyChineseLinks: 修正官網舊版中文連結無法開啟的問題。即使瀏覽器使用其他語言，開啟舊連結也會顯示簡體中文首頁。
+    v0_0_12:
+      archiveCountPresets: 封存最近的貼文時，可從下拉式清單選擇 100、500 或 1000 則，也可直接輸入自訂數量。
+      browsingHistoryCount: 所選帳號新增瀏覽紀錄後，設定頁面會自動更新紀錄總數。
+      browsingHistoryDateInputs: 篩選或清除瀏覽紀錄、設定封存日期範圍時，可以在同一個日曆中選擇開始日和結束日。
+      browsingHistorySelects: 瀏覽紀錄及其設定中的下拉式選單會以勾號標示目前的選項。小螢幕上的設定分類選單也會標示目前頁面。
+      browsingHistoryViewerRecognition: 修正新版 X 頁面因無法辨識已登入的帳號而漏記瀏覽紀錄的問題。
+      downloadAuthorSearch: 在下載紀錄的作者篩選欄中輸入部分使用者名稱，即可搜尋作者。
+      downloadTooltipsAndBadges: 將滑鼠移到下載按鈕上，或使用鍵盤將焦點移到按鈕上，即可查看操作提示。最高畫質和瀏覽紀錄中的開啟、播放狀態新增了標記。重複下載提醒、下載錯誤和封存警告會顯示在獨立的提示框中。
+      firefoxInstallLinks: 官網和安裝指南新增 Firefox 附加元件網站連結，使用 Firefox 140 以上版本的使用者可直接前往安裝 X 工具箱。
+      floatingDownloadButton: 修正 X 頁面載入完成後浮動下載按鈕有時會消失的問題。
+      mediaListLoadingAndScrolling: 媒體、畫質和下載紀錄清單各自顯示捲軸。偵測媒體或首次讀取瀏覽紀錄時會顯示載入提示。
+      mp4RetryFilename: 重新嘗試下載一般 MP4 影片時，即使已修改命名範本，也會保留首次下載時產生的檔名。
+      profileArchiveOriginals: 修正 X 個人檔案頁面已顯示原創貼文，封存結果卻為空的問題。
+      separateAboutAndHelp: 設定中的「關於」與「使用說明」已分開。「關於」頁面以兩張卡片分別顯示專案連結和作者資訊，可查看更新紀錄、前往 GitHub 儲存庫、擴充功能文件和官網，或造訪作者的 X 個人檔案和個人網站。
+      shortDramaFilenames: 開啟「短劇智慧命名」後，擴充功能會在本機從貼文內容辨識劇名和集數，為下載的 MP4 檔案命名。可在設定中預覽自訂範本、調整辨識規則。未符合條件時沿用一般範本。
+      websiteNavigation: 官網可平滑捲動至指定區塊，文件連結會在新分頁開啟，常見問題每次只展開一項。
     v0_0_2:
       batch: 支援跨貼文選取並批次下載目前頁面的影片。
       interface: 使用 shadcn-vue 更新控制項與設定介面。

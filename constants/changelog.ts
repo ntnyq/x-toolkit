@@ -6,6 +6,72 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-24',
+    version: '0.0.12',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_12.profileArchiveOriginals',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.floatingDownloadButton',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.browsingHistoryViewerRecognition',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.browsingHistoryCount',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.websiteNavigation',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.firefoxInstallLinks',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.separateAboutAndHelp',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.shortDramaFilenames',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.mp4RetryFilename',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.browsingHistorySelects',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.browsingHistoryDateInputs',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.downloadAuthorSearch',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.archiveCountPresets',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.downloadTooltipsAndBadges',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_12.mediaListLoadingAndScrolling',
+        type: 'changelog.improvement',
+      },
+    ],
+  },
+  {
     date: '2026-12-19',
     version: '0.0.11',
     changes: [
