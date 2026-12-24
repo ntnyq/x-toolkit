@@ -5,5 +5,6 @@ export const sections = [
   { icon: 'download', id: 'downloads', label: 'settings.downloads' },
   { icon: 'history', id: 'browsing-history', label: 'browsingHistory.title' },
   { icon: 'palette', id: 'appearance', label: 'theme.title' },
-  { icon: 'help', id: 'about', label: 'browsingHistory.about' },
+  { icon: 'help', id: 'help', label: 'guide.title' },
+  { icon: 'info', id: 'about', label: 'about.title' },
 ] as const

@@ -87,7 +87,7 @@ const examples = [t('browsingHistory.morning'), t('browsingHistory.walk')].map(
         :key="item"
         :aria-label="t(item === 'help' ? 'guide.title' : 'common.settings')"
         :href="
-          item === 'help' ? '/options.html#about' : '/options.html#downloads'
+          item === 'help' ? '/options.html#help' : '/options.html#downloads'
         "
         as="a"
         variant="ghost"

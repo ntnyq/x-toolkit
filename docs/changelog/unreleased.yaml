@@ -73,3 +73,17 @@ changes:
       - docs/guide/getting-started.md
       - docs/zh/guide/getting-started.md
     commits: []
+  - id: separate-about-and-help
+    type: changelog.improvement
+    messages:
+      en: About and Help now have separate pages in Settings. About includes the changelog, GitHub repository, documentation, website, and author links.
+      zh_CN: 设置中的「关于」和「使用帮助」已分开。可在「关于」中查看更新日志、访问 GitHub 仓库、插件文档和官网，或前往作者的 X 主页和个人网站。
+      zh_TW: 設定中的「關於」與「使用說明」已分開。可在「關於」中查看更新紀錄、前往 GitHub 儲存庫、擴充功能文件和官網，或造訪作者的 X 個人檔案和個人網站。
+      ja: 設定の「この拡張機能について」と「ヘルプ」を別々のページに分けました。「この拡張機能について」から更新履歴、GitHub リポジトリ、ドキュメント、公式サイト、作者の X と個人サイトにアクセスできます。
+      ko: 설정에서 정보와 도움말을 별도 페이지로 분리했습니다. 정보 페이지에서 변경 내역, GitHub 저장소, 문서, 공식 웹사이트, 개발자의 X 프로필과 개인 웹사이트를 확인할 수 있습니다.
+    paths:
+      - entrypoints/options/App.vue
+      - entrypoints/options/ExtensionAbout.vue
+      - components/shared/ExtensionHelp.vue
+      - entrypoints/welcome/App.vue
+    commits: []

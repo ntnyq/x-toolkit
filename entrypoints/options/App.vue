@@ -12,6 +12,7 @@ import {
 } from '~/features/preferences/components'
 import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
 import { sections } from '~/features/preferences/constants/sections'
+import ExtensionAbout from './ExtensionAbout.vue'
 
 const { themeStyle } = useTheme()
 
@@ -67,7 +68,7 @@ function changeSection(event: Event) {
       <a
         :aria-label="t('guide.title')"
         :title="t('guide.title')"
-        href="#about"
+        href="#help"
         class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary"
         ><UiIcon name="help"
       /></a>
@@ -81,7 +82,7 @@ function changeSection(event: Event) {
         </h2>
         <nav
           :aria-label="t('common.settings')"
-          class="hidden gap-1 sm:flex md:grid"
+          class="hidden flex-wrap gap-1 sm:flex md:grid"
         >
           <a
             v-for="item in sections"
@@ -112,7 +113,8 @@ function changeSection(event: Event) {
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <ThemeSettings v-if="section.id === 'appearance'" />
-        <ExtensionHelp v-if="section.id === 'about'" />
+        <ExtensionHelp v-if="section.id === 'help'" />
+        <ExtensionAbout v-if="section.id === 'about'" />
       </div>
     </div>
     <Toaster position="bottom-right" />

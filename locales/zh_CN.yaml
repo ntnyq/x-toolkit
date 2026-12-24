@@ -1,3 +1,10 @@
+about:
+  author: 作者信息
+  documentation: 插件文档
+  personalWebsite: 个人网站
+  repository: GitHub 仓库
+  title: 关于
+  website: 插件网站
 archive:
   account: 归档 @$1 的主页
   all: 全部可获取的帖子
@@ -149,7 +156,6 @@ archive:
   waiting: 待下载
   windows: 已完成区间
 browsingHistory:
-  about: 关于与帮助
   absent: 当前页面找不到这条帖子，请打开原帖。
   account: 选择 X 账号
   active: 正在记录

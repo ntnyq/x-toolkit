@@ -16,6 +16,7 @@ export type IconName =
   | 'imageDown'
   | 'imageOff'
   | 'images'
+  | 'info'
   | 'keyboard'
   | 'list'
   | 'more'

@@ -13,6 +13,7 @@ import {
   ImageDownIcon,
   ImageOffIcon,
   ImagesIcon,
+  InfoIcon,
   KeyboardIcon,
   ListFilterIcon,
   PaletteIcon,
@@ -46,6 +47,10 @@ export const ICONS = {
   imageDown: ImageDownIcon,
   imageOff: ImageOffIcon,
   images: ImagesIcon,
+  /***
+   * Identifies the About section alongside the Help shortcut.
+   */
+  info: InfoIcon,
   keyboard: KeyboardIcon,
   /**
    * Download records tab beside the media selection tab.

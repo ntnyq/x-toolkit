@@ -1,3 +1,10 @@
+about:
+  author: 作者資訊
+  documentation: 擴充功能文件
+  personalWebsite: 個人網站
+  repository: GitHub 儲存庫
+  title: 關於
+  website: 擴充功能網站
 archive:
   account: 封存 @$1 的個人檔案
   all: 所有可取得的結果
@@ -149,7 +156,6 @@ archive:
   waiting: 等待中
   windows: 已完成區間
 browsingHistory:
-  about: 關於與說明
   absent: 目前頁面找不到此貼文，請開啟原貼文。
   account: 選擇 X 帳號
   active: 正在記錄

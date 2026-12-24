@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import { BookOpen, ShieldCheck } from '@lucide/vue'
+import { ShieldCheck } from '@lucide/vue'
 import { i18n } from '#i18n'
-import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import HelpDisclosure from './HelpDisclosure.vue'
 
@@ -9,33 +8,13 @@ import HelpDisclosure from './HelpDisclosure.vue'
  * Translation lookup for this view.
  */
 const { t } = i18n
-/**
- * Installed extension version displayed beside the release notes.
- */
-const version = browser.runtime.getManifest().version
 </script>
 
 <template>
   <section class="space-y-7 text-sm">
-    <h2 class="text-xl font-semibold">{{ t('browsingHistory.about') }}</h2>
-    <div class="flex flex-wrap items-center gap-2 rounded-xl border p-4">
-      <AppIcon class="size-6" /><strong>{{ t('extension.name') }}</strong
-      ><span class="mr-auto text-xs text-muted-foreground">v{{ version }}</span
-      ><Button
-        as="a"
-        href="/changelog.html"
-        variant="outline"
-        size="sm"
-        target="_blank"
-        rel="noreferrer"
-        ><UiIcon name="external" />{{ t('changelog.view') }}</Button
-      >
-    </div>
+    <h2 class="text-xl font-semibold">{{ t('guide.title') }}</h2>
     <div class="divide-y">
-      <h3 class="flex items-center gap-2 border-0 pb-2 text-base font-semibold">
-        <BookOpen class="size-4" />{{ t('guide.title') }}
-      </h3>
-      <div class="py-5">
+      <div class="pb-5">
         <strong>{{ t('guide.steps') }}</strong>
         <ol
           class="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] text-muted-foreground"

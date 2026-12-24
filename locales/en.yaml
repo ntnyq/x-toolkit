@@ -1,3 +1,10 @@
+about:
+  author: Author
+  documentation: Documentation
+  personalWebsite: Personal website
+  repository: GitHub repository
+  title: About
+  website: Website
 archive:
   account: Archive @$1
   all: All available
@@ -149,7 +156,6 @@ archive:
   waiting: Waiting
   windows: Completed intervals
 browsingHistory:
-  about: 'About & help'
   absent: Post unavailable on this page. Open the original post.
   account: Choose an X account
   active: Recording

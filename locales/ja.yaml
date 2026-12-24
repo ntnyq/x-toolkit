@@ -1,3 +1,10 @@
+about:
+  author: 作者情報
+  documentation: ドキュメント
+  personalWebsite: 個人サイト
+  repository: GitHub リポジトリ
+  title: この拡張機能について
+  website: 公式サイト
 archive:
   account: '@$1 のプロフィールを保存'
   all: 取得可能なすべて
@@ -149,7 +156,6 @@ archive:
   waiting: 待機中
   windows: 完了した期間
 browsingHistory:
-  about: 情報とヘルプ
   absent: このページにポストがありません。元のポストを開いてください。
   account: X アカウントを選択
   active: 記録中

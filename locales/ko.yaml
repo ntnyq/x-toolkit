@@ -1,3 +1,10 @@
+about:
+  author: 개발자 정보
+  documentation: 확장 프로그램 문서
+  personalWebsite: 개인 웹사이트
+  repository: GitHub 저장소
+  title: 정보
+  website: 공식 웹사이트
 archive:
   account: '@$1 프로필 보관'
   all: 가능한 모든 항목
@@ -149,7 +156,6 @@ archive:
   waiting: 대기 중
   windows: 완료 구간
 browsingHistory:
-  about: 정보 및 도움말
   absent: 현재 페이지에 게시물이 없습니다. 원본을 여세요.
   account: X 계정 선택
   active: 기록 중

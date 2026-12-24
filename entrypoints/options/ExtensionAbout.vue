@@ -1,0 +1,119 @@
+<script lang="ts" setup>
+import { BookOpen, Globe, History, House } from '@lucide/vue'
+import { i18n } from '#i18n'
+import { browser } from '#imports'
+
+/**
+ * Project resources and author profiles localized with the interface.
+ * The documentation site provides Chinese and English editions.
+ */
+const groups = computed(() => [
+  {
+    title: '',
+    links: [
+      {
+        icon: History,
+        label: i18n.t('changelog.view'),
+        href: '/changelog.html',
+      },
+      {
+        logo: "mask-[url('../assets/images/github.svg')]",
+        label: i18n.t('about.repository'),
+        href: 'https://github.com/ntnyq/x-toolkit',
+      },
+      {
+        icon: BookOpen,
+        label: i18n.t('about.documentation'),
+        href: i18n.t('extension.language').startsWith('zh')
+          ? 'https://x-toolkit-docs.ntnyq.dev/zh/'
+          : 'https://x-toolkit-docs.ntnyq.dev/',
+      },
+      {
+        icon: Globe,
+        label: i18n.t('about.website'),
+        href: 'https://x-toolkit.ntnyq.dev/',
+      },
+    ],
+  },
+  {
+    title: i18n.t('about.author'),
+    links: [
+      {
+        logo: "mask-[url('../assets/images/x.svg')]",
+        label: 'X',
+        detail: '@ntnyq',
+        href: 'https://x.com/ntnyq',
+      },
+      {
+        icon: House,
+        label: i18n.t('about.personalWebsite'),
+        detail: 'ntnyq.com',
+        href: 'https://ntnyq.com/',
+      },
+    ],
+  },
+])
+
+/**
+ * Installed extension version shown below the localized name.
+ */
+const version = browser.runtime.getManifest().version
+</script>
+
+<template>
+  <section class="space-y-7 text-sm">
+    <h2 class="text-xl font-semibold">{{ i18n.t('about.title') }}</h2>
+    <div class="flex flex-col items-center py-2">
+      <AppIcon class="size-16" />
+      <strong class="mt-4 text-xl font-semibold">{{
+        i18n.t('extension.name')
+      }}</strong>
+      <span class="mt-1 text-muted-foreground">v{{ version }}</span>
+    </div>
+    <div
+      v-for="group in groups"
+      :key="group.title"
+    >
+      <h3
+        v-if="group.title"
+        class="mb-3 text-base font-semibold"
+      >
+        {{ group.title }}
+      </h3>
+      <div class="divide-y overflow-hidden rounded-xl border">
+        <a
+          v-for="link in group.links"
+          :key="link.href"
+          :href="link.href"
+          target="_blank"
+          rel="noreferrer"
+          class="flex items-center gap-3 p-4 font-medium hover:bg-secondary focus-visible:bg-secondary"
+        >
+          <!-- Simple Icons brand marks inherit the active theme's text color. -->
+          <span
+            v-if="'logo' in link"
+            :class="link.logo"
+            class="size-5 shrink-0 mask-contain mask-center mask-no-repeat bg-current"
+            aria-hidden="true"
+          />
+          <component
+            v-else
+            :is="link.icon"
+            class="size-5 shrink-0"
+            aria-hidden="true"
+          />
+          <span class="mr-auto">{{ link.label }}</span>
+          <span
+            v-if="'detail' in link"
+            class="font-normal text-muted-foreground"
+            >{{ link.detail }}</span
+          >
+          <UiIcon
+            name="external"
+            class="size-4 text-muted-foreground"
+          />
+        </a>
+      </div>
+    </div>
+  </section>
+</template>
