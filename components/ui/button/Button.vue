@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { unrefElement } from '@vueuse/core'
 import { Primitive } from 'reka-ui'
 import { useTemplateRef } from 'vue'
 import { cn } from '~/lib/utils'
@@ -37,7 +38,7 @@ defineExpose({
    * Restores focus to the underlying button after the panel opens.
    */
   focus() {
-    primitiveRef.value?.$el?.focus()
+    unrefElement(primitiveRef)?.focus()
   },
 })
 </script>

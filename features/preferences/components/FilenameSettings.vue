@@ -114,7 +114,7 @@ function formatToken(name: string) {
  * @param name - Supported token name without braces.
  */
 function insertToken(name: string) {
-  const input: HTMLInputElement | undefined = inputRef.value?.$el
+  const input = inputRef.value?.inputElement
 
   if (!input || input.disabled) {
     return
@@ -145,7 +145,7 @@ function insertToken(name: string) {
  */
 async function saveTemplate() {
   if (validationError.value) {
-    inputRef.value?.$el?.focus()
+    inputRef.value?.inputElement?.focus()
 
     return
   }

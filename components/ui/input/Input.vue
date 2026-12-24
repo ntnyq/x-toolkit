@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useVModel } from '@vueuse/core'
+import { useTemplateRef } from 'vue'
 import { cn } from '~/lib/utils'
 import type { HTMLAttributes } from 'vue'
 
@@ -28,11 +29,24 @@ const modelValue = useVModel(props, 'modelValue', emit, {
   passive: true,
   defaultValue: props.defaultValue,
 })
+
+/**
+ * Native input for callers that manage focus and text selection.
+ */
+const inputRef = useTemplateRef('inputRef')
+
+defineExpose({
+  /**
+   * Null while the input is unmounted.
+   */
+  inputElement: inputRef,
+})
 </script>
 
 <template>
   <input
     v-model="modelValue"
+    ref="inputRef"
     :class="
       cn(
         'file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground border-input h-9 w-full min-w-0 rounded-md border bg-background px-3 py-1 text-base transition-[color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',

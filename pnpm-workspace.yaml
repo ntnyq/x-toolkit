@@ -4,9 +4,9 @@ packages:
 
 overrides:
   esbuild: ^0.28.2
-  giget@1>tar: ^8.1.12
+  giget@1>tar: ^8.2.0
   katex@<0.18.2: ^0.19.1
-  minimatch@<11.0.1: ^11.0.21
+  minimatch@<11.0.1: ^11.0.22
 
 allowBuilds:
   esbuild: true

@@ -47,11 +47,11 @@
     "zip:firefox": "wxt zip -b firefox"
   },
   "dependencies": {
-    "@lucide/vue": "^1.94.0",
+    "@lucide/vue": "^1.96.0",
     "@ntnyq/gifkit": "^0.2.0",
     "@ntnyq/utils": "^0.27.2",
     "@vueuse/core": "^15.1.0",
-    "@zip.js/zip.js": "^2.28.0",
+    "@zip.js/zip.js": "^2.28.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "consola": "^3.4.2",
@@ -65,7 +65,7 @@
     "vue-sonner": "^2.1.0"
   },
   "devDependencies": {
-    "@ntnyq/eslint-config": "^7.0.0-beta.36",
+    "@ntnyq/eslint-config": "^7.0.0-beta.37",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
