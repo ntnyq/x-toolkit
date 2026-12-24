@@ -616,5 +616,64 @@ video:
   number: Video $1
   post: Post
   sourceUnavailable: Play the video on X, then reopen the download panel.
+videoTitle:
+  advanced: Advanced settings
+  allowEpisodeRange: Allow episode ranges
+  allowMultipleMedia: Allow multiple videos and add the media index
+  allowPart: Allow episode parts
+  ambiguous: Candidates have similar scores
+  compact: Compact
+  confidence: Confidence
+  count: Video count
+  custom: Custom
+  episode: Episode
+  episodeEnd: Last episode in range
+  episodeLabel: Episode label
+  episodeOutOfBounds: Episode outside the selected range
+  episodeRange: Episode range
+  episodeTitle: Episode title
+  episodeTitleLabel: Episode title label
+  error: Recognition unavailable
+  excludeSeries: Excluded series
+  fallback: Regular template
+  help: Analyze up to 280 characters of post text on this device for direct MP4 downloads. Other downloads and unmatched posts use the regular template.
+  includeSeries: Allowed series
+  invalid: Check the percentages and number ranges.
+  labels: Label variables include separators and Chinese season or episode markers. Missing fields are omitted.
+  length: Title length outside the selected range
+  lists: One exact title per line. Leave the allowed list blank to accept all. Exclusions take priority.
+  lowConfidence: Below the confidence threshold
+  maxEpisode: Last episode
+  maxSeriesLength: Maximum title length
+  minConfidence: Minimum confidence
+  minConfidenceGap: Minimum confidence gap between candidates
+  minEpisode: First episode
+  minSeriesLength: Minimum title length
+  missingEpisode: No episode number
+  missingSeason: No season number
+  missingSeries: 'Include {series} in the template.'
+  multipleMedia: Multiple videos in this post
+  noCandidate: No series found
+  none: No padding
+  padding: Episode number width
+  part: Part
+  partDisabled: Episode parts disabled
+  partLabel: Part label
+  postTooLong: Post too long
+  rangeDisabled: Episode ranges disabled
+  requireEpisode: Require episode number
+  requireSeason: Require season number
+  save: Save settings
+  season: Season
+  seasonLabel: Season label
+  series: Series
+  seriesExcluded: Series on exclusion list
+  seriesNotIncluded: Series absent from allowed list
+  standard: Standard
+  success: Drama detected
+  template: Drama filename template
+  test: Test recognition locally
+  text: Post text
+  title: Smart naming for short dramas
 welcome:
   intro: X Toolkit is installed. Reload any open X pages to get started.

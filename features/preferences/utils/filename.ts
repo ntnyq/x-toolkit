@@ -12,10 +12,12 @@ import type { VideoVariant } from '~/types/video'
  * Checks filename length, path safety, and supported replacement tokens.
  *
  * @param value - User-entered filename template.
+ * @param tokens - Placeholders supported by the selected template.
  * @returns An empty string when valid, or the translation key for the first error.
  */
 export function validateFilenameTemplate(
   value: string,
+  tokens = FILENAME_TOKENS,
 ):
   | ''
   | 'filename.empty'
@@ -35,7 +37,7 @@ export function validateFilenameTemplate(
   }
 
   const remainder = value.replace(/\{(\w+)\}/g, (_, token: string) =>
-    FILENAME_TOKENS.has(token) ? '' : '{}',
+    tokens.has(token) ? '' : '{}',
   )
 
   if (/[{}]/.test(remainder)) {
@@ -55,6 +57,8 @@ export function validateFilenameTemplate(
  * @param options.dimensions - Selected rendition dimensions used in place of dimensions inferred from the media URL.
  * @param options.extension - Output file extension, defaulting to MP4.
  * @param options.imageSize - Image rendition actually saved, including any fallback size.
+ * @param options.appendIndex - Reserve space for the media index on multi-video posts.
+ * @param options.titleTokens - Additional values for an accepted drama title.
  * @returns A sanitized filename with no directory segments.
  */
 export function buildFilename(
@@ -64,10 +68,14 @@ export function buildFilename(
   },
   template: string,
   {
+    appendIndex,
+    titleTokens,
     dimensions,
     extension = 'mp4',
     imageSize,
   }: {
+    appendIndex?: boolean
+    titleTokens?: Record<string, string>
     dimensions?: Pick<VideoVariant, 'width' | 'height'>
     extension?: 'gif' | 'mp4' | 'jpg' | 'png' | 'webp'
     imageSize?: string
@@ -75,6 +83,7 @@ export function buildFilename(
 ): string {
   const variant = dimensions ?? normalizeVariants([{ url: request.url }])[0]
   const tokenValues: Record<string, string> = {
+    ...titleTokens,
     author: request.author || 'unknown',
     date: request.createdAt?.slice(0, 10) || 'undated',
     postId: request.postId,
@@ -87,7 +96,12 @@ export function buildFilename(
         ? `${variant.width}x${variant.height}`
         : 'original'),
   }
-  const resolvedTemplate = validateFilenameTemplate(template)
+  const resolvedTemplate = validateFilenameTemplate(
+    template,
+    titleTokens
+      ? new Set([...FILENAME_TOKENS, ...Object.keys(titleTokens)])
+      : FILENAME_TOKENS,
+  )
     ? DEFAULT_FILENAME_TEMPLATE
     : template
   const stem = resolvedTemplate
@@ -104,12 +118,12 @@ export function buildFilename(
     .replace(/\.{2,}/g, '_')
     .replace(/^[.\s]+|[.\s]+$/g, '')
   // Bound UTF-8 bytes too: browser filesystems typically cap one name at 255 bytes.
+  const suffix = appendIndex ? `_${request.mediaIndex}` : ''
+  const limit = MAX_FILENAME_STEM_BYTES - suffix.length
   let safeStem = ''
 
   for (const char of stem || `X-${request.postId}-${request.mediaIndex}`) {
-    if (
-      new TextEncoder().encode(safeStem + char).length > MAX_FILENAME_STEM_BYTES
-    ) {
+    if (new TextEncoder().encode(safeStem + char).length > limit) {
       break
     }
 
@@ -121,5 +135,5 @@ export function buildFilename(
     safeStem = `_${safeStem}`
   }
 
-  return `${safeStem.trimEnd().replace(/\.+$/, '')}.${extension}`
+  return `${safeStem.trimEnd().replace(/\.+$/, '')}${suffix}.${extension}`
 }

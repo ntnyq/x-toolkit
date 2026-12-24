@@ -192,6 +192,10 @@ test('combines public, legacy, card and repeated captures without losing qualiti
     const requests = createQuickDownloadRequests(merged, 'smallest')
 
     expect(requests.map(r => r.url)).toEqual([sd, imageUrl])
+    expect(requests[0]).toMatchObject({
+      videoTitleContext: { text: merged.text, mediaCount: 1 },
+    })
+    expect(requests[1]).not.toHaveProperty('videoTitleContext')
     expect(normalizeVideoDownloadRequest(requests[0])?.mediaId).toBe('555')
     expect(normalizeDownloadRequest(requests[1])?.mediaId).toBe('123')
     expect(

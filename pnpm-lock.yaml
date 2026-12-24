@@ -233,6 +233,9 @@ importers:
       valibot:
         specifier: ^1.6.0
         version: 1.6.0(@typescript/typescript6@6.0.2)
+      video-title-extractor:
+        specifier: ^0.0.1
+        version: 0.0.1
       vue:
         specifier: ^3.5.48
         version: 3.5.48(@typescript/typescript6@6.0.2)
@@ -6021,6 +6024,9 @@ packages:
 
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
+
+  video-title-extractor@0.0.1:
+    resolution: {integrity: sha512-hovrQfhzDKU6QtmClpE+SfXXGzSdKnupTf1C8UPzqjjty82yaJmC5EVMgHx9ajiKz/eUybMiALBA/Apq5SZTHA==}
 
   vite-node@6.0.0:
     resolution: {integrity: sha512-oj4PVrT+pDh6GYf5wfUXkcZyekYS8kKPfLPXVl8qe324Ec6l4K2DUKNadRbZ3LQl0qGcDz+PyOo7ZAh00Y+JjQ==}
@@ -13039,6 +13045,8 @@ snapshots:
     dependencies:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
+
+  video-title-extractor@0.0.1: {}
 
   vite-node@6.0.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:

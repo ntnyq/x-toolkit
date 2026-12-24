@@ -616,5 +616,64 @@ video:
   number: 동영상 $1
   post: 게시물
   sourceUnavailable: X에서 동영상을 재생한 후 다운로드 패널을 다시 여세요.
+videoTitle:
+  advanced: 고급 설정
+  allowEpisodeRange: 연속 회차 허용
+  allowMultipleMedia: 동영상이 여러 개인 게시물 허용 및 미디어 번호 추가
+  allowPart: 분할 에피소드 허용
+  ambiguous: 후보 점수 차이가 작습니다
+  compact: 간결하게
+  confidence: 신뢰도
+  count: 동영상 수
+  custom: 사용자 지정
+  episode: 회차
+  episodeEnd: 마지막 회차
+  episodeLabel: 회차 표기
+  episodeOutOfBounds: 회차가 범위를 벗어났습니다
+  episodeRange: 회차 범위
+  episodeTitle: 회차 제목
+  episodeTitleLabel: 회차 제목 표기
+  error: 인식할 수 없습니다
+  excludeSeries: 제외할 작품
+  fallback: 기본 템플릿 사용
+  help: 일반 MP4 다운로드 시 게시물의 처음 280자를 기기에서 분석합니다. 다른 다운로드나 인식 실패 시 기본 템플릿을 사용합니다.
+  includeSeries: 허용할 작품
+  invalid: 백분율과 숫자 범위를 확인하세요.
+  labels: Label 변수는 구분 기호와 중국어 시즌 및 회차 표기를 포함하며 값이 없으면 생략됩니다.
+  length: 제목 길이가 범위를 벗어났습니다
+  lists: 한 줄에 정확한 제목을 하나씩 입력하세요. 허용 목록이 비어 있으면 모두 허용하며 제외 목록이 우선합니다.
+  lowConfidence: 최소 신뢰도 미만입니다
+  maxEpisode: 최대 회차
+  maxSeriesLength: 최대 제목 길이
+  minConfidence: 최소 신뢰도
+  minConfidenceGap: 후보 간 최소 신뢰도 차이
+  minEpisode: 최소 회차
+  minSeriesLength: 최소 제목 길이
+  missingEpisode: 회차가 없습니다
+  missingSeason: 시즌 번호가 없습니다
+  missingSeries: '템플릿에 {series}를 포함하세요.'
+  multipleMedia: 동영상이 여러 개입니다
+  noCandidate: 작품명을 찾지 못했습니다
+  none: 채우지 않음
+  padding: 회차 자릿수
+  part: 파트
+  partDisabled: 분할 인식이 비활성화되었습니다
+  partLabel: 파트 표기
+  postTooLong: 게시물이 너무 깁니다
+  rangeDisabled: 연속 회차가 비활성화되었습니다
+  requireEpisode: 회차 필수
+  requireSeason: 시즌 번호 필수
+  save: 설정 저장
+  season: 시즌
+  seasonLabel: 시즌 표기
+  series: 작품명
+  seriesExcluded: 제외 목록에 있는 작품입니다
+  seriesNotIncluded: 허용 목록에 없는 작품입니다
+  standard: 표준
+  success: 인식 성공
+  template: 드라마 파일명 템플릿
+  test: 기기에서 인식 테스트
+  text: 게시물 본문
+  title: 숏드라마 자동 파일명
 welcome:
   intro: X 도구 모음이 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.

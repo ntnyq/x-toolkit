@@ -6,6 +6,7 @@ import {
 } from '~/features/downloads/constants'
 import { DEFAULT_FILENAME_TEMPLATE } from '~/features/preferences/constants'
 import { buildFilename } from '~/features/preferences/utils/filename'
+import { createVideoTitleResolver } from '~/features/video-title/filename'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
 import {
   BlobSaveCancelledError,
@@ -28,6 +29,7 @@ import type {
 import type { DownloadPreferences } from '~/features/preferences/types'
 import type { Media, Task } from '~/schemas/archive/model'
 import type { TaskUpdate } from '~/schemas/download/task'
+import type { VideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import type { fileTasks } from './fileTasks'
 
 interface TaskOwner {
@@ -141,6 +143,10 @@ interface DownloadManagerPorts {
    * @throws When reading preferences fails.
    */
   readPreferences: () => Promise<DownloadPreferences>
+  /**
+   * Optional local policy for ordinary MP4 submissions.
+   */
+  readVideoTitlePreferences?: () => Promise<VideoTitlePreferences>
   /**
    * Starts a native browser download using the supplied save options.
    *
@@ -787,6 +793,29 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       preferences.saveAs = retryRecord.saveAs ?? preferences.saveAs
     }
 
+    let resolveTitle: ReturnType<typeof createVideoTitleResolver> | undefined
+
+    if (
+      !archive
+      && !retryRecord
+      && requests.some(
+        item =>
+          item.type === 'download-video'
+          && item.kind !== 'animated_gif'
+          && item.videoTitleContext,
+      )
+    ) {
+      try {
+        const policy = await ports.readVideoTitlePreferences?.()
+
+        if (policy?.enabled) {
+          resolveTitle = createVideoTitleResolver(policy)
+        }
+      } catch {
+        // Storage and model failures leave the regular template in effect.
+      }
+    }
+
     const added = new Set<DownloadRecord>()
     let outstandingCount = owned.filter(isOutstanding).length
     const images = new Map<number, ImageDownloadRequest>()
@@ -797,7 +826,33 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       error?: string
     }[] = []
 
-    for (const [index, request] of requests.entries()) {
+    for (const [index, submitted] of requests.entries()) {
+      let request = submitted
+      let titleFilename: string | undefined
+
+      if (submitted.type === 'download-video') {
+        // Never retain the post preview in records, file tasks or responses.
+        const { videoTitleContext, ...identity } = submitted
+
+        request = identity
+
+        if (submitted.kind !== 'animated_gif' && !retryRecord?.directory) {
+          if (
+            retryRecord
+            && /^[^\\/<>:"|?*\p{Cc}]+\.mp4$/iu.test(retryRecord.filename)
+            && !retryRecord.filename.includes('..')
+          ) {
+            titleFilename = retryRecord.filename
+          } else if (videoTitleContext && resolveTitle) {
+            try {
+              titleFilename = resolveTitle(submitted)?.filename
+            } catch {
+              // A single malformed post must not interrupt its batch.
+            }
+          }
+        }
+      }
+
       const item = archive?.items[index]
       const directory = item?.directory ?? retryRecord?.directory
       const broadcastId = item?.broadcastId ?? retryRecord?.broadcastId
@@ -816,16 +871,17 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           ? await getFileKey(request)
           : undefined
       const filename =
-        (directory ?? '')
-        + buildFilename(request, preferences.filenameTemplate, {
-          dimensions:
-            request.type === 'download-hls' ? request.rendition : undefined,
-          extension: gif
-            ? 'gif'
-            : request.type === 'download-image'
-              ? 'jpg'
-              : 'mp4',
-        })
+        titleFilename
+        ?? (directory ?? '')
+          + buildFilename(request, preferences.filenameTemplate, {
+            dimensions:
+              request.type === 'download-hls' ? request.rendition : undefined,
+            extension: gif
+              ? 'gif'
+              : request.type === 'download-image'
+                ? 'jpg'
+                : 'mp4',
+          })
       const matching = owned.filter(record => {
         const previous = record.request
 

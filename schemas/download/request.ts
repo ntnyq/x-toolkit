@@ -1,5 +1,6 @@
 import { isArray, uniqueBy } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MAX_POST_TEXT_LENGTH } from '~/constants/video'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
 import {
   MediaAttributionSchema,
@@ -38,6 +39,20 @@ const VideoRequestObjectSchema = v.object({
   ...RequestEntries,
   type: v.literal('download-video'),
   url: VideoUrlSchema,
+  // A malformed preview must never block an otherwise valid MP4.
+  videoTitleContext: v.fallback(
+    v.optional(
+      v.object({
+        text: v.pipe(
+          v.string(),
+          v.nonEmpty(),
+          v.maxLength(MAX_POST_TEXT_LENGTH),
+        ),
+        mediaCount: MediaIndexSchema,
+      }),
+    ),
+    undefined,
+  ),
   kind: v.optional(VideoMediaKindSchema),
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
 })
@@ -80,7 +95,16 @@ const ImageRequestObjectSchema = v.object({
 })
 
 /**
- * Only a single video request may be retained in a native download record.
+ * Strip transient post text even when restoring a record from storage.
+ */
+export const StoredVideoRequestSchema = v.pipe(
+  RecordSchema,
+  v.omit(VideoRequestObjectSchema, ['videoTitleContext']),
+  v.transform(request => omitUndefined(request)),
+)
+
+/**
+ * Native MP4 submission with optional local recognition input.
  */
 export const VideoDownloadRequestSchema = v.pipe(
   RecordSchema,

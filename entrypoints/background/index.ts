@@ -15,6 +15,7 @@ import {
   concurrencySetting,
   readDownloadPreferences,
 } from '~/features/preferences/utils/downloadPreferences'
+import { readVideoTitlePreferences } from '~/features/video-title/preferences'
 import {
   ClearDownloadsRequestSchema,
   DownloadActionRequestSchema,
@@ -272,6 +273,7 @@ export default defineBackground(() => {
       retainedTasks = current
     },
     readPreferences: readDownloadPreferences,
+    readVideoTitlePreferences,
     /**
      * Forwards validated save options to the native downloads API.
      *

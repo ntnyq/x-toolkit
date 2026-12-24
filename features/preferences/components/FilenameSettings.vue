@@ -6,6 +6,7 @@ import IconButton from '~/components/shared/IconButton.vue'
 import SettingsSection from '~/components/shared/SettingsSection.vue'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
+import VideoTitleSettings from '~/features/video-title/VideoTitleSettings.vue'
 import {
   DEFAULT_FILENAME_TEMPLATE,
   FILENAME_PREVIEW_REQUEST,
@@ -291,4 +292,8 @@ watch(draft, () => {
       </div>
     </form>
   </SettingsSection>
+  <VideoTitleSettings
+    :template="savedTemplate"
+    :disabled
+  />
 </template>

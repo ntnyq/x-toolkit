@@ -1,5 +1,6 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
+import { normalizeVideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import * as requests from '../../features/downloads/utils/requests'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { isRecord } from '../../utils/isRecord'
@@ -89,6 +90,7 @@ async function createBackground(
   shouldFail = false,
   isDevelopment = false,
   gifDownloadFormat: 'gif' | 'mp4' = 'mp4',
+  enableTitles = false,
 ) {
   const calls: unknown[] = []
   const openedUrls: string[] = []
@@ -339,6 +341,11 @@ async function createBackground(
           warn: (...args: unknown[]) => warnings.push(args),
         }
       },
+    },
+  }))
+  using _titles = vi.doMock('~/features/video-title/preferences', () => ({
+    async readVideoTitlePreferences() {
+      return normalizeVideoTitlePreferences({ enabled: enableTitles })
     },
   }))
   using _preferences = vi.doMock(
@@ -1425,5 +1432,29 @@ test('schedules another local midnight cleanup when the history alarm fires', as
     })
   } finally {
     vi.useRealTimers()
+  }
+})
+
+test('recognizes a validated popup or content submission only after opt-in', async () => {
+  for (const enabled of [false, true]) {
+    const background = await createBackground(false, false, 'mp4', enabled)
+    const result = await background.send(
+      {
+        ...request,
+        videoTitleContext: { text: '《末日求生》第十二集', mediaCount: 1 },
+      },
+      enabled
+        ? { id: 'test', url: 'https://x.com/home', tab: {} }
+        : { id: 'test', url: popupUrl },
+    )
+
+    expect(result).toMatchObject({ ok: true })
+    expect(background.calls[0]).toMatchObject({
+      url: request.url,
+      filename: enabled
+        ? '末日求生-第012集.mp4'
+        : 'X-2105974296740811141-2.mp4',
+      conflictAction: 'uniquify',
+    })
   }
 })

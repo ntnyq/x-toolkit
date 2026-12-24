@@ -87,3 +87,29 @@ changes:
       - components/shared/ExtensionHelp.vue
       - entrypoints/welcome/App.vue
     commits: []
+  - id: short-drama-filenames
+    type: changelog.feature
+    messages:
+      en: Enable smart naming for short dramas to name MP4 downloads using series titles and episode numbers detected locally in post text. Preview a custom template and adjust recognition rules in Settings. Unmatched posts use your regular template.
+      zh_CN: 开启「短剧智能命名」后，扩展会在本地从帖子正文中识别剧名和集数，为下载的 MP4 文件命名。可在设置中预览自定义模板、调整识别规则。未匹配时沿用常规模板。
+      zh_TW: 開啟「短劇智慧命名」後，擴充功能會在本機從貼文內容辨識劇名和集數，為下載的 MP4 檔案命名。可在設定中預覽自訂範本、調整辨識規則。未符合條件時沿用一般範本。
+      ja: 「ショートドラマの自動命名」をオンにすると、端末上で投稿本文から作品名と話数を読み取り、ダウンロードする MP4 のファイル名に使います。設定でテンプレートをプレビューし、認識条件を調整できます。条件に合わない場合は通常のテンプレートを使います。
+      ko: ‘숏드라마 자동 파일명’을 켜면 기기에서 게시물 본문의 작품명과 회차를 인식해 다운로드할 MP4 파일의 이름을 지정합니다. 설정에서 사용자 지정 템플릿을 미리 보고 인식 조건을 조정할 수 있습니다. 조건에 맞지 않으면 기본 템플릿을 사용합니다.
+    paths:
+      - features/video-title/VideoTitleSettings.vue
+      - features/video-title/filename.ts
+      - features/downloads/utils/requests.ts
+      - entrypoints/background/downloadManager.ts
+    commits: []
+  - id: mp4-retry-filename
+    type: changelog.improvement
+    messages:
+      en: Retrying a direct MP4 video download keeps the original filename even if you have changed the template.
+      zh_CN: 重试普通 MP4 视频下载时，即使已修改命名模板，也会保留首次下载时生成的文件名。
+      zh_TW: 重新嘗試下載一般 MP4 影片時，即使已修改命名範本，也會保留首次下載時產生的檔名。
+      ja: MP4 動画の直接ダウンロードを再試行するときは、テンプレートを変更した後も最初のファイル名を使います。
+      ko: MP4 동영상 직접 다운로드를 다시 시도하면 템플릿을 변경한 후에도 처음 생성한 파일 이름이 유지됩니다.
+    paths:
+      - entrypoints/background/downloadManager.ts
+      - tests/download/downloadManager.test.ts
+    commits: []

@@ -1,4 +1,4 @@
-import type { DownloadRequest } from '~/features/downloads/types'
+import type { VideoDownloadRequest } from '~/features/downloads/types'
 
 /**
  * Filename template used when no valid custom template is stored.
@@ -37,7 +37,7 @@ export const FILENAME_TOKENS = new Set<string>(FILENAME_TOKEN_NAMES)
 /**
  * Fixed sample download used to preview filename template expansion.
  */
-export const FILENAME_PREVIEW_REQUEST: DownloadRequest = {
+export const FILENAME_PREVIEW_REQUEST: VideoDownloadRequest = {
   author: 'ntnyq',
   createdAt: '2026-10-02T12:00:00.000Z',
   mediaIndex: 1,

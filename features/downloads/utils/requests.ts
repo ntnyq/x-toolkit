@@ -35,6 +35,17 @@ export function createVideoDownloadRequest(
     postId: post.id,
     mediaIndex,
     url: variant.url,
+    // Count original videos before selection, regardless of rendition count.
+    ...(post.text && kind !== 'animated_gif' && kind !== 'photo'
+      ? {
+          videoTitleContext: {
+            text: post.text,
+            mediaCount: post.media.filter(
+              item => item.kind !== 'photo' && item.kind !== 'animated_gif',
+            ).length,
+          },
+        }
+      : {}),
     author: post.author,
     createdAt: post.createdAt,
     ...(mediaId ? { mediaId } : {}),

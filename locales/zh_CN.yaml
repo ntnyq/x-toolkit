@@ -616,5 +616,64 @@ video:
   number: 视频 $1
   post: 帖子
   sourceUnavailable: 请先在 X 上播放视频，再重新打开下载面板。
+videoTitle:
+  advanced: 高级设置
+  allowEpisodeRange: 允许连续多集
+  allowMultipleMedia: 允许多视频帖子并添加媒体序号
+  allowPart: 允许上中下分段
+  ambiguous: 候选标题置信度过于接近
+  compact: 简洁
+  confidence: 置信度
+  count: 视频数量
+  custom: 自定义
+  episode: 集数
+  episodeEnd: 结束集数
+  episodeLabel: 集数标签
+  episodeOutOfBounds: 集数超出设置范围
+  episodeRange: 集数范围
+  episodeTitle: 分集标题
+  episodeTitleLabel: 分集标题标签
+  error: 无法识别
+  excludeSeries: 剧名排除列表
+  fallback: 使用常规模板
+  help: 普通 MP4 下载时，在本地识别帖子正文的前 280 个字符。其他下载或识别失败时使用常规模板。
+  includeSeries: 剧名允许列表
+  invalid: 请检查百分比和数值范围。
+  labels: 标签变量自动添加分隔符和“第…季”“第…集”等标记，缺少对应信息时留空。
+  length: 剧名长度超出设置范围
+  lists: 每行一个完整剧名。允许列表留空时允许所有剧名，排除列表优先。
+  lowConfidence: 置信度低于阈值
+  maxEpisode: 最大集数
+  maxSeriesLength: 剧名最长长度
+  minConfidence: 置信度阈值
+  minConfidenceGap: 候选标题最小置信度差值
+  minEpisode: 最小集数
+  minSeriesLength: 剧名最短长度
+  missingEpisode: 未识别到集数
+  missingSeason: 未识别到季数
+  missingSeries: '模板必须包含 {series}。'
+  multipleMedia: 帖子包含多个视频
+  noCandidate: 未识别到剧名
+  none: 不补零
+  padding: 集数补零位数
+  part: 分段
+  partDisabled: 已关闭分段识别
+  partLabel: 分段标签
+  postTooLong: 帖子正文过长
+  rangeDisabled: 已关闭连续多集识别
+  requireEpisode: 必须包含集数
+  requireSeason: 必须包含季数
+  save: 保存设置
+  season: 季数
+  seasonLabel: 季数标签
+  series: 剧名
+  seriesExcluded: 剧名位于排除列表
+  seriesNotIncluded: 剧名不在允许列表中
+  standard: 标准
+  success: 识别成功
+  template: 短剧文件名模板
+  test: 本地识别测试
+  text: 帖子正文
+  title: 短剧智能命名
 welcome:
   intro: X 工具箱已安装。刷新已打开的 X 页面，即可开始。

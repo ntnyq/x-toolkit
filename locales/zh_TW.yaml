@@ -616,5 +616,64 @@ video:
   number: 影片 $1
   post: 貼文
   sourceUnavailable: 請先在 X 上播放影片，再重新開啟下載面板。
+videoTitle:
+  advanced: 進階設定
+  allowEpisodeRange: 允許連續多集
+  allowMultipleMedia: 允許多影片貼文並加入媒體序號
+  allowPart: 允許上中下分段
+  ambiguous: 候選標題分數過於接近
+  compact: 簡潔
+  confidence: 信心分數
+  count: 影片數量
+  custom: 自訂
+  episode: 集數
+  episodeEnd: 結束集數
+  episodeLabel: 集數標籤
+  episodeOutOfBounds: 集數超出設定範圍
+  episodeRange: 集數範圍
+  episodeTitle: 分集標題
+  episodeTitleLabel: 分集標題標籤
+  error: 無法辨識
+  excludeSeries: 劇名排除清單
+  fallback: 使用一般範本
+  help: 下載一般 MP4 時，在本機辨識貼文前 280 個字元。其他下載或辨識失敗時使用一般範本。
+  includeSeries: 劇名允許清單
+  invalid: 請檢查百分比和數值範圍。
+  labels: 標籤變數自動加上分隔符號和「第…季」「第…集」等標記，缺少對應資訊時留空。
+  length: 劇名長度超出設定範圍
+  lists: 每行一個完整劇名。允許清單留空時允許所有劇名，排除清單優先。
+  lowConfidence: 信心分數低於下限
+  maxEpisode: 最大集數
+  maxSeriesLength: 劇名最長長度
+  minConfidence: 信心分數下限
+  minConfidenceGap: 候選標題最小信心分數差距
+  minEpisode: 最小集數
+  minSeriesLength: 劇名最短長度
+  missingEpisode: 未辨識到集數
+  missingSeason: 未辨識到季數
+  missingSeries: '範本須包含 {series}。'
+  multipleMedia: 貼文包含多部影片
+  noCandidate: 未辨識到劇名
+  none: 不補零
+  padding: 集數補零位數
+  part: 分段
+  partDisabled: 已關閉分段辨識
+  partLabel: 分段標籤
+  postTooLong: 貼文過長
+  rangeDisabled: 已關閉連續多集辨識
+  requireEpisode: 必須包含集數
+  requireSeason: 必須包含季數
+  save: 儲存設定
+  season: 季數
+  seasonLabel: 季數標籤
+  series: 劇名
+  seriesExcluded: 劇名在排除清單中
+  seriesNotIncluded: 劇名不在允許清單中
+  standard: 標準
+  success: 辨識成功
+  template: 短劇檔名範本
+  test: 本機辨識測試
+  text: 貼文內容
+  title: 短劇智慧命名
 welcome:
   intro: X 工具箱已安裝。重新整理已開啟的 X 頁面，即可開始。

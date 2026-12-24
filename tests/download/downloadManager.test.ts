@@ -1,6 +1,7 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { createTask } from '~/features/archive/utils/task'
+import { normalizeVideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
 import { fileTasks } from '../../entrypoints/background/fileTasks'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
@@ -1511,4 +1512,71 @@ test('GIF refresh frees the old slot and rejects stale page messages across a wo
   ownsTab.mockResolvedValue(false)
   await restored.releaseTab(8, true)
   expect((await restored.list())[0]?.state).toBe('interrupted')
+})
+
+test('resolves direct MP4 batches per post, strips text and reuses the saved filename on retry', async () => {
+  const { ports, calls } = setup({ filenameTemplate: 'regular-{postId}' })
+  const readVideoTitlePreferences = vi.fn(async () =>
+    normalizeVideoTitlePreferences({ enabled: true, allowMultipleMedia: true }),
+  )
+  const manager = createDownloadManager({ ...ports, readVideoTitlePreferences })
+  const videoTitleContext = { text: '《末日求生》第3集', mediaCount: 2 }
+
+  await manager.enqueueBatch([
+    { ...request, videoTitleContext },
+    {
+      ...request,
+      mediaIndex: 2,
+      url: 'https://video.twimg.com/second.mp4',
+      videoTitleContext,
+    },
+    {
+      ...request,
+      postId: '456',
+      url: 'https://video.twimg.com/third.mp4',
+      videoTitleContext: { text: '普通视频', mediaCount: 1 },
+    },
+  ])
+  expect(readVideoTitlePreferences).toHaveBeenCalledTimes(1)
+  expect(calls.map(call => call.filename)).toEqual([
+    '末日求生-第003集_1.mp4',
+    '末日求生-第003集_2.mp4',
+    'regular-456.mp4',
+  ])
+
+  for (const record of await ports.readRecords()) {
+    expect(record.request).not.toHaveProperty('videoTitleContext')
+  }
+
+  await manager.performAction(1, 'cancel')
+  await manager.list('123')
+  const restored = createDownloadManager(ports)
+
+  expect((await restored.performAction(1, 'retry')).ok).toBe(true)
+  expect(calls.at(-1)?.filename).toBe(calls[0]?.filename)
+})
+
+test('keeps GIF sources and unavailable title preferences on the regular template', async () => {
+  const { ports, calls } = setup({ filenameTemplate: 'regular-{postId}' })
+  const readVideoTitlePreferences = vi.fn(async () => {
+    throw new Error('storage')
+  })
+  const manager = createDownloadManager({ ...ports, readVideoTitlePreferences })
+  const videoTitleContext = { text: '《末日求生》第3集', mediaCount: 1 }
+
+  await manager.enqueueDownload({
+    ...request,
+    kind: 'animated_gif',
+    videoTitleContext,
+  })
+  expect(readVideoTitlePreferences).not.toHaveBeenCalled()
+  await manager.enqueueDownload({
+    ...request,
+    postId: '456',
+    videoTitleContext,
+  })
+  expect(calls.map(call => call.filename)).toEqual([
+    'regular-123.mp4',
+    'regular-456.mp4',
+  ])
 })

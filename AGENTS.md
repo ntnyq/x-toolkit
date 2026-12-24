@@ -29,6 +29,8 @@ Use Node.js LTS and the pnpm version pinned in `package.json`.
 
 Use two-space indentation, single quotes, no semicolons, and trailing commas. Follow `eslint.config.mjs` and `.oxfmtrc.jsonc`. Use TypeScript, Vue Composition API with `<script lang="ts" setup>`, PascalCase component filenames, and `useXxx.ts` composables. Prefer `@ntnyq/utils` for general utilities. Keep translation keys and placeholders consistent across all locales.
 
+Prefer shadcn-vue components for UI controls. Reuse the components in `components/ui/` first. When a component is missing, add the matching shadcn-vue component using `components.json` and follow the existing theme, accessibility, and overlay conventions.
+
 Follow the [naming guidelines](.agents/rules/naming.md) when adding or renaming functions and values. Follow the [composable parameter guidelines](.agents/rules/composables.md) when adding or refactoring Vue composables.
 
 ## Source Comment Workflow

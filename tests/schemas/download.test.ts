@@ -51,7 +51,7 @@ test('download requests and restored records fit the manager contracts', () => {
     v.InferOutput<typeof StoredDownloadRecordSchema>
   >().toExtend<DownloadRecord>()
   expectTypeOf<DownloadRecord['request']>().toEqualTypeOf<
-    | VideoDownloadRequest
+    | Omit<VideoDownloadRequest, 'videoTitleContext'>
     | HlsDownloadRequest
     | v.InferOutput<typeof FileTaskIdentitySchema>
   >()

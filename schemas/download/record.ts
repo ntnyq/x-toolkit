@@ -10,7 +10,7 @@ import { RecordSchema } from '~/schemas/shared/object'
 import {
   FileTaskIdentitySchema,
   HlsDownloadRequestSchema,
-  VideoDownloadRequestSchema,
+  StoredVideoRequestSchema,
 } from './request'
 import { DownloadStateSchema } from './status'
 import { ImageSizeSchema, TaskProgressSchema } from './task'
@@ -47,7 +47,7 @@ const RecordEntries = {
    */
   id: SafeIntegerSchema,
   request: v.union([
-    VideoDownloadRequestSchema,
+    StoredVideoRequestSchema,
     HlsDownloadRequestSchema,
     FileTaskIdentitySchema,
   ]),

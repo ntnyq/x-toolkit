@@ -616,5 +616,64 @@ video:
   number: 動画 $1
   post: ポスト
   sourceUnavailable: X で動画を再生してから、ダウンロードパネルを開き直してください。
+videoTitle:
+  advanced: 詳細設定
+  allowEpisodeRange: 複数話の範囲を許可
+  allowMultipleMedia: 複数動画の投稿を許可し、メディア番号を追加
+  allowPart: 前後編などの分割を許可
+  ambiguous: 候補の信頼度が近すぎます
+  compact: 簡易
+  confidence: 信頼度
+  count: 動画数
+  custom: カスタム
+  episode: 話数
+  episodeEnd: 最終話
+  episodeLabel: 話数表記
+  episodeOutOfBounds: 話数が範囲外です
+  episodeRange: 話数範囲
+  episodeTitle: 各話タイトル
+  episodeTitleLabel: 各話タイトル表記
+  error: 認識できません
+  excludeSeries: 除外する作品
+  fallback: 通常のテンプレート
+  help: 通常の MP4 ダウンロードでは投稿の先頭 280 文字を端末内で解析します。その他のダウンロードや認識できない場合は通常のテンプレートを使います。
+  includeSeries: 許可する作品
+  invalid: 割合と数値の範囲を確認してください。
+  labels: Label 変数には区切りと中国語の季・集表記が付き、値がない場合は省略されます。
+  length: 作品名の長さが範囲外です
+  lists: 正式な作品名を 1 行に 1 つ入力します。許可欄が空なら全作品が対象です。除外を優先します。
+  lowConfidence: 信頼度が下限未満です
+  maxEpisode: 最大話数
+  maxSeriesLength: タイトルの最大文字数
+  minConfidence: 信頼度の下限
+  minConfidenceGap: 候補間の信頼度の最小差
+  minEpisode: 最小話数
+  minSeriesLength: タイトルの最小文字数
+  missingEpisode: 話数がありません
+  missingSeason: シーズン番号がありません
+  missingSeries: 'テンプレートに {series} を含めてください。'
+  multipleMedia: 複数の動画があります
+  noCandidate: 作品名が見つかりません
+  none: ゼロ埋めなし
+  padding: 話数の桁数
+  part: 前後編
+  partDisabled: 分割は無効です
+  partLabel: 分割表記
+  postTooLong: 投稿が長すぎます
+  rangeDisabled: 複数話は無効です
+  requireEpisode: 話数を必須にする
+  requireSeason: シーズン番号を必須にする
+  save: 設定を保存
+  season: シーズン
+  seasonLabel: シーズン表記
+  series: 作品名
+  seriesExcluded: 除外対象の作品です
+  seriesNotIncluded: 許可リストにありません
+  standard: 標準
+  success: 認識成功
+  template: ドラマのファイル名テンプレート
+  test: 端末内で認識をテスト
+  text: 投稿本文
+  title: ショートドラマの自動命名
 welcome:
   intro: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。
