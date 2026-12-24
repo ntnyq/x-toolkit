@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vueComponents from 'unplugin-vue-components/vite'
 import { defineConfig } from 'wxt'
 import { REPLAY_HOST_PERMISSIONS } from './constants/video'
+import { buildLicenseAssets } from './scripts/licenses'
 import { localeCatalog } from './scripts/localeCatalog'
 import { resolveProjectPath } from './scripts/utils'
 
@@ -19,6 +20,9 @@ export default defineConfig({
   },
 
   hooks: {
+    'build:publicAssets': function (_wxt, files) {
+      files.push(...buildLicenseAssets())
+    },
     'config:resolved': function (wxt) {
       wxt.config.alias['#i18n'] = resolveProjectPath('locales/index.ts')
     },
