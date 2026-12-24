@@ -89,7 +89,14 @@ const description = computed(() => t('description'))
 const imageAlt = computed(() => t('imageAlt'))
 
 useHead(useLocaleHead())
-useHead({ link: [{ rel: 'icon', href: toolkitIcon }] })
+useHead({
+  link: [
+    {
+      rel: 'icon',
+      href: toolkitIcon,
+    },
+  ],
+})
 useSeoMeta({
   title,
   description,
@@ -122,7 +129,7 @@ const tools = [
  * Guide section linked from each answer.
  */
 const questions = [
-  { key: 'browsers', link: 'development/local#build' },
+  { key: 'browsers', link: 'guide/getting-started' },
   { key: 'download', link: 'guide/getting-started' },
   { key: 'api', link: 'guide/archives' },
   { key: 'privacy', link: 'guide/permissions' },
@@ -254,7 +261,7 @@ const questions = [
           {{ t('tagline') }}
         </p>
         <div
-          class="mt-6 mb-9 flex items-center justify-center gap-2 md:mt-7 md:mb-12 md:gap-3.5 compact:mt-6 compact:mb-9.5"
+          class="mt-6 mb-9 flex flex-wrap items-center justify-center gap-2 md:mt-7 md:mb-12 md:gap-3.5 compact:mt-6 compact:mb-9.5"
         >
           <a
             class="hero-action border-transparent bg-ink text-surface hover:bg-ink/90 hover:shadow-lg"
@@ -269,7 +276,22 @@ const questions = [
               height="22"
               class="w-4.75 md:w-5.5"
             />
-            {{ t('install') }}
+            {{ t('installChrome') }}
+          </a>
+          <a
+            class="hero-action border-transparent bg-ink text-surface hover:bg-ink/90 hover:shadow-lg"
+            href="https://addons.mozilla.org/firefox/addon/x-toolkit-ntnyq/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src="/landing/firefox.svg"
+              alt=""
+              width="22"
+              height="22"
+              class="w-4.75 md:w-5.5"
+            />
+            {{ t('installFirefox') }}
           </a>
           <a
             :href="repository"

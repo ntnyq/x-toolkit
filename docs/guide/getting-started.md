@@ -2,11 +2,12 @@
 
 ## Install the extension
 
-[**Install from the Chrome Web Store**][chrome-store] · Chrome, Edge, and other Chromium browsers (111+)
+- [**Install from the Chrome Web Store**][chrome-store] · Chrome, Edge, and other Chromium browsers (111+)
+- [**Install from Firefox Add-ons**][firefox-store] · Firefox 140+
 
 After installing or updating, **reload any open X pages**.
 
-For Firefox 140+ or an unpacked installation, follow the [build instructions](../development/local.md#build).
+For an unpacked installation, follow the [build instructions](../development/local.md#build).
 
 ## Save your first file
 
@@ -43,3 +44,4 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 ![Welcome page with a sample download](../screenshots/welcome.png)
 
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
+[firefox-store]: https://addons.mozilla.org/firefox/addon/x-toolkit-ntnyq/

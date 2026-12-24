@@ -60,3 +60,16 @@ changes:
       - site/app/pages/index.vue
       - site/app/assets/main.css
     commits: []
+  - id: firefox-install-links
+    type: changelog.improvement
+    messages:
+      en: The website and installation guide now link directly to X Toolkit on Firefox Add-ons for Firefox 140 and later.
+      zh_CN: 官网和安装指南新增 Firefox 附加组件网站链接，Firefox 140 及以上版本的用户可直接前往安装 X 工具箱。
+      zh_TW: 官網和安裝指南新增 Firefox 附加元件網站連結，使用 Firefox 140 以上版本的使用者可直接前往安裝 X 工具箱。
+      ja: 公式サイトとインストールガイドから Firefox Add-ons の X Toolkit ページを開き、Firefox 140 以降にインストールできるようになりました。
+      ko: 웹사이트와 설치 가이드의 Firefox 부가 기능 링크를 통해 Firefox 140 이상에서 X Toolkit을 설치할 수 있습니다.
+    paths:
+      - site/app/pages/index.vue
+      - docs/guide/getting-started.md
+      - docs/zh/guide/getting-started.md
+    commits: []

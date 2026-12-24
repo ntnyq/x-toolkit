@@ -2,11 +2,12 @@
 
 ## 安装扩展
 
-[**从 Chrome 应用商店安装**][chrome-store] · 支持 Chrome、Edge 和其他 Chromium 浏览器（111+）
+- [**从 Chrome 应用商店安装**][chrome-store] · 支持 Chrome、Edge 和其他 Chromium 浏览器（111+）
+- [**从 Firefox 附加组件网站安装**][firefox-store] · Firefox 140+
 
 安装或更新后，请**刷新已打开的 X 页面**。
 
-使用 Firefox 140+ 或手动加载扩展时，请参阅[源码构建说明](../development/local.md#build)。
+手动加载扩展时，请参阅[源码构建说明](../development/local.md#build)。
 
 ## 下载第一个文件
 
@@ -43,3 +44,4 @@
 ![欢迎页和下载示例](../../screenshots/welcome.png)
 
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
+[firefox-store]: https://addons.mozilla.org/zh-CN/firefox/addon/x-toolkit-ntnyq/

@@ -24,7 +24,8 @@
   "features": "Features",
   "heading": "What you can do with X Toolkit",
   "imageAlt": "X Toolkit showing video quality options for a train video on X.",
-  "install": "Add to Chrome",
+  "installChrome": "Add to Chrome",
+  "installFirefox": "Add to Firefox",
   "name": "X Toolkit",
   "privacy": "Privacy policy",
   "questions": {
@@ -34,8 +35,8 @@
       "title": "Do I need an API key?"
     },
     "browsers": {
-      "label": "Build instructions",
-      "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). For Firefox 140+, follow the local build instructions.",
+      "label": "Installation guide",
+      "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). For Firefox 140+, install from Firefox Add-ons.",
       "title": "Which browsers can I use?"
     },
     "download": {

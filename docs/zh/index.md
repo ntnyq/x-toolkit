@@ -15,6 +15,9 @@ hero:
     - theme: alt
       text: 从 Chrome 应用商店安装
       link: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
+    - theme: alt
+      text: 添加到 Firefox
+      link: https://addons.mozilla.org/zh-CN/firefox/addon/x-toolkit-ntnyq/
 
 features:
   - title: 媒体下载

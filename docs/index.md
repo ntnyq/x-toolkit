@@ -15,6 +15,9 @@ hero:
     - theme: alt
       text: Install from Chrome Web Store
       link: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
+    - theme: alt
+      text: Add to Firefox
+      link: https://addons.mozilla.org/firefox/addon/x-toolkit-ntnyq/
 
 features:
   - title: Media downloads

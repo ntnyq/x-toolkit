@@ -9,7 +9,6 @@
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep"><img src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep?label=Chrome%20Web%20Store" alt="Chrome Web Store version" /></a>
   <a href="https://github.com/ntnyq/x-toolkit/releases"><img src="https://img.shields.io/github/v/release/ntnyq/x-toolkit" alt="GitHub Release" /></a>
   <a href="https://github.com/ntnyq/x-toolkit/actions/workflows/ci.yml"><img src="https://github.com/ntnyq/x-toolkit/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/ntnyq/x-toolkit" alt="MIT license" /></a>
@@ -27,7 +26,9 @@
 
 ## 📦 Install
 
-[**Install from the Chrome Web Store**][chrome-store] · Chrome, Edge, and other Chromium browsers (111+)
+[<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/chrome/chrome.svg" width="48" alt="Chrome" valign="middle">][chrome-store] [<img valign="middle" src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep.svg?label=%20" alt="Chrome version">][chrome-store] Also supports Edge and other Chromium browsers (111+)
+
+[<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/firefox/firefox.svg" width="48" alt="Firefox" valign="middle">][firefox-store] [<img valign="middle" src="https://img.shields.io/amo/v/x-toolkit-ntnyq.svg?label=%20" alt="Firefox version">][firefox-store] Firefox 140+
 
 After installing or updating, **reload any open X pages**.
 
@@ -54,3 +55,4 @@ After installing or updating, **reload any open X pages**.
 [MIT](./LICENSE) License © 2026 to PRESENT [ntnyq](https://github.com/ntnyq)
 
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
+[firefox-store]: https://addons.mozilla.org/firefox/addon/x-toolkit-ntnyq/
