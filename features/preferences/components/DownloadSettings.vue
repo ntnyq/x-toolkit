@@ -2,6 +2,7 @@
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import HelpDisclosure from '~/components/shared/HelpDisclosure.vue'
+import { Field } from '~/components/ui/field'
 import { Label } from '~/components/ui/label'
 import {
   Select,
@@ -164,7 +165,10 @@ function updateConcurrency(value: number) {
         />{{ i18n.t(isSaving ? 'common.saving' : 'settings.saved') }}</span
       >
     </div>
-    <div class="flex items-center justify-between gap-4 border-b py-4">
+    <Field
+      orientation="horizontal"
+      class="flex items-center justify-between gap-4 border-b py-4"
+    >
       <div class="min-w-0 space-y-1.5">
         <Label
           for="new-post-ui"
@@ -198,9 +202,10 @@ function updateConcurrency(value: number) {
         id="new-post-ui"
         class="mt-0.5 shrink-0"
       />
-    </div>
-    <div
+    </Field>
+    <Field
       v-if="preferences.useNewUi"
+      orientation="horizontal"
       class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
@@ -230,9 +235,10 @@ function updateConcurrency(value: number) {
           >
         </SelectContent>
       </Select>
-    </div>
-    <div
+    </Field>
+    <Field
       v-if="preferences.useNewUi"
+      orientation="horizontal"
       class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
@@ -262,8 +268,9 @@ function updateConcurrency(value: number) {
           >
         </SelectContent>
       </Select>
-    </div>
-    <div
+    </Field>
+    <Field
+      orientation="horizontal"
       class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
@@ -291,8 +298,9 @@ function updateConcurrency(value: number) {
           ></SelectContent
         >
       </Select>
-    </div>
-    <div
+    </Field>
+    <Field
+      orientation="horizontal"
       class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
@@ -318,8 +326,9 @@ function updateConcurrency(value: number) {
           <SelectItem value="gif">{{ i18n.t('settings.gifAsGif') }}</SelectItem>
         </SelectContent>
       </Select>
-    </div>
-    <div
+    </Field>
+    <Field
+      orientation="horizontal"
       class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
@@ -347,8 +356,9 @@ function updateConcurrency(value: number) {
           ></SelectContent
         >
       </Select>
-    </div>
-    <div
+    </Field>
+    <Field
+      orientation="horizontal"
       class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
     >
       <Label
@@ -364,7 +374,7 @@ function updateConcurrency(value: number) {
         aria-describedby="save-location-help"
         class="justify-self-end"
       />
-    </div>
+    </Field>
     <HelpDisclosure
       :title="i18n.t('settings.rules')"
       class="mt-2"

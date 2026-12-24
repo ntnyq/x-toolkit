@@ -1,7 +1,13 @@
 <script lang="ts" setup>
 import { isUndefined } from '@ntnyq/utils'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import IconButton from '~/components/shared/IconButton.vue'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '~/components/ui/collapsible'
 import { Progress } from '~/components/ui/progress'
 import { formatBytes } from '~/utils/formatBytes'
 import { localizeDownloadError } from '~/utils/i18n'
@@ -250,28 +256,28 @@ function toggleDetails(id: number) {
           />
         </div>
         <div class="min-w-0 flex-1">
-          <details
+          <Collapsible
+            @update:open="toggleDetails(item.id)"
             :open="detailIds.has(item.id)"
             class="group"
           >
-            <summary
-              @click.prevent="toggleDetails(item.id)"
-              :title="item.filename"
-              :aria-label="item.filename"
-              class="flex min-h-5 cursor-pointer list-none items-center rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <span
-                v-for="(part, index) in splitDownloadFilename(item.filename)"
-                :key="index"
-                :class="index ? 'shrink-0' : 'truncate'"
-                >{{ part }}</span
+            <HintTooltip :text="item.filename"
+              ><CollapsibleTrigger
+                :aria-label="item.filename"
+                class="flex w-full min-h-5 cursor-pointer text-left items-center rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
               >
-              <UiIcon
-                name="chevronDown"
-                class="ml-1.5 size-3 text-muted-foreground group-open:rotate-180"
-              />
-            </summary>
-            <div
+                <span
+                  v-for="(part, index) in splitDownloadFilename(item.filename)"
+                  :key="index"
+                  :class="index ? 'shrink-0' : 'truncate'"
+                  >{{ part }}</span
+                >
+                <UiIcon
+                  name="chevronDown"
+                  class="ml-1.5 size-3 text-muted-foreground group-data-[state=open]:rotate-180"
+                /> </CollapsibleTrigger
+            ></HintTooltip>
+            <CollapsibleContent
               class="my-1.5 rounded-md bg-secondary p-2 text-muted-foreground leading-relaxed"
             >
               <p class="break-all">{{ item.filename }}</p>
@@ -282,22 +288,23 @@ function toggleDetails(id: number) {
               <p v-if="item.startedAt">
                 {{ dateFormatter.format(item.startedAt) }}
               </p>
-            </div>
-          </details>
-          <a
+            </CollapsibleContent>
+          </Collapsible>
+          <HintTooltip
             v-if="showPost"
-            :title="item.author && `@${item.author}`"
-            :href="`https://x.com/i/status/${item.postId}`"
-            target="_blank"
-            rel="noreferrer"
-            class="mt-0.5 flex w-fit max-w-full items-center gap-1 text-[11.5px] text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            ><span class="truncate">{{
-              item.author ? `@${item.author}` : i18n.t('video.post')
-            }}</span
-            ><UiIcon
-              name="external"
-              class="size-3"
-          /></a>
+            :text="item.author && `@${item.author}`"
+            ><a
+              :href="`https://x.com/i/status/${item.postId}`"
+              target="_blank"
+              rel="noreferrer"
+              class="mt-0.5 flex w-fit max-w-full items-center gap-1 text-[11.5px] text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              ><span class="truncate">{{
+                item.author ? `@${item.author}` : i18n.t('video.post')
+              }}</span
+              ><UiIcon
+                name="external"
+                class="size-3" /></a
+          ></HintTooltip>
         </div>
         <div class="-mr-1 flex shrink-0">
           <DownloadMenu
@@ -344,12 +351,12 @@ function toggleDetails(id: number) {
           />
         </div>
       </div>
-      <details
+      <Collapsible
         v-if="item.state === 'interrupted'"
         class="group mt-2.25"
       >
-        <summary
-          class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-[11.5px] focus-visible:outline-2 focus-visible:outline-ring"
+        <CollapsibleTrigger
+          class="flex w-full cursor-pointer text-left items-center justify-between gap-2 rounded-sm text-[11.5px] focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span class="truncate text-destructive"
             >{{ formatLabel(item) }} ·
@@ -360,18 +367,20 @@ function toggleDetails(id: number) {
             >{{ i18n.t('download.details') }}
             <UiIcon
               name="chevronDown"
-              class="size-3 group-open:rotate-180"
+              class="size-3 group-data-[state=open]:rotate-180"
             />
           </span>
-        </summary>
-        <p class="mt-1.5 rounded-md bg-secondary p-2 leading-relaxed">
+        </CollapsibleTrigger>
+        <CollapsibleContent
+          class="mt-1.5 rounded-md bg-secondary p-2 leading-relaxed"
+        >
           {{
             i18n.t('download.interruptedHelp', [
               item.error || i18n.t('errors.networkError'),
             ])
           }}
-        </p>
-      </details>
+        </CollapsibleContent>
+      </Collapsible>
       <div
         v-else
         class="mt-2.25 flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground tabular-nums"

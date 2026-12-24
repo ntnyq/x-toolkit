@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 
 defineProps<{
@@ -23,10 +24,10 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div
+  <Alert
     v-if="count"
     role="status"
-    class="my-3 rounded-xl bg-secondary p-3 text-sm space-y-3"
+    class="my-3 block rounded-xl bg-secondary p-3 text-sm space-y-3"
   >
     <p>{{ i18n.t('download.duplicateNotice', [count]) }}</p>
     <div class="flex flex-wrap gap-3">
@@ -47,5 +48,5 @@ const emit = defineEmits<{
         {{ i18n.t('common.dismiss') }}
       </Button>
     </div>
-  </div>
+  </Alert>
 </template>

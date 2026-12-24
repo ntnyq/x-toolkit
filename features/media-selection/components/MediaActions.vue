@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import IconButton from '~/components/shared/IconButton.vue'
 import { Button } from '~/components/ui/button'
 import {
@@ -77,29 +78,31 @@ function downloadPoster(event: MouseEvent) {
           class="size-4"
         />{{ i18n.t('image.poster') }}
       </Button>
-      <Button
-        @click="isOpen = false"
+      <HintTooltip
         v-if="sourcePostId"
-        :href="`https://x.com/i/status/${sourcePostId}`"
-        :title="sourceAuthor && `@${sourceAuthor}`"
-        as="a"
-        target="_blank"
-        rel="noreferrer"
-        size="sm"
-        variant="ghost"
-        class="justify-start text-xs"
-      >
-        <UiIcon
-          name="external"
-          class="size-4"
-        />
-        <span class="truncate"
-          >{{ i18n.t('image.source')
-          }}<template v-if="sourceAuthor">
-            · @{{ sourceAuthor }}</template
-          ></span
+        :text="sourceAuthor && `@${sourceAuthor}`"
+        ><Button
+          @click="isOpen = false"
+          :href="`https://x.com/i/status/${sourcePostId}`"
+          as="a"
+          target="_blank"
+          rel="noreferrer"
+          size="sm"
+          variant="ghost"
+          class="justify-start text-xs"
         >
-      </Button>
+          <UiIcon
+            name="external"
+            class="size-4"
+          />
+          <span class="truncate"
+            >{{ i18n.t('image.source')
+            }}<template v-if="sourceAuthor">
+              · @{{ sourceAuthor }}</template
+            ></span
+          >
+        </Button></HintTooltip
+      >
       <span
         v-else-if="sourceAuthor"
         class="block px-2 py-1.5 wrap-anywhere"

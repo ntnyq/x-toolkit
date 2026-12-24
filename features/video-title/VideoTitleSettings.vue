@@ -1,8 +1,9 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import { useEventListener } from '@vueuse/core'
 import * as v from 'valibot'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import SettingsSection from '~/components/shared/SettingsSection.vue'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -395,16 +396,18 @@ onMounted(async () => {
             class="w-full font-mono text-xs md:text-xs"
           />
           <div class="flex flex-wrap gap-1.5">
-            <Button
-              @click="insertToken(token)"
+            <HintTooltip
               v-for="{ token, label } in tokenNames"
               :key="token"
-              :title="`{${token}}`"
-              type="button"
-              size="sm"
-              variant="secondary"
-              class="h-7 px-2 text-xs"
-              >{{ label }}</Button
+              :text="`{${token}}`"
+              ><Button
+                @click="insertToken(token)"
+                type="button"
+                size="sm"
+                variant="secondary"
+                class="h-7 px-2 text-xs"
+                >{{ label }}</Button
+              ></HintTooltip
             >
           </div>
           <p class="text-muted-foreground">{{ i18n.t('videoTitle.labels') }}</p>

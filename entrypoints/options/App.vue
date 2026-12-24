@@ -2,7 +2,15 @@
 import { useEventListener } from '@vueuse/core'
 import { i18n } from '#i18n'
 import ExtensionHelp from '~/components/shared/ExtensionHelp.vue'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
@@ -48,10 +56,13 @@ function syncSection() {
 
 /**
  * Writes narrow-screen selections to the same URL used by desktop links.
+ * @param value - Section ID emitted by the settings selector.
  */
-function changeSection(event: Event) {
-  if (event.target instanceof HTMLSelectElement) {
-    location.hash = event.target.value
+function changeSection(value: unknown) {
+  const nextSection = sections.find(item => item.id === value)
+
+  if (nextSection) {
+    location.hash = nextSection.id
   }
 }
 </script>
@@ -65,13 +76,13 @@ function changeSection(event: Event) {
       :title="t('extension.name')"
       class="border-b p-4 sm:px-8"
     >
-      <a
-        :aria-label="t('guide.title')"
-        :title="t('guide.title')"
-        href="#help"
-        class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary"
-        ><UiIcon name="help"
-      /></a>
+      <HintTooltip :text="t('guide.title')"
+        ><a
+          :aria-label="t('guide.title')"
+          href="#help"
+          class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary"
+          ><UiIcon name="help" /></a
+      ></HintTooltip>
     </SurfaceHeader>
     <div
       class="mx-auto grid max-w-232.5 gap-7 px-4 py-7 sm:px-5 md:grid-cols-[178px_minmax(0,1fr)] md:gap-12 md:py-12"
@@ -93,20 +104,26 @@ function changeSection(event: Event) {
             ><UiIcon :name="item.icon" />{{ t(item.label) }}</a
           >
         </nav>
-        <select
-          @change="changeSection"
-          :value="section.id"
-          :aria-label="t('common.settings')"
-          class="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm sm:hidden"
+        <Select
+          @update:model-value="changeSection"
+          :model-value="section.id"
         >
-          <option
-            v-for="item in sections"
-            :key="item.id"
-            :value="item.id"
+          <SelectTrigger
+            :aria-label="t('common.settings')"
+            class="h-11 sm:hidden"
           >
-            {{ t(item.label) }}
-          </option>
-        </select>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="item in sections"
+              :key="item.id"
+              :value="item.id"
+            >
+              {{ t(item.label) }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </aside>
       <div class="min-w-0">
         <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->

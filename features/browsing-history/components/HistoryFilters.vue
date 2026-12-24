@@ -7,6 +7,7 @@ import {
 } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import { i18n } from '#i18n'
+import DateRangePicker from '~/components/shared/DateRangePicker.vue'
 import { Button } from '~/components/ui/button'
 import {
   Dialog,
@@ -14,6 +15,18 @@ import {
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '~/components/ui/input-group'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { formatDay } from '../utils/filters'
 import type { Filters } from '~/schemas/browsing-history/model'
 
@@ -111,11 +124,22 @@ const choices = [
 /**
  * Replaces the applied filters so the timeline reacts to each search edit.
  *
- * @param event - Input from the search field.
+ * @param value - Search text emitted after an edit or composition.
  */
-function updateQuery(event: Event) {
-  if (event.target instanceof HTMLInputElement) {
-    filters.value = { ...filters.value, query: event.target.value }
+function updateQuery(value: string | number) {
+  filters.value = { ...filters.value, query: String(value) }
+}
+
+/**
+ * Applies both calendar days together while keeping mobile dialog edits local.
+ * @param from - Inclusive first day.
+ * @param to - Inclusive last day.
+ */
+function updateDate(from: string, to: string) {
+  Object.assign(draft.value, { from, to })
+
+  if (!narrow.value) {
+    apply()
   }
 }
 
@@ -155,13 +179,15 @@ function setPeriod(value: string) {
 
 /**
  * Applies desktop choices immediately and keeps mobile changes in the dialog.
+ * @param key - Filter being edited.
+ * @param selected - The Select reserves empty strings for placeholders, so all represents an inactive filter.
  */
-function choose(key: 'period' | 'kind' | 'behavior', event: Event) {
-  if (!(event.target instanceof HTMLSelectElement)) {
+function choose(key: 'period' | 'kind' | 'behavior', selected: unknown) {
+  if (typeof selected !== 'string') {
     return
   }
 
-  const value = event.target.value
+  const value = selected === 'all' ? '' : selected
 
   if (key === 'period') {
     setPeriod(value)
@@ -193,20 +219,19 @@ watch(open, show => {
 
 <template>
   <div class="flex flex-wrap gap-2.5 bg-background py-3">
-    <label
-      class="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg bg-control px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring"
-    >
-      <UiIcon name="search" /><input
-        @input="updateQuery"
-        :value="filters.query"
+    <InputGroup class="h-10 flex-1 rounded-lg bg-control"
+      ><InputGroupAddon><UiIcon name="search" /></InputGroupAddon
+      ><InputGroupInput
+        @update:model-value="updateQuery"
+        :model-value="filters.query"
         :placeholder="t('browsingHistory.search')"
         :aria-label="t('browsingHistory.search')"
         type="search"
         maxlength="500"
         autocomplete="off"
-        class="min-w-0 flex-1 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+        class="flex-1 border-0 bg-transparent px-0 text-sm text-foreground focus-visible:ring-0"
       />
-    </label>
+    </InputGroup>
     <Button
       @click="open = true"
       v-if="narrow"
@@ -231,56 +256,47 @@ watch(open, show => {
             t('browsingHistory.search')
           }}</DialogDescription></template
         >
-        <label
+        <Select
+          @update:model-value="choose(item.key, $event)"
           v-for="item in choices"
           :key="item.key"
-          :class="
-            (item.key === 'period' ? period : draft[item.key]) && 'bg-secondary'
+          :model-value="
+            (item.key === 'period' ? period : draft[item.key]) || 'all'
           "
-          class="flex h-10 items-center gap-2 rounded-lg border border-input px-3 text-[13px] font-medium focus-within:ring-2 focus-within:ring-ring"
         >
-          <component
-            :is="item.icon"
-            class="size-4 shrink-0"
-          />
-          <select
-            @change="choose(item.key, $event)"
+          <SelectTrigger
             :aria-label="item.items[0][1]"
-            :value="item.key === 'period' ? period : draft[item.key]"
-            class="min-w-0 flex-1 cursor-pointer bg-transparent outline-none min-[700px]:max-w-28"
+            :class="
+              (item.key === 'period' ? period : draft[item.key])
+              && 'bg-secondary'
+            "
+            class="h-10 justify-start rounded-lg text-[13px] font-medium min-[700px]:w-auto min-[700px]:max-w-44 [&>span]:mr-auto"
           >
-            <option
+            <component
+              :is="item.icon"
+              class="size-4 shrink-0"
+            />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
               v-for="[value, label] in item.items"
               :key="value"
-              :value
-              class="bg-background"
+              :value="value || 'all'"
             >
               {{ label }}
-            </option>
-          </select>
-        </label>
+            </SelectItem>
+          </SelectContent>
+        </Select>
         <div
           v-if="period === 'custom'"
           class="flex w-full flex-wrap items-center justify-end gap-2 text-sm"
         >
-          <label
-            >{{ t('archive.from') }}
-            <input
-              @change="!narrow && apply()"
-              v-model="draft.from"
-              :max="draft.to"
-              type="date"
-              class="rounded-md border p-2"
-          /></label>
-          <label
-            >{{ t('archive.to') }}
-            <input
-              @change="!narrow && apply()"
-              v-model="draft.to"
-              :min="draft.from"
-              type="date"
-              class="rounded-md border p-2"
-          /></label>
+          <DateRangePicker
+            @select="updateDate"
+            :from="draft.from"
+            :to="draft.to"
+          />
         </div>
         <div
           v-if="narrow"

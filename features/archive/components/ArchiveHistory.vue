@@ -3,6 +3,7 @@ import { FolderOpen, History, ListFilter, Plus } from '@lucide/vue'
 import { i18n } from '#i18n'
 import logo from '~/assets/images/toolkit.svg'
 import { Button } from '~/components/ui/button'
+import { ScrollArea } from '~/components/ui/scroll-area'
 import { getArchivePhase } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import ArchiveSelect from './ArchiveSelect.vue'
@@ -112,20 +113,20 @@ watch(accounts, values => {
       class="accountPick"
       ><ListFilter
     /></ArchiveSelect>
-    <div class="scroll">
+    <ScrollArea class="scroll">
       <template
         v-for="(items, group) in groups"
         :key="group"
       >
         <p v-if="items.length">{{ i18n.t(`archive.${group}`) }}</p>
-        <button
+        <Button
           @click="emit('choose', item.id)"
           v-for="item in items"
           :key="item.id"
           :class="{ current: selected === item.id }"
           :aria-current="selected === item.id"
-          class="task"
-          type="button"
+          class="task h-auto"
+          variant="ghost"
         >
           <span class="owner"
             ><i
@@ -145,9 +146,9 @@ watch(accounts, values => {
             ><span>{{ i18n.t(`archive.${item.source}`) }}</span
             ><span>{{ i18n.t(`archive.${getArchivePhase(item)}`) }}</span></span
           >
-        </button>
+        </Button>
       </template>
-    </div>
+    </ScrollArea>
     <ArchiveIcon
       @click="emit('manifest')"
       :icon="FolderOpen"

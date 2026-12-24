@@ -1,5 +1,13 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import { Label } from '~/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { Switch } from '~/components/ui/switch'
 import type { Preferences } from '~/schemas/browsing-history/model'
 
@@ -39,15 +47,11 @@ const fields = [
 ] as const
 
 /**
- * Accepts only supported retention periods from the native select.
+ * Reports only supported calendar-day values.
+ * @param value - Numeric retention period selected for the account.
  */
-function changeDays(event: Event) {
-  if (!(event.target instanceof HTMLSelectElement)) {
-    return
-  }
-
-  const selected = Number(event.target.value)
-  const days = periods.find(item => item === selected)
+function changeDays(value: unknown) {
+  const days = periods.find(item => item === value)
 
   if (days) {
     emit('change', { days })
@@ -56,7 +60,7 @@ function changeDays(event: Event) {
 </script>
 
 <template>
-  <label
+  <Label
     v-for="field in fields"
     :key="field.key"
     class="flex items-center justify-between gap-4 border-b py-5 text-sm font-medium"
@@ -73,23 +77,30 @@ function changeDays(event: Event) {
       :model-value="preferences[field.key]"
       :disabled
     />
-  </label>
-  <label
+  </Label>
+  <Label
     class="flex flex-wrap items-center justify-between gap-4 border-b py-4 text-sm font-medium"
     >{{ t('browsingHistory.retention') }}
-    <select
-      @change="changeDays"
-      :value="preferences.days"
+    <Select
+      @update:model-value="changeDays"
+      :model-value="preferences.days"
       :disabled
-      class="h-10 min-w-32 rounded-lg border border-input bg-background px-3 text-sm"
     >
-      <option
-        v-for="days in periods"
-        :key="days"
-        :value="days"
+      <SelectTrigger
+        :aria-label="t('browsingHistory.retention')"
+        class="h-10 w-auto min-w-32"
       >
-        {{ t('browsingHistory.days', [days]) }}
-      </option>
-    </select></label
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem
+          v-for="days in periods"
+          :key="days"
+          :value="days"
+        >
+          {{ t('browsingHistory.days', [days]) }}
+        </SelectItem>
+      </SelectContent>
+    </Select></Label
   >
 </template>

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { Spinner } from '~/components/ui/spinner'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
 
 /**
@@ -61,9 +62,10 @@ const emit = defineEmits<{
         :disabled
         :class="{ 'w-full': single }"
         class="h-8.5 text-[12.5px]"
-        ><UiIcon name="download" />{{
-          pending ? i18n.t('download.starting') : label
-        }}</Button
+        ><Spinner v-if="pending" /><UiIcon
+          v-else
+          name="download"
+        />{{ pending ? i18n.t('download.starting') : label }}</Button
       >
     </div>
     <p

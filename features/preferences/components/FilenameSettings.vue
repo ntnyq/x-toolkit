@@ -2,9 +2,16 @@
 import { useEventListener } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import IconButton from '~/components/shared/IconButton.vue'
 import SettingsSection from '~/components/shared/SettingsSection.vue'
 import { Button } from '~/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '~/components/ui/collapsible'
+import { Field } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import VideoTitleSettings from '~/features/video-title/VideoTitleSettings.vue'
 import {
@@ -37,10 +44,6 @@ useEventListener(window, 'beforeunload', handleBeforeUnload)
  */
 const inputRef = useTemplateRef('inputRef')
 
-/**
- * Controls the explanation of filename placeholders.
- */
-const isHelpVisible = shallowRef(false)
 /**
  * Editable template, including whitespace until the user saves.
  */
@@ -194,66 +197,77 @@ watch(draft, () => {
       @submit.prevent="saveTemplate"
       class="space-y-3"
     >
-      <Input
-        v-model="draft"
-        ref="inputRef"
-        :disabled="disabled || isSaving"
-        :aria-invalid="!!validationError"
-        :aria-label="i18n.t('filename.template')"
-        :spellcheck="false"
-        :maxlength="MAX_FILENAME_TEMPLATE_LENGTH"
-        id="filename-template"
-        name="filename-template"
-        aria-describedby="filename-help filename-error"
-        autocomplete="off"
-        class="w-full font-mono text-xs md:text-xs"
-      />
-      <fieldset
-        :disabled="disabled || isSaving"
-        class="min-w-0 space-y-2"
+      <Field
+        :data-invalid="!!validationError"
+        class="gap-3"
       >
-        <legend class="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {{ i18n.t('filename.variables') }}
-          <IconButton
-            @click="isHelpVisible = !isHelpVisible"
-            :aria-expanded="isHelpVisible"
-            :label="tokenHelp"
-            aria-controls="filename-help"
-            icon="help"
-            class="-my-1.5"
-          />
-        </legend>
-        <p
-          :class="
-            isHelpVisible ? 'text-xs/relaxed text-muted-foreground' : 'sr-only'
-          "
-          id="filename-help"
-        >
-          {{ tokenHelp }}
-        </p>
-        <div class="flex flex-wrap gap-1.5">
-          <Button
-            @click="insertToken(token)"
-            v-for="token in FILENAME_TOKEN_NAMES"
-            :key="token"
-            :title="formatToken(token)"
-            type="button"
-            size="sm"
-            variant="outline"
-            class="h-7 border-0 bg-secondary px-2 text-xs shadow-none"
+        <Input
+          v-model="draft"
+          ref="inputRef"
+          :disabled="disabled || isSaving"
+          :aria-invalid="!!validationError"
+          :aria-label="i18n.t('filename.template')"
+          :spellcheck="false"
+          :maxlength="MAX_FILENAME_TEMPLATE_LENGTH"
+          id="filename-template"
+          name="filename-template"
+          aria-describedby="filename-help filename-error"
+          autocomplete="off"
+          class="w-full font-mono text-xs md:text-xs"
+        />
+        <Collapsible as-child
+          ><fieldset
+            :disabled="disabled || isSaving"
+            class="min-w-0 space-y-2"
           >
-            {{ i18n.t(`filename.${token}`) }}
-            <code class="sr-only">{{ formatToken(token) }}</code>
-          </Button>
-        </div>
-      </fieldset>
-      <p
-        id="filename-error"
-        role="alert"
-        class="text-xs text-destructive empty:hidden"
+            <legend
+              class="flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
+              {{ i18n.t('filename.variables') }}
+              <CollapsibleTrigger as-child
+                ><IconButton
+                  :label="tokenHelp"
+                  icon="help"
+                  class="-my-1.5"
+                />
+              </CollapsibleTrigger>
+            </legend>
+            <span
+              id="filename-help"
+              class="sr-only"
+              >{{ tokenHelp }}</span
+            ><CollapsibleContent
+              aria-hidden="true"
+              class="text-xs/relaxed text-muted-foreground"
+              >{{ tokenHelp }}</CollapsibleContent
+            >
+            <div class="flex flex-wrap gap-1.5">
+              <HintTooltip
+                v-for="token in FILENAME_TOKEN_NAMES"
+                :key="token"
+                :text="formatToken(token)"
+                ><Button
+                  @click="insertToken(token)"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  class="h-7 border-0 bg-secondary px-2 text-xs shadow-none"
+                >
+                  {{ i18n.t(`filename.${token}`) }}
+                  <code class="sr-only">{{ formatToken(token) }}</code>
+                </Button></HintTooltip
+              >
+            </div>
+          </fieldset></Collapsible
+        >
+        <p
+          id="filename-error"
+          role="alert"
+          class="text-xs text-destructive empty:hidden"
+        >
+          {{ validationError ? i18n.t(validationError) : saveError }}
+        </p></Field
       >
-        {{ validationError ? i18n.t(validationError) : saveError }}
-      </p>
       <div
         v-if="!validationError"
         aria-live="polite"

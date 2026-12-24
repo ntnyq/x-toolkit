@@ -1,18 +1,29 @@
 <script lang="ts" setup>
+import { Check, ChevronsUpDown } from '@lucide/vue'
 import { filterFalsy, orderBy, unique } from '@ntnyq/utils'
 import { i18n } from '#i18n'
 import DialogConfirm from '~/components/shared/DialogConfirm.vue'
 import EmptyState from '~/components/shared/EmptyState.vue'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
-import { Label } from '~/components/ui/label'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '~/components/ui/select'
+  Combobox,
+  ComboboxAnchor,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxViewport,
+} from '~/components/ui/combobox'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '~/components/ui/input-group'
+import { Label } from '~/components/ui/label'
+import { Separator } from '~/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { useDownloadQueue } from '../composables/useDownloadQueue'
 import { HISTORY_TYPES } from '../constants'
@@ -173,53 +184,69 @@ watch(isClearDialogOpen, value => {
         >
           {{ i18n.t('history.search') }}
         </Label>
-        <div class="relative">
-          <UiIcon
-            name="search"
-            class="absolute left-2.5 top-2 size-4 text-muted-foreground"
-          />
-          <Input
+        <InputGroup class="h-8">
+          <InputGroupAddon><UiIcon name="search" /></InputGroupAddon
+          ><InputGroupInput
             v-model="query"
             :placeholder="i18n.t('history.searchPlaceholder')"
             :id="searchInputId"
             name="download-search"
             autocomplete="off"
             type="search"
-            class="h-8 w-full pl-8 text-xs md:text-xs"
+            class="h-8 text-xs md:text-xs"
           />
-        </div>
+        </InputGroup>
         <Label
           :for="authorFilterId"
           class="sr-only"
         >
           {{ i18n.t('history.filterAuthor') }}
         </Label>
-        <Select v-model="authorFilter">
-          <SelectTrigger
-            :id="authorFilterId"
-            class="h-8 px-2 text-xs"
+        <Combobox
+          v-model="authorFilter"
+          class="min-w-0"
+        >
+          <ComboboxAnchor as-child
+            ><ComboboxTrigger
+              tabindex="0"
+              as-child
+              ><Button
+                :id="authorFilterId"
+                variant="outline"
+                class="h-8 w-full justify-between gap-1 px-2 text-xs font-normal"
+                ><span class="truncate">{{
+                  author ? `@${author}` : i18n.t('history.allAuthors')
+                }}</span
+                ><ChevronsUpDown class="opacity-50" /></Button></ComboboxTrigger
+          ></ComboboxAnchor>
+          <ComboboxList
+            class="w-52"
+            align="end"
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{{
-              i18n.t('history.allAuthors')
-            }}</SelectItem>
-            <SelectItem
-              v-if="author && !authors.includes(author)"
-              :value="`author:${author}`"
-            >
-              @{{ author }}
-            </SelectItem>
-            <SelectItem
-              v-for="name in authors"
-              :key="name"
-              :value="`author:${name}`"
-            >
-              @{{ name }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
+            <ComboboxInput
+              :display-value="() => ''"
+              :aria-label="i18n.t('history.filterAuthor')"
+              :placeholder="i18n.t('history.filterAuthor')" />
+            <ComboboxViewport class="p-1">
+              <ComboboxEmpty>{{ i18n.t('history.noMatches') }}</ComboboxEmpty>
+              <ComboboxItem value="all"
+                >{{ i18n.t('history.allAuthors')
+                }}<ComboboxItemIndicator><Check /></ComboboxItemIndicator
+              ></ComboboxItem>
+              <ComboboxItem
+                v-if="author && !authors.includes(author)"
+                :value="`author:${author}`"
+                >@{{ author
+                }}<ComboboxItemIndicator><Check /></ComboboxItemIndicator
+              ></ComboboxItem>
+              <ComboboxItem
+                v-for="name in authors"
+                :key="name"
+                :value="`author:${name}`"
+                >@{{ name
+                }}<ComboboxItemIndicator><Check /></ComboboxItemIndicator
+              ></ComboboxItem> </ComboboxViewport></ComboboxList
+        ></Combobox>
       </div>
       <ToggleGroup
         v-model="mediaType"
@@ -234,9 +261,7 @@ watch(isClearDialogOpen, value => {
           {{ i18n.t(`history.${type}`) }}
         </ToggleGroupItem>
       </ToggleGroup>
-      <div
-        class="mt-1 flex flex-wrap items-center justify-between gap-2 border-b border-border"
-      >
+      <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs text-muted-foreground">
           {{ i18n.t('history.count', [filteredDownloads.length]) }}
         </p>
@@ -263,14 +288,16 @@ watch(isClearDialogOpen, value => {
           </template>
         </DialogConfirm>
       </div>
+      <Separator />
     </template>
-    <p
+    <Alert
       v-if="!isClearDialogOpen && (requestError || progressError)"
+      variant="destructive"
       role="alert"
-      class="py-2 text-xs text-destructive"
+      class="my-2 block p-2 text-xs"
     >
       {{ requestError || progressError }}
-    </p>
+    </Alert>
     <p
       v-if="message"
       role="status"

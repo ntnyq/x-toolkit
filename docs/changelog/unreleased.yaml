@@ -76,11 +76,11 @@ changes:
   - id: separate-about-and-help
     type: changelog.improvement
     messages:
-      en: About and Help now have separate pages in Settings. About includes the changelog, GitHub repository, documentation, website, and author links.
-      zh_CN: 设置中的「关于」和「使用帮助」已分开。可在「关于」中查看更新日志、访问 GitHub 仓库、插件文档和官网，或前往作者的 X 主页和个人网站。
-      zh_TW: 設定中的「關於」與「使用說明」已分開。可在「關於」中查看更新紀錄、前往 GitHub 儲存庫、擴充功能文件和官網，或造訪作者的 X 個人檔案和個人網站。
-      ja: 設定の「この拡張機能について」と「ヘルプ」を別々のページに分けました。「この拡張機能について」から更新履歴、GitHub リポジトリ、ドキュメント、公式サイト、作者の X と個人サイトにアクセスできます。
-      ko: 설정에서 정보와 도움말을 별도 페이지로 분리했습니다. 정보 페이지에서 변경 내역, GitHub 저장소, 문서, 공식 웹사이트, 개발자의 X 프로필과 개인 웹사이트를 확인할 수 있습니다.
+      en: About and Help now have separate pages in Settings. About groups the changelog, repository, documentation and website links in one card and the author’s links in another.
+      zh_CN: 设置中的「关于」和「使用帮助」已分开。「关于」页面用两张卡片分别展示项目链接和作者信息，可查看更新日志、访问 GitHub 仓库、插件文档和官网，或前往作者的 X 主页和个人网站。
+      zh_TW: 設定中的「關於」與「使用說明」已分開。「關於」頁面以兩張卡片分別顯示專案連結和作者資訊，可查看更新紀錄、前往 GitHub 儲存庫、擴充功能文件和官網，或造訪作者的 X 個人檔案和個人網站。
+      ja: 設定の「この拡張機能について」と「使い方」を別々のページに分けました。「この拡張機能について」では、更新履歴、GitHub リポジトリ、ドキュメント、公式サイトへのリンクと、作者の X や個人サイトへのリンクを別々のカードにまとめました。
+      ko: 설정에서 정보와 도움말을 별도 페이지로 분리했습니다. 정보 페이지에서 변경 내역, GitHub 저장소, 문서, 공식 웹사이트 링크와 개발자의 X 프로필 및 개인 웹사이트 링크를 별도의 카드로 구분했습니다.
     paths:
       - entrypoints/options/App.vue
       - entrypoints/options/ExtensionAbout.vue
@@ -112,4 +112,87 @@ changes:
     paths:
       - entrypoints/background/downloadManager.ts
       - tests/download/downloadManager.test.ts
+    commits: []
+  - id: browsing-history-selects
+    type: changelog.improvement
+    messages:
+      en: Dropdowns in Browsing History and its settings now mark the selected option with a checkmark. On small screens, the Settings menu also marks the current page.
+      zh_CN: 浏览历史及其设置中的下拉菜单会用勾选标记显示当前选项。小屏幕上的设置分类菜单也会标出当前页面。
+      zh_TW: 瀏覽紀錄及其設定中的下拉式選單會以勾號標示目前的選項。小螢幕上的設定分類選單也會標示目前頁面。
+      ja: 閲覧履歴とその設定画面のプルダウンメニューで、選択中の項目にチェックマークが付きます。小さな画面では設定メニューでも現在のページを確認できます。
+      ko: 방문 기록과 해당 설정의 드롭다운 메뉴에서 선택한 항목에 체크 표시가 나타납니다. 작은 화면에서는 설정 메뉴에도 현재 페이지가 표시됩니다.
+    paths:
+      - entrypoints/browsing-history/App.vue
+      - features/browsing-history/components/HistoryAccount.vue
+      - features/browsing-history/components/HistoryFilters.vue
+      - features/preferences/components/BrowsingHistorySettings.vue
+      - features/preferences/components/HistoryFields.vue
+      - entrypoints/options/App.vue
+    commits: []
+  - id: browsing-history-date-inputs
+    type: changelog.improvement
+    messages:
+      en: Choose both dates in one calendar when filtering or clearing browsing history or setting an archive date range.
+      zh_CN: 筛选或清理浏览历史、设置归档日期范围时，可以在同一个日历中选择起始日和结束日。
+      zh_TW: 篩選或清除瀏覽紀錄、設定封存日期範圍時，可以在同一個日曆中選擇開始日和結束日。
+      ja: 閲覧履歴の絞り込みや削除、アーカイブ期間の設定時に、開始日と終了日を一つのカレンダーで選択できます。
+      ko: 방문 기록을 필터링하거나 삭제할 때, 또는 아카이브 기간을 설정할 때 하나의 달력에서 시작일과 종료일을 선택할 수 있습니다.
+    paths:
+      - components/shared/DateRangePicker.vue
+      - features/browsing-history/components/HistoryFilters.vue
+      - features/preferences/components/BrowsingHistorySettings.vue
+      - features/archive/components/ArchiveSettings.vue
+    commits: []
+  - id: download-author-search
+    type: changelog.feature
+    messages:
+      en: Search for an author by typing part of their handle in the download history filter.
+      zh_CN: 在下载记录的作者筛选框中输入部分用户名，即可搜索作者。
+      zh_TW: 在下載紀錄的作者篩選欄中輸入部分使用者名稱，即可搜尋作者。
+      ja: ダウンロード履歴の投稿者フィルターで、ユーザー名の一部を入力して投稿者を検索できます。
+      ko: 다운로드 기록의 작성자 필터에서 사용자 아이디의 일부를 입력해 작성자를 검색할 수 있습니다.
+    paths:
+      - features/downloads/components/DownloadHistory.vue
+    commits: []
+  - id: archive-count-presets
+    type: changelog.improvement
+    messages:
+      en: When archiving recent posts, select 100, 500 or 1,000 from the list or enter a custom count.
+      zh_CN: 归档最近的帖子时，可从下拉列表选择 100、500 或 1000 条，也可直接输入自定义数量。
+      zh_TW: 封存最近的貼文時，可從下拉式清單選擇 100、500 或 1000 則，也可直接輸入自訂數量。
+      ja: 最新のポストをアーカイブする際に、一覧から 100 件、500 件、1,000 件を選ぶか、任意の件数を入力できます。
+      ko: 최근 게시물을 아카이브할 때 목록에서 100개, 500개, 1,000개 중 하나를 선택하거나 원하는 개수를 직접 입력할 수 있습니다.
+    paths:
+      - features/archive/components/ArchiveSettings.vue
+    commits: []
+  - id: download-tooltips-and-badges
+    type: changelog.improvement
+    messages:
+      en: Hover over download buttons or focus them with the keyboard to see what they do. Badges highlight the highest video quality and post activity in browsing history. Duplicate download prompts, errors and archive warnings appear in separate boxes.
+      zh_CN: 鼠标悬停或用键盘聚焦下载按钮时会显示操作提示。最高画质和浏览历史中的打开、播放状态新增了标记。重复下载提醒、下载错误和归档警告会在独立的提示框中显示。
+      zh_TW: 將滑鼠移到下載按鈕上，或使用鍵盤將焦點移到按鈕上，即可查看操作提示。最高畫質和瀏覽紀錄中的開啟、播放狀態新增了標記。重複下載提醒、下載錯誤和封存警告會顯示在獨立的提示框中。
+      ja: ダウンロードボタンにマウスを合わせるか、キーボードでフォーカスすると、操作の説明が表示されます。最高画質や閲覧履歴での表示・再生状況をバッジで示し、重複ダウンロードの確認やエラー、アーカイブの警告は枠で囲みました。
+      ko: 다운로드 버튼에 마우스를 올리거나 키보드로 포커스를 이동하면 설명이 표시됩니다. 최고 화질과 방문 기록의 열람 및 재생 상태를 배지로 표시합니다. 중복 다운로드 안내, 다운로드 오류, 아카이브 경고는 별도의 알림 상자에 표시합니다.
+    paths:
+      - components/shared/IconButton.vue
+      - entrypoints/content/FloatingDownloadLauncher.vue
+      - features/media-selection/components/QualityOptions.vue
+      - features/browsing-history/components/HistoryItem.vue
+      - features/downloads/components/DuplicateDownloadNotice.vue
+      - features/media-selection/components/PageMediaList.vue
+      - features/archive/components/ArchiveSettings.vue
+    commits: []
+  - id: media-list-loading-and-scrolling
+    type: changelog.improvement
+    messages:
+      en: Media, video quality and download history lists now have their own scrollbars. Loading indicators show when the extension is scanning for media or fetching browsing history.
+      zh_CN: 媒体、画质和下载记录列表各自显示滚动条。检测媒体或首次读取浏览历史时会显示加载提示。
+      zh_TW: 媒體、畫質和下載紀錄清單各自顯示捲軸。偵測媒體或首次讀取瀏覽紀錄時會顯示載入提示。
+      ja: メディア、画質、ダウンロード履歴の一覧に個別のスクロールバーを追加しました。メディアの検出中や閲覧履歴の初回読み込み中は読み込み中であることが表示されます。
+      ko: 미디어, 화질, 다운로드 기록 목록에 각각 스크롤 막대가 표시됩니다. 미디어를 검색하거나 방문 기록을 처음 불러올 때 로딩 상태를 확인할 수 있습니다.
+    paths:
+      - features/media-selection/components/PageMediaList.vue
+      - features/media-selection/components/QualityOptions.vue
+      - features/media-selection/components/DownloadWorkspace.vue
+      - entrypoints/browsing-history/App.vue
     commits: []

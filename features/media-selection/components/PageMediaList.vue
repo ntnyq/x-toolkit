@@ -1,7 +1,9 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import { Alert } from '~/components/ui/alert'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Label } from '~/components/ui/label'
+import { ScrollArea } from '~/components/ui/scroll-area'
 import {
   DownloadProgress,
   DuplicateDownloadNotice,
@@ -219,94 +221,96 @@ function handleConfirmDuplicates(event: MouseEvent) {
         }}</span><slot name="tools" />
       </div>
     </div>
-    <div
-      class="min-h-0 flex-auto overflow-y-auto overscroll-contain px-3.5 wrap-anywhere"
+    <ScrollArea class="min-h-0 flex-auto wrap-anywhere">
+      <div class="px-3.5">
+        <DuplicateDownloadNotice
+          @confirm="handleConfirmDuplicates"
+          @dismiss="dismissDuplicates"
+          :count="duplicateRequests.length"
+          :disabled="isPending"
+        />
+        <p
+          v-if="message"
+          role="status"
+          class="py-2 text-xs text-muted-foreground"
+        >
+          {{ message }}
+        </p>
+        <Alert
+          v-if="requestError || preferenceError"
+          variant="destructive"
+          role="alert"
+          class="my-2 block p-2 text-xs"
+        >
+          {{ requestError || preferenceError }}
+        </Alert>
+        <p
+          v-if="actionMessage"
+          role="status"
+          class="py-2 text-xs text-muted-foreground"
+        >
+          {{ actionMessage }}
+        </p>
+        <Alert
+          v-if="actionError"
+          variant="destructive"
+          role="alert"
+          class="my-2 block p-2 text-xs"
+        >
+          {{ actionError }}
+        </Alert>
+        <p
+          v-if="progressError"
+          role="status"
+          class="py-2 text-xs text-muted-foreground"
+        >
+          {{ progressError }}
+        </p>
+        <MediaPostCard
+          @select-all="setAllChecked($event, group.post.id)"
+          v-for="group in groups"
+          :key="group.post.id"
+          :post="group.post"
+          :checked="group.checked"
+          :show-checkbox="group.rows.length > 1 && !!group.downloadableCount"
+          :disabled="isDisabled"
+        >
+          <MediaRow
+            @select="setVariantUrl(row.key, $event)"
+            @check="setRowChecked(row.key, $event)"
+            @download="handleDownload"
+            v-for="row in group.rows"
+            :key="row.key"
+            :row
+            :downloaded="completedMedia?.includes(row.mediaIndex)"
+            :gif-download-format="preferences.gifDownloadFormat"
+            :disabled="isDisabled || row.loadingChoices"
+            :single="isSingleItem && !!downloadableCount"
+          >
+            <DownloadProgress
+              @action="handleAction"
+              :downloads="rowDownloads.get(row.key) ?? []"
+              :disabled="isActionPending"
+            />
+          </MediaRow>
+          <template
+            v-if="groups.length === 1"
+            #tools
+          >
+            <span v-if="downloadableCount && group.rows.length > 1">{{
+              i18n.t('selection.available', [downloadableCount])
+            }}</span>
+            <slot name="tools" />
+          </template>
+        </MediaPostCard>
+        <p
+          v-if="completedMedia?.length && !isSingleItem"
+          class="py-3 text-xs text-muted-foreground"
+        >
+          {{ i18n.t('browsingHistory.remaining') }}
+        </p>
+      </div></ScrollArea
     >
-      <DuplicateDownloadNotice
-        @confirm="handleConfirmDuplicates"
-        @dismiss="dismissDuplicates"
-        :count="duplicateRequests.length"
-        :disabled="isPending"
-      />
-      <p
-        v-if="message"
-        role="status"
-        class="py-2 text-xs text-muted-foreground"
-      >
-        {{ message }}
-      </p>
-      <p
-        v-if="requestError || preferenceError"
-        role="alert"
-        class="py-2 text-xs text-destructive"
-      >
-        {{ requestError || preferenceError }}
-      </p>
-      <p
-        v-if="actionMessage"
-        role="status"
-        class="py-2 text-xs text-muted-foreground"
-      >
-        {{ actionMessage }}
-      </p>
-      <p
-        v-if="actionError"
-        role="alert"
-        class="py-2 text-xs text-destructive"
-      >
-        {{ actionError }}
-      </p>
-      <p
-        v-if="progressError"
-        role="status"
-        class="py-2 text-xs text-muted-foreground"
-      >
-        {{ progressError }}
-      </p>
-      <MediaPostCard
-        @select-all="setAllChecked($event, group.post.id)"
-        v-for="group in groups"
-        :key="group.post.id"
-        :post="group.post"
-        :checked="group.checked"
-        :show-checkbox="group.rows.length > 1 && !!group.downloadableCount"
-        :disabled="isDisabled"
-      >
-        <MediaRow
-          @select="setVariantUrl(row.key, $event)"
-          @check="setRowChecked(row.key, $event)"
-          @download="handleDownload"
-          v-for="row in group.rows"
-          :key="row.key"
-          :row
-          :downloaded="completedMedia?.includes(row.mediaIndex)"
-          :gif-download-format="preferences.gifDownloadFormat"
-          :disabled="isDisabled || row.loadingChoices"
-          :single="isSingleItem && !!downloadableCount"
-        >
-          <DownloadProgress
-            @action="handleAction"
-            :downloads="rowDownloads.get(row.key) ?? []"
-            :disabled="isActionPending"
-          />
-        </MediaRow>
-        <template
-          v-if="groups.length === 1"
-          #tools
-        >
-          <span v-if="downloadableCount && group.rows.length > 1">{{
-            i18n.t('selection.available', [downloadableCount])
-          }}</span>
-          <slot name="tools" />
-        </template>
-      </MediaPostCard>
-      <p
-        v-if="completedMedia?.length && !isSingleItem"
-        class="py-3 text-xs text-muted-foreground"
-      >
-        {{ i18n.t('browsingHistory.remaining') }}
-      </p>
-    </div>
     <BatchDownloadBar
       @download="handleDownload"
       v-if="downloadableCount"

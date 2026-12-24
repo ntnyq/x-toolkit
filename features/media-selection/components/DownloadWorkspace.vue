@@ -2,6 +2,9 @@
 import { i18n } from '#i18n'
 import EmptyState from '~/components/shared/EmptyState.vue'
 import { Button } from '~/components/ui/button'
+import { ScrollArea } from '~/components/ui/scroll-area'
+import { Skeleton } from '~/components/ui/skeleton'
+import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { DownloadHistory } from '~/features/downloads/components'
 import DownloadPanel from './DownloadPanel.vue'
@@ -107,9 +110,9 @@ watch(
     </div>
     <TabsContent
       value="history"
-      class="min-h-0 flex-auto overflow-y-auto"
+      class="min-h-0 flex-auto overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
     >
-      <DownloadHistory />
+      <ScrollArea class="min-h-0 flex-auto"><DownloadHistory /></ScrollArea>
     </TabsContent>
     <TabsContent
       :hidden="view !== 'videos'"
@@ -117,10 +120,20 @@ watch(
       class="min-h-0 flex-auto overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
       force-mount
     >
-      <EmptyState
+      <div
         v-if="isLoading"
-        :title="i18n.t('page.scanning')"
-      />
+        role="status"
+        class="space-y-3 p-4"
+      >
+        <p class="flex items-center gap-2 text-sm">
+          <Spinner />{{ i18n.t('page.scanning') }}
+        </p>
+        <Skeleton
+          v-for="n in 2"
+          :key="n"
+          class="h-12"
+        />
+      </div>
       <EmptyState
         v-else-if="requestError"
         :title="i18n.t('page.connectionUnavailable')"

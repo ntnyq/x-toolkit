@@ -23,6 +23,7 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
 } from '~/components/ui/alert-dialog'
+import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import {
@@ -31,6 +32,14 @@ import {
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
+import { Empty } from '~/components/ui/empty'
+import { Label } from '~/components/ui/label'
+import {
+  Pagination,
+  PaginationNext,
+  PaginationPrevious,
+} from '~/components/ui/pagination'
+import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import {
@@ -344,12 +353,12 @@ defineExpose({
         class="bar"
       >
         <template v-if="task && showSelection">
-          <label
+          <Label
             ><Checkbox
               @update:model-value="selectPage"
               :model-value="checked"
               :disabled="busy || loading || !selectable.length"
-            />{{ i18n.t('archive.selectPage') }}</label
+            />{{ i18n.t('archive.selectPage') }}</Label
           >
           <span class="counter"
             >{{ i18n.t('selection.selected', [task.counts.waiting]) }} /
@@ -395,22 +404,23 @@ defineExpose({
               :model-value="item.status === 'waiting'"
               :disabled="busy || loading"
             />
-            <button
+            <Button
               @click="preview = index"
               :class="tiles ? 'picture' : 'little'"
               :aria-label="`${i18n.t('archive.preview')} ${shortCaption(post, item)}`"
-              type="button"
+              variant="ghost"
+              class="h-auto p-0 has-[>svg]:px-0"
             >
               <ArchiveThumbnail
                 :item
                 :url
                 :local
               />
-            </button>
-            <span
+            </Button>
+            <Badge
               v-if="tiles && item && !canSelect(item)"
               class="stamp"
-              >{{ i18n.t(`archive.${item.status}`) }}</span
+              >{{ i18n.t(`archive.${item.status}`) }}</Badge
             >
             <ArchiveIcon
               @click="preview = index"
@@ -446,14 +456,15 @@ defineExpose({
               </p>
             </div>
             <template v-if="tab === 'media' && item">
-              <span
+              <Badge
                 v-if="!tiles"
                 :class="[item.status]"
+                variant="secondary"
                 class="status"
                 ><i
                   :class="[item.status]"
                   class="dot"
-                />{{ i18n.t(`archive.${item.status}`) }}</span
+                />{{ i18n.t(`archive.${item.status}`) }}</Badge
               >
               <ArchiveIcon
                 @click="retry(item)"
@@ -489,11 +500,13 @@ defineExpose({
           </div>
         </section>
       </div>
-      <div
+      <Empty
         v-else
         class="empty"
       >
-        <Images />{{ i18n.t(loading ? 'common.loading' : 'archive.empty') }}
+        <Spinner v-if="loading" /><Images v-else />{{
+          i18n.t(loading ? 'common.loading' : 'archive.empty')
+        }}
         <Button
           @click="resetMediaFilters"
           v-if="
@@ -503,8 +516,15 @@ defineExpose({
           variant="outline"
           >{{ i18n.t('archive.clear') }}</Button
         >
-      </div>
-      <div class="pager">
+      </Empty>
+      <Pagination
+        @update:page="offset = ($event - 1) * pageSize"
+        :page="Math.floor(offset / pageSize) + 1"
+        :items-per-page="pageSize"
+        :total
+        :aria-label="i18n.t('archive.media')"
+        class="pager justify-start"
+      >
         <span v-if="task"
           >{{ i18n.t(`archive.${task.reason}`) }} ·
           {{
@@ -519,21 +539,20 @@ defineExpose({
           >{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + pageSize, total) }}
           / {{ total }}</span
         >
-        <ArchiveIcon
-          @click="offset -= pageSize"
-          :label="i18n.t('archive.prevPage')"
-          :icon="ChevronLeft"
+        <PaginationPrevious
           :disabled="!offset || loading"
+          :aria-label="i18n.t('archive.prevPage')"
           size="icon-sm"
-        />
-        <ArchiveIcon
-          @click="offset += pageSize"
-          :label="i18n.t('archive.nextPage')"
-          :icon="ChevronRight"
+          class="px-0 sm:pr-0"
+          ><ChevronLeft
+        /></PaginationPrevious>
+        <PaginationNext
           :disabled="offset + pageSize >= total || loading"
+          :aria-label="i18n.t('archive.nextPage')"
           size="icon-sm"
-        />
-      </div>
+          class="px-0 sm:pr-0"
+          ><ChevronRight /></PaginationNext
+      ></Pagination>
     </TabsContent>
   </Tabs>
   <Dialog

@@ -11,6 +11,7 @@ import {
 } from '@lucide/vue'
 import { useMediaQuery, useStorage } from '@vueuse/core'
 import { i18n } from '#i18n'
+import { Alert } from '~/components/ui/alert'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import {
@@ -19,6 +20,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
+import { Input } from '~/components/ui/input'
 import {
   Sheet,
   SheetContent,
@@ -69,6 +71,9 @@ const dark = useStorage(
   window.matchMedia('(prefers-color-scheme: dark)').matches,
 )
 
+/**
+ * File picker shared by the sidebar and compact archive drawer.
+ */
 const inputRef = useTemplateRef('inputRef')
 
 const listRef = useTemplateRef('listRef')
@@ -94,7 +99,13 @@ const connected = computed(() =>
     : undefined,
 )
 
-const historyEvents = { choose, manifest: () => inputRef.value?.click() }
+/**
+ * Opens a saved task or the JSON manifest picker from either history view.
+ */
+const historyEvents = {
+  choose,
+  manifest: () => inputRef.value?.inputElement?.click(),
+}
 
 function choose(id: string, increment?: Task) {
   if (busy.value) {
@@ -178,7 +189,7 @@ watchEffect(() => {
             v-model:account="account"
             v-bind="historyProps" /></SheetContent
       ></Sheet>
-      <input
+      <Input
         @change="handleArchiveFileChange($event, true)"
         ref="inputRef"
         :disabled="busy"
@@ -215,13 +226,14 @@ watchEffect(() => {
           </div>
         </header>
         <article>
-          <p
+          <Alert
             v-if="archiveError"
+            variant="destructive"
             role="alert"
-            class="hint warn mb-4"
+            class="flex hint warn mb-4"
           >
             {{ archiveError }}
-          </p>
+          </Alert>
           <template v-if="imported">
             <div class="profile">
               <div class="titleline">

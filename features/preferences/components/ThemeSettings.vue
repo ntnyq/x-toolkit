@@ -1,11 +1,14 @@
 <script lang="ts" setup>
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
+import { Card } from '~/components/ui/card'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
+import { Separator } from '~/components/ui/separator'
 import { Switch } from '~/components/ui/switch'
 import { useTheme } from '~/composables/useTheme'
 import { THEME_PRESETS } from '~/constants/theme'
@@ -58,7 +61,7 @@ watch(
 <template>
   <section class="space-y-6">
     <h2 class="text-xl font-semibold">{{ i18n.t('theme.title') }}</h2>
-    <LanguageSettings class="border-b pb-5" />
+    <LanguageSettings /><Separator />
     <p class="text-sm text-muted-foreground">
       {{ i18n.t('theme.description') }}
     </p>
@@ -71,29 +74,31 @@ watch(
         :aria-label="i18n.t('theme.presets')"
         class="grid grid-cols-2 gap-2 sm:grid-cols-4"
       >
-        <RadioGroupItem
+        <HintTooltip
           v-for="preset in THEME_PRESETS"
-          v-slot="{ checked }"
           :key="preset.id"
-          :value="preset.id"
-          :aria-label="i18n.t(preset.label)"
-          :title="i18n.t(preset.label)"
-          class="flex aspect-auto h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-foreground border-border bg-background hover:bg-secondary data-[state=checked]:border-foreground data-[state=checked]:bg-control"
-        >
-          <span
-            :style="{
-              backgroundColor: preset.color,
-              color: getThemeForeground(preset.color),
-            }"
-            class="size-5 shrink-0 flex items-center justify-center border border-black/10 rounded-full"
+          :text="i18n.t(preset.label)"
+          ><RadioGroupItem
+            v-slot="{ checked }"
+            :value="preset.id"
+            :aria-label="i18n.t(preset.label)"
+            class="flex aspect-auto h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-foreground border-border bg-background hover:bg-secondary data-[state=checked]:border-foreground data-[state=checked]:bg-control"
           >
-            <UiIcon
-              v-if="checked"
-              name="check"
-            />
-          </span>
-          {{ i18n.t(preset.label) }}
-        </RadioGroupItem>
+            <span
+              :style="{
+                backgroundColor: preset.color,
+                color: getThemeForeground(preset.color),
+              }"
+              class="size-5 shrink-0 flex items-center justify-center border border-black/10 rounded-full"
+            >
+              <UiIcon
+                v-if="checked"
+                name="check"
+              />
+            </span>
+            {{ i18n.t(preset.label) }}
+          </RadioGroupItem></HintTooltip
+        >
       </RadioGroup>
     </div>
     <form
@@ -141,7 +146,7 @@ watch(
       </p>
     </form>
     <h3 class="font-semibold">{{ i18n.t('theme.preview') }}</h3>
-    <div
+    <Card
       :style="
         parsedColor
           ? {
@@ -150,10 +155,10 @@ watch(
             }
           : undefined
       "
-      class="flex flex-wrap items-center gap-4 rounded-xl border p-5"
+      class="flex-row flex-wrap items-center gap-4 rounded-xl border p-5"
     >
-      <label class="flex items-center gap-2 text-sm"
-        ><Checkbox default-value />{{ i18n.t('archive.photo') }}</label
+      <Label class="flex items-center gap-2 text-sm"
+        ><Checkbox default-value />{{ i18n.t('archive.photo') }}</Label
       ><Switch
         :aria-label="i18n.t('theme.preview')"
         default-value
@@ -164,7 +169,7 @@ watch(
         aria-disabled="true"
         ><UiIcon name="download" />{{ i18n.t('image.download') }}</Button
       >
-    </div>
+    </Card>
     <p
       v-if="themeError"
       class="text-xs text-destructive"

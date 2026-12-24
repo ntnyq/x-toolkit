@@ -2,6 +2,10 @@
 import { onClickOutside } from '@vueuse/core'
 import { ListboxContent, ListboxItem, ListboxRoot } from 'reka-ui'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
+import { Badge } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import { ScrollArea } from '~/components/ui/scroll-area'
 import { formatBytes } from '~/utils/formatBytes'
 import { estimateVariantBytes, formatVariant } from '~/utils/video/variants'
 import { getChoiceKey } from '../utils/selection'
@@ -157,31 +161,34 @@ watch(
 </script>
 
 <template>
-  <button
-    @click="isQualityOpen = !isQualityOpen"
-    @keydown.down.prevent="isQualityOpen = true"
+  <HintTooltip
     v-if="variants.length > 1"
-    ref="triggerRef"
-    :aria-label="`${label} · ${resolutionLabel}`"
-    :aria-expanded="isQualityOpen"
-    :aria-controls="isQualityOpen ? qualityId : undefined"
-    :title="details"
-    :disabled
-    type="button"
-    class="mr-1 flex h-8 cursor-pointer items-center gap-1 rounded-md border border-border px-1.5 text-xs font-medium tabular-nums hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-expanded:bg-secondary"
-  >
-    {{ resolutionLabel }}
-    <UiIcon
-      :class="{ 'rotate-180': isQualityOpen }"
-      name="chevronDown"
-      class="size-3.5 text-muted-foreground"
-    />
-  </button>
-  <span
+    :text="details"
+    ><Button
+      @click="isQualityOpen = !isQualityOpen"
+      @keydown.down.prevent="isQualityOpen = true"
+      ref="triggerRef"
+      :aria-label="`${label} · ${resolutionLabel}`"
+      :aria-expanded="isQualityOpen"
+      :aria-controls="isQualityOpen ? qualityId : undefined"
+      :disabled
+      variant="outline"
+      size="sm"
+      class="mr-1 cursor-pointer gap-1 border-border px-1.5 text-xs tabular-nums shadow-none has-[>svg]:px-1.5 aria-expanded:bg-secondary"
+    >
+      {{ resolutionLabel }}
+      <UiIcon
+        :class="{ 'rotate-180': isQualityOpen }"
+        name="chevronDown"
+        class="size-3.5 text-muted-foreground"
+      /> </Button
+  ></HintTooltip>
+  <HintTooltip
     v-else
-    :title="details"
-    class="px-2 text-xs tabular-nums text-muted-foreground"
-    >{{ resolutionLabel }}</span
+    :text="details"
+    ><span class="px-2 text-xs tabular-nums text-muted-foreground">{{
+      resolutionLabel
+    }}</span></HintTooltip
   >
 
   <div
@@ -202,41 +209,45 @@ watch(
       :disabled
       selection-behavior="replace"
     >
-      <ListboxContent
-        :aria-label="label"
-        class="max-h-54 overflow-y-auto overscroll-contain outline-none"
-      >
-        <ListboxItem
-          @select.prevent="select(getChoiceKey(item))"
-          v-for="(item, index) in variants"
-          :key="getChoiceKey(item)"
-          :value="getChoiceKey(item)"
-          class="quality-line min-h-11 cursor-pointer rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=checked]:bg-secondary"
+      <ScrollArea class="max-h-54"
+        ><ListboxContent
+          :aria-label="label"
+          class="outline-none"
         >
-          <span class="flex flex-col items-start font-medium">
-            <span>{{ formatResolution(item) }}</span>
-            <span
-              class="flex items-center gap-1 text-[10px] text-muted-foreground"
-            >
-              {{ 'hls' in item ? 'HLS' : 'MP4' }}
+          <ListboxItem
+            @select.prevent="select(getChoiceKey(item))"
+            v-for="(item, index) in variants"
+            :key="getChoiceKey(item)"
+            :value="getChoiceKey(item)"
+            class="quality-line min-h-11 cursor-pointer rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=checked]:bg-secondary"
+          >
+            <span class="flex flex-col items-start font-medium">
+              <span>{{ formatResolution(item) }}</span>
               <span
-                v-if="!index && (item.width || item.bitrate)"
-                class="rounded-sm border border-input px-0.5 text-[10px]/3.5 text-muted-foreground"
-                >{{ i18n.t('quality.highestSuffix') }}</span
+                class="flex items-center gap-1 text-[10px] text-muted-foreground"
               >
+                {{ 'hls' in item ? 'HLS' : 'MP4' }}
+                <Badge
+                  v-if="!index && (item.width || item.bitrate)"
+                  variant="outline"
+                  class="rounded-sm border border-input px-0.5 text-[10px]/3.5 text-muted-foreground"
+                  >{{ i18n.t('quality.highestSuffix') }}</Badge
+                >
+              </span>
             </span>
-          </span>
-          <span>{{
-            item.bitrate ? `${(item.bitrate / 1_000_000).toFixed(2)} Mbps` : '—'
-          }}</span>
-          <span>{{ formatEstimatedSize(item) }}</span>
-          <UiIcon
-            v-if="getChoiceKey(item) === getChoiceKey(selected)"
-            name="check"
-            class="size-4 justify-self-end"
-          />
-        </ListboxItem>
-      </ListboxContent>
+            <span>{{
+              item.bitrate
+                ? `${(item.bitrate / 1_000_000).toFixed(2)} Mbps`
+                : '—'
+            }}</span>
+            <span>{{ formatEstimatedSize(item) }}</span>
+            <UiIcon
+              v-if="getChoiceKey(item) === getChoiceKey(selected)"
+              name="check"
+              class="size-4 justify-self-end"
+            />
+          </ListboxItem> </ListboxContent
+      ></ScrollArea>
     </ListboxRoot>
   </div>
 </template>

@@ -2,6 +2,7 @@
 import {
   ArrowRight,
   Braces,
+  ChevronsUpDown,
   CloudDownload,
   FileArchive,
   FileStack,
@@ -14,10 +15,21 @@ import {
   Settings2,
   UserRound,
 } from '@lucide/vue'
+import { ComboboxInput } from 'reka-ui'
 import { i18n } from '#i18n'
+import DateRangePicker from '~/components/shared/DateRangePicker.vue'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
-import { Input } from '~/components/ui/input'
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+  ComboboxViewport,
+} from '~/components/ui/combobox'
+import { Label } from '~/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
 import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
@@ -84,9 +96,10 @@ const { preferences, isReady } = useDownloadPreferences()
  */
 const mode = shallowRef<ArchiveOptions['scope']['mode']>('all')
 /**
- * Maximum eligible post count for the latest-post scope.
+ * Editable post count for the latest-post scope, including an empty draft.
  */
-const limit = shallowRef(100)
+const limit = shallowRef('100')
+
 /**
  * Inclusive first calendar date in the chosen time zone.
  */
@@ -110,6 +123,21 @@ const options = reactive<Omit<ArchiveOptions, 'scope'>>({
   stream: false,
   text: false,
 })
+
+/**
+ * Only submit positive whole counts, leaving intermediate text editable.
+ */
+const postLimit = computed(() => Number(limit.value))
+
+/**
+ * Keep the enabled state in sync with the numeric input pattern.
+ */
+const isValidLimit = computed(
+  () =>
+    /^\d+$/.test(limit.value)
+    && Number.isSafeInteger(postLimit.value)
+    && postLimit.value > 0,
+)
 
 /**
  * Matching base task or the first completed scan for this source and account.
@@ -136,6 +164,8 @@ const disabled = computed(
     props.busy
     || !isReady.value
     || !props.profile
+    || (mode.value === 'dateRange' && (!start.value || !end.value))
+    || (mode.value === 'latest' && !isValidLimit)
     || (mode.value === 'incremental'
       && (!previous.value
         || previous.value.profile.userId !== props.profile.userId))
@@ -244,12 +274,22 @@ const switches = { text: FileText, skip: FileStack, stream: CloudDownload }
 const presets = [100, 500, 1000]
 
 /**
+ * Apply the selected calendar days without converting them to UTC.
+ * @param first - Inclusive start date.
+ * @param last - Inclusive end date.
+ */
+function setDateRange(first: string, last: string) {
+  start.value = first
+  end.value = last
+}
+
+/**
  * Emits the options with only the fields required by the selected scope.
  */
 function submit() {
   const scope: ArchiveOptions['scope'] =
     mode.value === 'latest'
-      ? { mode: 'latest', limit: limit.value }
+      ? { mode: 'latest', limit: postLimit.value }
       : mode.value === 'dateRange'
         ? {
             mode: 'dateRange',
@@ -343,12 +383,12 @@ watch([source, () => props.profile?.userId], () => {
       </RadioGroupItem>
     </RadioGroup>
     <slot />
-    <p
+    <Alert
       v-if="source !== 'local' && !profile"
-      class="hint warn"
+      class="flex hint warn"
     >
-      <Info />{{ i18n.t('archive.closed') }}
-    </p>
+      <Info /><span>{{ i18n.t('archive.closed') }}</span>
+    </Alert>
     <div class="prefs">
       <div class="fields">
         <h2><ListFilter />{{ i18n.t('archive.range') }}</h2>
@@ -359,38 +399,57 @@ watch([source, () => props.profile?.userId], () => {
             :label="i18n.t('archive.scope')"
             :options="scopes"
           />
-          <template v-if="mode === 'latest'"
-            ><Input
-              v-model.number="limit"
-              :aria-label="i18n.t('archive.latest')"
-              class="mt-2"
-              type="number"
-              min="1"
-              list="limits"
-              required /><datalist id="limits">
-              <option
-                v-for="n in presets"
-                :key="n"
-                :value="n"
-              /></datalist
-          ></template>
+          <Combobox
+            @update:model-value="limit = String($event)"
+            v-if="mode === 'latest'"
+            :model-value="limit"
+            :reset-search-term-on-blur="false"
+            :reset-search-term-on-select="false"
+            :reset-model-value-on-clear="false"
+            class="mt-2"
+            open-on-click
+            ignore-filter
+          >
+            <ComboboxAnchor
+              class="flex h-9 items-center rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring"
+            >
+              <ComboboxInput
+                v-model="limit"
+                :aria-label="i18n.t('archive.latest')"
+                :aria-invalid="!isValidLimit"
+                inputmode="numeric"
+                pattern="[0-9]+"
+                class="min-w-0 flex-1 px-3 outline-none"
+                required
+              />
+              <ComboboxTrigger as-child
+                ><Button
+                  :aria-label="i18n.t('archive.latest')"
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  ><ChevronsUpDown /></Button
+              ></ComboboxTrigger>
+            </ComboboxAnchor>
+            <ComboboxList
+              ><ComboboxViewport class="p-1"
+                ><ComboboxItem
+                  v-for="n in presets"
+                  :key="n"
+                  :value="String(n)"
+                  >{{ n }}</ComboboxItem
+                ></ComboboxViewport
+              ></ComboboxList
+            >
+          </Combobox>
           <div
             v-if="mode === 'dateRange'"
             class="dates"
           >
-            <Input
-              v-model="start"
-              :max="end"
-              :aria-label="i18n.t('archive.from')"
-              type="date"
-              required
-            /><span>–</span>
-            <Input
-              v-model="end"
-              :min="start"
-              :aria-label="i18n.t('archive.to')"
-              type="date"
-              required
+            <DateRangePicker
+              @select="setDateRange"
+              :from="start"
+              :to="end"
             />
             <ArchiveTimeZone v-model="zone" />
           </div>
@@ -408,20 +467,20 @@ watch([source, () => props.profile?.userId], () => {
         <div>
           <h3>{{ i18n.t('archive.postTypes') }}</h3>
           <div class="choices">
-            <label
+            <Label
               v-for="kind in kinds"
               :key="kind"
               ><Checkbox
                 @update:model-value="toggle(options.kinds, kind)"
                 :model-value="options.kinds.includes(kind)"
-              />{{ i18n.t(`archive.${kind}`) }}</label
+              />{{ i18n.t(`archive.${kind}`) }}</Label
             >
           </div>
         </div>
         <div>
           <h3>{{ i18n.t('archive.formats') }}</h3>
           <div class="choices">
-            <label
+            <Label
               v-for="format in formats.filter(
                 f => f !== 'replay' || source === 'page',
               )"
@@ -429,7 +488,7 @@ watch([source, () => props.profile?.userId], () => {
               ><Checkbox
                 @update:model-value="toggle(options.formats, format)"
                 :model-value="options.formats.includes(format)"
-              />{{ i18n.t(`archive.${format}`) }}</label
+              />{{ i18n.t(`archive.${format}`) }}</Label
             >
           </div>
         </div>
@@ -441,11 +500,11 @@ watch([source, () => props.profile?.userId], () => {
             v-for="(icon, key) in switches"
             :key
           >
-            <label v-if="key !== 'stream' || source !== 'local'"
+            <Label v-if="key !== 'stream' || source !== 'local'"
               ><component :is="icon" />{{ i18n.t(`archive.${key}`)
               }}<Switch
                 v-model="options[key]"
-                :disabled="key === 'stream' && mode === 'latest'" /></label
+                :disabled="key === 'stream' && mode === 'latest'" /></Label
           ></template>
         </div>
         <div>

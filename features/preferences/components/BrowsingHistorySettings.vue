@@ -3,13 +3,24 @@ import { HardDrive, ShieldCheck } from '@lucide/vue'
 import { refDebounced } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
+import DateRangePicker from '~/components/shared/DateRangePicker.vue'
 import { Button } from '~/components/ui/button'
+import { Card } from '~/components/ui/card'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
+import { Field } from '~/components/ui/field'
+import { Label } from '~/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { Switch } from '~/components/ui/switch'
 import HistoryAccount from '~/features/browsing-history/components/HistoryAccount.vue'
 import { useHistoryAccounts } from '~/features/browsing-history/composables/useHistoryAccounts'
@@ -72,9 +83,9 @@ const from = shallowRef(formatDay())
  */
 const to = shallowRef(formatDay())
 /**
- * An empty selection deletes entries instead of individual fields.
+ * The entries option clears whole visits. Other choices remove only the selected field.
  */
-const field = shallowRef<'' | 'excerpt' | 'played'>('')
+const field = shallowRef<'entries' | 'excerpt' | 'played'>('entries')
 
 /**
  * Heading identifying the action awaiting confirmation.
@@ -184,6 +195,16 @@ const countRevision = refDebounced(visitRevision, 160, { maxWait: 1000 })
 const { t } = i18n
 
 /**
+ * Apply the selected calendar days without converting them to UTC.
+ * @param first - Inclusive start date.
+ * @param last - Inclusive end date.
+ */
+function setDateRange(first: string, last: string) {
+  from.value = first
+  to.value = last
+}
+
+/**
  * Starts a confirmation with a copy of the current account preferences.
  */
 function promptChange(
@@ -196,7 +217,7 @@ function promptChange(
 
   draft.value = { ...preferences.value, ...patch }
   period.value = 'all'
-  field.value = ''
+  field.value = 'entries'
   requestError.value = ''
   mode.value = action
 }
@@ -223,7 +244,7 @@ async function save(prefs: Preferences, clear = false) {
         range: range.value,
         viewerId: prefs.viewerId,
         expected: expected.value,
-        field: field.value || undefined,
+        field: field.value === 'entries' ? undefined : field.value,
       })
     } else {
       await changeHistory({
@@ -362,27 +383,28 @@ watch(
       >
     </div>
     <template v-if="account && preferences">
-      <label
-        class="flex items-center justify-between gap-4 border-b py-5 font-medium"
-      >
-        <span
-          >{{ t('browsingHistory.record')
-          }}<span
-            class="mt-1 block text-xs/relaxed font-normal text-muted-foreground"
-            >{{ t('browsingHistory.range') }}</span
-          ></span
+      <Field orientation="horizontal"
+        ><Label
+          class="flex w-full items-center justify-between gap-4 border-b py-5 font-medium"
         >
-        <Switch
-          @update:model-value="
-            promptChange($event ? 'enable' : 'disable', {
-              enabled: $event,
-              paused: false,
-            })
-          "
-          :model-value="preferences.enabled"
-          :disabled="busy || (!account.connected && !preferences.enabled)"
-        />
-      </label>
+          <span
+            >{{ t('browsingHistory.record')
+            }}<span
+              class="mt-1 block text-xs/relaxed font-normal text-muted-foreground"
+              >{{ t('browsingHistory.range') }}</span
+            ></span
+          >
+          <Switch
+            @update:model-value="
+              promptChange($event ? 'enable' : 'disable', {
+                enabled: $event,
+                paused: false,
+              })
+            "
+            :model-value="preferences.enabled"
+            :disabled="busy || (!account.connected && !preferences.enabled)"
+          /> </Label
+      ></Field>
       <HistoryFields
         @change="update"
         :key="String(mode) + preferences.revision"
@@ -392,7 +414,7 @@ watch(
       <h3 class="mt-8 mb-4 flex items-center gap-2 text-base font-semibold">
         <HardDrive class="size-4" />{{ t('browsingHistory.local') }}
       </h3>
-      <div class="flex flex-wrap items-center gap-3 rounded-xl border p-4">
+      <Card class="flex-row flex-wrap items-center gap-3 rounded-xl border p-4">
         <div class="mr-auto">
           <strong>{{ t('browsingHistory.count', [count]) }}</strong>
           <p class="mt-1 text-xs text-muted-foreground">
@@ -415,7 +437,7 @@ watch(
           class="text-destructive"
           ><UiIcon name="trash" />{{ t('browsingHistory.cleanup') }}</Button
         >
-      </div>
+      </Card>
     </template>
     <Dialog v-model:open="dialogOpen">
       <DialogContent
@@ -441,46 +463,52 @@ watch(
           v-if="mode === 'cleanup'"
           class="grid gap-3"
         >
-          <select
-            v-model="period"
-            :aria-label="t('archive.dateRange')"
-            class="h-10 rounded-lg border bg-background px-3"
+          <Select v-model="period">
+            <SelectTrigger
+              :aria-label="t('archive.dateRange')"
+              class="h-10"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{{
+                t('browsingHistory.allDates')
+              }}</SelectItem>
+              <SelectItem value="today">{{ t('archive.today') }}</SelectItem>
+              <SelectItem value="custom">{{
+                t('archive.dateRange')
+              }}</SelectItem>
+            </SelectContent></Select
           >
-            <option value="all">{{ t('browsingHistory.allDates') }}</option>
-            <option value="today">{{ t('archive.today') }}</option>
-            <option value="custom">{{ t('archive.dateRange') }}</option>
-          </select>
           <div
             v-if="period === 'custom'"
             class="flex flex-wrap gap-2"
           >
-            <input
-              v-model="from"
-              :aria-label="t('archive.from')"
-              :max="to"
-              type="date"
-              class="rounded-lg border p-2"
-            /><input
-              v-model="to"
-              :aria-label="t('archive.to')"
-              :min="from"
-              type="date"
-              class="rounded-lg border p-2"
+            <DateRangePicker
+              @select="setDateRange"
+              :from
+              :to
             />
           </div>
-          <select
-            v-model="field"
-            :aria-label="t('browsingHistory.cleanup')"
-            class="h-10 rounded-lg border bg-background px-3"
+          <Select v-model="field">
+            <SelectTrigger
+              :aria-label="t('browsingHistory.cleanup')"
+              class="h-10"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="entries">{{
+                t('browsingHistory.cleanup')
+              }}</SelectItem>
+              <SelectItem value="excerpt">
+                {{ t('browsingHistory.clearExcerpts') }}
+              </SelectItem>
+              <SelectItem value="played">
+                {{ t('browsingHistory.clearPlays') }}
+              </SelectItem>
+            </SelectContent></Select
           >
-            <option value="">{{ t('browsingHistory.cleanup') }}</option>
-            <option value="excerpt">
-              {{ t('browsingHistory.clearExcerpts') }}
-            </option>
-            <option value="played">
-              {{ t('browsingHistory.clearPlays') }}
-            </option>
-          </select>
         </div>
         <p v-if="mode === 'retention' || (mode === 'enable' && range.to)">
           {{ t('browsingHistory.days', [draft.days]) }} · {{ t('archive.to') }}
@@ -491,9 +519,9 @@ watch(
           class="text-destructive"
         >
           {{
-            field
-              ? t('browsingHistory.count', [expected])
-              : t('browsingHistory.confirm', [draft.handle, expected])
+            field === 'entries'
+              ? t('browsingHistory.confirm', [draft.handle, expected])
+              : t('browsingHistory.count', [expected])
           }}
         </p>
         <p

@@ -7,8 +7,10 @@ import {
   TriangleAlert,
 } from '@lucide/vue'
 import { i18n } from '#i18n'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 import { getArchiveChoices } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import ArchiveSelect from './ArchiveSelect.vue'
@@ -101,14 +103,14 @@ const apiOptions = getArchiveChoices(['timeline', 'search'] as const)
         {{ i18n.t('archive.media') }} {{ local.attachments.size }}
       </p>
     </div>
-    <input
+    <Input
       @change="emit('load', $event)"
       ref="zipRef"
       type="file"
       accept=".zip"
       hidden
     />
-    <input
+    <Input
       @change="emit('load', $event)"
       ref="folderRef"
       type="file"
@@ -117,24 +119,24 @@ const apiOptions = getArchiveChoices(['timeline', 'search'] as const)
       multiple
     />
     <Button
-      @click="zipRef?.click()"
+      @click="zipRef?.inputElement?.click()"
       :disabled="busy"
       variant="outline"
       ><FileArchive />{{ i18n.t('archive.pickZip') }}</Button
     >
     <Button
-      @click="folderRef?.click()"
+      @click="folderRef?.inputElement?.click()"
       :disabled="busy"
       variant="outline"
       ><FolderOpen />{{ i18n.t('archive.pickFolder') }}</Button
     >
   </div>
   <template v-else>
-    <div class="hint warn">
+    <Alert class="flex hint warn">
       <TriangleAlert /><span>{{ i18n.t('archive.paid') }}</span>
-    </div>
+    </Alert>
     <div class="apirow">
-      <label
+      <Label
         >{{ i18n.t('archive.source')
         }}<span v-if="task">{{ i18n.t(`archive.${task.source}`) }}</span
         ><ArchiveSelect
@@ -142,15 +144,15 @@ const apiOptions = getArchiveChoices(['timeline', 'search'] as const)
           v-else
           :options="apiOptions"
           label="X API"
-      /></label>
-      <label
+      /></Label>
+      <Label
         >Bearer Token<Input
           v-model.trim="access"
           type="password"
           autocomplete="off"
           required
-      /></label>
-      <label
+      /></Label>
+      <Label
         >{{ i18n.t('archive.requests')
         }}<Input
           v-model.number="budget"
@@ -158,7 +160,7 @@ const apiOptions = getArchiveChoices(['timeline', 'search'] as const)
           min="1"
           max="10000"
           required
-      /></label>
+      /></Label>
       <ArchiveIcon
         @click="emit('forget')"
         :icon="KeyRound"

@@ -15,7 +15,13 @@ import {
 } from '@lucide/vue'
 import { formatDurationClock } from '@ntnyq/utils'
 import { i18n } from '#i18n'
+import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '~/components/ui/collapsible'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -185,20 +191,23 @@ const { t } = i18n
       />
       {{ clock.format(time) }}</time
     >
-    <div class="min-w-0 border-b py-5">
+    <Collapsible
+      v-model:open="details"
+      class="min-w-0 border-b py-5"
+    >
       <div
         class="flex flex-col gap-2 min-[700px]:flex-row min-[700px]:items-center"
       >
         <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex flex-wrap items-center gap-3">
-            <button
+            <Button
               @click="emit('author', `@${visit.author}`)"
               v-if="visit.author"
-              type="button"
-              class="cursor-pointer font-semibold wrap-anywhere hover:underline"
+              variant="link"
+              class="h-auto cursor-pointer whitespace-normal p-0 font-semibold wrap-anywhere"
             >
               @{{ visit.author }}
-            </button>
+            </Button>
             <span class="border-l pl-3 text-xs text-muted-foreground">{{
               t(
                 visit.source === 'search'
@@ -207,19 +216,20 @@ const { t } = i18n
               )
             }}</span>
           </div>
-          <button
+          <Button
             @click="expanded = !expanded"
-            :class="expanded ? 'block' : 'line-clamp-2'"
             :aria-expanded="expanded"
-            type="button"
-            class="text-left leading-relaxed wrap-anywhere"
+            variant="link"
+            class="block h-auto max-w-full whitespace-normal p-0 text-left font-normal leading-relaxed wrap-anywhere hover:no-underline"
           >
-            {{ excerpt[0]
-            }}<mark
-              v-if="excerpt[1]"
-              class="rounded-sm bg-amber-400/35 text-inherit"
-              >{{ excerpt[1] }}</mark>{{ excerpt[2] }}
-          </button>
+            <span :class="expanded ? 'block' : 'line-clamp-2'"
+              >{{ excerpt[0]
+              }}<mark
+                v-if="excerpt[1]"
+                class="rounded-sm bg-amber-400/35 text-inherit"
+                >{{ excerpt[1] }}</mark>{{ excerpt[2] }}</span
+            >
+          </Button>
           <div
             class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground [&_svg]:size-3.5"
           >
@@ -234,54 +244,59 @@ const { t } = i18n
               class="flex items-center gap-1"
               ><TextAlignStart />{{ t('browsingHistory.text') }}</span
             >
-            <span
+            <Badge
               v-if="visit.opened"
+              variant="secondary"
               class="flex items-center gap-1"
-              ><ExternalLink />{{ t('browsingHistory.opened') }}</span
+              ><ExternalLink />{{ t('browsingHistory.opened') }}</Badge
             >
-            <span
+            <Badge
               v-if="visit.played"
+              variant="secondary"
               class="flex items-center gap-1"
-              ><CirclePlay />{{ t('browsingHistory.played') }}</span
+              ><CirclePlay />{{ t('browsingHistory.played') }}</Badge
             >
-            <button
-              @click="details = !details"
+            <CollapsibleTrigger
               v-if="summary.related.length"
-              :aria-expanded="details"
-              type="button"
-              class="flex cursor-pointer flex-wrap items-center gap-1 hover:underline"
+              as-child
+              ><Button
+                variant="link"
+                class="h-auto cursor-pointer flex-wrap gap-1 p-0 text-xs font-normal text-inherit"
+              >
+                <span
+                  v-if="summary.completed.size && summary.reliable"
+                  class="flex items-center gap-1 text-emerald-600"
+                  ><CheckCircle2 v-if="summary.finished" /><template
+                    v-else-if="visit.media.length <= 4"
+                    ><span
+                      v-for="n in visit.media.length"
+                      :key="n"
+                      :class="
+                        summary.completed.has(n) ? 'bg-emerald-600' : 'bg-input'
+                      "
+                      class="h-1.5 w-2 rounded-xs" /></template
+                  >{{ t('browsingHistory.downloaded') }}
+                  {{ summary.completed.size }}/{{ visit.media.length }}</span
+                >
+                <span v-else-if="!status">{{ t('history.tab') }}</span>
+                <Badge
+                  v-if="status && !summary.finished"
+                  :class="
+                    status.state === 'interrupted'
+                      ? 'text-destructive'
+                      : 'text-sky-600'
+                  "
+                  variant="secondary"
+                  >{{ t(DOWNLOAD_STATE_LABELS[status.state]) }}
+                  {{
+                    status.percent !== undefined
+                    && status.state === 'in_progress'
+                      ? `${status.percent}%`
+                      : ''
+                  }}</Badge
+                >
+              </Button></CollapsibleTrigger
             >
-              <span
-                v-if="summary.completed.size && summary.reliable"
-                class="flex items-center gap-1 text-emerald-600"
-                ><CheckCircle2 v-if="summary.finished" /><template
-                  v-else-if="visit.media.length <= 4"
-                  ><span
-                    v-for="n in visit.media.length"
-                    :key="n"
-                    :class="
-                      summary.completed.has(n) ? 'bg-emerald-600' : 'bg-input'
-                    "
-                    class="h-1.5 w-2 rounded-xs" /></template
-                >{{ t('browsingHistory.downloaded') }}
-                {{ summary.completed.size }}/{{ visit.media.length }}</span
-              >
-              <span v-else-if="!status">{{ t('history.tab') }}</span>
-              <span
-                v-if="status && !summary.finished"
-                :class="
-                  status.state === 'interrupted'
-                    ? 'text-destructive'
-                    : 'text-sky-600'
-                "
-                >{{ t(DOWNLOAD_STATE_LABELS[status.state]) }}
-                {{
-                  status.percent !== undefined && status.state === 'in_progress'
-                    ? `${status.percent}%`
-                    : ''
-                }}</span
-              >
-            </button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1">
@@ -335,8 +350,8 @@ const { t } = i18n
           >
         </div>
       </div>
-      <div
-        v-if="details && summary.related.length"
+      <CollapsibleContent
+        v-if="summary.related.length"
         class="mt-4 divide-y rounded-xl bg-secondary px-4 py-2 text-xs"
       >
         <div class="flex flex-wrap items-center justify-between py-1">
@@ -356,15 +371,16 @@ const { t } = i18n
         >
           <span>{{ t(`archive.${task.kind}`) }} {{ task.index }}</span
           ><span class="mr-auto text-muted-foreground">{{ task.format }}</span>
-          <span :class="task.state === 'complete' && 'text-emerald-600'">{{
-            t(DOWNLOAD_STATE_LABELS[task.state])
-          }}</span
+          <Badge
+            :class="task.state === 'complete' && 'text-emerald-600'"
+            variant="secondary"
+            >{{ t(DOWNLOAD_STATE_LABELS[task.state]) }}</Badge
           ><time class="text-muted-foreground"
             >{{ new Date(task.startedAt).toLocaleDateString() }}
             {{ clock.format(task.startedAt) }}</time
           >
         </div>
-      </div>
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
   </article>
 </template>

@@ -11,6 +11,14 @@ import {
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
+import { Skeleton } from '~/components/ui/skeleton'
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
@@ -158,18 +166,10 @@ const { t } = i18n
 /**
  * Selects a reading position offered by the current account.
  *
- * @param event - Change from the reading position selector.
+ * @param value - Source selected from the available reading positions.
  */
-function selectSource(event: Event) {
-  const { target } = event
-
-  if (!(target instanceof HTMLSelectElement)) {
-    return
-  }
-
-  const mark = page.value?.positions.find(
-    visit => visit.source === target.value,
-  )
+function selectSource(value: unknown) {
+  const mark = page.value?.positions.find(visit => visit.source === value)
 
   if (mark) {
     selectedSource.value = mark.source
@@ -347,13 +347,18 @@ watch(viewerId, () => {
             {{ actionError }}
           </p>
         </div>
-        <p
+        <div
           v-if="!page && pending"
           role="status"
-          class="py-12 text-center text-sm"
+          class="space-y-4 py-5"
         >
-          {{ t('common.loading') }}
-        </p>
+          <span class="sr-only">{{ t('common.loading') }}</span
+          ><Skeleton
+            v-for="n in 3"
+            :key="n"
+            class="h-20"
+          />
+        </div>
         <EmptyState
           v-else-if="page && !page.visits.length"
           :title="emptyTitle"
@@ -404,27 +409,33 @@ watch(viewerId, () => {
               class="ml-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
             >
               <Bookmark class="size-3.5" />
-              <select
-                @change="selectSource"
+              <Select
+                @update:model-value="selectSource"
                 v-if="page && page.positions.length > 1"
-                :aria-label="t('browsingHistory.last')"
-                :value="position.source"
-                class="max-w-32 bg-background"
+                :model-value="position.source"
               >
-                <option
-                  v-for="mark in page.positions"
-                  :key="mark.source"
-                  :value="mark.source"
+                <SelectTrigger
+                  :aria-label="t('browsingHistory.last')"
+                  class="h-8 w-auto max-w-32 text-xs"
                 >
-                  {{
-                    t(
-                      mark.source === 'search'
-                        ? 'browsingHistory.searchSource'
-                        : `browsingHistory.${mark.source}`,
-                    )
-                  }}
-                </option>
-              </select>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="mark in page.positions"
+                    :key="mark.source"
+                    :value="mark.source"
+                  >
+                    {{
+                      t(
+                        mark.source === 'search'
+                          ? 'browsingHistory.searchSource'
+                          : `browsingHistory.${mark.source}`,
+                      )
+                    }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               <a
                 :href="`https://x.com/i/status/${position.postId}`"
                 target="_blank"

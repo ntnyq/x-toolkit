@@ -2,6 +2,9 @@
 import { BookOpen, Globe, History, House } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { Card } from '~/components/ui/card'
+import { Item } from '~/components/ui/item'
+import { Separator } from '~/components/ui/separator'
 
 /**
  * Project resources and author profiles localized with the interface.
@@ -80,40 +83,44 @@ const version = browser.runtime.getManifest().version
       >
         {{ group.title }}
       </h3>
-      <div class="divide-y overflow-hidden rounded-xl border">
-        <a
-          v-for="link in group.links"
+      <Card class="gap-0 overflow-hidden py-0"
+        ><template
+          v-for="(link, index) in group.links"
           :key="link.href"
-          :href="link.href"
-          target="_blank"
-          rel="noreferrer"
-          class="flex items-center gap-3 p-4 font-medium hover:bg-secondary focus-visible:bg-secondary"
-        >
-          <!-- Simple Icons brand marks inherit the active theme's text color. -->
-          <span
-            v-if="'logo' in link"
-            :class="link.logo"
-            class="size-5 shrink-0 mask-contain mask-center mask-no-repeat bg-current"
-            aria-hidden="true"
-          />
-          <component
-            v-else
-            :is="link.icon"
-            class="size-5 shrink-0"
-            aria-hidden="true"
-          />
-          <span class="mr-auto">{{ link.label }}</span>
-          <span
-            v-if="'detail' in link"
-            class="font-normal text-muted-foreground"
-            >{{ link.detail }}</span
+          ><Separator v-if="index" /><Item
+            class="flex-nowrap rounded-none border-0 gap-3 hover:bg-secondary focus-visible:bg-secondary"
+            as-child
           >
-          <UiIcon
-            name="external"
-            class="size-4 text-muted-foreground"
-          />
-        </a>
-      </div>
+            <a
+              :href="link.href"
+              target="_blank"
+              rel="noreferrer"
+              class="font-medium"
+            >
+              <!-- Simple Icons brand marks inherit the active theme's text color. -->
+              <span
+                v-if="'logo' in link"
+                :class="link.logo"
+                class="size-5 shrink-0 mask-contain mask-center mask-no-repeat bg-current"
+                aria-hidden="true"
+              />
+              <component
+                v-else
+                :is="link.icon"
+                class="size-5 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="mr-auto">{{ link.label }}</span>
+              <span
+                v-if="'detail' in link"
+                class="font-normal text-muted-foreground"
+                >{{ link.detail }}</span
+              >
+              <UiIcon
+                name="external"
+                class="size-4 text-muted-foreground"
+              /> </a></Item></template
+      ></Card>
     </div>
   </section>
 </template>

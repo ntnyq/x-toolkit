@@ -2,6 +2,9 @@
 import { ShieldCheck } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { Item } from '~/components/ui/item'
+import { Kbd, KbdGroup } from '~/components/ui/kbd'
+import { Separator } from '~/components/ui/separator'
 import HelpDisclosure from './HelpDisclosure.vue'
 
 /**
@@ -13,7 +16,7 @@ const { t } = i18n
 <template>
   <section class="space-y-7 text-sm">
     <h2 class="text-xl font-semibold">{{ t('guide.title') }}</h2>
-    <div class="divide-y">
+    <div>
       <div class="pb-5">
         <strong>{{ t('guide.steps') }}</strong>
         <ol
@@ -24,19 +27,19 @@ const { t } = i18n
           <li>{{ t('guide.stepThree') }}</li>
         </ol>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-5">
+      <Separator /><Item class="justify-between gap-3 border-0 px-0 py-5">
         <div class="min-w-48 flex-1">
           <strong>{{ t('panel.options') }}</strong>
           <p class="mt-2 text-[13px] text-muted-foreground">
             {{ t('guide.shortcutHelp') }}
           </p>
         </div>
-        <div>
-          <kbd class="rounded-sm border px-2 py-1">Alt</kbd> +
-          <kbd class="rounded-sm border px-2 py-1">O</kbd>
-        </div>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-3 py-5">
+        <KbdGroup
+          ><Kbd class="border shadow-xs">Alt</Kbd> +
+          <Kbd class="border shadow-xs">O</Kbd></KbdGroup
+        >
+      </Item>
+      <Separator /><Item class="justify-between gap-3 border-0 px-0 py-5">
         <div class="min-w-48 flex-1">
           <strong>{{ t('browsingHistory.title') }}</strong>
           <p class="mt-2 text-[13px] text-muted-foreground">
@@ -49,8 +52,8 @@ const { t } = i18n
           variant="outline"
           size="sm"
           ><UiIcon name="history" />{{ t('browsingHistory.settings') }}</Button
-        >
-      </div>
+        > </Item
+      ><Separator />
       <HelpDisclosure
         :title="t('guide.troubleshootingTitle')"
         class="py-4 text-sm"

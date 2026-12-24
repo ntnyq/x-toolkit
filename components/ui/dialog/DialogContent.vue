@@ -7,7 +7,9 @@ import {
   DialogPortal,
   useForwardPropsEmits,
 } from 'reka-ui'
+import { shallowRef } from 'vue'
 import { i18n } from '#i18n'
+import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { cn } from '~/lib/utils'
 import DialogOverlay from './DialogOverlay.vue'
 import type { DialogContentEmits, DialogContentProps } from 'reka-ui'
@@ -30,6 +32,10 @@ const emit = defineEmits<DialogContentEmits>()
 defineOptions({
   inheritAttrs: false,
 })
+
+// The modal hides the page from assistive technology. Mount nested menus
+// alongside the dialog portal so they remain accessible above its backdrop.
+provideOverlayTarget(shallowRef(document.body))
 
 const delegatedProps = reactiveOmit(props, 'class')
 

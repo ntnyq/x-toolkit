@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useResizeObserver } from '@vueuse/core'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Checkbox } from '~/components/ui/checkbox'
 import ReplayDownloadButton from './ReplayDownloadButton.vue'
 import type { VNode } from 'vue'
@@ -114,23 +115,23 @@ watch(
         :disabled
         :aria-label="i18n.t('selection.post', [post.id])"
       />
-      <a
-        :href="
-          post.broadcastId
-            ? `https://x.com/i/broadcasts/${post.broadcastId}`
-            : `https://x.com/i/status/${post.id}`
-        "
-        :title="postLabel"
-        target="_blank"
-        rel="noreferrer"
-        class="min-w-0 inline-flex items-center gap-1.5 text-[12.5px] font-semibold focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 hover:text-foreground"
-      >
-        <span class="truncate">{{ postLabel }}</span
-        ><UiIcon
-          name="external"
-          class="size-3"
-        />
-      </a>
+      <HintTooltip :text="postLabel"
+        ><a
+          :href="
+            post.broadcastId
+              ? `https://x.com/i/broadcasts/${post.broadcastId}`
+              : `https://x.com/i/status/${post.id}`
+          "
+          target="_blank"
+          rel="noreferrer"
+          class="min-w-0 inline-flex items-center gap-1.5 text-[12.5px] font-semibold focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 hover:text-foreground"
+        >
+          <span class="truncate">{{ postLabel }}</span
+          ><UiIcon
+            name="external"
+            class="size-3"
+          /> </a
+      ></HintTooltip>
       <div
         v-if="slots.tools"
         class="ml-auto -mr-1 -mt-1.75 -mb-1 flex shrink-0 items-center gap-1 text-xs text-muted-foreground"

@@ -30,6 +30,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import { i18n } from '#i18n'
+import { Alert } from '~/components/ui/alert'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -612,13 +613,13 @@ watch(
           <b>{{ exportFailure?.saved[file] ?? file }}</b>
           <span>{{ getOutputLabel(file, key) }}</span>
         </div>
-        <div
+        <Alert
           v-if="exportFailure"
-          class="hint warn"
+          class="flex hint warn"
           role="alert"
         >
-          <CircleAlert />{{ i18n.t('archive.exportInterrupted') }}
-        </div>
+          <CircleAlert /><span>{{ i18n.t('archive.exportInterrupted') }}</span>
+        </Alert>
         <div
           v-else
           class="hint"

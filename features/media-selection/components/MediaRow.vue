@@ -6,8 +6,10 @@ import {
   joinNonEmptyValues,
 } from '@ntnyq/utils'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import IconButton from '~/components/shared/IconButton.vue'
 import { Checkbox } from '~/components/ui/checkbox'
+import { Spinner } from '~/components/ui/spinner'
 import MediaActions from './MediaActions.vue'
 import QualityOptions from './QualityOptions.vue'
 import type { VNode } from 'vue'
@@ -221,15 +223,16 @@ function handleCheck(value: boolean | 'indeterminate') {
           :disabled="disabled || !row.canDownload"
           :aria-label="i18n.t('selection.video', [row.mediaIndex])"
         />
-        <img
+        <HintTooltip
           v-if="thumbnailUrl"
-          :src="thumbnailUrl"
-          :alt="row.media.altText ?? ''"
-          :title="row.media.altText"
-          referrerpolicy="no-referrer"
-          loading="lazy"
-          class="size-9.5 shrink-0 rounded-md bg-secondary object-cover"
-        />
+          :text="row.media.altText"
+          ><img
+            :src="thumbnailUrl"
+            :alt="row.media.altText ?? ''"
+            referrerpolicy="no-referrer"
+            loading="lazy"
+            class="size-9.5 shrink-0 rounded-md bg-secondary object-cover"
+        /></HintTooltip>
         <div
           v-else
           class="flex size-9.5 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground"
@@ -265,7 +268,7 @@ function handleCheck(value: boolean | 'indeterminate') {
         v-if="row.loadingChoices && row.canDownload"
         role="status"
         class="px-2 text-xs text-muted-foreground"
-        >{{ i18n.t('common.loading') }}</span
+        ><Spinner class="inline mr-1" />{{ i18n.t('common.loading') }}</span
       >
       <QualityOptions
         @select="emit('select', $event)"
@@ -277,17 +280,20 @@ function handleCheck(value: boolean | 'indeterminate') {
         :disabled
       />
       <div class="col-start-3 row-start-1 -mr-1 flex shrink-0 items-center">
-        <span
+        <HintTooltip
           v-if="!row.canDownload && !isUnavailable"
-          :title="i18n.t('video.sourceUnavailable')"
-          class="px-2 text-muted-foreground"
+          :text="i18n.t('video.sourceUnavailable')"
+          ><span
+            tabindex="0"
+            class="px-2 text-muted-foreground"
+          >
+            <UiIcon
+              name="help"
+              class="size-4"
+            />
+            <span class="sr-only">{{ i18n.t('video.sourceUnavailable') }}</span>
+          </span></HintTooltip
         >
-          <UiIcon
-            name="help"
-            class="size-4"
-          />
-          <span class="sr-only">{{ i18n.t('video.sourceUnavailable') }}</span>
-        </span>
         <MediaActions
           @poster="handleDownload($event, true)"
           v-if="hasActions"
