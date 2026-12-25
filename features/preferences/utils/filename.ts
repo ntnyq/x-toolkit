@@ -104,35 +104,59 @@ export function buildFilename(
   )
     ? DEFAULT_FILENAME_TEMPLATE
     : template
-  const stem = resolvedTemplate
-    .replace(
-      request.type === 'download-image'
-        ? /\.(?:jpe?g|png|webp|gif|mp4)$/i
-        : extension === 'gif'
-          ? /\.(?:gif|mp4)$/i
-          : /\.mp4$/i,
-      '',
-    )
-    .replace(/\{(\w+)\}/g, (_, token: string) => tokenValues[token] ?? '')
-    .replace(/[\\/<>:"|?*\p{Cc}]/gu, '_')
-    .replace(/\.{2,}/g, '_')
-    .replace(/^[.\s]+|[.\s]+$/g, '')
-  // Bound UTF-8 bytes too: browser filesystems typically cap one name at 255 bytes.
-  const suffix = appendIndex ? `_${request.mediaIndex}` : ''
-  const limit = MAX_FILENAME_STEM_BYTES - suffix.length
-  let safeStem = ''
+  const stemTemplate = resolvedTemplate.replace(
+    request.type === 'download-image'
+      ? /\.(?:jpe?g|png|webp|gif|mp4)$/i
+      : extension === 'gif'
+        ? /\.(?:gif|mp4)$/i
+        : /\.mp4$/i,
+    '',
+  )
+  const expand = (pattern: string) =>
+    pattern
+      .replace(/\{(\w+)\}/g, (_, token: string) => tokenValues[token] ?? '')
+      .replace(/[\\/<>:"|?*\p{Cc}]/gu, '_')
+      .replace(/\.{2,}/g, '_')
+      .replace(/^[.\s]+|[.\s]+$/g, '')
 
-  for (const char of stem || `X-${request.postId}-${request.mediaIndex}`) {
-    if (new TextEncoder().encode(safeStem + char).length > limit) {
+  const stem =
+    expand(stemTemplate) || `X-${request.postId}-${request.mediaIndex}`
+  // Count the Windows device-name prefix against the same UTF-8 byte limit.
+  const prefix = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(stem)
+    ? '_'
+    : ''
+  const budget = MAX_FILENAME_STEM_BYTES - prefix.length
+  const encoder = new TextEncoder()
+  // Keep the first explicit index in place unless truncation would cut it off.
+  // Reserve an adjacent post ID with it so shortening a title preserves both identifiers.
+  const indexGroup = /[_-]?(?:\{(?:postId|sourcePostId)\}[_-]?)?\{index\}/.exec(
+    stemTemplate,
+  )
+
+  let suffix = appendIndex && !indexGroup ? `_${request.mediaIndex}` : ''
+
+  if (indexGroup && encoder.encode(stem).length > budget) {
+    const throughIndex = expand(
+      stemTemplate.slice(0, indexGroup.index + indexGroup[0].length),
+    )
+
+    if (encoder.encode(throughIndex).length > budget) {
+      suffix = expand(indexGroup[0])
+    }
+  }
+
+  const limit = budget - suffix.length
+  let safeStem = prefix
+  let bytes = 0
+
+  for (const char of stem) {
+    bytes += encoder.encode(char).length
+
+    if (bytes > limit) {
       break
     }
 
     safeStem += char
-  }
-
-  // Prefix reserved Windows device names even when a file extension follows.
-  if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(safeStem)) {
-    safeStem = `_${safeStem}`
   }
 
   return `${safeStem.trimEnd().replace(/\.+$/, '')}${suffix}.${extension}`

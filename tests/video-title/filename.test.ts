@@ -79,6 +79,49 @@ test('renders optional labels, ranges, subtitles and ordinary metadata in one pa
   expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(204)
 })
 
+test.each([59, 60])(
+  'keeps both media indices for a %i-character series and a 19-digit post ID',
+  length => {
+    const series = '剧'.repeat(length)
+    const resolveTitle = createVideoTitleResolver(
+      normalizeVideoTitlePreferences({
+        enabled: true,
+        allowMultipleMedia: true,
+        filenameTemplate: '{series}_{postId}_{index}',
+      }),
+    )
+    const filenames = [1, 2].map(
+      mediaIndex =>
+        resolveTitle({
+          ...FILENAME_PREVIEW_REQUEST,
+          mediaIndex,
+          videoTitleContext: { text: `《${series}》第3集`, mediaCount: 2 },
+        })?.filename,
+    )
+
+    expect(filenames).toEqual(
+      [1, 2].map(
+        index =>
+          `${series.slice(0, 59)}_${FILENAME_PREVIEW_REQUEST.postId}_${index}.mp4`,
+      ),
+    )
+  },
+)
+
+test('keeps a two-digit index at the byte limit and avoids duplicating a leading index', () => {
+  const request = { ...FILENAME_PREVIEW_REQUEST, mediaIndex: 12 }
+  const titleTokens = { series: '剧'.repeat(59) }
+
+  expect(
+    buildFilename(request, '{series}_{postId}_{index}.mp4', { titleTokens }),
+  ).toBe(`${titleTokens.series}_${request.postId}_12.mp4`)
+  expect(
+    buildFilename(request, '{index}-{series}', {
+      titleTokens: { series: '剧'.repeat(70) },
+    }),
+  ).toBe(`12-${'剧'.repeat(65)}.mp4`)
+})
+
 test('uses native rejection reasons and excludes exact matches before naming', () => {
   const text = '《末日求生》第3集'
 

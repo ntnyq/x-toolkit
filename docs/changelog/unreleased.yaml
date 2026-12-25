@@ -1,2 +1,14 @@
 baseTag: v0.0.12
-changes: []
+changes:
+  - id: preserve-video-index-in-long-filenames
+    type: changelog.fix
+    messages:
+      en: Long filenames now retain the video number from your custom template so you can distinguish videos from the same post.
+      zh_CN: 自定义文件名过长时，截断后仍保留视频序号，方便区分同一帖子中的多个视频。
+      zh_TW: 自訂檔名過長時，縮短後仍會保留影片序號，方便區分同一則貼文中的多部影片。
+      ja: カスタムテンプレートで生成した長いファイル名を短縮する際も動画番号が残り、同じポスト内の複数の動画を区別できます。
+      ko: 사용자 지정 템플릿으로 만든 긴 파일 이름을 줄일 때도 동영상 번호가 유지되어 같은 게시물의 여러 동영상을 구분할 수 있습니다.
+    paths:
+      - features/preferences/utils/filename.ts
+      - tests/video-title/filename.test.ts
+    commits: []
