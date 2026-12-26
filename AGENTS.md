@@ -53,6 +53,12 @@ Write all Git commit messages in English, including the subject and body. Follow
 
 Preserve sender and payload validation. Accept direct downloads only from HTTPS MP4 URLs on `video.twimg.com`. Replay tasks may fetch HTTPS HLS resources from the captured playlist host when it is `video.twimg.com` or `prod-fastly-p.video.pscp.tv`. Capture existing page responses without collecting authentication tokens or bypassing access restrictions.
 
+## Documentation Updates
+
+- For each user-facing feature addition, change, or removal, review the documentation site (`docs/`), website (`site/`), and both READMEs. Update affected content in the same change, including guides, navigation, feature lists, FAQs, and screenshots as needed.
+- Keep all supported languages in sync for each affected surface. Check labels, defaults, limitations, and shortcuts against the implementation. Link to the matching localized guide.
+- Run `pnpm docs:build` for documentation site changes and `pnpm site:typecheck` and `pnpm site:build` for website changes. Verify changed links and anchors in each language.
+
 ## Release Notes Workflow
 
 - Before an AI-assisted commit, read and apply [prepare-changelog](.agents/skills/prepare-changelog/SKILL.md). Also use it when preparing a release or generating notes from Git history.

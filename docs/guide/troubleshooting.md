@@ -8,6 +8,14 @@ Play the video and choose **Scan again**. If it still does not appear, reload X.
 - Restricted posts must already be accessible in your signed-in session. The extension does not bypass access restrictions.
 - X may change response formats or page structure, requiring parser or selector updates.
 
+## Player shortcuts do not respond
+
+Turn on **Enable player enhancements** and **Keyboard shortcuts** in **Settings → Video player**. Move focus out of any text field, click the video or focus it with `Tab`, then try the [shortcut](./player.md#shortcuts) again.
+
+## The sidebar search box is missing
+
+Choose **Pause** in **Settings → Interface cleanup**. If search returns, keep the sidebar visible, [hide individual sections](./cleanup.md) and choose **Resume**.
+
 ## Download an HLS video
 
 Select a version marked **HLS** in the quality menu. The highest quality setting compares pixel count, then bitrate, and prefers MP4 on a tie. If the playlist cannot be inspected, the menu offers automatic HLS selection and defaults to MP4 when available.

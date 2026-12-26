@@ -10,6 +10,8 @@ import {
   ListChecks,
   MonitorPlay,
   Moon,
+  PanelRightClose,
+  Play,
   Plus,
   Sun,
 } from '@lucide/vue'
@@ -110,7 +112,7 @@ useSeoMeta({
 })
 
 /**
- * List the three main tools before the additional download features.
+ * Keep each feature card linked to its localized guide.
  */
 const tools = [
   { key: 'downloads', icon: Download, link: 'guide/downloads' },
@@ -120,6 +122,8 @@ const tools = [
     link: 'guide/getting-started#browsing-history',
   },
   { key: 'archives', icon: Archive, link: 'guide/archives' },
+  { key: 'player', icon: Play, link: 'guide/player' },
+  { key: 'cleanup', icon: PanelRightClose, link: 'guide/cleanup' },
   { key: 'quality', icon: MonitorPlay, link: 'guide/downloads' },
   { key: 'batch', icon: ListChecks, link: 'guide/downloads' },
   { key: 'downloadHistory', icon: Files, link: 'guide/downloads' },
@@ -131,6 +135,8 @@ const tools = [
 const questions = [
   { key: 'browsers', link: 'guide/getting-started' },
   { key: 'download', link: 'guide/getting-started' },
+  { key: 'player', link: 'guide/player#shortcuts' },
+  { key: 'cleanup', link: 'guide/cleanup#restore' },
   { key: 'api', link: 'guide/archives' },
   { key: 'privacy', link: 'guide/permissions' },
 ]
@@ -313,7 +319,7 @@ const questions = [
         class="page-width py-9 max-sm:w-[86%] sm:py-13"
       >
         <h2 class="section-title">{{ t('heading') }}</h2>
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           <a
             v-for="tool in tools"
             :key="tool.key"

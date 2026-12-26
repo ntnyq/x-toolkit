@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: 'X Toolkit',
   description:
-    'Learn how to download media, search your local browsing history and archive profiles on X (Twitter).',
+    'Learn how to download media, customize playback and the interface, search browsing history and archive profiles on X (Twitter).',
   cleanUrls: true,
   head: [
     [
@@ -19,7 +19,13 @@ export default defineConfig({
   },
 
   // The policy is included by language. Historical design notes stay on GitHub.
-  srcExclude: ['PRIVACY.md', 'hls-feasibility.md', 'profile-archive.md'],
+  srcExclude: [
+    'PRIVACY.md',
+    'hls-feasibility.md',
+    'interface-cleanup.md',
+    'player-enhancements.md',
+    'profile-archive.md',
+  ],
 
   themeConfig: {
     logo: '/toolkit.svg',
@@ -66,6 +72,40 @@ export default defineConfig({
             activeMatch: '^/guide/',
           },
           {
+            text: 'Feature',
+            items: [
+              {
+                text: 'Photos and covers',
+                link: '/guide/downloads#photos-and-covers',
+              },
+              {
+                text: 'Video quality and GIFs',
+                link: '/guide/downloads#video-quality-and-gifs',
+              },
+              { text: 'Live replays', link: '/guide/troubleshooting#replay' },
+              {
+                text: 'Batch downloads',
+                link: '/guide/downloads#batch-selection',
+              },
+              {
+                text: 'Download history',
+                link: '/guide/downloads#history-and-duplicates',
+              },
+              {
+                text: 'Filenames and save locations',
+                link: '/guide/downloads#filenames-and-save-locations',
+              },
+              {
+                text: 'Browsing history',
+                link: '/guide/getting-started#browsing-history',
+              },
+              { text: 'Profile archives', link: '/guide/archives' },
+              { text: 'Video player', link: '/guide/player' },
+              { text: 'Interface cleanup', link: '/guide/cleanup' },
+              { text: 'Themes', link: '/themes' },
+            ],
+          },
+          {
             text: 'Development',
             link: '/development/local',
             activeMatch: '^/development/',
@@ -80,6 +120,8 @@ export default defineConfig({
               { text: 'Downloads and history', link: '/guide/downloads' },
               { text: 'Profile archives', link: '/guide/archives' },
               { text: 'Themes', link: '/themes' },
+              { text: 'Video player', link: '/guide/player' },
+              { text: 'Interface cleanup', link: '/guide/cleanup' },
               { text: 'Troubleshooting', link: '/guide/troubleshooting' },
               { text: 'Permissions', link: '/guide/permissions' },
               { text: 'Privacy policy', link: '/privacy-policy' },
@@ -101,13 +143,41 @@ export default defineConfig({
       lang: 'zh-CN',
       title: 'X 工具箱',
       description:
-        '了解如何在 X（Twitter）上下载媒体、搜索本地浏览历史和归档用户主页。',
+        '了解如何在 X（Twitter）上下载媒体、调整播放和界面设置、搜索浏览历史和归档用户主页。',
       themeConfig: {
         nav: [
           {
             text: '使用指南',
             link: '/zh/guide/getting-started',
             activeMatch: '^/zh/guide/',
+          },
+          {
+            text: '功能',
+            items: [
+              { text: '图片和封面', link: '/zh/guide/downloads#图片和封面' },
+              {
+                text: '视频画质与动图',
+                link: '/zh/guide/downloads#视频画质与动图',
+              },
+              { text: '直播回放', link: '/zh/guide/troubleshooting#replay' },
+              { text: '批量下载', link: '/zh/guide/downloads#批量选择' },
+              {
+                text: '下载记录',
+                link: '/zh/guide/downloads#下载记录与重复提醒',
+              },
+              {
+                text: '文件名和保存位置',
+                link: '/zh/guide/downloads#文件名和保存位置',
+              },
+              {
+                text: '浏览历史',
+                link: '/zh/guide/getting-started#browsing-history',
+              },
+              { text: '主页归档', link: '/zh/guide/archives' },
+              { text: '视频播放器', link: '/zh/guide/player' },
+              { text: '界面精简', link: '/zh/guide/cleanup' },
+              { text: '外观主题', link: '/zh/themes' },
+            ],
           },
           {
             text: '开发指南',
@@ -124,6 +194,8 @@ export default defineConfig({
               { text: '下载与记录', link: '/zh/guide/downloads' },
               { text: '主页归档', link: '/zh/guide/archives' },
               { text: '外观主题', link: '/zh/themes' },
+              { text: '视频播放器', link: '/zh/guide/player' },
+              { text: '界面精简', link: '/zh/guide/cleanup' },
               { text: '常见问题', link: '/zh/guide/troubleshooting' },
               { text: '扩展权限', link: '/zh/guide/permissions' },
               { text: '隐私政策', link: '/zh/privacy-policy' },

@@ -16,6 +16,8 @@ For an unpacked installation, follow the [build instructions](../development/loc
 3. For a batch, open **Select media**, check the items, and choose **Download selected**.
 4. Open **Quality / progress**, the floating **Download media** button, or the toolbar popup to choose quality and manage downloads.
 
+Hover over a button or focus it with the keyboard to see what it does. Batch actions show the number of selected items.
+
 Press `Alt + O` to open or close the floating panel. It combines media from posts and X cards, shows thumbnails, duration and the original author, and links back to the source post when available.
 
 Files go to your browser's download folder by default. Enable **Choose a save location for each download** in extension settings to choose a folder each time.
@@ -30,6 +32,8 @@ Click the clock icon to find a post by author or date and reopen it on X. You ca
 
 - [Choose video quality, save covers or download a batch](./downloads.md).
 - [Archive posts from a profile](./archives.md) and browse them offline.
+- [See player shortcuts](./player.md#shortcuts).
+- [Customize the layout](./cleanup.md).
 - [Change the color theme](../themes.md) or move the floating button by dragging it.
 - [Troubleshoot missing media and interrupted downloads](./troubleshooting.md).
 

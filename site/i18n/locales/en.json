@@ -17,7 +17,7 @@
     "saving": "Downloading…",
     "time": "2h"
   },
-  "description": "X Toolkit is a free, open-source browser extension for X (Twitter). Download photos, videos, GIFs and live replays, opt in to local browsing history and archive profiles.",
+  "description": "X Toolkit is a free, open-source browser extension for X (Twitter). Download photos, videos, GIFs and live replays, customize playback and the X layout, opt in to local browsing history and archive profiles.",
   "development": "Development",
   "docs": "Docs",
   "faq": "FAQ",
@@ -39,10 +39,20 @@
       "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). For Firefox 140+, install from Firefox Add-ons.",
       "title": "Which browsers can I use?"
     },
+    "cleanup": {
+      "label": "Customize the layout",
+      "text": "In Settings → Interface cleanup, choose Pause to show hidden items. Choose Resume to apply your saved selections again.",
+      "title": "How do I bring hidden items back temporarily?"
+    },
     "download": {
       "label": "Getting started",
       "text": "Reload any open X tabs after installing. Open a post and click the download button, or press Alt + O to choose media and quality.",
       "title": "How do I download my first file?"
+    },
+    "player": {
+      "label": "See player shortcuts",
+      "text": "Enable player enhancements in Settings → Video player. Click the video, pause on the frame you want and press S to save it as a PNG.",
+      "title": "How do I save a video frame?"
     },
     "privacy": {
       "label": "Extension permissions",
@@ -52,7 +62,7 @@
   },
   "release": "What's new",
   "source": "View on GitHub",
-  "tagline": "Download media, rediscover posts you’ve viewed, and archive profiles. All in one free, open-source browser extension.",
+  "tagline": "Download media, customize video playback and the X layout, find past posts and archive profiles. Free and open source.",
   "title": "Make {x} work better for you",
   "tools": {
     "archives": {
@@ -67,6 +77,10 @@
       "text": "Opt in for each X account. Find posts locally by author or date and return to where you left off.",
       "title": "Browsing history"
     },
+    "cleanup": {
+      "text": "Preview the layout and hide recommendations, sidebar sections or post buttons. Pause cleanup without losing your choices.",
+      "title": "Interface cleanup"
+    },
     "downloadHistory": {
       "text": "Search past downloads by author or file name and get a warning before saving duplicates.",
       "title": "Download history"
@@ -74,6 +88,10 @@
     "downloads": {
       "text": "Save original photos, videos, GIFs and live replays. Download article images and video covers separately.",
       "title": "Media downloads"
+    },
+    "player": {
+      "text": "Set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.",
+      "title": "Video player"
     },
     "quality": {
       "text": "Compare resolutions and bitrates before saving a video. Keep animated posts as GIF or MP4.",

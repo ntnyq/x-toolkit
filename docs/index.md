@@ -4,7 +4,7 @@ layout: home
 hero:
   name: X Toolkit
   text: Make X work better for you
-  tagline: Download media, find posts you've viewed and archive profiles with a free, open-source browser extension for X (Twitter).
+  tagline: Download media, customize playback and the X layout, find past posts and archive profiles with a free, open-source browser extension for X (Twitter).
   image:
     src: /toolkit.svg
     alt: X Toolkit
@@ -32,6 +32,14 @@ features:
     details: Collect posts as you browse, filter them by date and export an offline index.
     link: /guide/archives
     linkText: Create an archive
+  - title: Video player
+    details: Set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.
+    link: /guide/player#shortcuts
+    linkText: See player shortcuts
+  - title: Interface cleanup
+    details: Preview the layout and hide recommendations, sidebar sections or post buttons. Pause cleanup without losing your choices.
+    link: /guide/cleanup
+    linkText: Customize the layout
   - title: Review permissions
     details: Check which sites the extension accesses and which records it keeps on your device.
     link: /guide/permissions
