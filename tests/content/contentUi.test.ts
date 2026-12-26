@@ -10,6 +10,9 @@ const historyObserver = vi.hoisted(() => vi.fn())
 vi.mock('../../entrypoints/content/browsingHistory', () => ({
   observeBrowsingHistory: historyObserver,
 }))
+vi.mock('../../features/player/components/PlayerTools.vue', () => ({
+  default: 'PlayerTools',
+}))
 vi.mock('../../entrypoints/content/App.vue', () => ({
   default: './App.vue',
 }))

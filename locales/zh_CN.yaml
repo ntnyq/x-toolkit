@@ -516,6 +516,34 @@ panel:
   qualityAndProgress: 选择画质 / 进度
   toggle: 打开或关闭媒体下载面板
   views: 下载视图
+player:
+  adjust: 调节音量 5%
+  blocked: 视频受保护或受跨域限制，无法截图。
+  close: 关闭播放器工具
+  defaultRate: 新视频默认倍速
+  download: 下载当前视频
+  enabled: 启用播放器增强
+  exitPip: 退出画中画
+  focus: 点击视频画面或按 Tab 聚焦视频后使用快捷键。
+  frame: 保存当前帧（PNG）
+  keyboardShortcuts: 键盘快捷键
+  loop: 整段循环
+  loopVideo: 默认循环播放新视频
+  mute: 静音
+  nativePip: 请尝试浏览器自带的画中画按钮。
+  noFrame: 请等待视频画面加载。
+  pauseOffscreen: 完全离开视口 0.5 秒后暂停
+  pip: 画中画
+  playPause: 播放或暂停
+  rate: 播放倍速
+  readFailed: 读取播放器设置失败。
+  rememberVolume: 记住音量和静音状态
+  seek: 后退或前进 5 秒
+  showToolsButton: 显示播放器工具按钮
+  title: 视频播放器
+  tools: 播放器工具
+  unmute: 取消静音
+  volume: 音量
 popup:
   tagline: 原图、视频、动图和直播回放
 quality:

@@ -12,3 +12,30 @@ changes:
       - features/preferences/utils/filename.ts
       - tests/video-title/filename.test.ts
     commits: []
+  - id: video-player-preferences
+    type: changelog.feature
+    messages:
+      en: Enable player enhancements in Settings → Video player to remember volume and mute, set a default playback speed, loop videos, and pause videos that scroll fully out of view.
+      zh_CN: 在「设置 → 视频播放器」中启用播放器增强后，可记住音量和静音状态、设置默认倍速和循环播放，并在视频完全离开视口后自动暂停。
+      zh_TW: 在「設定 → 影片播放器」中啟用播放器增強功能後，可記住音量和靜音狀態、設定預設播放速度和循環播放，並在影片完全移出畫面後自動暫停。
+      ja: 「設定 → 動画プレーヤー」で拡張機能を有効にすると、音量とミュート状態の記憶、既定の再生速度、ループ再生、動画が完全に画面外に出たときの自動一時停止を設定できます。
+      ko: 설정 → 동영상 플레이어에서 플레이어 기능 확장을 켜면 음량과 음소거 상태를 기억하고 기본 재생 속도와 반복 재생을 설정할 수 있습니다. 동영상이 화면을 완전히 벗어나면 자동으로 일시 정지할 수도 있습니다.
+    paths:
+      - features/preferences/components/PlayerSettings.vue
+      - features/preferences/composables/usePlayerPreferences.ts
+      - features/player/playback.ts
+      - entrypoints/content/playerControls.ts
+    commits: []
+  - id: video-player-tools
+    type: changelog.feature
+    messages:
+      en: Use the player tools or keyboard shortcuts to adjust playback, open picture-in-picture where supported, save the current frame as a PNG, or download the current video.
+      zh_CN: 通过播放器工具或快捷键控制播放、保存当前帧为 PNG 图片或下载当前视频。在支持画中画的浏览器中，还可开启画中画。
+      zh_TW: 透過播放器工具或鍵盤快速鍵控制播放、將目前畫面儲存為 PNG 圖片或下載目前影片。在支援子母畫面的瀏覽器中，還可開啟子母畫面。
+      ja: プレーヤーツールやキーボードショートカットで、再生の操作、現在のフレームの PNG 保存、再生中の動画のダウンロードができます。対応ブラウザーではピクチャーインピクチャーも使えます。
+      ko: 플레이어 도구나 키보드 단축키로 재생을 제어하고 현재 프레임을 PNG로 저장하거나 현재 동영상을 다운로드할 수 있습니다. 지원하는 브라우저에서는 화면 속 화면 기능도 사용할 수 있습니다.
+    paths:
+      - features/player/components/PlayerTools.vue
+      - features/player/frame.ts
+      - features/player/native.ts
+    commits: []

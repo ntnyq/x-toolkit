@@ -376,6 +376,7 @@ test('only explicit play gestures can credit later playback', () => {
   const record = vi.fn()
 
   vi.stubGlobal('document', {})
+  vi.stubGlobal('window', new EventTarget())
   vi.stubGlobal('Element', Control)
   vi.stubGlobal('HTMLVideoElement', Video)
   observeManualPlayback(ctx, () => record)
@@ -430,7 +431,8 @@ test('only explicit play gestures can credit later playback', () => {
   video.controls = false
   play(new Control('play'))
   play(video, 'k')
-  expect(record).toHaveBeenCalledTimes(2)
+  play(video, ' ')
+  expect(record).toHaveBeenCalledTimes(3)
 })
 
 test('a settings retry asks the page for a missing viewer and checks the live navigation', () => {

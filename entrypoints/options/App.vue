@@ -19,6 +19,7 @@ import {
   ThemeSettings,
 } from '~/features/preferences/components'
 import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
+import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
 import { sections } from '~/features/preferences/constants/sections'
 import ExtensionAbout from './ExtensionAbout.vue'
 
@@ -128,6 +129,7 @@ function changeSection(value: unknown) {
       <div class="min-w-0">
         <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
+        <PlayerSettings v-if="section.id === 'player'" />
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <ThemeSettings v-if="section.id === 'appearance'" />
         <ExtensionHelp v-if="section.id === 'help'" />

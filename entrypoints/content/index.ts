@@ -15,6 +15,7 @@ import App from './App.vue'
 import { observeArticleControls } from './articleControls'
 import { observeBrowsingHistory } from './browsingHistory'
 import { createPageMedia } from './pageMedia'
+import { observePlayerControls } from './playerControls'
 import { createDisposableShadowRootUi } from './shadowUi'
 import type { ContentScriptContext } from '#imports'
 import type { Viewer } from '~/schemas/browsing-history/model'
@@ -231,7 +232,14 @@ export default defineContentScript({
       }
     })
 
-    observeBrowsingHistory(ctx, pageMedia, open, () => embeddedViewer)
+    const viewer = observeBrowsingHistory(
+      ctx,
+      pageMedia,
+      open,
+      () => embeddedViewer,
+    )
+
+    observePlayerControls(ctx, pageMedia, open, () => viewer?.()?.viewerId)
     await observeArticleControls(ctx, pageMedia, open)
 
     if (ctx.isInvalid) {

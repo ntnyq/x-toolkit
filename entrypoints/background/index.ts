@@ -65,6 +65,7 @@ const log = logger.withTag('background')
 const popupAndContentSchemas = {
   'open-settings': v.object({
     type: v.literal('open-settings'),
+    section: v.optional(v.literal('player')),
     force: ForceSchema,
   }),
   'open-hls-video-v1': OpenHlsVideoRequestSchema,
@@ -720,7 +721,13 @@ export default defineBackground(() => {
         }
 
         if (request.type === 'open-settings') {
-          await browser.runtime.openOptionsPage()
+          if (request.section === 'player') {
+            await browser.tabs.create({
+              url: `${browser.runtime.getURL('/options.html')}#player`,
+            })
+          } else {
+            await browser.runtime.openOptionsPage()
+          }
 
           return {
             ok: true,

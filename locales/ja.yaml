@@ -516,6 +516,34 @@ panel:
   qualityAndProgress: 画質／進捗
   toggle: メディアダウンロードパネルを開く／閉じる
   views: ダウンロードの表示切り替え
+player:
+  adjust: 音量を 5% 調整
+  blocked: 保護またはオリジンの制限により保存できません。
+  close: ツールを閉じる
+  defaultRate: 新しい動画の既定速度
+  download: 現在の動画をダウンロード
+  enabled: プレーヤーの拡張機能を有効にする
+  exitPip: ピクチャーインピクチャーを終了
+  focus: 動画をクリックするか Tab でフォーカスすると使用できます。
+  frame: 現在のフレームを保存（PNG）
+  keyboardShortcuts: キーボードショートカット
+  loop: 繰り返し再生
+  loopVideo: 新しい動画を繰り返し再生
+  mute: ミュート
+  nativePip: ブラウザーのピクチャーインピクチャーボタンをお試しください。
+  noFrame: 動画の読み込みをお待ちください。
+  pauseOffscreen: 画面外に出て 0.5 秒後に一時停止
+  pip: ピクチャーインピクチャー
+  playPause: 再生・一時停止
+  rate: 再生速度
+  readFailed: プレーヤー設定を読み込めませんでした。
+  rememberVolume: 音量とミュートを記憶する
+  seek: 5 秒戻る・進む
+  showToolsButton: ツールボタンを表示
+  title: 動画プレーヤー
+  tools: プレーヤーツール
+  unmute: ミュート解除
+  volume: 音量
 popup:
   tagline: 画像、動画、GIF、ライブ配信のアーカイブ
 quality:

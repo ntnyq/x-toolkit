@@ -113,11 +113,12 @@ export function buildFilename(
     '',
   )
   const expand = (pattern: string) =>
-    pattern
-      .replace(/\{(\w+)\}/g, (_, token: string) => tokenValues[token] ?? '')
-      .replace(/[\\/<>:"|?*\p{Cc}]/gu, '_')
-      .replace(/\.{2,}/g, '_')
-      .replace(/^[.\s]+|[.\s]+$/g, '')
+    sanitizeFilenameStem(
+      pattern.replace(
+        /\{(\w+)\}/g,
+        (_, token: string) => tokenValues[token] ?? '',
+      ),
+    )
 
   const stem =
     expand(stemTemplate) || `X-${request.postId}-${request.mediaIndex}`
@@ -160,4 +161,16 @@ export function buildFilename(
   }
 
   return `${safeStem.trimEnd().replace(/\.+$/, '')}${suffix}.${extension}`
+}
+
+/**
+ * Removes path separators, traversal and unsafe characters from a filename stem.
+ * @param stem - Expanded filename without a file extension.
+ * @returns A single path component, possibly empty.
+ */
+export function sanitizeFilenameStem(stem: string) {
+  return stem
+    .replace(/[\\/<>:"|?*\p{Cc}]/gu, '_')
+    .replace(/\.{2,}/g, '_')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
 }

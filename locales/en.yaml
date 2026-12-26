@@ -516,6 +516,34 @@ panel:
   qualityAndProgress: Quality / progress
   toggle: Open or close the media download panel
   views: Download views
+player:
+  adjust: Change volume by 5%
+  blocked: Protected or cross-origin video. Cannot save this frame.
+  close: Close player tools
+  defaultRate: Default speed for new videos
+  download: Download current video
+  enabled: Enable player enhancements
+  exitPip: Exit picture in picture
+  focus: Click the video or focus it with Tab to use shortcuts.
+  frame: Save current frame (PNG)
+  keyboardShortcuts: Keyboard shortcuts
+  loop: Loop video
+  loopVideo: Loop new videos
+  mute: Mute
+  nativePip: Try the browser’s picture-in-picture button.
+  noFrame: Wait for a video frame to load.
+  pauseOffscreen: Pause after 0.5 s fully off screen
+  pip: Picture in picture
+  playPause: Play or pause
+  rate: Playback speed
+  readFailed: Could not load player settings.
+  rememberVolume: Remember volume and mute
+  seek: Seek back or forward 5 seconds
+  showToolsButton: Show player tools button
+  title: Video player
+  tools: Player tools
+  unmute: Unmute
+  volume: Volume
 popup:
   tagline: Images, videos, GIFs and live replays
 quality:

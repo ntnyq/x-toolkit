@@ -516,6 +516,34 @@ panel:
   qualityAndProgress: 選擇畫質／進度
   toggle: 開啟或關閉媒體下載面板
   views: 下載檢視
+player:
+  adjust: 調整音量 5%
+  blocked: 影片受保護或受跨來源限制，無法擷取畫面。
+  close: 關閉播放器工具
+  defaultRate: 新影片預設速度
+  download: 下載目前影片
+  enabled: 啟用播放器增強功能
+  exitPip: 退出子母畫面
+  focus: 點選影片或按 Tab 聚焦影片後使用快速鍵。
+  frame: 儲存目前影格（PNG）
+  keyboardShortcuts: 鍵盤快速鍵
+  loop: 重複播放
+  loopVideo: 預設重複播放新影片
+  mute: 靜音
+  nativePip: 請嘗試瀏覽器內建的子母畫面按鈕。
+  noFrame: 請等待影片畫面載入。
+  pauseOffscreen: 完全離開畫面 0.5 秒後暫停
+  pip: 子母畫面
+  playPause: 播放或暫停
+  rate: 播放速度
+  readFailed: 讀取播放器設定失敗。
+  rememberVolume: 記住音量和靜音狀態
+  seek: 倒轉或快轉 5 秒
+  showToolsButton: 顯示播放器工具按鈕
+  title: 影片播放器
+  tools: 播放器工具
+  unmute: 取消靜音
+  volume: 音量
 popup:
   tagline: 原圖、影片、動圖和直播回放
 quality:

@@ -69,6 +69,7 @@ function canRecord(article: Element) {
  * @param page - Current media snapshot and article subscription.
  * @param open - Opens the selected post with verified media exclusions.
  * @param getEmbeddedViewer - Initial account used until a live viewer message arrives.
+ * @returns Current viewer lookup shared with the player lifecycle when available.
  */
 export function observeBrowsingHistory(
   ctx: ContentScriptContext,
@@ -558,7 +559,14 @@ export function observeBrowsingHistory(
     )
 
     if (result.success) {
+      const previous = identity?.viewerId
+
       identity = result.output.viewer
+
+      if (previous && previous !== identity.viewerId) {
+        page.scan()
+      }
+
       sync()
     }
   })
@@ -620,4 +628,6 @@ export function observeBrowsingHistory(
       cancelAnimationFrame(frame)
     }
   })
+
+  return viewer
 }

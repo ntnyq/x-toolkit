@@ -1,4 +1,5 @@
 import { getPlaybackDelta } from '~/features/browsing-history/utils/visibility'
+import { PLAYER_GROUP } from '~/features/player/native'
 import { isQuotedContent } from './articleMedia'
 import type { ContentScriptContext } from '#imports'
 
@@ -46,7 +47,7 @@ function findPlaybackTarget(event: MouseEvent | KeyboardEvent) {
     return
   }
 
-  return button.closest('[data-testid="videoPlayer"]')?.querySelector('video')
+  return button.closest(PLAYER_GROUP)?.querySelector('video')
 }
 
 /**
@@ -144,7 +145,10 @@ export function observeManualPlayback(
   }
 
   ctx.addEventListener(document, 'click', activate, { capture: true })
-  ctx.addEventListener(document, 'keydown', activate, { capture: true })
+  // Register before the focused player's window capture handler consumes Space.
+  ctx.addEventListener(window, 'keydown', activate, {
+    capture: true,
+  })
 
   for (const name of [
     'timeupdate',

@@ -779,6 +779,20 @@ test('background never starts a download for untrusted senders or URLs', async (
   expect(background.calls.length).toBe(0)
 })
 
+test('opens the fixed player settings section from an X tab', async () => {
+  const background = await createBackground()
+
+  expect(
+    await background.send(
+      { type: 'open-settings', section: 'player' },
+      { id: 'test', url: 'https://x.com/home', tab: {} },
+    ),
+  ).toEqual({ ok: true })
+  expect(background.openedUrls).toEqual([
+    'chrome-extension://test/options.html#player',
+  ])
+})
+
 test('opens settings for this extension on X while rejecting untrusted senders', async () => {
   const background = await createBackground()
   const message = { type: 'open-settings' }
@@ -858,6 +872,7 @@ test('validates management payloads and repeat confirmation before native effect
     { type: 'get-downloads', force: 1 },
     { type: 'clear-downloads', force: null },
     { type: 'open-settings', force: 'true' },
+    { type: 'open-settings', section: 'https://example.com' },
     { type: 'get-downloads', postId: 'invalid' },
     { type: 'download-action', downloadId: 42.5, action: 'pause' },
     { type: 'download-action', downloadId: 42, action: 'erase' },

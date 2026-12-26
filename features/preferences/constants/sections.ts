@@ -3,6 +3,7 @@
  */
 export const sections = [
   { icon: 'download', id: 'downloads', label: 'settings.downloads' },
+  { icon: 'video', id: 'player', label: 'player.title' },
   { icon: 'history', id: 'browsing-history', label: 'browsingHistory.title' },
   { icon: 'palette', id: 'appearance', label: 'theme.title' },
   { icon: 'help', id: 'help', label: 'guide.title' },

@@ -516,6 +516,34 @@ panel:
   qualityAndProgress: 화질 선택 / 진행 상황
   toggle: 미디어 다운로드 패널 열기 또는 닫기
   views: 다운로드 보기
+player:
+  adjust: 음량 5% 조절
+  blocked: 콘텐츠 보호 또는 교차 출처 제한으로 저장할 수 없습니다.
+  close: 플레이어 도구 닫기
+  defaultRate: 새 동영상 기본 속도
+  download: 현재 동영상 다운로드
+  enabled: 플레이어 기능 확장 사용
+  exitPip: 화면 속 화면 종료
+  focus: 동영상을 클릭하거나 Tab으로 포커스를 이동하면 단축키를 사용할 수 있습니다.
+  frame: 현재 프레임 저장(PNG)
+  keyboardShortcuts: 키보드 단축키
+  loop: 반복 재생
+  loopVideo: 새 동영상 반복 재생
+  mute: 음소거
+  nativePip: 브라우저의 화면 속 화면 버튼을 사용해 보세요.
+  noFrame: 동영상이 로드될 때까지 기다려 주세요.
+  pauseOffscreen: 화면을 완전히 벗어나면 0.5초 후 일시 정지
+  pip: 화면 속 화면
+  playPause: 재생 또는 일시 정지
+  rate: 재생 속도
+  readFailed: 플레이어 설정을 읽지 못했습니다.
+  rememberVolume: 음량 및 음소거 상태 기억
+  seek: 5초 뒤로 또는 앞으로
+  showToolsButton: 플레이어 도구 버튼 표시
+  title: 동영상 플레이어
+  tools: 플레이어 도구
+  unmute: 음소거 해제
+  volume: 음량
 popup:
   tagline: 이미지, 동영상, GIF 및 라이브 다시보기
 quality:
