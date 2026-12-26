@@ -42,7 +42,8 @@ archive:
   end: 取得完了
   excluded: 選択解除
   export: 一覧とオフライン索引を出力
-  exportFiles: 5 ファイルを書き出す
+  exportFiles: 書き出す（$1）
+  exportFilesHint: マニフェスト、オフライン索引、データファイルを書き出します。
   exportInterrupted: 書き出しが中断されました。再試行時は保存済みのファイルをスキップします。
   exportNotStarted: 未開始
   failed: 失敗
@@ -122,7 +123,8 @@ archive:
   resume: 収集を再開
   resumeDownload: 保存を再開
   retry: 失敗した項目を再試行
-  retryExport: 残り $1 件を再試行
+  retryExport: 再試行（$1）
+  retryExportHint: 未出力のファイルのみ再試行します。
   review: 要確認
   running: 実行中
   saved: 保存済み
@@ -159,13 +161,16 @@ browsingHistory:
   absent: このページにポストがありません。元のポストを開いてください。
   account: X アカウントを選択
   active: 記録中
-  again: メディアを再選択
+  again: 選び直す
+  againHint: このポストのメディアを選び直します。
   allActions: すべての操作
   allDates: すべての日付
   apply: 適用
   archiveGuide: アーカイブガイド
   archiveHelp: 日付や種類でプロフィールを絞り込み、一括保存してオフライン用の索引を出力できます。
   cleanup: 閲覧履歴を消去
+  cleanupButton: 履歴を消去
+  cleanupHint: 消去する閲覧履歴のデータを選択します。
   clear: 消去する
   clearExcerpts: 抜粋のみ消去
   clearPlays: 再生マークのみ消去
@@ -224,11 +229,13 @@ browsingHistory:
   search: 本文、@投稿者、ポスト ID、リンクで検索
   searchSource: 検索
   settings: 履歴設定
-  start: 範囲を確認して有効にする
+  start: 設定を開く
+  startHint: 設定で記録範囲を確認し、閲覧履歴を有効にします。
   text: テキストのみ
   title: 閲覧履歴
   unknown: X を開いてアカウントを確認し、再試行してください。
-  view: 履歴を表示
+  view: 履歴を見る
+  viewHint: このアカウントの閲覧履歴を新しいタブで開きます。
   walk: 鎌倉駅から海辺まで。
   welcome: X Toolkit へようこそ
   yesterday: 昨日
@@ -328,6 +335,68 @@ changelog:
       timelineDownloadButtons: 新しい X のタイムラインでダウンロードボタンが表示されない、または位置がずれる問題と、一部の動画の読み込み後もボタンが「メディアを検出」のままになる問題を修正しました。
   title: 更新履歴
   view: 更新履歴を見る
+cleanup:
+  actions: ポストの操作
+  active: 選択した項目はすぐに非表示になります。
+  ads: ホームの広告ポストを隠す（試験機能）
+  adsHint: 広告と明示されたポストのみ隠します。広告データは読み込まれる場合があります。
+  affiliations: 所属組織のバッジ
+  after: 現在の設定
+  apply: 一括で非表示
+  badges: アカウントのバッジ
+  before: 元の表示
+  blueChecks: 青い認証マーク
+  confirm: 表示のカスタマイズをオフにして、このセクションの選択をすべて解除しますか？
+  customize: カテゴリ別に設定
+  editHint: オンにした項目を非表示にします。変更は自動保存されます。
+  floatingGrok: Grok のフローティングボタン
+  footer: フッターリンク
+  hideAll: すべて非表示
+  homeSpaces: ホーム上部のスペースのおすすめ
+  inherited: 各項目の設定は保持されます。サイドバーを表示すると編集できます。
+  items: 非表示にする項目
+  liveCards: ホームのライブ放送のおすすめ
+  navCommunities: コミュニティ
+  navGrok: Grok
+  navPremium: プレミアム
+  navigation: ナビゲーションとフローティングボタン
+  news: 今日のニュース
+  officialChecks: 金色とグレーの認証マーク
+  pause: 一時停止
+  pauseHint: 選択を保持したまま非表示の項目を一時的に表示します。
+  paused: 一時停止中です。選択内容は保持されます。
+  postGrok: Grok ボタン
+  posts: ポスト
+  presetHint: おすすめ、Premium、Grok の入口を非表示にします。現在の選択は保持されます。
+  preview: プレビュー（サンプル）
+  profile: プロフィール
+  promoted: 広告
+  readFailed: 表示設定を読み込めませんでした。
+  recommendations: ホームのおすすめユーザー
+  recommended: おすすめ
+  reset: 初期値に戻す
+  resetHint: 表示のカスタマイズをオフにし、すべての選択を解除します。他の設定は変わりません。
+  resume: 再開
+  resumeHint: 保存した設定で表示のカスタマイズを再開します。
+  rightColumn: 右サイドバー
+  showAll: すべて表示
+  sidebar: 右サイドバー全体を隠す
+  sidebarHint: 検索欄も非表示になります。メイン欄の幅は変わりません。
+  sidebarLive: X でライブ放送中
+  spaceCards: ポスト内のスペースカード
+  spaceRings: アイコンのスペース表示
+  spaces: スペース
+  subscribe: サブスクライブ
+  subscribeButton: 有料サブスクリプションボタン
+  subscriberTab: サブスクライバー限定タブ
+  subscribers: 登録者限定
+  subscription: プレミアム登録カード
+  suggestions: おすすめユーザー
+  timeline: ホームタイムライン
+  title: 表示のカスタマイズ
+  trends: トレンド
+  views: 表示回数
+  whole: 全体を非表示
 common:
   cancel: キャンセル
   dismiss: 閉じる
@@ -354,7 +423,7 @@ download:
   label: ダウンロード
   notice: 進捗はブラウザーのダウンロード一覧と同期します。保存する権利のあるコンテンツのみダウンロードしてください。
   now: 今すぐダウンロード
-  pageSelected: 選択したメディアをダウンロード（$1）
+  pageSelected: ダウンロード（$1）
   pauseVideo: 動画 $1 を一時停止
   paused: ダウンロードを一時停止しました。
   postVideoError: 投稿 $1・メディア $2：$3
@@ -506,7 +575,8 @@ page:
   emptyReload: X を再読み込みし、メディアの読み込みを待ってください。
   openPostFirst: まずメディアを含む X のポストを開いてください。
   readFailed: 現在のタブを読み取れません。拡張機能を開き直してください。
-  reloadTab: X のタブを再読み込み
+  reloadTab: 再読み込み
+  reloadTabHint: 現在の X ページを再読み込みしてメディアを再検出します。
   scanning: このページを確認中…
   tab: ページのメディア
   title: このページのメディア
@@ -519,9 +589,12 @@ panel:
 player:
   adjust: 音量を 5% 調整
   blocked: 保護またはオリジンの制限により保存できません。
+  capture: スクショ
+  captureHint: 現在のフレームを PNG 画像として保存します（S）。
   close: ツールを閉じる
   defaultRate: 新しい動画の既定速度
   download: 現在の動画をダウンロード
+  downloadHint: 現在再生中の動画をダウンロードします（D）。
   enabled: プレーヤーの拡張機能を有効にする
   exitPip: ピクチャーインピクチャーを終了
   focus: 動画をクリックするか Tab でフォーカスすると使用できます。

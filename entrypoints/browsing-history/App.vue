@@ -3,6 +3,7 @@ import { ArrowUp, Bookmark, LocateFixed } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import EmptyState from '~/components/shared/EmptyState.vue'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Button } from '~/components/ui/button'
 import {
@@ -380,13 +381,16 @@ watch(viewerId, () => {
             rel="noreferrer"
             >{{ t('common.openX') }}</Button
           >
-          <Button
+          <HintTooltip
             v-else
-            :href="settings"
-            target="_blank"
-            rel="noreferrer"
-            as="a"
-            >{{ t('browsingHistory.start') }}</Button
+            :text="t('browsingHistory.startHint')"
+            ><Button
+              :href="settings"
+              target="_blank"
+              rel="noreferrer"
+              as="a"
+              >{{ t('browsingHistory.start') }}</Button
+            ></HintTooltip
           >
         </EmptyState>
         <section

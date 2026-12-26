@@ -42,7 +42,8 @@ archive:
   end: 수집 완료
   excluded: 선택 해제
   export: 목록과 오프라인 색인 내보내기
-  exportFiles: 파일 5개 내보내기
+  exportFiles: 내보내기 ($1)
+  exportFilesHint: 목록, 오프라인 색인 및 데이터 파일을 내보냅니다.
   exportInterrupted: 내보내기가 중단되었습니다. 다시 시도할 때 이미 저장된 파일은 건너뜁니다.
   exportNotStarted: 시작 전
   failed: 실패
@@ -122,7 +123,8 @@ archive:
   resume: 수집 계속
   resumeDownload: 다운로드 계속
   retry: 실패 항목 재시도
-  retryExport: 남은 파일 $1개 다시 시도
+  retryExport: 재시도 ($1)
+  retryExportHint: 아직 내보내지 못한 파일만 다시 시도합니다.
   review: 확인 필요
   running: 작업 진행 중
   saved: 저장됨
@@ -159,13 +161,16 @@ browsingHistory:
   absent: 현재 페이지에 게시물이 없습니다. 원본을 여세요.
   account: X 계정 선택
   active: 기록 중
-  again: 미디어 다시 선택
+  again: 다시 선택
+  againHint: 이 게시물의 미디어를 다시 선택합니다.
   allActions: 모든 활동
   allDates: 모든 날짜
   apply: 필터 적용
   archiveGuide: 보관 가이드
   archiveHelp: 날짜와 유형별로 프로필 게시물을 필터링합니다. 일괄 저장하고 오프라인 색인을 내보낼 수 있습니다.
   cleanup: 방문 기록 지우기
+  cleanupButton: 기록 삭제
+  cleanupHint: 삭제할 방문 기록 데이터를 선택합니다.
   clear: 삭제 확인
   clearExcerpts: 요약만 지우기
   clearPlays: 재생 표시만 지우기
@@ -224,11 +229,13 @@ browsingHistory:
   search: '본문, @작성자, 게시물 ID 또는 링크 검색'
   searchSource: 검색
   settings: 기록 설정
-  start: 범위 확인 후 사용
+  start: 설정 열기
+  startHint: 설정에서 기록 범위를 확인하고 방문 기록을 켭니다.
   text: 텍스트만
   title: 방문 기록
   unknown: X에서 계정을 확인한 후 다시 시도하세요.
-  view: 방문 기록 보기
+  view: 기록 보기
+  viewHint: 새 탭에서 이 계정의 방문 기록을 엽니다.
   walk: 가마쿠라역에서 바닷가까지.
   welcome: X Toolkit에 오신 것을 환영합니다
   yesterday: 어제
@@ -328,6 +335,68 @@ changelog:
       timelineDownloadButtons: 새로운 X 타임라인에서 다운로드 버튼이 사라지거나 잘못된 위치에 표시되는 문제와 일부 동영상이 로드된 후에도 버튼에 ‘미디어 검색’이 계속 표시되는 문제를 수정했습니다.
   title: 업데이트 내역
   view: 업데이트 내역 보기
+cleanup:
+  actions: 게시물 작업
+  active: 선택한 항목은 즉시 숨겨집니다.
+  ads: 홈 광고 게시물 숨기기(실험적)
+  adsHint: 광고로 명시된 게시물만 숨깁니다. 광고 리소스는 로드될 수 있습니다.
+  affiliations: 소속 조직 배지
+  after: 현재 설정
+  apply: 한 번에 정리
+  badges: 계정 배지
+  before: 원본
+  blueChecks: 파란색 인증 마크
+  confirm: 화면 정리를 끄고 이 섹션의 선택을 모두 해제할까요？
+  customize: 카테고리별 설정
+  editHint: 스위치를 켜면 해당 항목이 숨겨집니다. 변경 사항은 자동 저장됩니다.
+  floatingGrok: Grok 플로팅 버튼
+  footer: 하단 링크
+  hideAll: 모두 숨기기
+  homeSpaces: 홈 상단 스페이스 추천
+  inherited: 각 항목의 설정은 유지됩니다. 사이드바를 표시하면 다시 편집할 수 있습니다.
+  items: 숨길 항목
+  liveCards: 홈 타임라인 생방송 추천 카드
+  navCommunities: 커뮤니티
+  navGrok: Grok
+  navPremium: Premium
+  navigation: 탐색 및 플로팅 버튼
+  news: 오늘의 뉴스
+  officialChecks: 금색 및 회색 인증 마크
+  pause: 일시 중지
+  pauseHint: 선택을 유지한 채 숨긴 항목을 잠시 표시합니다.
+  paused: 일시 중지됨. 선택한 항목은 유지됩니다.
+  postGrok: Grok 버튼
+  posts: 게시물
+  presetHint: 추천 콘텐츠와 Premium 및 Grok 바로가기를 숨깁니다. 기존 선택은 유지됩니다.
+  preview: 미리보기 (예시)
+  profile: 프로필
+  promoted: 광고
+  readFailed: 화면 설정을 불러올 수 없습니다.
+  recommendations: 홈 타임라인의 팔로우 추천
+  recommended: 추천 설정
+  reset: 기본값 복원
+  resetHint: 화면 정리를 끄고 이 섹션의 선택을 모두 해제합니다. 다른 설정은 유지됩니다.
+  resume: 재개
+  resumeHint: 저장한 설정으로 화면 정리를 재개합니다.
+  rightColumn: 오른쪽 사이드바
+  showAll: 모두 표시
+  sidebar: 오른쪽 사이드바 전체 숨기기
+  sidebarHint: 검색창도 숨깁니다. 본문 너비는 유지됩니다.
+  sidebarLive: X에서 생방송 중
+  spaceCards: 게시물의 스페이스 카드
+  spaceRings: 프로필 사진의 스페이스 표시
+  spaces: 스페이스
+  subscribe: 구독
+  subscribeButton: 유료 구독 버튼
+  subscriberTab: 구독자 전용 탭
+  subscribers: 구독자 전용
+  subscription: Premium 구독 카드
+  suggestions: 팔로우 추천
+  timeline: 홈 타임라인
+  title: 화면 정리
+  trends: 트렌드
+  views: 조회수
+  whole: 전체 숨김
 common:
   cancel: 취소
   dismiss: 닫기
@@ -354,7 +423,7 @@ download:
   label: 다운로드
   notice: 진행 상황은 브라우저 다운로드 목록과 동기화됩니다. 저장할 권한이 있는 콘텐츠만 다운로드하세요.
   now: 바로 다운로드
-  pageSelected: 선택한 미디어 다운로드 ($1)
+  pageSelected: 다운로드 ($1)
   pauseVideo: 동영상 $1 일시 정지
   paused: 다운로드를 일시 정지했습니다.
   postVideoError: '게시물 $1 · 미디어 $2: $3'
@@ -506,7 +575,8 @@ page:
   emptyReload: X 페이지를 새로고침하고 미디어가 로드될 때까지 기다리세요.
   openPostFirst: 먼저 미디어이 있는 X 게시물을 여세요.
   readFailed: 현재 탭을 읽을 수 없습니다. 확장 프로그램을 다시 여세요.
-  reloadTab: X 탭 새로고침
+  reloadTab: 새로고침
+  reloadTabHint: 현재 X 페이지를 새로고침하고 미디어를 다시 찾습니다.
   scanning: 현재 페이지 검색 중…
   tab: 페이지 미디어
   title: 현재 페이지의 미디어
@@ -519,9 +589,12 @@ panel:
 player:
   adjust: 음량 5% 조절
   blocked: 콘텐츠 보호 또는 교차 출처 제한으로 저장할 수 없습니다.
+  capture: 캡처
+  captureHint: 현재 동영상 프레임을 PNG 이미지로 저장합니다 (S).
   close: 플레이어 도구 닫기
   defaultRate: 새 동영상 기본 속도
   download: 현재 동영상 다운로드
+  downloadHint: 현재 재생 중인 동영상을 다운로드합니다 (D).
   enabled: 플레이어 기능 확장 사용
   exitPip: 화면 속 화면 종료
   focus: 동영상을 클릭하거나 Tab으로 포커스를 이동하면 단축키를 사용할 수 있습니다.

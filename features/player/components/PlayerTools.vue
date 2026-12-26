@@ -9,9 +9,11 @@ import {
 import { useTimeoutFn } from '@vueuse/core'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
+import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { usePageTheme } from '~/entrypoints/content/usePageTheme'
 import { useQuickDownload } from '~/features/media-selection/composables/useQuickDownload'
@@ -116,6 +118,9 @@ const launcherRef = useTemplateRef('launcherRef')
  * Top-layer element escapes the native player's clipping boundary.
  */
 const panelRef = useTemplateRef('panelRef')
+
+// Keep tooltips in the player's top layer and inside its shadow root.
+provideOverlayTarget(panelRef)
 
 /**
  * Pointer or keyboard presence in the native controls.
@@ -603,29 +608,32 @@ watch(
       <header class="flex items-center justify-between">
         <strong>{{ t('player.tools') }}</strong>
         <div>
-          <Button
-            @click="execute('settings', $event)"
-            :aria-label="t('common.settings')"
-            variant="ghost"
-            size="icon-sm"
-            ><UiIcon name="settings" /></Button
-          ><Button
-            @click="close"
-            :aria-label="t('player.close')"
-            variant="ghost"
-            size="icon-sm"
-            ><UiIcon name="close"
-          /></Button>
+          <HintTooltip :text="t('common.settings')"
+            ><Button
+              @click="execute('settings', $event)"
+              :aria-label="t('common.settings')"
+              variant="ghost"
+              size="icon-sm"
+              ><UiIcon name="settings" /></Button></HintTooltip
+          ><HintTooltip :text="t('player.close')"
+            ><Button
+              @click="close"
+              :aria-label="t('player.close')"
+              variant="ghost"
+              size="icon-sm"
+              ><UiIcon name="close" /></Button
+          ></HintTooltip>
         </div>
       </header>
       <div class="my-3 flex items-center gap-3">
-        <Button
-          @click="adjust()"
-          :aria-label="t(state.muted ? 'player.unmute' : 'player.mute')"
-          variant="secondary"
-          size="icon-sm"
-          ><component :is="state.muted ? VolumeX : Volume2"
-        /></Button>
+        <HintTooltip :text="t(state.muted ? 'player.unmute' : 'player.mute')"
+          ><Button
+            @click="adjust()"
+            :aria-label="t(state.muted ? 'player.unmute' : 'player.mute')"
+            variant="secondary"
+            size="icon-sm"
+            ><component :is="state.muted ? VolumeX : Volume2" /></Button
+        ></HintTooltip>
         <Slider
           @update:model-value="$event?.length && adjust($event[0])"
           :aria-label="t('player.volume')"
@@ -668,15 +676,33 @@ watch(
         >
           {{ t('player.nativePip') }}
         </p>
-        <Button
-          @click="execute('s', $event)"
-          variant="secondary"
-          ><Camera />{{ t('player.frame') }}</Button
+        <HintTooltip
+          :text="
+            t(
+              preferences.keyboardShortcuts
+                ? 'player.captureHint'
+                : 'player.frame',
+            )
+          "
+          ><Button
+            @click="execute('s', $event)"
+            variant="secondary"
+            ><Camera />{{ t('player.capture') }}</Button
+          ></HintTooltip
         >
-        <Button
-          @click="execute('d', $event)"
-          :disabled="!index || isPending"
-          ><UiIcon name="download" />{{ t('player.download') }}</Button
+        <HintTooltip
+          :text="
+            t(
+              preferences.keyboardShortcuts
+                ? 'player.downloadHint'
+                : 'player.download',
+            )
+          "
+          ><Button
+            @click="execute('d', $event)"
+            :disabled="!index || isPending"
+            ><UiIcon name="download" />{{ t('download.label') }}</Button
+          ></HintTooltip
         >
       </div>
     </div>

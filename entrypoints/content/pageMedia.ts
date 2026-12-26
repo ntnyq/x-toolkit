@@ -68,11 +68,13 @@ function readPageBroadcastReplay(broadcastId: string) {
  *
  * @param ctx - WXT context controlling page events and resource invalidation.
  * @param onProfile - Receives embedded page data for profile extraction.
+ * @param filterArticles - Reconciles hidden rows before distributing the shared scan.
  * @returns The snapshot and operations for observing, scanning, and requesting captured posts.
  */
 export function createPageMedia(
   ctx: ContentScriptContext,
   onProfile?: (payload: unknown) => void,
+  filterArticles?: (articles: Element[]) => Element[],
 ) {
   const replayByPostId = new Map<string, BroadcastReplay>()
   const postById = new Map<
@@ -181,7 +183,8 @@ export function createPageMedia(
       visiblePostIds.add(currentPostId)
     }
 
-    const articles = [...document.querySelectorAll('article')]
+    const nodes = [...document.querySelectorAll('article')]
+    const articles = filterArticles?.(nodes) ?? nodes
 
     for (const article of articles) {
       const { ids, post } = readArticleMedia(
@@ -330,6 +333,25 @@ export function createPageMedia(
   requestCachedMedia()
 
   /**
+   * Reconfigure the body subscription without dropping queued media mutations.
+   * @param timeline - Whether home rows require disclosure and tab updates.
+   */
+  function observeBody(timeline = false) {
+    const attributeFilter = ['src', 'href', 'data-href', 'poster']
+
+    if (timeline) {
+      attributeFilter.push('data-testid', 'aria-selected')
+    }
+
+    observer?.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter,
+    })
+  }
+
+  /**
    * Observes timeline mutations and invokes the subscriber after each completed scan.
    * The mutation observer is disconnected when the content-script context is invalidated.
    *
@@ -356,12 +378,7 @@ export function createPageMedia(
       )
     })
 
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['src', 'href', 'data-href', 'poster'],
-    })
+    observeBody()
 
     if (document.head) {
       observer.observe(document.head, {
@@ -453,6 +470,7 @@ export function createPageMedia(
     findVisibleReplay,
     findVisibleHlsVideo,
     observe,
+    observeBody,
     scan,
     requestCachedMedia,
   }

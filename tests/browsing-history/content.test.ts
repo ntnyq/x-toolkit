@@ -128,6 +128,7 @@ function createHistoryPage(
     findVisibleReplay: vi.fn(),
     findVisibleHlsVideo: vi.fn(),
     requestCachedMedia: vi.fn(),
+    observeBody: vi.fn(),
     scan() {
       scan()
 

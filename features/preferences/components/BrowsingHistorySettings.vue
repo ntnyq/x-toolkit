@@ -4,6 +4,7 @@ import { refDebounced } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import DateRangePicker from '~/components/shared/DateRangePicker.vue'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import {
@@ -421,21 +422,27 @@ watch(
             @{{ preferences.handle }}
           </p>
         </div>
-        <Button
-          :href="`/browsing-history.html?viewer=${viewerId}`"
-          as="a"
-          target="_blank"
-          rel="noreferrer"
-          size="sm"
-          ><UiIcon name="history" />{{ t('browsingHistory.view') }}</Button
+        <HintTooltip :text="t('browsingHistory.viewHint')"
+          ><Button
+            :href="`/browsing-history.html?viewer=${viewerId}`"
+            as="a"
+            target="_blank"
+            rel="noreferrer"
+            size="sm"
+            ><UiIcon name="history" />{{ t('browsingHistory.view') }}</Button
+          ></HintTooltip
         >
-        <Button
-          @click="promptChange('cleanup')"
-          :disabled="!count || busy"
-          variant="outline"
-          size="sm"
-          class="text-destructive"
-          ><UiIcon name="trash" />{{ t('browsingHistory.cleanup') }}</Button
+        <HintTooltip :text="t('browsingHistory.cleanupHint')"
+          ><Button
+            @click="promptChange('cleanup')"
+            :disabled="!count || busy"
+            variant="outline"
+            size="sm"
+            class="text-destructive"
+            ><UiIcon name="trash" />{{
+              t('browsingHistory.cleanupButton')
+            }}</Button
+          ></HintTooltip
         >
       </Card>
     </template>

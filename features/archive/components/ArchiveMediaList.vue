@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from '@lucide/vue'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -539,19 +540,21 @@ defineExpose({
           >{{ total ? offset + 1 : 0 }}–{{ Math.min(offset + pageSize, total) }}
           / {{ total }}</span
         >
-        <PaginationPrevious
-          :disabled="!offset || loading"
-          :aria-label="i18n.t('archive.prevPage')"
-          size="icon-sm"
-          class="px-0 sm:pr-0"
-          ><ChevronLeft
-        /></PaginationPrevious>
-        <PaginationNext
-          :disabled="offset + pageSize >= total || loading"
-          :aria-label="i18n.t('archive.nextPage')"
-          size="icon-sm"
-          class="px-0 sm:pr-0"
-          ><ChevronRight /></PaginationNext
+        <HintTooltip :text="i18n.t('archive.prevPage')"
+          ><PaginationPrevious
+            :disabled="!offset || loading"
+            :aria-label="i18n.t('archive.prevPage')"
+            size="icon-sm"
+            class="px-0 sm:pr-0"
+            ><ChevronLeft /></PaginationPrevious
+        ></HintTooltip>
+        <HintTooltip :text="i18n.t('archive.nextPage')"
+          ><PaginationNext
+            :disabled="offset + pageSize >= total || loading"
+            :aria-label="i18n.t('archive.nextPage')"
+            size="icon-sm"
+            class="px-0 sm:pr-0"
+            ><ChevronRight /></PaginationNext></HintTooltip
       ></Pagination>
     </TabsContent>
   </Tabs>

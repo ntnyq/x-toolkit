@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import EmptyState from '~/components/shared/EmptyState.vue'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { ScrollArea } from '~/components/ui/scroll-area'
 import { Skeleton } from '~/components/ui/skeleton'
@@ -139,12 +140,13 @@ watch(
         :title="i18n.t('page.connectionUnavailable')"
         :description="requestError"
       >
-        <Button
-          @click="emit('reloadTab')"
+        <HintTooltip
           v-if="canReloadTab"
+          :text="i18n.t('page.reloadTabHint')"
+          ><Button @click="emit('reloadTab')">
+            {{ i18n.t('page.reloadTab') }}
+          </Button></HintTooltip
         >
-          {{ i18n.t('page.reloadTab') }}
-        </Button>
         <Button
           v-else
           as="a"

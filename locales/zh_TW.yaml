@@ -42,7 +42,8 @@ archive:
   end: 來源已讀完
   excluded: 未選取
   export: 匯出清單與離線索引
-  exportFiles: 匯出 5 個檔案
+  exportFiles: 匯出（$1）
+  exportFilesHint: 匯出封存清單、離線索引和資料檔案。
   exportInterrupted: 匯出中斷。重試時會略過已儲存的檔案。
   exportNotStarted: 尚未開始
   failed: 失敗
@@ -122,7 +123,8 @@ archive:
   resume: 繼續收集
   resumeDownload: 繼續下載
   retry: 重試失敗項目
-  retryExport: 重試剩餘 $1 個檔案
+  retryExport: 重試（$1）
+  retryExportHint: 只重試尚未匯出的檔案。
   review: 待核對
   running: 工作執行中
   saved: 已儲存
@@ -159,13 +161,16 @@ browsingHistory:
   absent: 目前頁面找不到此貼文，請開啟原貼文。
   account: 選擇 X 帳號
   active: 正在記錄
-  again: 再次選擇媒體
+  again: 重新選擇
+  againHint: 重新選擇這則貼文中的媒體。
   allActions: 所有行為
   allDates: 所有日期
   apply: 套用篩選
   archiveGuide: 檢視封存指南
   archiveHelp: 依日期和媒體類型篩選個人頁面的貼文。批次儲存媒體，匯出索引後可離線瀏覽。
   cleanup: 清除瀏覽紀錄
+  cleanupButton: 清除紀錄
+  cleanupHint: 選擇要清除的瀏覽紀錄資料。
   clear: 確認清除
   clearExcerpts: 僅清除摘要
   clearPlays: 僅清除播放標記
@@ -224,11 +229,13 @@ browsingHistory:
   search: 搜尋內文摘要、@作者、貼文 ID 或連結
   searchSource: 搜尋
   settings: 紀錄設定
-  start: 檢視範圍並開啟
+  start: 前往設定
+  startHint: 前往設定查看記錄範圍並啟用瀏覽紀錄。
   text: 純文字
   title: 瀏覽紀錄
   unknown: 請開啟 X，確認目前帳號後重試。
-  view: 檢視瀏覽紀錄
+  view: 查看紀錄
+  viewHint: 在新分頁開啟此帳號的瀏覽紀錄。
   walk: 從鎌倉站走到海邊。
   welcome: 歡迎使用 X 工具箱
   yesterday: 昨天
@@ -328,6 +335,68 @@ changelog:
       timelineDownloadButtons: 修正新版 X 時間軸中下載按鈕消失或位置錯誤，以及部分影片載入後按鈕仍顯示「偵測媒體」的問題。
   title: 更新日誌
   view: 查看更新日誌
+cleanup:
+  actions: 貼文操作
+  active: 選取的內容會立即隱藏。
+  ads: 隱藏首頁推廣貼文（實驗性）
+  adsHint: 僅隱藏有明確廣告標記的貼文。廣告資源仍可能載入。
+  affiliations: 公司或組織徽標
+  after: 目前設定
+  apply: 一鍵精簡
+  badges: 帳號標誌
+  before: 原始介面
+  blueChecks: 藍色認證標誌
+  confirm: 關閉介面精簡並清除本頁所有選項？
+  customize: 依分類調整
+  editHint: 開啟開關即可隱藏對應內容，變更會自動儲存。
+  floatingGrok: Grok 浮動按鈕
+  footer: 頁尾連結
+  hideAll: 全部隱藏
+  homeSpaces: 首頁頂端的 Space 推薦
+  inherited: 已保留各模組的設定，顯示右側欄後可繼續調整。
+  items: 隱藏項目
+  liveCards: 首頁時間軸的直播推薦卡片
+  navCommunities: 社群
+  navGrok: Grok
+  navPremium: Premium
+  navigation: 導覽與浮動入口
+  news: 今日新聞
+  officialChecks: 金色和灰色認證標誌
+  pause: 暫停
+  pauseHint: 暫時顯示已隱藏的內容，保留所有選擇。
+  paused: 已暫停，保留目前選項。
+  postGrok: Grok 按鈕
+  posts: 貼文
+  presetHint: 隱藏推薦內容、Premium 和 Grok 入口，保留現有選擇。
+  preview: 效果預覽（模擬）
+  profile: 個人檔案
+  promoted: 廣告
+  readFailed: 無法讀取介面精簡設定。
+  recommendations: 首頁時間軸中的推薦跟隨
+  recommended: 推薦方案
+  reset: 恢復預設
+  resetHint: 關閉介面精簡並清除所有精簡選項，其他設定保持不變。
+  resume: 繼續
+  resumeHint: 依照已儲存的設定繼續精簡介面。
+  rightColumn: 右側欄
+  showAll: 全部顯示
+  sidebar: 隱藏整個右側欄
+  sidebarHint: 同時隱藏搜尋框，主欄寬度保持不變。
+  sidebarLive: 正在直播
+  spaceCards: 貼文中的 Space 卡片
+  spaceRings: 頭像上的 Space 提示圈
+  spaces: Space
+  subscribe: 訂閱
+  subscribeButton: 付費訂閱按鈕
+  subscriberTab: 訂閱者專屬分頁
+  subscribers: 訂閱者專屬
+  subscription: Premium 訂閱卡片
+  suggestions: 推薦跟隨
+  timeline: 首頁時間軸
+  title: 介面精簡
+  trends: 流行趨勢
+  views: 觀看次數
+  whole: 整欄隱藏
 common:
   cancel: 取消
   dismiss: 略過
@@ -354,7 +423,7 @@ download:
   label: 下載
   notice: 進度與瀏覽器下載清單同步。僅下載你有權儲存的內容。
   now: 一鍵下載
-  pageSelected: 下載所選媒體（$1）
+  pageSelected: 下載（$1）
   pauseVideo: 暫停影片 $1
   paused: 下載已暫停。
   postVideoError: 貼文 $1 · 媒體 $2：$3
@@ -506,7 +575,8 @@ page:
   emptyReload: 請重新整理 X 頁面並等待媒體載入。
   openPostFirst: 請先開啟包含媒體的 X 貼文。
   readFailed: 無法讀取目前分頁，請重新開啟擴充功能。
-  reloadTab: 重新整理 X 頁面
+  reloadTab: 重新整理
+  reloadTabHint: 重新整理目前的 X 頁面並重新偵測媒體。
   scanning: 正在偵測目前頁面…
   tab: 頁面媒體
   title: 目前頁面的媒體
@@ -519,9 +589,12 @@ panel:
 player:
   adjust: 調整音量 5%
   blocked: 影片受保護或受跨來源限制，無法擷取畫面。
+  capture: 截圖
+  captureHint: 將目前的影片影格儲存為 PNG 圖片（S）。
   close: 關閉播放器工具
   defaultRate: 新影片預設速度
   download: 下載目前影片
+  downloadHint: 下載目前播放的影片（D）。
   enabled: 啟用播放器增強功能
   exitPip: 退出子母畫面
   focus: 點選影片或按 Tab 聚焦影片後使用快速鍵。

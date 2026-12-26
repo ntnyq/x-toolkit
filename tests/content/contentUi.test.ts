@@ -161,9 +161,11 @@ async function createContent(
     return control
   }
 
+  let hidden = false
+
   function scan() {
     for (const callback of subscribers) {
-      callback(article.isConnected ? articles : [])
+      callback(!hidden && article.isConnected ? articles : [])
     }
   }
 
@@ -331,6 +333,10 @@ async function createContent(
     },
     attached,
     scan,
+    setHidden(value: boolean) {
+      hidden = value
+      scan()
+    },
     get actions() {
       return actions
     },
@@ -657,3 +663,20 @@ test('restores the same archive panel when X removes it during hydration', async
   content.scan()
   expect(content.append).toHaveBeenCalledExactlyOnceWith(content.panelHost)
 })
+
+test.for([false, true])(
+  'hidden connected articles release controls even with a pending mount (%s)',
+  async (pending, { onTestFinished }) => {
+    const content = await createContent(false, pending)
+
+    onTestFinished(() => content.stop())
+    content.setHidden(true)
+    content.releaseControl()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(content.created[1]?.removed).toBe(true)
+    expect(content.attached.size).toBe(0)
+    content.setHidden(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(content.attached.size).toBe(1)
+  },
+)

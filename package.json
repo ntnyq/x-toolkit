@@ -80,6 +80,7 @@
     "eslint-plugin-better-tailwindcss": "^4.12.0",
     "fake-indexeddb": "^6.2.9",
     "husky": "^9.1.7",
+    "linkedom": "0.18.15",
     "nano-staged": "^1.0.2",
     "oxfmt": "^0.84.0",
     "tailwindcss": "^4.3.5",

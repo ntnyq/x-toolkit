@@ -39,3 +39,31 @@ changes:
       - features/player/frame.ts
       - features/player/native.ts
     commits: []
+  - id: interface-cleanup
+    type: changelog.feature
+    messages:
+      en: Preview a simpler X layout in Settings → Interface cleanup. Apply the recommended settings in one click or choose what to hide by category. Pause and resume without losing your choices.
+      zh_CN: 在「设置 → 界面精简」中预览精简效果，一键应用推荐方案，或按分类选择要隐藏的内容。暂停后可随时继续，保留原有选择。
+      zh_TW: 在「設定 → 介面精簡」中預覽精簡效果，一鍵套用推薦方案，或依分類選擇要隱藏的內容。暫停後可隨時繼續，保留原有選擇。
+      ja: 「設定 → 表示のカスタマイズ」でプレビューを確認し、おすすめの設定を一括で適用するか、非表示にする項目をカテゴリ別に選べます。選択を保持したまま一時停止や再開もできます。
+      ko: 설정 → 화면 정리에서 변경 결과를 미리 보고 추천 설정을 한 번에 적용하거나 숨길 항목을 카테고리별로 선택할 수 있습니다. 선택을 유지한 채 일시 중지하거나 재개할 수 있습니다.
+    paths:
+      - entrypoints/content/cleanup/index.ts
+      - features/preferences/components/CleanupSettings.vue
+      - features/preferences/components/CleanupPreview.vue
+      - features/preferences/constants/cleanup.ts
+    commits: []
+  - id: concise-action-labels
+    type: changelog.improvement
+    messages:
+      en: Shorter buttons in the player, downloads, browsing history and archives show more details on hover or keyboard focus. Batch actions display the number of items.
+      zh_CN: 精简播放器、下载、浏览历史和归档按钮的文字。鼠标悬停或键盘聚焦时可查看操作说明，批量操作会显示数量。
+      zh_TW: 精簡播放器、下載、瀏覽紀錄和封存按鈕的文字。滑鼠懸停或鍵盤聚焦時可查看操作說明，批次操作會顯示數量。
+      ja: プレーヤー、ダウンロード、閲覧履歴、アーカイブのボタン名を短くしました。ポインターを合わせるかキーボードでフォーカスすると説明が表示され、一括操作では対象件数も確認できます。
+      ko: 플레이어, 다운로드, 방문 기록 및 보관함의 버튼 문구를 줄였습니다. 마우스를 올리거나 키보드로 포커스를 이동하면 설명이 표시되며 일괄 작업 버튼에서 항목 수도 확인할 수 있습니다.
+    paths:
+      - features/player/components/PlayerTools.vue
+      - features/archive/components/ArchiveProgress.vue
+      - features/media-selection/components/PageMediaList.vue
+      - features/preferences/components/BrowsingHistorySettings.vue
+    commits: []

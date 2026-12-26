@@ -9,7 +9,7 @@ import type { ContentScriptContext } from '#imports'
  * @param event - Captured click or keyboard event before X handles it.
  * @returns The intended video when the gesture can start playback.
  */
-function findPlaybackTarget(event: MouseEvent | KeyboardEvent) {
+export function findPlaybackTarget(event: MouseEvent | KeyboardEvent) {
   const target = event.target
 
   if (

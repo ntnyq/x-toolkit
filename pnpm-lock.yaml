@@ -285,6 +285,9 @@ importers:
       husky:
         specifier: ^9.1.7
         version: 9.1.7
+      linkedom:
+        specifier: 0.18.15
+        version: 0.18.15
       nano-staged:
         specifier: ^1.0.2
         version: 1.0.2

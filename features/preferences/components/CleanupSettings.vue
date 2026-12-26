@@ -1,0 +1,311 @@
+<script lang="ts" setup>
+import { ChevronRight, WandSparkles } from '@lucide/vue'
+import { computed, nextTick, shallowRef } from 'vue'
+import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '~/components/ui/alert-dialog'
+import { Button } from '~/components/ui/button'
+import { Card } from '~/components/ui/card'
+import { Switch } from '~/components/ui/switch'
+import UiIcon from '~/components/UiIcon.vue'
+import {
+  cleanupFields,
+  useCleanupPreferences,
+} from '../composables/useCleanupPreferences'
+import { cleanupGroups, recommendedRules } from '../constants/cleanup'
+import CleanupPreview from './CleanupPreview.vue'
+import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
+
+/**
+ * Storage notifications also update the preview after edits in another tab.
+ */
+const { preferences, paused, ready, failed, save, saveRules } =
+  useCleanupPreferences()
+
+/**
+ * An absent group shows the overview without individual switches.
+ */
+const group = shallowRef<CleanupGroup>()
+
+/**
+ * Only count configured rules. Pausing leaves the selection intact.
+ */
+const selected = computed(() =>
+  cleanupFields.filter(key => key !== 'enabled' && preferences.value[key]),
+)
+
+/**
+ * Show the preset before the first action, then the user's actual configuration.
+ */
+const suggest = computed(
+  () => !group.value && !selected.value.length && !paused.value,
+)
+
+/**
+ * Keep the primary action available until all recommended rules are selected.
+ */
+const canApply = computed(() =>
+  recommendedRules.some(key => !preferences.value[key]),
+)
+
+/**
+ * Hiding the column preserves child selections until it is shown again.
+ */
+const wholeSidebar = computed(
+  () => group.value?.id === 'rightColumn' && preferences.value.sidebar,
+)
+
+/**
+ * Avoid displaying inactive child switches behind a hidden sidebar.
+ */
+const editableRules = computed<readonly CleanupRule[]>(() =>
+  wholeSidebar.value ? ['sidebar'] : (group.value?.keys ?? []),
+)
+
+/**
+ * The column switch alone already hides the whole category.
+ */
+const allHidden = computed(
+  () =>
+    wholeSidebar.value
+    || (!!group.value
+      && countSelected(group.value) === group.value.keys.length),
+)
+
+/**
+ * Explain what editing or applying a preset will do in the current state.
+ */
+const hint = computed(() => {
+  if (paused.value) {
+    return 'cleanup.paused'
+  }
+
+  if (group.value) {
+    return 'cleanup.editHint'
+  }
+
+  return canApply.value ? 'cleanup.presetHint' : 'cleanup.active'
+})
+
+/**
+ * @param item - Category whose switches will be counted.
+ * @returns Number of explicitly selected switches in this category.
+ */
+function countSelected(item: CleanupGroup) {
+  return item.keys.filter(key => preferences.value[key]).length
+}
+
+/**
+ * @param item - Open this editor or return to the overview.
+ */
+async function openGroup(item?: CleanupGroup) {
+  const target = item ? 'cleanup-back' : `cleanup-${group.value?.id}`
+
+  group.value = item
+  await nextTick()
+  document
+    .querySelector<HTMLElement>(`#${target}`)
+    ?.focus({ preventScroll: true })
+  document
+    .querySelector('#cleanup-heading')
+    ?.scrollIntoView({ block: 'nearest' })
+}
+
+/**
+ * A first manual selection activates cleanup. Preserve a deliberate pause.
+ * @param keys - Current setting or all rules in its category.
+ * @param hidden - Whether to hide the selected controls.
+ */
+function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
+  // A whole-column hide must not overwrite individual module choices.
+  if (hidden && keys.includes('sidebar')) {
+    keys = ['sidebar']
+  }
+
+  saveRules(keys, hidden, hidden && !selected.value.length && !paused.value)
+}
+</script>
+
+<template>
+  <section class="grid min-w-0 gap-4">
+    <div
+      id="cleanup-heading"
+      class="flex flex-wrap items-center justify-between gap-3"
+    >
+      <div class="flex items-center gap-2">
+        <HintTooltip
+          v-if="group"
+          :text="i18n.t('cleanup.title')"
+          ><Button
+            @click="openGroup()"
+            :aria-label="i18n.t('cleanup.title')"
+            id="cleanup-back"
+            variant="outline"
+            size="icon-sm"
+            ><UiIcon name="back" /></Button
+        ></HintTooltip>
+        <h2 class="text-xl font-semibold">
+          {{ i18n.t(group ? `cleanup.${group.id}` : 'cleanup.title') }}
+        </h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <HintTooltip
+          v-if="selected.length || paused"
+          :text="
+            i18n.t(
+              preferences.enabled ? 'cleanup.pauseHint' : 'cleanup.resumeHint',
+            )
+          "
+          ><Button
+            @click="save(['enabled', !preferences.enabled])"
+            :disabled="!ready"
+            variant="outline"
+            ><UiIcon :name="preferences.enabled ? 'pause' : 'play'" />{{
+              i18n.t(preferences.enabled ? 'cleanup.pause' : 'cleanup.resume')
+            }}</Button
+          ></HintTooltip
+        >
+        <Button
+          @click="saveRules(recommendedRules, true, true)"
+          v-if="!group && canApply"
+          :disabled="!ready"
+          ><WandSparkles aria-hidden="true" />{{
+            i18n.t('cleanup.apply')
+          }}</Button
+        >
+      </div>
+    </div>
+    <p
+      class="text-sm text-muted-foreground"
+      aria-live="polite"
+    >
+      {{ i18n.t(hint) }}
+    </p>
+    <p
+      v-if="failed"
+      role="alert"
+      class="text-destructive"
+    >
+      {{ i18n.t(ready ? 'settings.saveFailed' : 'cleanup.readFailed') }}
+    </p>
+    <CleanupPreview
+      :group="group?.id"
+      :preferences
+      :suggest
+    />
+    <template v-if="group">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-semibold">{{ i18n.t('cleanup.items') }}</h3>
+        <Button
+          @click="changeRules(group.keys, !allHidden)"
+          :disabled="!ready"
+          size="sm"
+          variant="ghost"
+          >{{
+            i18n.t(allHidden ? 'cleanup.showAll' : 'cleanup.hideAll')
+          }}</Button
+        >
+      </div>
+      <Card class="gap-0 divide-y px-4 py-0 text-sm">
+        <label
+          v-for="key in editableRules"
+          :key
+          class="flex items-center justify-between gap-3 py-3.5"
+        >
+          <span class="grid gap-1"
+            >{{ i18n.t(`cleanup.${key}`) }}
+            <span
+              v-if="key === 'sidebar' || key === 'ads'"
+              class="text-xs text-muted-foreground"
+              >{{
+                i18n.t(
+                  key === 'ads' ? 'cleanup.adsHint' : 'cleanup.sidebarHint',
+                )
+              }}</span
+            >
+          </span>
+          <Switch
+            @update:model-value="changeRules([key], $event)"
+            :aria-label="i18n.t(`cleanup.${key}`)"
+            :disabled="!ready"
+            :model-value="preferences[key]"
+          />
+        </label>
+        <p
+          v-if="wholeSidebar"
+          class="py-3 text-xs text-muted-foreground"
+        >
+          {{ i18n.t('cleanup.inherited') }}
+        </p>
+      </Card>
+    </template>
+    <template v-else>
+      <h3 class="mt-1 font-semibold">{{ i18n.t('cleanup.customize') }}</h3>
+      <Card class="gap-0 divide-y overflow-hidden py-0">
+        <Button
+          @click="openGroup(item)"
+          v-for="item in cleanupGroups"
+          :key="item.id"
+          :id="`cleanup-${item.id}`"
+          variant="ghost"
+          class="h-auto w-full justify-start gap-3 rounded-none px-4 py-3 text-left whitespace-normal focus-visible:ring-inset"
+        >
+          <component
+            :is="item.icon"
+            class="size-4.5 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span class="flex-1">{{ i18n.t(`cleanup.${item.id}`) }}</span>
+          <span
+            :class="
+              countSelected(item) ? 'font-semibold' : 'text-muted-foreground'
+            "
+            class="text-xs tabular-nums"
+            >{{
+              item.id === 'rightColumn' && preferences.sidebar
+                ? i18n.t('cleanup.whole')
+                : `${countSelected(item)} / ${item.keys.length}`
+            }}</span
+          >
+          <ChevronRight
+            class="text-muted-foreground"
+            aria-hidden="true"
+          />
+        </Button>
+      </Card>
+    </template>
+    <AlertDialog v-if="!group && (selected.length || paused)">
+      <HintTooltip :text="i18n.t('cleanup.resetHint')">
+        <AlertDialogTrigger as-child
+          ><Button
+            :disabled="!ready"
+            class="justify-self-end"
+            variant="ghost"
+            >{{ i18n.t('cleanup.reset') }}</Button
+          ></AlertDialogTrigger
+        >
+      </HintTooltip>
+      <AlertDialogContent
+        ><AlertDialogTitle>{{ i18n.t('cleanup.reset') }}</AlertDialogTitle>
+        <AlertDialogDescription>{{
+          i18n.t('cleanup.confirm')
+        }}</AlertDialogDescription>
+        <AlertDialogFooter
+          ><AlertDialogCancel>{{ i18n.t('common.cancel') }}</AlertDialogCancel
+          ><AlertDialogAction @click="save()">{{
+            i18n.t('cleanup.reset')
+          }}</AlertDialogAction></AlertDialogFooter
+        ></AlertDialogContent
+      >
+    </AlertDialog>
+  </section>
+</template>

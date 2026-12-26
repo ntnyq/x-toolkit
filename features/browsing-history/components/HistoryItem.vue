@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 import { formatDurationClock } from '@ntnyq/utils'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import {
@@ -323,13 +324,14 @@ const { t } = i18n
             />{{ actionLabel }}
           </Button>
           <DropdownMenu
-            ><DropdownMenuTrigger as-child
-              ><Button
-                :aria-label="t('common.more')"
-                variant="ghost"
-                size="icon-sm"
-                ><UiIcon name="more" /></Button
-            ></DropdownMenuTrigger>
+            ><HintTooltip :text="t('common.more')"
+              ><DropdownMenuTrigger as-child
+                ><Button
+                  :aria-label="t('common.more')"
+                  variant="ghost"
+                  size="icon-sm"
+                  ><UiIcon name="more" /></Button></DropdownMenuTrigger
+            ></HintTooltip>
             <DropdownMenuContent align="end">
               <DropdownMenuItem @select="emit('copy', link)"
                 ><Link />{{ t('browsingHistory.copy') }}</DropdownMenuItem
@@ -356,12 +358,16 @@ const { t } = i18n
       >
         <div class="flex flex-wrap items-center justify-between py-1">
           <strong>{{ t('browsingHistory.details') }}</strong
-          ><Button
-            @click="emit('select')"
-            size="sm"
-            variant="ghost"
-            class="text-xs"
-            ><UiIcon name="download" />{{ t('browsingHistory.again') }}</Button
+          ><HintTooltip :text="t('browsingHistory.againHint')"
+            ><Button
+              @click="emit('select')"
+              size="sm"
+              variant="ghost"
+              class="text-xs"
+              ><UiIcon name="download" />{{
+                t('browsingHistory.again')
+              }}</Button
+            ></HintTooltip
           >
         </div>
         <div

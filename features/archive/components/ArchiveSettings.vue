@@ -18,6 +18,7 @@ import {
 import { ComboboxInput } from 'reka-ui'
 import { i18n } from '#i18n'
 import DateRangePicker from '~/components/shared/DateRangePicker.vue'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -422,14 +423,15 @@ watch([source, () => props.profile?.userId], () => {
                 class="min-w-0 flex-1 px-3 outline-none"
                 required
               />
-              <ComboboxTrigger as-child
-                ><Button
-                  :aria-label="i18n.t('archive.latest')"
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  ><ChevronsUpDown /></Button
-              ></ComboboxTrigger>
+              <HintTooltip :text="i18n.t('archive.latest')"
+                ><ComboboxTrigger as-child
+                  ><Button
+                    :aria-label="i18n.t('archive.latest')"
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    ><ChevronsUpDown /></Button></ComboboxTrigger
+              ></HintTooltip>
             </ComboboxAnchor>
             <ComboboxList
               ><ComboboxViewport class="p-1"

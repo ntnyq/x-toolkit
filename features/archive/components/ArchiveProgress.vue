@@ -30,6 +30,7 @@ import {
   Trash2,
 } from '@lucide/vue'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Alert } from '~/components/ui/alert'
 import {
   AlertDialog,
@@ -633,15 +634,24 @@ watch(
             >{{
               i18n.t(exportFailure ? 'archive.close' : 'common.cancel')
             }}</Button
-          ><Button
-            @click="exportFiles"
-            :disabled="busy || !inactive"
-            ><RotateCcw v-if="exportFailure" /><Download v-else />
-            {{
-              exportFailure
-                ? i18n.t('archive.retryExport', [exportFailure.remaining])
-                : i18n.t('archive.exportFiles')
-            }}</Button
+          ><HintTooltip
+            :text="
+              i18n.t(
+                exportFailure
+                  ? 'archive.retryExportHint'
+                  : 'archive.exportFilesHint',
+              )
+            "
+            ><Button
+              @click="exportFiles"
+              :disabled="busy || !inactive"
+              ><RotateCcw v-if="exportFailure" /><Download v-else />
+              {{
+                exportFailure
+                  ? i18n.t('archive.retryExport', [exportFailure.remaining])
+                  : i18n.t('archive.exportFiles', [outputs.length])
+              }}</Button
+            ></HintTooltip
           >
         </div>
       </template>

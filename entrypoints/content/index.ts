@@ -1,19 +1,21 @@
 import '~/assets/tailwind.css'
 import { createDeferred } from '@ntnyq/utils'
 import * as v from 'valibot'
-import { createApp, h, shallowRef, watchEffect } from 'vue'
+import { createApp, effectScope, h, shallowRef, watch, watchEffect } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { X_MATCHES } from '~/constants/video'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
+import { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
 import App from './App.vue'
 import { observeArticleControls } from './articleControls'
 import { observeBrowsingHistory } from './browsingHistory'
+import { createInterfaceCleanup } from './cleanup'
 import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
 import { createDisposableShadowRootUi } from './shadowUi'
@@ -44,10 +46,22 @@ export default defineContentScript({
     // Streamed results can disappear before the history observer mounts.
     // Retain only the public identity and share the existing script parser.
     let embeddedViewer: Viewer | undefined
-    const pageMedia = createPageMedia(ctx, payload => {
-      embeddedViewer ??= findGraphqlViewer(payload)
-      archive.handleEmbeddedProfile(payload)
+    const scope = effectScope()
+    const cleanup = createInterfaceCleanup(ctx)
+    const settings = scope.run(useCleanupPreferences)!
+
+    ctx.onInvalidated(() => {
+      scope.stop()
+      cleanup.clear()
     })
+    const pageMedia = createPageMedia(
+      ctx,
+      payload => {
+        embeddedViewer ??= findGraphqlViewer(payload)
+        archive.handleEmbeddedProfile(payload)
+      },
+      articles => cleanup.scan(articles, settings.preferences.value),
+    )
     const route = shallowRef(
       extractProfileHandleFromUrl(globalThis.location?.href),
     )
@@ -232,6 +246,30 @@ export default defineContentScript({
       }
     })
 
+    scope.run(() => {
+      watch(
+        () => {
+          const flags = settings.preferences.value
+
+          return (
+            flags.enabled
+            && (flags.ads
+              || flags.recommendations
+              || flags.liveCards
+              || flags.sidebarLive
+              || flags.sidebar)
+          )
+        },
+        (enabled, previous) => {
+          if (enabled || previous) {
+            pageMedia.observeBody(enabled)
+          }
+        },
+        { immediate: true },
+      )
+      watch(settings.preferences, () => pageMedia.scan())
+    })
+
     const viewer = observeBrowsingHistory(
       ctx,
       pageMedia,
@@ -239,7 +277,13 @@ export default defineContentScript({
       () => embeddedViewer,
     )
 
-    observePlayerControls(ctx, pageMedia, open, () => viewer?.()?.viewerId)
+    observePlayerControls(
+      ctx,
+      pageMedia,
+      open,
+      () => viewer?.()?.viewerId,
+      cleanup.isHidden,
+    )
     await observeArticleControls(ctx, pageMedia, open)
 
     if (ctx.isInvalid) {
@@ -247,6 +291,10 @@ export default defineContentScript({
     }
 
     ctx.addEventListener(window, 'wxt:locationchange', () => {
+      if (settings.preferences.value.enabled) {
+        pageMedia.scan()
+      }
+
       route.value = extractProfileHandleFromUrl(globalThis.location?.href)
       selection.value = undefined
     })

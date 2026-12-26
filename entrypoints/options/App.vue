@@ -19,6 +19,7 @@ import {
   ThemeSettings,
 } from '~/features/preferences/components'
 import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
+import CleanupSettings from '~/features/preferences/components/CleanupSettings.vue'
 import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
 import { sections } from '~/features/preferences/constants/sections'
 import ExtensionAbout from './ExtensionAbout.vue'
@@ -131,6 +132,7 @@ function changeSection(value: unknown) {
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
         <PlayerSettings v-if="section.id === 'player'" />
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
+        <CleanupSettings v-if="section.id === 'interface-cleanup'" />
         <ThemeSettings v-if="section.id === 'appearance'" />
         <ExtensionHelp v-if="section.id === 'help'" />
         <ExtensionAbout v-if="section.id === 'about'" />

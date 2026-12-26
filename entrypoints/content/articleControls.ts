@@ -76,6 +76,8 @@ export async function observeArticleControls(
       remove: () => void
     }
   >()
+  // Consult the latest scan even when shadow styles finish loading asynchronously.
+  let eligible = new Set<Element>()
   const pendingArticles = new Set<Element>()
   let isToolbarButtonEnabled = false
   let downloadButtonPosition: DownloadButtonPosition =
@@ -324,6 +326,7 @@ export async function observeArticleControls(
 
       if (
         ctx.isInvalid
+        || !eligible.has(article)
         || version !== uiVersion
         || !article.isConnected
         || needsRescan
@@ -355,9 +358,12 @@ export async function observeArticleControls(
   }
 
   pageMedia.observe(articles => {
+    eligible = new Set(articles)
+
     for (const [article, control] of controlByArticle) {
       if (
-        !article.isConnected
+        !eligible.has(article)
+        || !article.isConnected
         || article.parentElement?.closest('article')
         || pageMedia.resolveArticleEntryId(article) !== control.id
         || control.anchor !== resolveButtonPlacement(article).anchor

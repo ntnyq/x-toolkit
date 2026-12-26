@@ -17,12 +17,14 @@ import type { createPageMedia } from './pageMedia'
  * @param page - Live capture and timeline subscription.
  * @param open - Existing media selection and duplicate confirmation flow.
  * @param getViewer - Account currently associated with the timeline.
+ * @param isHidden - Excludes only players hidden by the active cleanup rules.
  */
 export function observePlayerControls(
   ctx: ContentScriptContext,
   page: ReturnType<typeof createPageMedia>,
   open: (id: string) => void,
   getViewer: () => string | undefined,
+  isHidden: (element: Element) => boolean,
 ) {
   const scope = effectScope()
 
@@ -204,6 +206,7 @@ export function observePlayerControls(
 
             if (
               !player
+              || isHidden(video)
               || (!article && !video.closest('[data-testid="videoPlayer"]'))
               || isXGifPreview(src, video.poster)
               || video.poster.includes('/tweet_video_thumb/')

@@ -42,7 +42,8 @@ archive:
   end: End of source
   excluded: Deselected
   export: Export manifest and offline index
-  exportFiles: Export 5 files
+  exportFiles: Export ($1)
+  exportFilesHint: Export the manifest, offline index and data files.
   exportInterrupted: Export interrupted. Retrying skips files already saved.
   exportNotStarted: Not started
   failed: Failed
@@ -122,7 +123,8 @@ archive:
   resume: Resume collection
   resumeDownload: Resume download
   retry: Retry failed items
-  retryExport: Retry remaining files ($1)
+  retryExport: Retry ($1)
+  retryExportHint: Retry only the files that have not been exported.
   review: Verify manually
   running: Task in progress
   saved: Saved
@@ -159,13 +161,16 @@ browsingHistory:
   absent: Post unavailable on this page. Open the original post.
   account: Choose an X account
   active: Recording
-  again: Select media again
+  again: Reselect
+  againHint: Choose media from this post again.
   allActions: All activity
   allDates: All dates
   apply: Apply filters
   archiveGuide: Archive guide
   archiveHelp: Filter a profile by date and media type. Save files in batches and export an offline index.
   cleanup: Clear browsing history
+  cleanupButton: Clear history
+  cleanupHint: Choose which browsing history data to clear.
   clear: Confirm removal
   clearExcerpts: Clear excerpts only
   clearPlays: Clear play markers only
@@ -224,11 +229,13 @@ browsingHistory:
   search: 'Search text, @author, post ID or link'
   searchSource: Search
   settings: History settings
-  start: Review and enable
+  start: Open settings
+  startHint: Review what gets recorded and enable browsing history in settings.
   text: Text only
   title: Browsing history
   unknown: 'Open X and confirm your account, then try again.'
   view: View history
+  viewHint: Open this account’s browsing history in a new tab.
   walk: Walking to the coast.
   welcome: Welcome to X Toolkit
   yesterday: Yesterday
@@ -328,6 +335,68 @@ changelog:
       timelineDownloadButtons: Fixed missing or misplaced download buttons on the redesigned X timeline and videos that stayed on “Find media” after loading.
   title: Changelog
   view: View changelog
+cleanup:
+  actions: Post actions
+  active: Selected items are hidden immediately.
+  ads: Hide promoted posts on Home (experimental)
+  adsHint: Only explicitly labeled ads are hidden. Ad resources may still load.
+  affiliations: Organization affiliation badges
+  after: Your selection
+  apply: Quick cleanup
+  badges: Account badges
+  before: Original
+  blueChecks: Blue checkmarks
+  confirm: Turn off interface cleanup and clear all selections in this section?
+  customize: Customize by category
+  editHint: Turn on a switch to hide that item. Changes are saved automatically.
+  floatingGrok: Floating Grok button
+  footer: Footer links
+  hideAll: Hide all
+  homeSpaces: Space recommendations on Home
+  inherited: Module settings are saved. Show the sidebar to edit them.
+  items: Items to hide
+  liveCards: Live broadcast recommendations on Home
+  navCommunities: Communities
+  navGrok: Grok
+  navPremium: Premium
+  navigation: Navigation and floating controls
+  news: Today’s news
+  officialChecks: Gold and gray checkmarks
+  pause: Pause
+  pauseHint: Temporarily show hidden items without losing your selections.
+  paused: Paused. Your selections are saved.
+  postGrok: Grok button
+  posts: Posts
+  presetHint: Hide recommendations, Premium and Grok shortcuts. Keep existing selections.
+  preview: Simulated preview
+  profile: Profile
+  promoted: Ad
+  readFailed: Could not load interface settings.
+  recommendations: Who to follow in the home timeline
+  recommended: Recommended
+  reset: Restore defaults
+  resetHint: Turn off interface cleanup and clear its selections. Other settings stay unchanged.
+  resume: Resume
+  resumeHint: Resume interface cleanup with your saved settings.
+  rightColumn: Right sidebar
+  showAll: Show all
+  sidebar: Hide the entire right sidebar
+  sidebarHint: Includes search. The main column keeps its width.
+  sidebarLive: Live on X
+  spaceCards: Space cards in posts
+  spaceRings: Space indicators on avatars
+  spaces: Spaces
+  subscribe: Subscribe
+  subscribeButton: Paid subscription button
+  subscriberTab: Subscribers-only tab
+  subscribers: Subscribers
+  subscription: Premium subscription card
+  suggestions: Who to follow
+  timeline: Home timeline
+  title: Interface cleanup
+  trends: Trends
+  views: View count
+  whole: Entire sidebar
 common:
   cancel: Cancel
   dismiss: Dismiss
@@ -354,7 +423,7 @@ download:
   label: Download
   notice: Progress stays in sync with your browser. Only save content you have permission to download.
   now: Download now
-  pageSelected: Download selected media ($1)
+  pageSelected: Download ($1)
   pauseVideo: Pause video $1
   paused: Download paused.
   postVideoError: 'Post $1 · media $2: $3'
@@ -506,7 +575,8 @@ page:
   emptyReload: Reload X and wait for the media to load.
   openPostFirst: Open an X post containing media first.
   readFailed: Could not read the current tab. Open the extension again.
-  reloadTab: Reload X tab
+  reloadTab: Reload page
+  reloadTabHint: Reload the current X tab to detect media again.
   scanning: Scanning the current page…
   tab: Page media
   title: Media on this page
@@ -519,9 +589,12 @@ panel:
 player:
   adjust: Change volume by 5%
   blocked: Protected or cross-origin video. Cannot save this frame.
+  capture: Screenshot
+  captureHint: Save the current video frame as a PNG image (S).
   close: Close player tools
   defaultRate: Default speed for new videos
   download: Download current video
+  downloadHint: Download the current video (D).
   enabled: Enable player enhancements
   exitPip: Exit picture in picture
   focus: Click the video or focus it with Tab to use shortcuts.

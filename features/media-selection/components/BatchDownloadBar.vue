@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Spinner } from '~/components/ui/spinner'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
@@ -57,15 +58,18 @@ const emit = defineEmits<{
         class="text-xs text-muted-foreground tabular-nums"
         >{{ i18n.t('selection.selected', [count]) }}</span
       >
-      <Button
-        @click="emit('download', $event)"
-        :disabled
-        :class="{ 'w-full': single }"
-        class="h-8.5 text-[12.5px]"
-        ><Spinner v-if="pending" /><UiIcon
-          v-else
-          name="download"
-        />{{ pending ? i18n.t('download.starting') : label }}</Button
+      <HintTooltip
+        :text="count > 1 ? i18n.t('download.selected', [count]) : undefined"
+        ><Button
+          @click="emit('download', $event)"
+          :disabled
+          :class="{ 'w-full': single }"
+          class="h-8.5 text-[12.5px]"
+          ><Spinner v-if="pending" /><UiIcon
+            v-else
+            name="download"
+          />{{ pending ? i18n.t('download.starting') : label }}</Button
+        ></HintTooltip
       >
     </div>
     <p

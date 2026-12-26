@@ -105,6 +105,10 @@ const {
  * Footer action tailored to the only selected item when possible.
  */
 const selectionLabel = computed(() => {
+  if (selectedCount.value > 1) {
+    return i18n.t('download.pageSelected', [selectedCount.value])
+  }
+
   const row = onlySelectedRow.value
 
   if (row?.media.kind === 'photo') {

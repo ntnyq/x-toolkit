@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import * as v from 'valibot'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import {
   DropdownMenu,
@@ -84,13 +85,15 @@ async function openHistory() {
 
 <template>
   <DropdownMenu @update:open="checkLink"
-    ><DropdownMenuTrigger as-child
-      ><Button
-        :aria-label="i18n.t('common.more')"
-        size="icon-sm"
-        variant="ghost"
-        ><UiIcon :name="failed ? 'alert' : 'more'" /></Button
-    ></DropdownMenuTrigger>
+    ><HintTooltip :text="i18n.t('common.more')"
+      ><DropdownMenuTrigger as-child
+        ><Button
+          :aria-label="i18n.t('common.more')"
+          size="icon-sm"
+          variant="ghost"
+          ><UiIcon
+            :name="failed ? 'alert' : 'more'" /></Button></DropdownMenuTrigger
+    ></HintTooltip>
     <DropdownMenuContent align="end">
       <DropdownMenuItem @select="emit('details')"
         ><UiIcon name="file" />{{

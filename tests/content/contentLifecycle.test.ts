@@ -187,6 +187,8 @@ function createPageHarness(
   const harness = createContentScriptContext()
   const articles: ArticleStub[] = []
 
+  const observeMutations = vi.fn()
+
   type Mutation = { target: { nodeName: string } }
 
   /**
@@ -250,7 +252,7 @@ function createPageHarness(
       /**
        * Accepts observation setup without attaching to a real document.
        */
-      observe() {}
+      observe = observeMutations
       /**
        * Records that the page-video controller disconnected its observer.
        */
@@ -274,6 +276,7 @@ function createPageHarness(
     },
     location,
     pageMedia,
+    observeMutations,
     observe,
     disconnect,
     play(...names: string[]) {
@@ -805,4 +808,22 @@ test('skips playlist entries on private message routes', () => {
     pageMedia.scan()
     expect(pageMedia.snapshot.value.posts).toEqual([])
   }
+})
+
+test('extended timeline attributes are observed only while row filtering is active', () => {
+  const { pageMedia, observeMutations, invalidate } = createPageHarness()
+
+  pageMedia.observe(() => {})
+  expect(observeMutations.mock.calls[0]?.[1].attributeFilter).not.toContain(
+    'data-testid',
+  )
+  pageMedia.observeBody(true)
+  expect(observeMutations.mock.lastCall?.[1].attributeFilter).toContain(
+    'aria-selected',
+  )
+  pageMedia.observeBody(false)
+  expect(observeMutations.mock.lastCall?.[1].attributeFilter).not.toContain(
+    'aria-selected',
+  )
+  invalidate()
 })
