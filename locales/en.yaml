@@ -287,6 +287,12 @@ changelog:
       separateAboutAndHelp: About and Help now have separate pages in Settings. About groups the changelog, repository, documentation and website links in one card and the author’s links in another.
       shortDramaFilenames: Enable smart naming for short dramas to name MP4 downloads using series titles and episode numbers detected locally in post text. Preview a custom template and adjust recognition rules in Settings. Unmatched posts use your regular template.
       websiteNavigation: The website now scrolls smoothly between sections, opens documentation in a new tab, and shows one FAQ answer at a time.
+    v0_0_13:
+      conciseActionLabels: Shorter buttons in the player, downloads, browsing history and archives show more details on hover or keyboard focus. Batch actions display the number of items.
+      interfaceCleanup: Preview a simpler X layout in Settings → Interface cleanup. Apply the recommended settings in one click or choose what to hide by category. Pause and resume without losing your choices.
+      preserveVideoIndexInLongFilenames: Long filenames now retain the video number from your custom template so you can distinguish videos from the same post.
+      videoPlayerPreferences: Enable player enhancements in Settings → Video player to remember volume and mute, set a default playback speed, loop videos, and pause videos that scroll fully out of view.
+      videoPlayerTools: Use the player tools or keyboard shortcuts to adjust playback, open picture-in-picture where supported, save the current frame as a PNG, or download the current video.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.

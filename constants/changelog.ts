@@ -6,6 +6,32 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-26',
+    version: '0.0.13',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_13.preserveVideoIndexInLongFilenames',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_13.videoPlayerPreferences',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_13.videoPlayerTools',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_13.interfaceCleanup',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_13.conciseActionLabels',
+        type: 'changelog.improvement',
+      },
+    ],
+  },
+  {
     date: '2026-12-24',
     version: '0.0.12',
     changes: [
