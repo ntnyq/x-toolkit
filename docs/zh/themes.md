@@ -6,7 +6,11 @@
 
 X 页面中的面板和按钮跟随页面的浅色、暗蓝或黑色背景。工具栏弹窗、设置页和欢迎页跟随系统配色。
 
-## 设置侧栏
+![深色模式下的主题色与控件预览](/screenshots/zh-CN/appearance.webp)
+
+<span id="设置侧栏"></span>
+
+## 设置侧栏 {#settings-sidebar}
 
 在宽屏设置页中，将鼠标移到菜单项上，拖动右侧手柄到目标位置。也可以用 Tab 键聚焦手柄，再按 ↑ 或 ↓ 移动菜单项。顺序自动保存在本机，窄屏下拉菜单沿用该顺序。排序时当前页面保持不变。
 
@@ -57,12 +61,12 @@ x-toolkit-download-button {
 
 迁移到 shadcn 时，在独立的 Chromium 扩展环境中验证了设置持久化、弹窗方向键操作以及 320 像素宽的深色设置页。页面无横向溢出，axe 未报告 WCAG 2A/2AA 违规。双视频模拟页面覆盖了部分选中状态、切换标签后的选择保留以及独立 Shadow DOM 中的 Escape 操作和焦点恢复。Firefox 仅验证了构建。
 
-![模拟数据下的悬浮面板](../screenshots/shadcn-shadow-panel.png)
+[模拟数据下的悬浮面板](../screenshots/shadcn-shadow-panel.png)
 
-![窄屏深色设置页](../screenshots/shadcn-settings-narrow-dark.png)
+[窄屏深色设置页](../screenshots/shadcn-settings-narrow-dark.png)
 
 在 Chromium 中使用模拟扩展 API 验证了画质和并发数的多次切换、保存失败回退、作者筛选与清除、下载请求的画质，以及页面菜单的指针和 Escape 操作。两个菜单均适配 360 像素宽的深色界面。上述模拟检查未覆盖真实 X 下载。
 
-![窄屏设置页中的下拉菜单](../screenshots/shadcn-select-settings-narrow.png)
+[窄屏设置页中的下拉菜单](../screenshots/shadcn-select-settings-narrow.png)
 
-![悬浮面板中的视频画质选项](../screenshots/shadcn-select-shadow-panel.png)
+[悬浮面板中的视频画质选项](../screenshots/shadcn-select-shadow-panel.png)

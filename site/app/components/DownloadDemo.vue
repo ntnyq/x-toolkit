@@ -17,6 +17,7 @@ import { useTimeoutFn } from '@vueuse/core'
 import { computed, shallowRef } from 'vue'
 import { useI18n } from '#imports'
 import toolkitIcon from '../../../assets/images/toolkit.svg'
+import { DEMO_MODES, READ_STYLES } from '../previews'
 
 /**
  * Completes the preview locally after the 1.5 second progress animation.
@@ -26,7 +27,7 @@ const { start, isPending } = useTimeoutFn(completeDemo, 1500, {
 })
 
 /**
- * Labels for the post and download panel follow the selected language.
+ * Labels for the post and preview controls follow the selected language.
  */
 const { t } = useI18n()
 
@@ -39,9 +40,21 @@ const isComplete = shallowRef(false)
  */
 const isOpen = shallowRef(true)
 /**
- * Whether the panel lists media from several posts.
+ * Current preview, shared by the panel and sample post.
  */
-const isBatch = shallowRef(false)
+const mode = shallowRef<(typeof DEMO_MODES)[number]>('quality')
+/**
+ * Read styles are mutually exclusive in the extension.
+ */
+const readStyle = shallowRef<'read' | 'dim' | 'collapse'>('read')
+/**
+ * Whether the sample post hides its view count.
+ */
+const hideViews = shallowRef(false)
+/**
+ * Expanding a collapsed sample leaves the selected preference intact.
+ */
+const isExpanded = shallowRef(false)
 /**
  * Resolution shared by the video and batch previews.
  */
@@ -50,6 +63,16 @@ const quality = shallowRef('1080p')
  * Sample media IDs included in the batch.
  */
 const selection = shallowRef(['video', 'photo'])
+
+/**
+ * Keep the original post visible when switching back to downloads.
+ */
+const collapsed = computed(
+  () =>
+    mode.value === 'layout'
+    && readStyle.value === 'collapse'
+    && !isExpanded.value,
+)
 
 /**
  * Sample batch items, including the video at the chosen resolution.
@@ -78,18 +101,23 @@ function completeDemo() {
 
 /**
  * Switches the sample panel while preserving the selected video quality.
- * @param batch - Whether to list selectable media across posts.
+ * @param next - Preview to display.
  */
-function selectMode(batch: boolean) {
-  isBatch.value = batch
+function selectMode(next: (typeof DEMO_MODES)[number]) {
+  mode.value = next
+  isExpanded.value = false
   isComplete.value = false
 }
 
 /**
- * Runs or resets the preview without requesting a real download.
+ * Restores the sample layout or simulates a download locally.
  */
 function toggleDemo() {
-  if (isComplete.value) {
+  if (mode.value === 'layout') {
+    readStyle.value = 'read'
+    hideViews.value = false
+    isExpanded.value = false
+  } else if (isComplete.value) {
     isComplete.value = false
   } else {
     start()
@@ -104,99 +132,121 @@ function toggleDemo() {
   >
     <div
       :class="{ 'md:mr-85': isOpen }"
-      class="demo-card min-w-0 pb-1.75 motion-safe:animate-enter md:w-131 md:max-w-[calc(100%-340px)] md:px-5 md:pt-4.5 md:pb-2.5 motion-safe:md:transition-[margin-right,background-color,border-color] motion-safe:md:duration-350"
+      class="demo-card min-w-0 md:min-h-95 pb-1.75 motion-safe:animate-enter md:w-131 md:max-w-[calc(100%-340px)] md:px-5 md:pt-4.5 md:pb-2.5 motion-safe:md:transition-[margin-right,background-color,border-color] motion-safe:md:duration-350"
     >
-      <div class="flex items-center gap-1 text-muted max-[461px]:text-[13px]">
-        <img
-          src="/landing/meadow.webp"
-          width="44"
-          height="44"
-          class="mr-1.5 size-11 rounded-full object-cover object-bottom max-[461px]:size-9"
-          alt=""
-        />
-        <strong class="text-[16px] text-ink">Haru</strong>
-        <BadgeCheck
-          :size="19"
-          class="fill-brand"
-          stroke="white"
-        />
-        <span>@haru_film · {{ t('demo.time') }}</span>
-        <Ellipsis
-          :size="20"
-          class="ml-auto"
-        />
-      </div>
-      <p class="mt-2.5 mb-3.25 text-[17px] max-[461px]:text-[15px]">
-        {{ t('demo.post') }}
-      </p>
-      <div class="relative">
-        <img
-          :alt="t('demo.image')"
-          src="/landing/train.webp"
-          width="1040"
-          height="585"
-          class="aspect-video w-full rounded-[15px] object-cover"
-        />
-        <span
-          class="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-[5px] bg-black/75 px-1.5 py-0.5 text-[12px] font-[550] text-white"
+      <div
+        v-if="mode === 'layout'"
+        class="mb-3 flex items-center gap-2 text-sm text-accent"
+      >
+        <Check :size="16" /> {{ t('demo.read') }}
+        <button
+          @click="isExpanded = true"
+          v-if="collapsed"
+          type="button"
+          class="ml-auto rounded-full bg-tint px-4 py-1 font-semibold"
         >
-          <Play
-            :size="11"
-            fill="currentColor"
-          />
-          0:24</span
-        >
+          {{ t('demo.expand') }}
+        </button>
       </div>
       <div
-        class="mt-2 flex items-center justify-between text-[12px] text-muted md:text-[13px] [&>span]:flex [&>span]:items-center [&>span]:gap-0.75 md:[&>span]:gap-1.5 max-[461px]:[&>svg]:hidden"
+        v-show="!collapsed"
+        :class="{
+          'opacity-60 hover:opacity-100 focus-within:opacity-100':
+            mode === 'layout' && readStyle === 'dim',
+        }"
       >
-        <span
-          ><MessageCircle
+        <div class="flex items-center gap-1 text-muted max-[461px]:text-[13px]">
+          <img
+            src="/landing/meadow.webp"
+            width="44"
+            height="44"
+            class="mr-1.5 size-11 rounded-full object-cover object-bottom max-[461px]:size-9"
+            alt=""
+          />
+          <strong class="text-[16px] text-ink">Haru</strong>
+          <BadgeCheck
+            :size="19"
+            class="fill-brand"
+            stroke="white"
+          />
+          <span>@haru_film · {{ t('demo.time') }}</span>
+          <Ellipsis
+            :size="20"
+            class="ml-auto"
+          />
+        </div>
+        <p class="mt-2.5 mb-3.25 text-[17px] max-[461px]:text-[15px]">
+          {{ t('demo.post') }}
+        </p>
+        <div class="relative">
+          <img
+            :alt="t('demo.image')"
+            src="/landing/train.webp"
+            width="1040"
+            height="585"
+            class="aspect-video w-full rounded-[15px] object-cover"
+          />
+          <span
+            class="absolute bottom-2.5 left-2.5 flex items-center gap-1 rounded-[5px] bg-black/75 px-1.5 py-0.5 text-[12px] font-[550] text-white"
+          >
+            <Play
+              :size="11"
+              fill="currentColor"
+            />
+            0:24</span
+          >
+        </div>
+        <div
+          class="mt-2 flex items-center justify-between text-[12px] text-muted md:text-[13px] [&>span]:flex [&>span]:items-center [&>span]:gap-0.75 md:[&>span]:gap-1.5 max-[461px]:[&>svg]:hidden"
+        >
+          <span
+            ><MessageCircle
+              :size="18"
+              class="max-md:w-4"
+            />
+            24</span
+          >
+          <span
+            ><Repeat2
+              :size="18"
+              class="max-md:w-4"
+            />
+            186</span
+          >
+          <span
+            ><Heart
+              :size="18"
+              class="max-md:w-4"
+            />
+            2.4K</span
+          >
+          <span v-if="mode !== 'layout' || !hideViews"
+            ><ChartNoAxesColumn
+              :size="18"
+              class="max-md:w-4"
+            />
+            36K</span
+          >
+          <Bookmark
             :size="18"
             class="max-md:w-4"
           />
-          24</span
-        >
-        <span
-          ><Repeat2
+          <Upload
             :size="18"
             class="max-md:w-4"
           />
-          186</span
-        >
-        <span
-          ><Heart
-            :size="18"
-            class="max-md:w-4"
-          />
-          2.4K</span
-        >
-        <span
-          ><ChartNoAxesColumn
-            :size="18"
-            class="max-md:w-4"
-          />
-          36K</span
-        >
-        <Bookmark
-          :size="18"
-          class="max-md:w-4"
-        />
-        <Upload
-          :size="18"
-          class="max-md:w-4"
-        />
-        <button
-          @click="isOpen = !isOpen"
-          :aria-label="t('demo.panel')"
-          :title="t('demo.panel')"
-          :aria-expanded="isOpen"
-          type="button"
-          aria-controls="preview"
-          class="grid size-9.5 place-items-center rounded-full bg-tint text-brand hover:bg-brand hover:text-white motion-safe:animate-highlight"
-        >
-          <Download :size="21" />
-        </button>
+          <button
+            @click="isOpen = !isOpen"
+            :aria-label="t('demo.panel')"
+            :title="t('demo.panel')"
+            :aria-expanded="isOpen"
+            type="button"
+            aria-controls="preview"
+            class="grid size-9.5 place-items-center rounded-full bg-tint text-brand hover:bg-brand hover:text-white motion-safe:animate-highlight"
+          >
+            <Download :size="21" />
+          </button>
+        </div>
       </div>
     </div>
     <Transition
@@ -234,28 +284,46 @@ function toggleDemo() {
             class="relative -mx-3.5 mt-2.5 mb-3 flex border-b border-line md:-mx-4.5"
           >
             <button
-              @click="selectMode(false)"
-              :aria-pressed="!isBatch"
-              class="w-1/2 py-3 text-[14px] font-semibold text-muted hover:bg-hover aria-pressed:font-[720] aria-pressed:text-ink"
+              @click="selectMode(item)"
+              v-for="item in DEMO_MODES"
+              :key="item"
+              :aria-pressed="mode === item"
+              class="flex-1 border-b-3 border-transparent py-3 text-[13px] font-semibold text-muted hover:bg-hover aria-pressed:border-brand aria-pressed:text-ink"
               type="button"
             >
-              {{ t('demo.quality') }}
+              {{ t(`demo.${item}`) }}
             </button>
-            <button
-              @click="selectMode(true)"
-              :aria-pressed="isBatch"
-              class="w-1/2 py-3 text-[14px] font-semibold text-muted hover:bg-hover aria-pressed:font-[720] aria-pressed:text-ink"
-              type="button"
-            >
-              {{ t('demo.batch') }}
-            </button>
-            <span
-              :class="{ 'translate-x-full': isBatch }"
-              class="absolute -bottom-px left-0 h-1 w-1/2 bg-brand [clip-path:inset(0_22%_round_4px)] motion-safe:transition-transform motion-safe:duration-240"
-            />
           </div>
           <div
-            v-if="isBatch"
+            v-if="mode === 'layout'"
+            class="grid gap-1"
+          >
+            <label
+              v-for="style in READ_STYLES"
+              :key="style"
+              class="demo-option"
+            >
+              <input
+                @change="isExpanded = false"
+                v-model="readStyle"
+                :value="style"
+                type="radio"
+                name="read-style"
+                class="size-4 accent-brand"
+              />
+              {{ t(`demo.${style}`) }}
+            </label>
+            <label class="demo-option">
+              <input
+                v-model="hideViews"
+                type="checkbox"
+                class="size-4 accent-brand"
+              />
+              {{ t('demo.views') }}
+            </label>
+          </div>
+          <div
+            v-else-if="mode === 'batch'"
             class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
           >
             <label
@@ -318,20 +386,23 @@ function toggleDemo() {
             'bg-[#008058]': isComplete,
             'bg-download disabled:opacity-50': !isPending && !isComplete,
           }"
-          :disabled="isPending || (isBatch && !selection.length)"
+          :disabled="isPending || (mode === 'batch' && !selection.length)"
           :aria-label="isComplete ? t('demo.reset') : undefined"
           :title="isComplete ? t('demo.reset') : t('demo.name')"
           type="button"
           class="relative isolate mt-3.5 flex h-10.5 w-full items-center justify-center gap-2 overflow-hidden rounded-full font-bold text-white enabled:hover:bg-[#076ab0]"
           aria-live="polite"
         >
-          <template v-if="isComplete"
+          <template v-if="mode === 'layout'"
+            ><RotateCcw :size="16" />{{ t('demo.restore') }}</template
+          >
+          <template v-else-if="isComplete"
             ><Check :size="18" /> {{ t('demo.done') }} <RotateCcw :size="14"
           /></template>
           <template v-else-if="isPending">{{ t('demo.saving') }}</template>
           <template v-else
             ><Download :size="18" /> {{ t('demo.save') }}
-            {{ isBatch ? `(${selection.length})` : '' }}</template
+            {{ mode === 'batch' ? `(${selection.length})` : '' }}</template
           >
         </button>
       </div>

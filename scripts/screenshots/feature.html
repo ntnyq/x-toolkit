@@ -1,0 +1,67 @@
+<html lang="{{locale}}">
+  <style>
+    body {
+      --gradient: #eaf6ff, #b3dafa;
+      --ink: #102744;
+    }
+    body.dark {
+      --gradient: #111d36, #214470;
+      --ink: white;
+    }
+    html:lang(ko) h1 {
+      word-break: keep-all;
+    }
+    h1 {
+      white-space: pre-line;
+    }
+    body {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      background: linear-gradient(125deg, var(--gradient));
+      color: var(--ink);
+      font: 700 26px system-ui;
+    }
+    div {
+      width: 355px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 28px;
+    }
+    header img {
+      width: 50px;
+      border-radius: 13px;
+    }
+    h1 {
+      margin: 30px 0 0;
+      font-size: 54px;
+      line-height: 1.22;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+    main {
+      width: 805px;
+      text-align: center;
+    }
+    main img {
+      max-width: 100%;
+      max-height: 734px;
+      border-radius: 18px;
+      box-shadow: 0 16px 36px #001b4526;
+    }
+  </style>
+  <body class="{{theme}}">
+    <div>
+      <header><img src="{{logo}}" />{{brand}}</header>
+      <h1>{{title}}</h1>
+    </div>
+    <main><img src="{{image}}" /></main>
+  </body>
+</html>

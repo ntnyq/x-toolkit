@@ -10,7 +10,7 @@ Allow access to `pbs.twimg.com` when prompted. Photos and covers then download i
 
 Compare MP4 and HLS by resolution and bitrate. Choose the highest quality, prefer 1080p or 720p, save space, or select a version manually. Save animations as GIF or MP4.
 
-![Default quality options](../screenshots/download-settings.png)
+![Default video quality menu and filename preview](/screenshots/en/downloads.webp)
 
 Manual quality choices apply to both individual and batch downloads. Portrait resolution is measured by the shorter edge. Live replays use a dedicated download tab with its own quality selector.
 
@@ -21,6 +21,8 @@ Choose **Download replay** on a broadcast page or timeline card to save a [suppo
 Use **Select media** to mix up to 100 images, MP4 videos, HLS videos and GIFs across posts.
 
 **Page media** shares selections across the page, post, and individual media checkboxes. Opening the panel from a post limits selection to that post until you choose **Show all**. Reduce selections above 100 before downloading.
+
+![Selecting original photos from two posts](/screenshots/en/batch.webp)
 
 ## Queue and progress
 
@@ -49,5 +51,3 @@ Filename templates support `{author}`, `{date}`, `{postId}`, `{index}`, and `{qu
 For example, `{author}_{postId}_{index}` keeps the post ID in each filename and distinguishes attachments from the same post.
 
 Change the default download folder in your browser's settings. If save-location prompts are enabled, dialogs open one at a time. Cancelling one does not prevent subsequent downloads. Updates preserve saved preferences.
-
-![Filename preview and theme colors](../screenshots/filename-and-appearance.png)

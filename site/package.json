@@ -3,9 +3,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev",
-    "generate": "nuxt generate",
+    "build": "tsx ../scripts/copyScreenshots.ts --videos && nuxt build",
+    "dev": "tsx ../scripts/copyScreenshots.ts --videos && nuxt dev",
+    "generate": "tsx ../scripts/copyScreenshots.ts --videos && nuxt generate",
     "postinstall": "nuxt prepare",
     "preview": "nuxt preview",
     "typecheck": "nuxt typecheck"

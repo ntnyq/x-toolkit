@@ -28,6 +28,8 @@ Browsing history is off by default. In **Settings → Browsing history**, enable
 
 Click the clock icon to find a post by author or date and reopen it on X. You can also [choose how long to keep your history](./permissions.md#local-records).
 
+![Browsing history with author, date and media filters](/screenshots/en/history.webp)
+
 ## Next steps
 
 - [Choose video quality, save covers or download a batch](./downloads.md).
@@ -40,13 +42,15 @@ Click the clock icon to find a post by author or date and reopen it on X. You ca
 
 ## Language and updates
 
-The extension follows the browser language and supports English, Simplified Chinese, Traditional Chinese, Japanese and Korean.
+Open **Settings → Appearance → Interface language** to choose English, Simplified Chinese, Traditional Chinese, Japanese or Korean. **Automatic** follows your browser language.
 
-Version updates open the bundled changelog in a new tab. You can also open it from **Settings → Changelog → View changelog**. Release notes follow your browser language and are available offline.
+![Interface language menu in dark mode](/screenshots/en/language.webp)
+
+Version updates open the bundled changelog in a new tab. You can also open it from **Settings → Changelog → View changelog**. Release notes follow the extension language and are available offline.
 
 ## Interface preview
 
-![Welcome page with a sample download](../screenshots/welcome.png)
+![Welcome page with downloads, browsing history and profile archives](/screenshots/en/welcome.webp)
 
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/firefox/addon/x-toolkit-ntnyq/

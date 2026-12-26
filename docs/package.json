@@ -3,8 +3,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "vitepress build",
-    "dev": "vitepress dev",
+    "build": "tsx ../scripts/copyScreenshots.ts && vitepress build",
+    "dev": "tsx ../scripts/copyScreenshots.ts && vitepress dev",
     "preview": "vitepress preview"
   },
   "devDependencies": {

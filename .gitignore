@@ -33,3 +33,7 @@ site/.data/
 
 # Vitest
 .vitest/
+
+# Shared website screenshots
+/docs/public/screenshots/
+/site/public/screenshots/

@@ -1,0 +1,77 @@
+{
+  "en": {
+    "brand": "X Toolkit",
+    "train": "Spring in Japan 🌸",
+    "meadow": "Alpine meadow",
+    "titles": {
+      "batch": "Save photos across posts",
+      "downloads": "Choose video quality",
+      "player": "Set playback speed",
+      "cleanup": "Hide distractions",
+      "language": "Choose your language",
+      "reading": "Mark posts as read",
+      "history": "Find past posts",
+      "archives": "Archive a profile"
+    }
+  },
+  "zh-CN": {
+    "brand": "X 工具箱",
+    "train": "富士山下的春日列车 🌸",
+    "meadow": "高山草甸",
+    "titles": {
+      "batch": "批量保存原图",
+      "downloads": "选择视频画质",
+      "player": "设置默认\n播放倍速",
+      "cleanup": "精简时间线",
+      "language": "切换界面语言",
+      "reading": "标记已读帖子",
+      "history": "找回\n看过的帖子",
+      "archives": "归档用户主页"
+    }
+  },
+  "zh-TW": {
+    "brand": "X 工具箱",
+    "train": "富士山下的春日列車 🌸",
+    "meadow": "高山草甸",
+    "titles": {
+      "batch": "批次儲存原圖",
+      "downloads": "選擇影片畫質",
+      "player": "設定預設\n播放速度",
+      "cleanup": "精簡時間軸",
+      "language": "切換介面語言",
+      "reading": "標記已讀貼文",
+      "history": "找回\n看過的貼文",
+      "archives": "封存個人檔案"
+    }
+  },
+  "ja": {
+    "brand": "X ツールキット",
+    "train": "富士山と春の列車 🌸",
+    "meadow": "高原の草原",
+    "titles": {
+      "batch": "画像を一括保存",
+      "downloads": "動画の画質を選択",
+      "player": "再生速度\nを設定",
+      "cleanup": "タイムライン\nを整理",
+      "language": "表示言語\nを切り替え",
+      "reading": "既読の投稿に\n印を付ける",
+      "history": "閲覧履歴から\n投稿を検索",
+      "archives": "プロフィール\nを保存"
+    }
+  },
+  "ko": {
+    "brand": "X 도구 모음",
+    "train": "후지산과 봄 기차 🌸",
+    "meadow": "산속 초원",
+    "titles": {
+      "batch": "여러 게시물의 원본 이미지 저장",
+      "downloads": "동영상 화질 선택",
+      "player": "기본 재생 속도 설정",
+      "cleanup": "타임라인 정리",
+      "language": "언어 변경",
+      "reading": "읽은 게시물 표시",
+      "history": "봤던 게시물 다시 찾기",
+      "archives": "프로필 보관"
+    }
+  }
+}

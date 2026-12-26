@@ -26,7 +26,9 @@
 
 浏览历史默认关闭。在 **设置 → 浏览历史** 中为当前 X 账号开启后，新的浏览记录仅保存在当前浏览器中，按账号分开管理。
 
-点击时钟图标，按作者或日期查找看过的帖子，再打开原帖。你也可以[设置浏览历史的保留期限](./permissions.md#本地记录)。
+点击时钟图标，按作者或日期查找看过的帖子，再打开原帖。你也可以[设置浏览历史的保留期限](./permissions.md#local-records)。
+
+![按作者、日期或媒体类型筛选浏览历史](/screenshots/zh-CN/history.webp)
 
 ## 更多操作
 
@@ -40,13 +42,15 @@
 
 ## 语言与更新
 
-扩展界面跟随浏览器语言，支持英语、简体中文、繁体中文、日语和韩语。
+在 **设置 → 外观 → 界面语言** 中选择英语、简体中文、繁体中文、日语或韩语。选择 **自动** 时跟随浏览器语言。
 
-版本更新时，扩展会在新标签页打开更新日志。你也可以从 **设置 → 更新日志 → 查看更新日志** 打开。日志跟随浏览器语言，可离线查看。
+![深色模式下的界面语言菜单](/screenshots/zh-CN/language.webp)
+
+版本更新时，扩展会在新标签页打开更新日志。你也可以从 **设置 → 更新日志 → 查看更新日志** 打开。日志跟随扩展界面语言，可离线查看。
 
 ## 界面预览
 
-![欢迎页和下载示例](../../screenshots/welcome.png)
+![欢迎页中的下载、浏览历史和主页归档入口](/screenshots/zh-CN/welcome.webp)
 
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/zh-CN/firefox/addon/x-toolkit-ntnyq/

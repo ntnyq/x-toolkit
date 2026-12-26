@@ -47,6 +47,14 @@ export default defineNuxtConfig({
         language: 'zh-CN',
         name: '简体中文',
       },
+      {
+        code: 'zh-TW',
+        file: 'zh-TW.json',
+        language: 'zh-TW',
+        name: '繁體中文',
+      },
+      { code: 'ja', file: 'ja.json', language: 'ja-JP', name: '日本語' },
+      { code: 'ko', file: 'ko.json', language: 'ko-KR', name: '한국어' },
     ],
   },
   vite: {

@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://x-toolkit.ntnyq.dev/">Website</a> ·
+  <a href="https://x-toolkit.ntnyq.dev/en">Website</a> ·
   <a href="https://x-toolkit-docs.ntnyq.dev/">Documentation</a> ·
   <a href="./docs/PRIVACY.md">Privacy policy</a>
 </p>
@@ -48,10 +48,44 @@ After installing or updating, **reload any open X pages**.
 
 ## 📸 Screenshots
 
-<p align="center">
-  <img src="./docs/screenshots/download-settings.png" width="49%" alt="Download settings and video quality options" />
-  <img src="./docs/screenshots/filename-and-appearance.png" width="49%" alt="Filename template and theme colors in dark mode" />
-</p>
+Press `Alt + O` to select original images from several posts and download them together.
+
+[![Selecting original photos from two posts](./screenshots/web/en/batch.webp)](./screenshots/web/en/batch.webp)
+
+<details>
+<summary>View more screenshots</summary>
+
+Set the default playback speed in dark mode and choose whether to resume automatically or ask first.
+
+<a href="./screenshots/web/en/player.webp"><img src="./screenshots/web/en/player.webp" alt="Playback speed and resume options in dark mode" loading="lazy" /></a>
+
+Choose a default video quality and preview a filename using the author, date or post ID.
+
+<a href="./screenshots/web/en/downloads.webp"><img src="./screenshots/web/en/downloads.webp" alt="Default video quality menu and filename preview" loading="lazy" /></a>
+
+Enable browsing history to find past posts by author, date or media type.
+
+<a href="./screenshots/web/en/history.webp"><img src="./screenshots/web/en/history.webp" alt="Browsing history with author, date and media filters" loading="lazy" /></a>
+
+Set how long a post must stay visible to count as read, then mark, dim or collapse it.
+
+<a href="./screenshots/web/en/reading.webp"><img src="./screenshots/web/en/reading.webp" alt="Read markers, dwell time and page selection" loading="lazy" /></a>
+
+Choose which posts and media to archive and how to organize the saved files.
+
+<a href="./screenshots/web/en/archives.webp"><img src="./screenshots/web/en/archives.webp" alt="Profile archive scope, media types and save options" loading="lazy" /></a>
+
+Preview the recommended timeline layout before choosing which elements to hide.
+
+<a href="./screenshots/web/en/cleanup.webp"><img src="./screenshots/web/en/cleanup.webp" alt="Preview of the recommended layout" loading="lazy" /></a>
+
+Choose one of five interface languages in Appearance or follow your browser language.
+
+<a href="./screenshots/web/en/language.webp"><img src="./screenshots/web/en/language.webp" alt="Interface language menu in dark mode" loading="lazy" /></a>
+
+</details>
+
+[Watch the walkthrough](./screenshots/chrome-store/en/demo.mp4)
 
 ## 📄 License
 

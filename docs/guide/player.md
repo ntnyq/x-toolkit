@@ -8,6 +8,8 @@ Choose a speed from 0.5× to 2× for new videos and decide whether they should l
 
 With enhancements enabled, X Toolkit remembers your volume and mute settings and pauses a video after it has been completely off screen for half a second. You can turn off either behavior separately.
 
+![Playback speed and resume options in dark mode](/screenshots/en/player.webp)
+
 ## Use keyboard shortcuts {#shortcuts}
 
 Click the video or press `Tab` to focus it. You can switch **Keyboard shortcuts** and **Show player tools button** on or off independently in settings.

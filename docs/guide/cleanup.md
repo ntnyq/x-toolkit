@@ -2,6 +2,8 @@
 
 Open **Settings → Interface cleanup**. By default, X Toolkit leaves all items visible. The simulated preview lets you compare the recommended layout with **Original** before changing X.
 
+![Preview of the recommended layout](/screenshots/en/cleanup.webp)
+
 ## Choose what to hide
 
 - Select **Quick cleanup** to hide recommendations and shortcuts to Premium, Grok, Creator Studio, Business and Ads while keeping your existing selections.

@@ -4,6 +4,8 @@
 
 Open a profile, its Media tab or its Replies tab on X. Once posts load, click the archive icon in the floating panel or popup. Verify the account, then choose post types, dates, media and folders. Defaults include photos, videos and GIFs from original posts. Select text, covers and replays separately.
 
+![Profile archive scope, media types and save options](/screenshots/en/archives.webp)
+
 ## Collect posts on the page
 
 Start **Page capture** and use **Return to collection tab** to scroll the original tab manually. The extension collects identifiable posts already loaded and continues as you browse. Coverage depends on what X shows in that tab. Closing the source or switching profiles pauses collection. Open the archive from the same profile to resume. Latest N is resolved after collection, and date ranges include the entire last day in your chosen time zone.

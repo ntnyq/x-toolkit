@@ -4,6 +4,8 @@ Turn on **Mark read posts** in **Settings → Browsing and reading**. This featu
 
 If you enable the reader or a filter after X loads the page, reload the page to make previously loaded post details available.
 
+![Read markers, dwell time and page selection](/screenshots/en/reading.webp)
+
 ## When a post counts as read
 
 Keep the tab visible and focused with at least half the post in view. For posts taller than the window, half the viewport height is enough. The default dwell time is 1.5 continuous seconds. You can choose 1, 3 or 5 seconds instead. Scrolling past or switching windows interrupts the timer.

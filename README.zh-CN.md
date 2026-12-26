@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://x-toolkit.ntnyq.dev/">产品官网</a> ·
+  <a href="https://x-toolkit.ntnyq.dev/zh">产品官网</a> ·
   <a href="https://x-toolkit-docs.ntnyq.dev/zh/">项目文档</a> ·
   <a href="./docs/PRIVACY.md">隐私政策</a>
 </p>
@@ -48,10 +48,44 @@
 
 ## 📸 界面截图
 
-<p align="center">
-  <img src="./docs/screenshots/download-settings.png" width="49%" alt="下载设置和视频画质选项" />
-  <img src="./docs/screenshots/filename-and-appearance.png" width="49%" alt="深色模式下的文件名模板与主题颜色" />
-</p>
+按 `Alt + O` 打开面板，勾选不同帖子中的原图，一次下载所选内容。
+
+[![跨帖选择两张原图](./screenshots/web/zh-CN/batch.webp)](./screenshots/web/zh-CN/batch.webp)
+
+<details>
+<summary>查看更多截图</summary>
+
+在深色模式下设置默认播放倍速，选择自动续播或在续播前询问。
+
+<a href="./screenshots/web/zh-CN/player.webp"><img src="./screenshots/web/zh-CN/player.webp" alt="深色模式下的默认倍速和续播选项" loading="lazy" /></a>
+
+选择默认视频画质，插入作者、日期或帖子 ID，预览保存时的文件名。
+
+<a href="./screenshots/web/zh-CN/downloads.webp"><img src="./screenshots/web/zh-CN/downloads.webp" alt="默认画质菜单与文件名预览" loading="lazy" /></a>
+
+开启浏览历史后，按作者、日期和媒体类型查找看过的帖子。
+
+<a href="./screenshots/web/zh-CN/history.webp"><img src="./screenshots/web/zh-CN/history.webp" alt="按作者、日期或媒体类型筛选浏览历史" loading="lazy" /></a>
+
+设置帖子停留多久算作已读，并选择显示标记、淡化或折叠。
+
+<a href="./screenshots/web/zh-CN/reading.webp"><img src="./screenshots/web/zh-CN/reading.webp" alt="已读标记、停留时间和生效页面" loading="lazy" /></a>
+
+选择归档范围、帖子类型和媒体类型，设置文件的保存目录。
+
+<a href="./screenshots/web/zh-CN/archives.webp"><img src="./screenshots/web/zh-CN/archives.webp" alt="主页归档范围、媒体类型和保存选项" loading="lazy" /></a>
+
+在模拟时间线中预览推荐方案，再选择要隐藏的界面元素。
+
+<a href="./screenshots/web/zh-CN/cleanup.webp"><img src="./screenshots/web/zh-CN/cleanup.webp" alt="界面精简推荐方案预览" loading="lazy" /></a>
+
+在外观设置中切换五种界面语言，也可以跟随浏览器语言。
+
+<a href="./screenshots/web/zh-CN/language.webp"><img src="./screenshots/web/zh-CN/language.webp" alt="深色模式下的界面语言菜单" loading="lazy" /></a>
+
+</details>
+
+[观看操作演示](./screenshots/chrome-store/zh-CN/demo.mp4)
 
 ## 📄 许可证
 

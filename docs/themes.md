@@ -13,6 +13,8 @@ Click **Apply color** to save a custom color. Click **Grok · Default** to reset
 Panels and inline controls on X follow its visible light, dim, or black background.
 The toolbar popup, settings, and welcome page follow the system color scheme.
 
+![Theme colors and control preview in dark mode](/screenshots/en/appearance.webp)
+
 ## Settings sidebar
 
 On wide screens, hover over a settings link and drag the handle on its right. You can also press Tab to focus a handle and use ↑ or ↓ to move the item. The current page stays open. The order is saved locally and also applies to the drop-down menu on narrow screens.
@@ -88,9 +90,9 @@ retention across tabs, and Escape/focus restoration in an independent shadow roo
 with all document styles removed. This fixture does not verify live X capture or
 real downloads. Firefox was build-checked only.
 
-![Shadow panel with fixture data](screenshots/shadcn-shadow-panel.png)
+[Shadow panel with fixture data](screenshots/shadcn-shadow-panel.png)
 
-![Narrow dark settings page](screenshots/shadcn-settings-narrow-dark.png)
+[Narrow dark settings page](screenshots/shadcn-settings-narrow-dark.png)
 
 The Select refactor was checked with mocked extension APIs in Chromium: repeated
 quality/concurrency changes, failed-save rollback, author filtering and clearing,
@@ -98,6 +100,6 @@ selected quality in download requests, and pointer/Escape interactions inside th
 content-script shadow root. Both menus fit within a 360px dark viewport. These
 checks do not verify real X downloads or Firefox runtime behavior.
 
-![Select in narrow dark settings](screenshots/shadcn-select-settings-narrow.png)
+[Select in narrow dark settings](screenshots/shadcn-select-settings-narrow.png)
 
-![Video quality options in the floating panel](screenshots/shadcn-select-shadow-panel.png)
+[Video quality options in the floating panel](screenshots/shadcn-select-shadow-panel.png)

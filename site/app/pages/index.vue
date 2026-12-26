@@ -23,16 +23,23 @@ import toolkitIcon from '../../../assets/images/toolkit.svg'
 import { version } from '../../../package.json'
 
 definePageMeta({
-  alias: '/zh',
+  alias: ['/en', '/zh', '/zh-TW', '/ja', '/ko'],
   /**
-   * Open legacy Chinese bookmarks in Simplified Chinese on the shared homepage.
+   * Apply the language from a documentation link before opening the shared homepage.
    */
   async middleware(to) {
     if (to.path === '/') {
       return
     }
 
-    await useNuxtApp().$i18n.setLocale('zh')
+    const i18n = useNuxtApp().$i18n
+    const language = i18n.localeCodes.value.find(
+      code => to.path.split('/')[1] === code,
+    )
+
+    if (language) {
+      await i18n.setLocale(language)
+    }
 
     return navigateTo(
       { path: '/', query: to.query, hash: to.hash },
@@ -64,18 +71,11 @@ const isMounted = useMounted()
 const { locale, locales, setLocale, t } = useI18n()
 
 /**
- * Exclude the active language from the switcher.
- */
-const otherLocales = computed(() =>
-  locales.value.filter(item => item.code !== locale.value),
-)
-
-/**
- * Only the separate documentation site uses a Chinese path prefix.
+ * English documentation lives at the root. Each translation has its own path.
  */
 const docs = computed(
   () =>
-    `https://x-toolkit-docs.ntnyq.dev/${locale.value === 'zh' ? 'zh/' : ''}`,
+    `https://x-toolkit-docs.ntnyq.dev/${locale.value === 'en' ? '' : `${locale.value}/`}`,
 )
 
 /**
@@ -142,6 +142,22 @@ const questions = [
   { key: 'api', link: 'guide/archives' },
   { key: 'privacy', link: 'guide/permissions' },
 ]
+
+/**
+ * Resolve native select values against the configured locale codes.
+ * @param event - Change event from the header language selector.
+ */
+function changeLanguage(event: Event) {
+  const select = event.target
+
+  if (select instanceof HTMLSelectElement) {
+    const selected = locales.value.find(item => item.code === select.value)
+
+    if (selected) {
+      return setLocale(selected.code)
+    }
+  }
+}
 </script>
 
 <template>
@@ -185,18 +201,27 @@ const questions = [
           </a>
         </nav>
         <div class="flex items-center justify-self-end sm:gap-1.5">
-          <button
-            @click="setLocale(item.code)"
-            v-for="item in otherLocales"
-            :key="item.code"
-            :lang="item.language"
-            :aria-label="item.name"
-            :title="item.name"
-            type="button"
-            class="grid size-9.5 place-items-center rounded-full hover:bg-hover motion-safe:transition-colors motion-safe:duration-200"
+          <label
+            class="relative grid size-9.5 place-items-center rounded-full hover:bg-hover focus-within:ring-2 focus-within:ring-brand"
           >
             <Languages :size="20" />
-          </button>
+            <select
+              @change="changeLanguage"
+              :value="locale"
+              :aria-label="t('language')"
+              :title="t('language')"
+              class="absolute inset-0 size-full cursor-pointer opacity-0"
+            >
+              <option
+                v-for="item in locales"
+                :key="item.code"
+                :value="item.code"
+                :lang="item.language"
+              >
+                {{ item.name }}
+              </option>
+            </select>
+          </label>
           <button
             @click="isDark = !isDark"
             :aria-label="t('appearance')"
@@ -246,7 +271,7 @@ const questions = [
         </a>
         <I18nT
           :class="
-            locale === 'zh'
+            locale.startsWith('zh')
               ? 'text-[10.5vw] tracking-tight md:text-[clamp(34px,5.7vw,80px)]'
               : 'text-[9.7vw] tracking-[-0.033em] md:text-[clamp(36px,6.3vw,88px)] compact:text-[min(6.3vw,72px)]'
           "
@@ -354,6 +379,7 @@ const questions = [
           </a>
         </div>
       </section>
+      <ScreenshotGallery />
       <section
         id="faq"
         class="page-width max-w-184 py-9 max-sm:w-[86%] sm:py-13"
