@@ -92,8 +92,9 @@ async function entries(files: File[]) {
   const file = files[0]
 
   if (file && files.length === 1 && /\.zip$/i.test(file.name)) {
+    // The core entry omits the inline worker and its separate codec loader.
     const { ZipReader, BlobReader } =
-      await import('@zip.js/zip.js/index-native.js')
+      await import('@zip.js/zip.js/lib/zip-core-native.js')
     const reader = new ZipReader(new BlobReader(file), { useWebWorkers: false })
 
     for await (const entry of reader.getEntriesGenerator()) {

@@ -46,6 +46,8 @@ export default defineConfig({
       ...(browser === 'firefox'
         ? {
             browser_specific_settings: {
+              // Firefox for Android added data collection declarations in 142.
+              gecko_android: { strict_min_version: '142.0' },
               gecko: {
                 data_collection_permissions: { required: ['none'] },
                 id: 'x-toolkit@ntnyq',

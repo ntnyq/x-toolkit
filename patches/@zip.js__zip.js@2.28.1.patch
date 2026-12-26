@@ -1,0 +1,13 @@
+diff --git a/lib/core/codec-registry.js b/lib/core/codec-registry.js
+index 4db859c4da12492e9fa97ec1c7aed8822043531c..f3038e5fc75c462ab3d88beae7ff867f736d60a9 100644
+--- a/lib/core/codec-registry.js
++++ b/lib/core/codec-registry.js
+@@ -118,6 +118,7 @@ function setCodecStreams(format, streams) {
+ 
+ async function ensureCodecStreams(format, codecURI) {
+ 	if (!codecStreams.has(format) && codecURI) {
+-		setCodecStreams(format, await import(/* webpackIgnore: true */ /* @vite-ignore */ codecURI));
++		// Extension builds only allow bundled codecs. Never load modules from a URI.
++		throw new Error(ERR_UNSUPPORTED_COMPRESSION);
+ 	}
+ }

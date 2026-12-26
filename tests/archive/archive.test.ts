@@ -571,6 +571,32 @@ test('empty API pages advance, repeated cursors pause and search uses bounded wi
   }
 })
 
+test('local ZIP imports read stored metadata and deflated posts using bundled codecs', async () => {
+  const { BlobWriter, TextReader, ZipWriter } =
+    await import('@zip.js/zip.js/lib/zip-core-native.js')
+  const writer = new ZipWriter(new BlobWriter(), { useWebWorkers: false })
+
+  await writer.add(
+    'data/account.js',
+    new TextReader(
+      'window.YTD.account.part0 = [{"account":{"accountId":"111","username":"example"}}]',
+    ),
+    { level: 0 },
+  )
+  await writer.add(
+    'data/tweets.js',
+    new TextReader(
+      'window.YTD.tweets.part0 = [{"tweet":{"id_str":"123","full_text":"Hello"}}]',
+    ),
+    { level: 6 },
+  )
+  const archive = new File([await writer.close()], 'archive.zip')
+  const data = await readLocalArchive([archive])
+
+  expect(data.profile).toMatchObject(profile)
+  expect(data.posts[0]?.text).toBe('Hello')
+})
+
 test('offline imports never evaluate scripts or read DMs, and match only the linked photo', async () => {
   expect(normalizeArchiveEntryPath('data/direct-messages.js')).toBeUndefined()
   expect(() => normalizeArchiveEntryPath('data/../tweets.js')).toThrow()
