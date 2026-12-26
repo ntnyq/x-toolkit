@@ -36,9 +36,13 @@ export function normalizePostMetadata(value: Record<string, unknown>) {
  * Quoted and retweeted media remain attached to their own string post identifiers.
  *
  * @param payload - Parsed response body that may contain nested posts.
+ * @param onTweet - Optional consumer of public timeline results, including text-only posts.
  * @returns Deduplicated posts with media or broadcast links and any available author and date metadata.
  */
-export function extractMediaPosts(payload: unknown): MediaPost[] {
+export function extractMediaPosts(
+  payload: unknown,
+  onTweet?: (tweet: Record<string, unknown>) => void,
+): MediaPost[] {
   const postById = new Map<string, MediaPost>()
   const pending = [payload]
   const visited = new WeakSet<object>()
@@ -71,6 +75,16 @@ export function extractMediaPosts(payload: unknown): MediaPost[] {
       const id = legacy['id_str'] ?? node['rest_id']
 
       if (isPostId(id)) {
+        if (
+          (legacy !== node
+            && (node['__typename'] === 'Tweet'
+              || legacy['full_text'] !== undefined))
+          || isRecord(node['note_tweet'])
+          || isString(readField(node, 'details', 'full_text'))
+        ) {
+          onTweet?.(node)
+        }
+
         const { media, relatedBroadcastId } = readPostEntities(node, legacy)
         const createdAtMs = readField(node, 'details', 'created_at_ms')
         const date = isNumber(createdAtMs) ? new Date(createdAtMs) : undefined

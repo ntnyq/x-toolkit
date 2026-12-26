@@ -62,3 +62,14 @@ changes:
     paths:
       - features/player/progress.ts
     commits: []
+  - id: thread-reader
+    type: changelog.feature
+    messages:
+      en: Read long posts and threads in full screen, adjust the layout and save your place.
+      zh_CN: 全屏阅读长帖和串帖，调整排版并记住阅读位置。
+      zh_TW: 全螢幕閱讀長文和串文，調整排版並記住閱讀位置。
+      ja: 長文ポストやスレッドを全画面で読み、レイアウトを調整して読んだ位置を保存できます。
+      ko: 긴 게시물과 스레드를 전체 화면으로 읽고 레이아웃을 조절하거나 읽던 위치를 저장할 수 있습니다.
+    paths:
+      - features/reader/ReaderDialog.vue
+    commits: []

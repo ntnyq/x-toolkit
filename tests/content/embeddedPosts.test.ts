@@ -186,3 +186,15 @@ test('detects photo-only posts without a player in public page scripts', () => {
     },
   ])
 })
+
+test('shares only public text posts with reader and reply filters', () => {
+  const visit = vi.fn()
+  const tweet = { rest_id: '123', legacy: { full_text: 'hello' } }
+  const script = result({
+    threaded_conversation_with_injections_v2: { result: tweet },
+    direct_messages: { result: { ...tweet, rest_id: '456' } },
+  })
+
+  expect(extractEmbeddedPosts(script, undefined, visit)).toEqual([])
+  expect(visit).toHaveBeenCalledExactlyOnceWith(tweet)
+})

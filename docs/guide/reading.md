@@ -2,6 +2,8 @@
 
 Turn on **Mark read posts** in **Settings → Browsing and reading**. This feature is off by default. It starts with Home and Lists. You can also select Search, Profiles, Bookmarks and Post details individually.
 
+If you enable the reader or a filter after X loads the page, reload the page to make previously loaded post details available.
+
 ## When a post counts as read
 
 Keep the tab visible and focused with at least half the post in view. For posts taller than the window, half the viewport height is enough. The default dwell time is 1.5 continuous seconds. You can choose 1, 3 or 5 seconds instead. Scrolling past or switching windows interrupts the timer.
@@ -14,3 +16,14 @@ The post stays unchanged until it leaves the viewport and returns. Choose a **�
 - View counts and clear records per account in settings. Each account keeps up to 50,000 marks for 30 days by default. You can choose 7 or 90 days.
 - On first use for each account, existing visits within the retention period seed read marks if browsing history is enabled and running. Clearing marks prevents a second import.
 - Only account IDs, post IDs and timestamps are stored locally. [Browsing history](./getting-started.md#browsing-history) is optional. When clearing all visits, you can also remove read marks.
+
+## Reader mode for long posts and threads
+
+Turn on **Reader mode** in **Settings → Browsing and reading**. It is off by default. Look for the book icon in the action row of a long-form note, a post over 500 characters, a detected preview or a thread of consecutive replies by one author. You can also open the reader from the post menu.
+
+- Open any post in a thread to follow direct replies by the same author in both directions. Jump to a post from Contents, which opens as a drawer on narrow screens. Select Other branch to switch paths. Quotes appear separately.
+- The reader shows only what X has loaded. Follow the incomplete text link to the original post. When the detail page has a recognized reply expansion button, Load more activates it once. You can also expand replies on X and reopen the reader. New posts also appear while the reader is open, or you can select Scan again. Each post number links to its original.
+- Select **Aa** to change the layout. Defaults follow X’s theme and use the system font, 18px text, 1.8 line height, a 720px column and 1em paragraph spacing. Hide dividers, media, timestamps and quotes individually. Open the original post for media without direct playback.
+- Copy text copies the active path. Esc dismisses an open drawer or settings panel, then closes the reader. Read marks and browsing history pause for the underlying timeline. The reader pauses videos in underlying posts, except videos the browser identifies as playing in picture-in-picture mode.
+
+Positions are remembered by default. Reopen the same entry post to restore the loaded branch and scroll percentage. Clear positions per account in settings. Up to 2,000 entries per account are kept locally for 90 days. Private windows and unverified accounts use temporary positions on the current page. Post bodies stay in page memory.

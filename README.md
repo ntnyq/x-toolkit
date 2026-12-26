@@ -41,7 +41,7 @@ After installing or updating, **reload any open X pages**.
 - 📥 **Batch downloads** — Select up to 100 items across posts and run up to six transfers at once.
 - 🔎 **Download history** — Search by author, filename or post ID and get a reminder before saving a duplicate.
 - 🗂️ **Profile archives** — Filter posts by date and media type, then browse the exported index offline.
-- 📖 **[Browsing and reading](https://x-toolkit-docs.ntnyq.dev/guide/reading)** — Mark read posts.
+- 📖 **[Browsing and reading](https://x-toolkit-docs.ntnyq.dev/guide/reading)** — Read long posts and threads in a full-screen reader and mark read posts.
 - 🎛️ **[Video player](https://x-toolkit-docs.ntnyq.dev/guide/player)** — Resume videos, set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.
 - 🧹 **[Interface cleanup](https://x-toolkit-docs.ntnyq.dev/guide/cleanup)** — Preview the layout and hide recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices.
 - 🎨 **Preferences** — Customize filenames, colors and the download button position. [Drag to reorder the settings sidebar](https://x-toolkit-docs.ntnyq.dev/themes#settings-sidebar).

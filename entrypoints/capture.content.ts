@@ -16,6 +16,7 @@ import {
   findResponseViewer,
   findViewer,
 } from '~/features/browsing-history/utils/viewer'
+import { readReaderPost } from '~/features/reader/posts'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
@@ -24,6 +25,7 @@ import {
 import { isXUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
+import type { ReaderPost } from '~/features/reader/posts'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
 
@@ -62,6 +64,7 @@ export default defineContentScript({
     })
     const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
     let initialViewer: Viewer | undefined
+    let readerEnabled = false
     let responseViewer: Viewer | undefined
     let viewerRequested = false
 
@@ -120,7 +123,7 @@ export default defineContentScript({
           isXUrl(url.href)
           && (/^\/(?:i\/api|1\.1|2)\//.test(path)
             || (url.hostname === 'api.x.com'
-              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetResultByRestId|tweetMediaViewerQuery|UserByScreenName|UserOriginalsTimeline|Viewer)$/.test(
+              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetDetail|HomeTimeline|HomeLatestTimeline|ListLatestTweetsTimeline|ListTimeline|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks|TweetResultByRestId|tweetMediaViewerQuery|UserByScreenName|UserOriginalsTimeline|Viewer)$/.test(
                 path,
               )))
           && !/direct[_-]?messages|\/dm(?:\/|$)|\/graphql\/[^/]+\/dm/i.test(
@@ -201,7 +204,43 @@ export default defineContentScript({
 
       broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
 
-      for (const captured of extractMediaPosts(payload)) {
+      const readerPosts: ReaderPost[] = []
+      const timeline =
+        /\/(?:TweetDetail|HomeTimeline|HomeLatestTimeline|ListLatestTweetsTimeline|ListTimeline)$/.test(
+          path,
+        )
+      const readerSource =
+        readerEnabled
+        && (timeline
+          || /\/(?:TweetResultByRestId|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks)$/.test(
+            path,
+          ))
+      const posts = extractMediaPosts(
+        payload,
+        readerSource
+          ? tweet => {
+              const post = readReaderPost(tweet)
+
+              if (post) {
+                readerPosts.push(post)
+              }
+            }
+          : undefined,
+      )
+
+      // Long notes can exceed the preview limit by orders of magnitude.
+      for (let i = 0; i < readerPosts.length; i += 25) {
+        window.postMessage(
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: 'reader-posts',
+            items: readerPosts.slice(i, i + 25),
+          },
+          location.origin,
+        )
+      }
+
+      for (const captured of posts) {
         const post = mergePost(postById.get(captured.id), captured)
 
         postById.delete(post.id)
@@ -402,6 +441,21 @@ export default defineContentScript({
 
     window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (event.source !== window || event.origin !== location.origin) {
+        return
+      }
+
+      if (
+        v.is(
+          v.object({
+            channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+            type: v.literal('reader-enabled'),
+            enabled: v.boolean(),
+          }),
+          event.data,
+        )
+      ) {
+        readerEnabled = event.data.enabled
+
         return
       }
 

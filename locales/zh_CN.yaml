@@ -670,8 +670,40 @@ quality:
   smallest: 节省空间
   video: 视频 $1 画质
 reader:
+  auto: 跟随 X
+  back: 返回 X
+  branch: 其他分支
   clear: 清除阅读位置
+  copied: 已复制
+  copy: 复制全文
+  dark: 纯黑
+  dim: 深蓝
+  dividers: 显示帖子分隔线
+  font: 字体
+  gap: 段落间距
+  height: 行高
+  hint: 点击书本图标或通过帖子菜单阅读长帖和串帖。阅读位置在本机保留 90 天。
+  layout: 阅读偏好
+  light: 浅色
+  loaded: 仅显示已加载的帖子。可返回 X 展开更多回复。
+  media: 显示媒体
+  missing: 帖子未加载或无法访问
+  more: 加载更多
+  original: 在 X 查看媒体
+  outline: 目录
+  partial: 正文尚未完整加载 · 查看原帖
   positions: $1 条阅读位置
+  quotes: 显示引用帖子
+  refresh: 重新检测
+  remember: 记住阅读位置
+  serif: 衬线体
+  size: 字号
+  summary: 已加载 $1 条帖子 · 预计阅读 $2 分钟
+  system: 系统默认
+  theme: 主题
+  time: 显示发布时间
+  title: 阅读模式
+  width: 正文宽度
 reading:
   all: 标记已加载帖子为已读
   ask: 询问后续播

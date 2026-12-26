@@ -670,8 +670,40 @@ quality:
   smallest: 節省空間
   video: 影片 $1 畫質
 reader:
+  auto: 跟隨 X
+  back: 返回 X
+  branch: 其他分支
   clear: 清除閱讀位置
+  copied: 已複製
+  copy: 複製全文
+  dark: 純黑
+  dim: 深藍
+  dividers: 顯示貼文分隔線
+  font: 字型
+  gap: 段落間距
+  height: 行高
+  hint: 點選書本圖示或透過貼文選單閱讀長文和串文。閱讀位置在本機保留 90 天。
+  layout: 閱讀偏好
+  light: 淺色
+  loaded: 僅顯示已載入的貼文。可返回 X 展開更多回覆。
+  media: 顯示媒體
+  missing: 貼文尚未載入或無法存取
+  more: 載入更多
+  original: 在 X 查看媒體
+  outline: 目錄
+  partial: 內文尚未完整載入 · 查看原文
   positions: $1 筆閱讀位置
+  quotes: 顯示引用貼文
+  refresh: 重新偵測
+  remember: 記住閱讀位置
+  serif: 襯線體
+  size: 字級
+  summary: 已載入 $1 則貼文 · 預計閱讀 $2 分鐘
+  system: 系統預設
+  theme: 主題
+  time: 顯示發佈時間
+  title: 閱讀模式
+  width: 內文寬度
 reading:
   all: 將已載入貼文標為已讀
   ask: 詢問後續播

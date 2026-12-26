@@ -771,3 +771,30 @@ test('identifies a profile from the public user query before any posts arrive', 
     posts: [],
   })
 })
+
+test('publishes reader bodies only for enabled consumers', () => {
+  const harness = createHarness(Response.json(payload))
+  const xhr = new harness.MockXhr()
+  const read = () => {
+    harness.messages.length = 0
+    xhr.open('GET', 'https://x.com/i/api/graphql/hash/TweetDetail')
+    xhr.send()
+
+    return harness.messages.map(message => isRecord(message) && message['type'])
+  }
+
+  xhr.response = Object.assign(structuredClone(payload), {
+    __typename: 'Tweet',
+  })
+  expect(read()).toEqual(['post'])
+  harness.listeners[0]?.({
+    source: harness.window,
+    origin: 'https://x.com',
+    data: {
+      channel: constants.MEDIA_CAPTURE_CHANNEL,
+      type: 'reader-enabled',
+      enabled: true,
+    },
+  })
+  expect(read()).toEqual(['reader-posts', 'post'])
+})

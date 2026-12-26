@@ -28,6 +28,10 @@ Image and GIF sources are kept in extension session storage. Image sources are r
 
 The extension queries the browser for the state, filename, and byte counts of its recorded download IDs. It verifies the download's extension ID and original URL before using the result. Settings and records are not synchronized through the extension's storage.sync API.
 
+### Reader mode
+
+Reader mode is off by default. Post bodies, author details, formatting and reply relationships stay in tab memory. The reader displays media and avatars from X and copies text only when you choose Copy text. Reading preferences are local. With position saving enabled, IndexedDB stores the account ID, entry and branch post IDs, scroll fraction and update time for up to 90 days and 2,000 entries per account. Clear positions in Browsing and reading. Private windows and unverified accounts use only temporary positions.
+
 ### Read marks and playback positions
 
 Both options are off by default and independent of browsing history. When enabled, they use local IndexedDB per X account. On first use, read marks include recent visits from active browsing history. Read marks store account and post IDs and read times for 7, 30 (default) or 90 days, up to 50,000 posts. Playback records store account, post and media identifiers, position, duration and update time for 90 days, up to 2,000 videos. Clear them in Browsing and reading or Video player settings. Startup and daily cleanup remove expired records even when tracking is off.
@@ -103,6 +107,10 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 图片和 GIF 来源地址保存在扩展会话存储中。图片保存成功或移除记录后会清理对应的来源地址。失败或取消的图片可在本次会话中重试。GIF 来源地址在关闭转换页时清理。扩展在本地记录图片实际保存的尺寸档位，并保存原图地址或 GIF 标识的 SHA-256 摘要用于查重。旧版扩展为每种格式分别保留最多 250 条记录，包含图片地址或 GIF 标识、浏览器下载 ID 和本地 Blob 地址。扩展兼容读取这些记录，文件保存成功后清理匹配的旧记录。
 
 扩展按自身记录的下载 ID 向浏览器查询状态、文件名和字节数，并核对下载所属的扩展 ID 和原始地址后才使用查询结果。设置和任务记录不会通过扩展的 storage.sync API 同步。
+
+### 阅读模式
+
+阅读模式默认关闭。正文、作者信息、排版和回复关系仅缓存在标签页内存中。阅读器显示来自 X 的媒体和头像，点击「复制全文」时才将文字写入剪贴板。阅读偏好保存在本机。开启「记住阅读位置」后，本机 IndexedDB 保存账号 ID、入口和分支帖子 ID、滚动比例及更新时间，每个账号最多 2,000 条，保留 90 天。可在「浏览与阅读」清除。隐私窗口和无法确认账号的页面仅临时记忆阅读位置。
 
 ### 已读记录和播放进度
 

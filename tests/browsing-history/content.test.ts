@@ -126,9 +126,11 @@ function createHistoryPage(
     snapshot: shallowRef({ posts, captureReady: true }),
     resolveArticleEntryId: () => article.entryId || article.id,
     findVisibleReplay: vi.fn(),
+    findReaderMedia: () => [],
     findVisibleHlsVideo: vi.fn(),
     requestCachedMedia: vi.fn(),
     observeBody: vi.fn(),
+    scheduleScan: vi.fn(),
     scan() {
       scan()
 

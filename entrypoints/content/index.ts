@@ -19,6 +19,7 @@ import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
 import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
+import { createReaderCache, observeReader } from './reader'
 import { observeReading } from './reading'
 import { createDisposableShadowRootUi } from './shadowUi'
 import type { ContentScriptContext } from '#imports'
@@ -57,6 +58,7 @@ export default defineContentScript({
       cleanup.clear()
     })
     const readingSettings = scope.run(useReadingPreferences)!
+    const cache = scope.run(() => createReaderCache(ctx, readingSettings))!
     const pageMedia = createPageMedia(
       ctx,
       payload => {
@@ -64,6 +66,9 @@ export default defineContentScript({
         archive.handleEmbeddedProfile(payload)
       },
       articles => cleanup.scan(articles, settings.preferences.value),
+      tweet => {
+        cache.capture(tweet)
+      },
     )
     const route = shallowRef(
       extractProfileHandleFromUrl(globalThis.location?.href),
@@ -167,6 +172,7 @@ export default defineContentScript({
       return
     }
 
+    const reader = shallowRef<ReturnType<typeof observeReader>>()
     const reading = shallowRef<ReturnType<typeof observeReading>>()
     const ui = await createDisposableShadowRootUi(ctx, {
       name: 'x-toolkit',
@@ -196,6 +202,7 @@ export default defineContentScript({
            */
           render() {
             return h(App, {
+              reader: reader.value,
               reading: reading.value,
               snapshot: pageMedia.snapshot.value,
               profile: route.value,
@@ -257,12 +264,13 @@ export default defineContentScript({
           const flags = settings.preferences.value
 
           return (
-            flags.enabled
-            && (flags.ads
-              || flags.recommendations
-              || flags.liveCards
-              || flags.sidebarLive
-              || flags.sidebar)
+            readingSettings.preferences.value.reader
+            || (flags.enabled
+              && (flags.ads
+                || flags.recommendations
+                || flags.liveCards
+                || flags.sidebarLive
+                || flags.sidebar))
           )
         },
         (enabled, previous) => {
@@ -280,6 +288,16 @@ export default defineContentScript({
       pageMedia,
       open,
       () => embeddedViewer,
+    )
+
+    reader.value = scope.run(() =>
+      observeReader(
+        ctx,
+        pageMedia,
+        cache,
+        readingSettings,
+        () => viewer?.()?.viewerId,
+      ),
     )
 
     if (viewer) {
@@ -307,7 +325,10 @@ export default defineContentScript({
     }
 
     ctx.addEventListener(window, 'wxt:locationchange', () => {
-      if (settings.preferences.value.enabled) {
+      if (
+        settings.preferences.value.enabled
+        || readingSettings.preferences.value.reader
+      ) {
         pageMedia.scan()
       }
 

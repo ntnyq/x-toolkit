@@ -11,7 +11,7 @@ Read the [privacy policy](../privacy-policy.md) for details.
 | `downloads`                                        | Save selected media files with the browser's download manager        |
 | `storage`                                          | Save preferences, filename templates, and extension download records |
 | `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                |
-| `alarms`                                           | Clean up expired visits, read marks, and playback positions          |
+| `alarms`                                           | Clean up expired visits, read marks, reader and playback positions   |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
 | `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected           |
 | `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |

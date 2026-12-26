@@ -12,16 +12,22 @@ import { ArchiveButton } from '~/features/archive/components'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
+import ReaderDialog from '~/features/reader/ReaderDialog.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
 import type { PageMediaSnapshot } from '~/types/video'
+import type { observeReader } from './reader'
 import type { observeReading } from './reading'
 
 /**
  * State supplied by the content script that owns the floating download panel.
  */
 interface Props {
+  /**
+   * Active long post or thread in this page.
+   */
+  reader?: ReturnType<typeof observeReader>
   /**
    * Optional controls for the selected reading surfaces.
    */
@@ -159,6 +165,11 @@ watch(
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
+    <ReaderDialog
+      v-if="reader?.selected.value"
+      :reader
+      :page-theme
+    />
     <FloatingDownloadLauncher
       @toggle="isOpen ? emit('close') : emit('open')"
       ref="toggleButtonRef"

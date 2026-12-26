@@ -25,6 +25,39 @@ export function isQuotedContent(element: Element | null) {
 }
 
 /**
+ * Classic bodies, redesigned timeline text without its sibling Show more
+ * button, and the standalone detail body that lacks a generated text ID.
+ */
+export const POST_BODY_SELECTOR =
+  '[data-testid="tweetText"], div[lang][dir] > span[id$="-text"], div[lang][dir].text-lead.whitespace-pre-wrap'
+
+/**
+ * Locate the outer post's text without reading an embedded card or quote.
+ * @param article - Timeline row or detail article.
+ * @returns The visible text container when present.
+ */
+export function findPostBody(article: Element) {
+  for (const body of article.querySelectorAll(POST_BODY_SELECTOR)) {
+    if (body.closest('article') === article && !isQuotedContent(body)) {
+      return body
+    }
+  }
+}
+
+/**
+ * Identify a collapsed outer body before using its text for comparison.
+ * @param article - Timeline row or detail article.
+ * @returns Whether X offers an inline expansion for this post.
+ */
+export function isPostTruncated(article: Element) {
+  const button = article.querySelector(
+    '[data-testid="tweet-text-show-more-link"], div[lang][dir] > span[id$="-text"] + button[lang]',
+  )
+
+  return !!button && !isQuotedContent(button)
+}
+
+/**
  * More menu trigger shared by the classic and redesigned action headers.
  */
 export const POST_MENU_SELECTOR =

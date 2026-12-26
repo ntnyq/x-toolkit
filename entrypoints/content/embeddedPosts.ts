@@ -30,14 +30,16 @@ const RE_EMBEDDED_RESULT =
  *
  * @param script - Text of an inline script containing streamed results.
  * @param onProfile - Receives decoded data for profile extraction.
+ * @param onTweet - Receives public posts during the media traversal.
  */
 export function extractEmbeddedPosts(
   script: string,
   onProfile?: (payload: unknown) => void,
+  onTweet?: (tweet: Record<string, unknown>) => void,
 ): MediaPost[] {
   if (
     script.length > 2_000_000
-    || (!onProfile && !RE_MEDIA_FIELD.test(script))
+    || (!onProfile && !onTweet && !RE_MEDIA_FIELD.test(script))
   ) {
     return []
   }
@@ -45,7 +47,7 @@ export function extractEmbeddedPosts(
   const posts: MediaPost[] = []
 
   for (const [, literal] of script.matchAll(RE_EMBEDDED_RESULT)) {
-    if (!literal || (!onProfile && !RE_MEDIA_FIELD.test(literal))) {
+    if (!literal || (!onProfile && !onTweet && !RE_MEDIA_FIELD.test(literal))) {
       continue
     }
 
@@ -63,7 +65,12 @@ export function extractEmbeddedPosts(
 
     if (isRecord(data)) {
       onProfile?.({ data })
-      posts.push(...extractMediaPosts(PUBLIC_RESULT_KEYS.map(key => data[key])))
+      posts.push(
+        ...extractMediaPosts(
+          PUBLIC_RESULT_KEYS.map(key => data[key]),
+          onTweet,
+        ),
+      )
     }
   }
 
@@ -77,16 +84,19 @@ export function extractEmbeddedPosts(
  * @param options - Observer lifetime and handlers for streamed data.
  * @param options.signal - Stops observation when the content script is disposed.
  * @param options.onPost - Receives each extracted media post.
+ * @param options.onTweet - Shared public post consumer.
  * @param options.onProfile - Receives decoded data for profile extraction.
  */
 export function observeEmbeddedPosts({
   signal,
   onPost,
   onProfile,
+  onTweet,
 }: {
   signal: AbortSignal
   onPost: (post: MediaPost) => void
   onProfile?: (payload: unknown) => void
+  onTweet?: (tweet: Record<string, unknown>) => void
 }) {
   if (document.readyState !== 'loading') {
     return
@@ -125,7 +135,11 @@ export function observeEmbeddedPosts({
     }
 
     for (const script of scripts) {
-      for (const post of extractEmbeddedPosts(script.textContent, onProfile)) {
+      for (const post of extractEmbeddedPosts(
+        script.textContent,
+        onProfile,
+        onTweet,
+      )) {
         onPost(post)
       }
     }

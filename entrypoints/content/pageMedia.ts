@@ -15,6 +15,7 @@ import {
 } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import {
+  POST_BODY_SELECTOR,
   readArticleBroadcastIds,
   readArticleMedia,
   resolveArticlePostId,
@@ -69,12 +70,14 @@ function readPageBroadcastReplay(broadcastId: string) {
  * @param ctx - WXT context controlling page events and resource invalidation.
  * @param onProfile - Receives embedded page data for profile extraction.
  * @param filterArticles - Reconciles hidden rows before distributing the shared scan.
+ * @param onTweet - Receives public embedded posts for enabled reading features.
  * @returns The snapshot and operations for observing, scanning, and requesting captured posts.
  */
 export function createPageMedia(
   ctx: ContentScriptContext,
   onProfile?: (payload: unknown) => void,
   filterArticles?: (articles: Element[]) => Element[],
+  onTweet?: (tweet: Record<string, unknown>) => void,
 ) {
   const replayByPostId = new Map<string, BroadcastReplay>()
   const postById = new Map<
@@ -289,7 +292,12 @@ export function createPageMedia(
     scheduleScan()
   }
 
-  observeEmbeddedPosts({ signal: ctx.signal, onPost: capturePost, onProfile })
+  observeEmbeddedPosts({
+    signal: ctx.signal,
+    onPost: capturePost,
+    onProfile,
+    onTweet,
+  })
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
     if (event.source !== window || event.origin !== location.origin) {
@@ -332,21 +340,26 @@ export function createPageMedia(
   })
   requestCachedMedia()
 
+  // Preferences can resolve before the first subscription creates the observer.
+  let observeTimeline = false
+
   /**
    * Reconfigure the body subscription without dropping queued media mutations.
    * @param timeline - Whether home rows require disclosure and tab updates.
    */
   function observeBody(timeline = false) {
+    observeTimeline = timeline
     const attributeFilter = ['src', 'href', 'data-href', 'poster']
 
     if (timeline) {
-      attributeFilter.push('data-testid', 'aria-selected')
+      attributeFilter.push('data-testid', 'aria-selected', 'data-entry-id')
     }
 
     observer?.observe(document.body, {
       childList: true,
       subtree: true,
       attributes: true,
+      characterData: timeline,
       attributeFilter,
     })
   }
@@ -370,6 +383,18 @@ export function createPageMedia(
     }
 
     observer = new MutationObserver(records => {
+      // Ignore clocks and counters that change without updating a reply body.
+      if (
+        records.length
+        && records.every(
+          record =>
+            record.type === 'characterData'
+            && !record.target.parentElement?.closest(POST_BODY_SELECTOR),
+        )
+      ) {
+        return
+      }
+
       scheduleScan(
         records.some(
           ({ target }) =>
@@ -378,7 +403,7 @@ export function createPageMedia(
       )
     })
 
-    observeBody()
+    observeBody(observeTimeline)
 
     if (document.head) {
       observer.observe(document.head, {
@@ -466,11 +491,18 @@ export function createPageMedia(
 
   return {
     snapshot,
+    /**
+     * Reuse validated media for off-screen thread members without exposing playlists.
+     * @param id - Captured post identifier.
+     * @returns Renderable media, or an empty list after eviction.
+     */
+    findReaderMedia: (id: string) => postById.get(id)?.display.media ?? [],
     resolveArticleEntryId,
     findVisibleReplay,
     findVisibleHlsVideo,
     observe,
     observeBody,
+    scheduleScan,
     scan,
     requestCachedMedia,
   }

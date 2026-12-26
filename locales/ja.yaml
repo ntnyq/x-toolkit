@@ -670,8 +670,40 @@ quality:
   smallest: 容量を節約
   video: 動画 $1 の画質
 reader:
+  auto: X に合わせる
+  back: X に戻る
+  branch: 別の分岐
   clear: 読書位置を消去
+  copied: コピーしました
+  copy: 全文コピー
+  dark: ブラック
+  dim: ダークブルー
+  dividers: 区切り線を表示
+  font: フォント
+  gap: 段落間隔
+  height: 行の高さ
+  hint: 本のアイコンまたはポストのメニューから長文やスレッドを開きます。読書位置は端末に90日間保存されます。
+  layout: 表示設定
+  light: ライト
+  loaded: 読み込み済みのポストのみ表示中です。X で返信を展開してください。
+  media: メディアを表示
+  missing: 未読み込みまたは表示できないポスト
+  more: さらに読み込む
+  original: X でメディアを見る
+  outline: 目次
+  partial: 本文の一部のみ · 元のポストを表示
   positions: 読書位置 $1 件
+  quotes: 引用ポストを表示
+  refresh: 再検出
+  remember: 読書位置を記憶
+  serif: 明朝体
+  size: 文字サイズ
+  summary: 読み込み済み $1 件 · 約 $2 分
+  system: システム
+  theme: テーマ
+  time: 投稿日時を表示
+  title: リーダーモード
+  width: 本文の幅
 reading:
   all: 読み込み済みのポストを既読にする
   ask: 毎回確認

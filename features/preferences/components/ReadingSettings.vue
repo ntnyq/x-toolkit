@@ -3,13 +3,16 @@ import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Switch } from '~/components/ui/switch'
+import ReaderSettings from '~/features/reader/ReaderSettings.vue'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import ActivityRecords from './ActivityRecords.vue'
 
 /**
  * Live settings shared with every eligible X tab.
  */
-const { preferences, ready, failed, save } = useReadingPreferences()
+const settings = useReadingPreferences()
+
+const { preferences, ready, failed, save } = settings
 
 /**
  * Timeline surfaces offered independently of history recording.
@@ -112,5 +115,23 @@ const daysOptions = [7, 30, 90] as const
       v-if="ready"
       :days="preferences.days"
     />
+    <Card class="gap-4 px-5 py-4 text-sm">
+      <label class="flex items-center justify-between gap-3 font-medium"
+        >{{ i18n.t('reader.title')
+        }}<Switch
+          @update:model-value="save('reader', $event)"
+          :disabled="!ready"
+          :model-value="preferences.reader"
+      /></label>
+      <p class="text-muted-foreground">{{ i18n.t('reader.hint') }}</p>
+      <ReaderSettings
+        v-if="preferences.reader"
+        :settings
+      />
+      <ActivityRecords
+        v-if="ready"
+        positions
+      />
+    </Card>
   </section>
 </template>

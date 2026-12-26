@@ -670,8 +670,40 @@ quality:
   smallest: 용량 절약
   video: 동영상 $1 화질
 reader:
+  auto: X 설정 따르기
+  back: X로 돌아가기
+  branch: 다른 분기
   clear: 읽던 위치 삭제
+  copied: 복사됨
+  copy: 전체 복사
+  dark: 검정
+  dim: 어둡게
+  dividers: 구분선 표시
+  font: 글꼴
+  gap: 문단 간격
+  height: 줄 높이
+  hint: 책 아이콘이나 게시물 메뉴에서 긴 글과 스레드를 엽니다. 읽던 위치는 기기에 90일간 저장됩니다.
+  layout: 읽기 설정
+  light: 밝게
+  loaded: 불러온 게시물만 표시합니다. X에서 답글을 더 펼쳐 보세요.
+  media: 미디어 표시
+  missing: 게시물을 불러오지 못했거나 볼 수 없습니다
+  more: 더 불러오기
+  original: X에서 미디어 보기
+  outline: 목차
+  partial: 본문 일부만 로드됨 · 원문 보기
   positions: 읽던 위치 $1개
+  quotes: 인용 게시물 표시
+  refresh: 다시 확인
+  remember: 읽던 위치 기억
+  serif: 명조체
+  size: 글자 크기
+  summary: 게시물 $1개 · 약 $2분
+  system: 시스템
+  theme: 테마
+  time: 게시 시간 표시
+  title: 읽기 모드
+  width: 본문 너비
 reading:
   all: 불러온 게시물 모두 읽음
   ask: 먼저 묻기

@@ -670,8 +670,40 @@ quality:
   smallest: Save space
   video: Quality for video $1
 reader:
+  auto: Follow X
+  back: Back to X
+  branch: Other branch
   clear: Clear reading positions
+  copied: Copied
+  copy: Copy text
+  dark: Black
+  dim: Dim
+  dividers: Show dividers
+  font: Font
+  gap: Paragraph spacing
+  height: Line height
+  hint: Open long posts and threads from the book icon or the post menu. Positions are kept locally for 90 days.
+  layout: Reading preferences
+  light: Light
+  loaded: Only loaded posts are shown. Expand replies on X to see more.
+  media: Show media
+  missing: Post unavailable or not loaded
+  more: Load more
+  original: View media on X
+  outline: Contents
+  partial: Incomplete text · View original
   positions: $1 reading positions
+  quotes: Show quoted posts
+  refresh: Scan again
+  remember: Remember reading position
+  serif: Serif
+  size: Font size
+  summary: Posts loaded · $1 · About $2 min
+  system: System
+  theme: Theme
+  time: Show post times
+  title: Reader mode
+  width: Text width
 reading:
   all: Mark loaded posts as read
   ask: Ask first
