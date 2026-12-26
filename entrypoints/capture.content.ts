@@ -68,6 +68,7 @@ export default defineContentScript({
     let initialViewer: Viewer | undefined
     let readerEnabled = false
     let duplicatesEnabled = false
+    let repliesEnabled = false
     let responseViewer: Viewer | undefined
     let viewerRequested = false
 
@@ -214,7 +215,8 @@ export default defineContentScript({
           path,
         )
       const detail = path.endsWith('/TweetDetail')
-      const captureIdentities = timeline && !detail && duplicatesEnabled
+      const captureIdentities =
+        timeline && (detail ? repliesEnabled : duplicatesEnabled)
       const readerSource =
         readerEnabled
         && (timeline
@@ -481,12 +483,14 @@ export default defineContentScript({
             type: v.literal('reader-enabled'),
             enabled: v.boolean(),
             duplicates: v.boolean(),
+            replies: v.boolean(),
           }),
           event.data,
         )
       ) {
         readerEnabled = event.data.enabled
         duplicatesEnabled = event.data.duplicates
+        repliesEnabled = event.data.replies
 
         return
       }

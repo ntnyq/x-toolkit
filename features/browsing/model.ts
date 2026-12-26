@@ -4,6 +4,7 @@ import { ReaderSettingsSchema } from '~/features/reader/settings'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { duplicateScopes } from './duplicates'
+import { defaultFilter, FilterSchema } from './keywords'
 
 /**
  * Opt-in display and exposure rules shared by settings and timeline tabs.
@@ -11,6 +12,8 @@ import { duplicateScopes } from './duplicates'
 export const ReadingSchema = v.object({
   reader: v.fallback(v.boolean(), false),
   layout: v.fallback(ReaderSettingsSchema, v.parse(ReaderSettingsSchema, {})),
+  replies: v.fallback(v.boolean(), false),
+  filter: v.fallback(FilterSchema, defaultFilter),
   duplicates: v.fallback(v.boolean(), false),
   scope: v.fallback(v.picklist(duplicateScopes), 'timeline'),
   post: v.fallback(v.boolean(), true),

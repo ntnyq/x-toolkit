@@ -98,7 +98,7 @@
       "title": "Video quality"
     },
     "reading": {
-      "text": "Read long posts and threads in a full-screen reader, mark read posts and collapse duplicates on Home and Lists.",
+      "text": "Read long posts and threads in a full-screen reader, mark read posts, collapse duplicates on Home and Lists, and filter replies by keyword on post detail pages.",
       "title": "Browsing and reading"
     }
   }

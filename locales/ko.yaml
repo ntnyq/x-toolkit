@@ -618,6 +618,32 @@ image:
   title: 이미지 다운로드
   unavailable: 사용할 수 없음
   waiting: 다운로드 대기 중…
+keywords:
+  add: 규칙 추가
+  allow: 허용 계정(공백으로 구분)
+  bio: 자기소개
+  clear: 규칙 지우기
+  clearConfirm: 모든 키워드 규칙을 삭제할까요?
+  contains: 포함
+  exact: 정확히 일치
+  exportRules: JSON 내보내기
+  handle: 사용자 아이디
+  hint: 게시물 상세 페이지에서만 필터링하며 내 답글은 항상 표시합니다. 여러 줄을 붙여넣거나 답글에서 텍스트를 선택해 추가하세요.
+  importRules: JSON 가져오기
+  input: 한 줄에 하나씩 입력하고 Enter로 추가
+  invalid: '파일이나 입력을 확인하세요. 규칙은 1~128자로 최대 500개, 유효한 아이디는 최대 500개입니다.'
+  keepAuthor: 게시물 작성자의 답글 유지
+  matched: 필터링한 답글 · ‘$1’ 일치
+  name: 표시 이름
+  remove: 삭제
+  replace: '현재 규칙, 허용 목록 및 일치 설정을 바꿀까요?'
+  restore: 일치하는 답글 접기($1)
+  sensitive: 대소문자 구분
+  show: 일치하는 답글 모두 표시($1)
+  spaces: 연속 공백 합치기
+  text: 답글 본문
+  title: 키워드로 답글 필터링
+  word: 단어 단위
 page:
   connectionUnavailable: 페이지에 연결할 수 없습니다
   detect: 미디어 검색

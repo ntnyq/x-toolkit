@@ -618,6 +618,32 @@ image:
   title: 画像のダウンロード
   unavailable: 利用不可
   waiting: ダウンロード待機中…
+keywords:
+  add: ルールを追加
+  allow: 許可するアカウント（スペース区切り）
+  bio: 自己紹介
+  clear: ルールを消去
+  clearConfirm: すべてのルールを削除しますか？
+  contains: 部分一致
+  exact: 完全一致
+  exportRules: JSON を書き出す
+  handle: ユーザー名
+  hint: ポスト詳細の返信のみが対象です。自分の返信は常に表示します。複数行を貼り付けるか返信内で文字を選択して追加できます。
+  importRules: JSON を読み込む
+  input: 1 行に 1 語、Enter で追加
+  invalid: ファイルまたは入力内容を確認してください。ルールは 1～128 文字で最大 500 件、有効なユーザー名は最大 500 件です。
+  keepAuthor: 投稿者の返信を表示する
+  matched: 返信を非表示 · 「$1」に一致
+  name: 表示名
+  remove: 削除
+  replace: 現在のルール、許可リスト、照合設定を置き換えますか？
+  restore: 一致する返信を折りたたむ（$1）
+  sensitive: 大文字と小文字を区別
+  show: 一致する返信をすべて表示（$1）
+  spaces: 連続する空白をまとめる
+  text: 返信本文
+  title: キーワードで返信を絞り込む
+  word: 単語単位
 page:
   connectionUnavailable: ページに接続できません
   detect: メディアを検出

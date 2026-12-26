@@ -27,6 +27,18 @@ Turn on **Filter timeline duplicates** separately in **Settings → Browsing and
 
 **Current timeline** keeps separate records in memory for For You, Following and each list until reload. It keeps up to 10,000 fingerprints for each of the 12 most recently visited timelines. **Browser session** compares across tabs for the same account. Choose **24 hours**, **7 days** or **30 days** to keep fingerprints locally across browser restarts. The filter does not store post text on disk.
 
+## Filter replies by keyword
+
+Turn on **Filter replies by keyword** in **Settings → Browsing and reading**. It is off by default. Filtering applies to verified direct and nested replies loaded on a post detail page. It skips the selected post, your replies, allowed accounts and quoted content. Replies by the selected post’s author are exempt by default. Enter allowed handles separated by spaces.
+
+1. Type or paste one keyword per line. Choose a mode and field, then press Enter or click **Add rules**. You can also select text with the mouse in an eligible reply and confirm the rule in the floating editor.
+2. The default checks whether reply text contains the keyword. Other fields include display name, handle (without @) and bio. **Whole word** matches `free` in `free!` but skips `freedom`. Phrases also work, so `free trial` skips `free trials`. **Exact match** compares the entire field.
+3. Comparisons normalize Unicode compatibility characters and remove zero-width spaces. They merge consecutive whitespace and ignore case by default. Case sensitivity is configurable per rule. The original text stays intact.
+
+Expand a single reply from its label or use the floating panel to show or collapse all loaded matches. Collapsed replies do not count toward read marks or browsing history.
+
+Disable or remove individual rules, or clear all rules. Local settings are shared across accounts and support 500 rules of up to 128 characters each and 500 allowed accounts. Confirming an import of an exported JSON file replaces rules, allowed accounts and matching options while keeping the current filter switch.
+
 ## Reader mode for long posts and threads
 
 Turn on **Reader mode** in **Settings → Browsing and reading**. It is off by default. Look for the book icon in the action row of a long-form note, a post over 500 characters, a detected preview or a thread of consecutive replies by one author. You can also open the reader from the post menu.

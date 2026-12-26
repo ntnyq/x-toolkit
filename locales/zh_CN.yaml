@@ -618,6 +618,32 @@ image:
   title: 下载图片
   unavailable: 媒体不可用
   waiting: 等待下载…
+keywords:
+  add: 添加规则
+  allow: 白名单账号（用空格分隔）
+  bio: 个人简介
+  clear: 清空规则
+  clearConfirm: 删除全部关键词规则？
+  contains: 包含关键词
+  exact: 完全匹配
+  exportRules: 导出 JSON
+  handle: 用户名
+  hint: 仅过滤帖子详情页的回复，始终保留自己的回复。可粘贴多行关键词，也可在回复中选中文字添加规则。
+  importRules: 导入 JSON
+  input: 每行一个关键词，按 Enter 添加
+  invalid: 请检查文件或输入内容。最多 500 条规则，每条 1 至 128 个字符，白名单最多 500 个有效用户名。
+  keepAuthor: 保留主帖作者的回复
+  matched: 已过滤回复 · 命中「$1」
+  name: 显示名称
+  remove: 移除
+  replace: 替换当前规则、白名单和匹配选项？
+  restore: 折叠匹配回复（$1）
+  sensitive: 区分大小写
+  show: 显示全部匹配回复（$1）
+  spaces: 合并连续空白
+  text: 回复正文
+  title: 评论区关键词过滤
+  word: 完整单词
 page:
   connectionUnavailable: 暂未连接页面
   detect: 检测媒体

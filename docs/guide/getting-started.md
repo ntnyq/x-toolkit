@@ -32,7 +32,7 @@ Click the clock icon to find a post by author or date and reopen it on X. You ca
 
 - [Choose video quality, save covers or download a batch](./downloads.md).
 - [Archive posts from a profile](./archives.md) and browse them offline.
-- [Browsing and reading](./reading.md).
+- [Read long posts and threads, mark read posts, filter timeline duplicates and filter replies by keyword](./reading.md).
 - [See player shortcuts](./player.md#shortcuts).
 - [Customize the layout](./cleanup.md).
 - [Change the color theme](../themes.md) or move the floating button by dragging it.

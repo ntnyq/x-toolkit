@@ -8,6 +8,7 @@ import { X_MATCHES } from '~/constants/video'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
+import { readTimelineIdentity } from '~/features/browsing/duplicates'
 import { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
 import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
 import { ContentRequestSchema } from '~/schemas/media/capture'
@@ -22,6 +23,7 @@ import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
 import { createReaderCache, observeReader } from './reader'
 import { observeReading } from './reading'
+import { observeReplies } from './replies'
 import { createDisposableShadowRootUi } from './shadowUi'
 import type { ContentScriptContext } from '#imports'
 import type { Viewer } from '~/schemas/browsing-history/model'
@@ -60,13 +62,14 @@ export default defineContentScript({
     })
     const readingSettings = scope.run(useReadingPreferences)!
     const cache = scope.run(() => createReaderCache(ctx, readingSettings))!
-    const { identities } = observeTimelineIdentities(ctx, refreshTimeline)
+    const { identities, add } = observeTimelineIdentities(ctx, refreshTimeline)
 
     scope.run(() => {
       watch(
         () =>
           readingSettings.ready.value
-          && !readingSettings.preferences.value.duplicates,
+          && !readingSettings.preferences.value.duplicates
+          && !readingSettings.preferences.value.replies,
         disabled => {
           if (disabled) {
             identities.clear()
@@ -83,11 +86,25 @@ export default defineContentScript({
       articles => cleanup.scan(articles, settings.preferences.value),
       tweet => {
         cache.capture(tweet)
+
+        if (
+          !readingSettings.ready.value
+          || readingSettings.preferences.value.replies
+        ) {
+          const item = readTimelineIdentity(tweet, true)
+
+          if (item) {
+            add([item])
+          }
+        }
       },
     )
 
     function refreshTimeline() {
-      if (readingSettings.preferences.value.duplicates) {
+      if (
+        readingSettings.preferences.value.duplicates
+        || readingSettings.preferences.value.replies
+      ) {
         pageMedia.scheduleScan()
       }
     }
@@ -195,6 +212,7 @@ export default defineContentScript({
     }
 
     const reader = shallowRef<ReturnType<typeof observeReader>>()
+    const replies = shallowRef<ReturnType<typeof observeReplies>>()
     const reading = shallowRef<ReturnType<typeof observeReading>>()
     const ui = await createDisposableShadowRootUi(ctx, {
       name: 'x-toolkit',
@@ -226,6 +244,7 @@ export default defineContentScript({
             return h(App, {
               reader: reader.value,
               reading: reading.value,
+              replies: replies.value,
               snapshot: pageMedia.snapshot.value,
               profile: route.value,
               isOpen: isOpen.value,
@@ -288,6 +307,7 @@ export default defineContentScript({
           return (
             readingSettings.preferences.value.reader
             || readingSettings.preferences.value.duplicates
+            || readingSettings.preferences.value.replies
             || (flags.enabled
               && (flags.ads
                 || flags.recommendations
@@ -332,6 +352,9 @@ export default defineContentScript({
           identities,
           readingSettings.preferences,
         ),
+      )
+      replies.value = scope.run(() =>
+        observeReplies(ctx, pageMedia, viewer, identities, readingSettings),
       )
       reading.value = scope.run(() =>
         observeReading(

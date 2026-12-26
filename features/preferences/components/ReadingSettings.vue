@@ -7,6 +7,7 @@ import { duplicateRules, duplicateScopes } from '~/features/browsing/duplicates'
 import ReaderSettings from '~/features/reader/ReaderSettings.vue'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import ActivityRecords from './ActivityRecords.vue'
+import KeywordSettings from './KeywordSettings.vue'
 
 /**
  * Live settings shared with every eligible X tab.
@@ -155,6 +156,10 @@ const daysOptions = [7, 30, 90] as const
         <p class="text-muted-foreground">{{ i18n.t('duplicates.storage') }}</p>
       </fieldset>
     </Card>
+    <KeywordSettings
+      v-if="ready"
+      :settings
+    />
     <ActivityRecords
       v-if="ready"
       :days="preferences.days"

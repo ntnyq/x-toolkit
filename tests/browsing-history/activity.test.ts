@@ -30,6 +30,8 @@ test('defaults to opt-in reading on home and lists with an uninterrupted 1.5s dw
       remember: true,
     },
     enabled: false,
+    replies: false,
+    filter: { rules: [], spaces: true, keepAuthor: true, allow: [] },
     duplicates: false,
     scope: 'timeline',
     post: true,

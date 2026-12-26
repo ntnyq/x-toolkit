@@ -618,6 +618,32 @@ image:
   title: Download images
   unavailable: Unavailable
   waiting: Waiting to download…
+keywords:
+  add: Add rules
+  allow: Allowed accounts (separate with spaces)
+  bio: Bio
+  clear: Clear rules
+  clearConfirm: Delete all keyword rules?
+  contains: Contains
+  exact: Exact match
+  exportRules: Export JSON
+  handle: Handle
+  hint: Filter replies on post detail pages. Your own replies are always visible. Paste one keyword per line or select text in a reply to add a rule.
+  importRules: Import JSON
+  input: One keyword per line · Enter to add
+  invalid: Check the file or input. Use up to 500 rules of 1–128 characters and 500 valid handles.
+  keepAuthor: Keep replies from the post author
+  matched: Filtered reply · Matched “$1”
+  name: Display name
+  remove: Remove
+  replace: 'Replace current rules, allowed accounts and matching options?'
+  restore: Collapse matching replies ($1)
+  sensitive: Case sensitive
+  show: Show all matching replies ($1)
+  spaces: Merge consecutive spaces
+  text: Reply text
+  title: Filter replies by keyword
+  word: Whole word
 page:
   connectionUnavailable: Page unavailable
   detect: Find media

@@ -84,3 +84,14 @@ changes:
     paths:
       - entrypoints/content/duplicates.ts
     commits: []
+  - id: reply-keywords
+    type: changelog.feature
+    messages:
+      en: Filter replies by keyword on post detail pages and exempt selected accounts.
+      zh_CN: 在帖子详情页按关键词过滤回复，可将指定账号加入白名单。
+      zh_TW: 在貼文詳情頁依關鍵字篩選回覆，可將指定帳號加入允許清單。
+      ja: ポストの詳細画面で返信をキーワードで絞り込み、指定したアカウントを対象外にできます。
+      ko: 게시물 상세 페이지에서 키워드로 답글을 필터링하고 특정 계정을 필터 대상에서 제외할 수 있습니다.
+    paths:
+      - entrypoints/content/replies.ts
+    commits: []

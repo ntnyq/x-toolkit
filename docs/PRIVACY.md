@@ -32,6 +32,10 @@ The extension queries the browser for the state, filename, and byte counts of it
 
 Reader mode is off by default. Post bodies, author details, formatting and reply relationships stay in tab memory. The reader displays media and avatars from X and copies text only when you choose Copy text. Reading preferences are local. With position saving enabled, IndexedDB stores the account ID, entry and branch post IDs, scroll fraction and update time for up to 90 days and 2,000 entries per account. Clear positions in Browsing and reading. Private windows and unverified accounts use only temporary positions.
 
+### Reply keywords
+
+The extension reads reply relationships, public handles, names and bios from detail responses already loaded by X. These fields are cached in tab memory. Filtering is off by default. Rules and allowed handles are saved in local extension storage and included in manual JSON exports. Matching runs locally.
+
 ### Timeline duplicates
 
 Filtering is off by default. Current timeline comparisons use tab memory. Browser session comparisons use extension session storage per account. The 24-hour, 7-day and 30-day options store account IDs, occurrence and matching digests, repost flags and timestamps in local IndexedDB. Expired entries are ignored and removed at startup and daily. This filter does not save post text or send fingerprints to a server.
@@ -115,6 +119,10 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 ### 阅读模式
 
 阅读模式默认关闭。正文、作者信息、排版和回复关系仅缓存在标签页内存中。阅读器显示来自 X 的媒体和头像，点击「复制全文」时才将文字写入剪贴板。阅读偏好保存在本机。开启「记住阅读位置」后，本机 IndexedDB 保存账号 ID、入口和分支帖子 ID、滚动比例及更新时间，每个账号最多 2,000 条，保留 90 天。可在「浏览与阅读」清除。隐私窗口和无法确认账号的页面仅临时记忆阅读位置。
+
+### 评论区关键词过滤
+
+扩展从 X 已加载的帖子详情响应读取回复关系、公开用户名、显示名称和简介，在标签页内存中缓存。过滤默认关闭。关键词规则和白名单保存在扩展本地存储中，手动导出的 JSON 文件包含这些设置。匹配在本机完成。
 
 ### 时间线重复内容过滤
 

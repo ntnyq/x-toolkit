@@ -75,7 +75,8 @@ export function createReaderCache(
 
   function publish() {
     const prefs = settings.preferences.value
-    const active = !ctx.isInvalid && (prefs.reader || prefs.duplicates)
+    const active =
+      !ctx.isInvalid && (prefs.reader || prefs.duplicates || prefs.replies)
 
     if (!active && !subscribed) {
       return
@@ -88,6 +89,7 @@ export function createReaderCache(
         type: 'reader-enabled',
         enabled: !ctx.isInvalid && enabled(),
         duplicates: !ctx.isInvalid && settings.preferences.value.duplicates,
+        replies: !ctx.isInvalid && settings.preferences.value.replies,
       },
       location.origin,
     )
@@ -99,7 +101,12 @@ export function createReaderCache(
     publish()
   })
   watch(
-    [settings.ready, enabled, () => settings.preferences.value.duplicates],
+    [
+      settings.ready,
+      enabled,
+      () => settings.preferences.value.duplicates,
+      () => settings.preferences.value.replies,
+    ],
     () => {
       if (!enabled()) {
         posts.clear()

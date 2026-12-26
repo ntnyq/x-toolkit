@@ -772,7 +772,7 @@ test('identifies a profile from the public user query before any posts arrive', 
   })
 })
 
-test('publishes reader bodies only for enabled consumers', () => {
+test('publishes reply metadata and reader bodies only for enabled consumers', () => {
   const harness = createHarness(Response.json(payload))
   const xhr = new harness.MockXhr()
   const read = () => {
@@ -793,9 +793,10 @@ test('publishes reader bodies only for enabled consumers', () => {
     data: {
       channel: constants.MEDIA_CAPTURE_CHANNEL,
       type: 'reader-enabled',
-      duplicates: false,
       enabled: true,
+      replies: true,
+      duplicates: false,
     },
   })
-  expect(read()).toEqual(['reader-posts', 'post'])
+  expect(read()).toEqual(['reader-posts', 'timeline-identities', 'post'])
 })

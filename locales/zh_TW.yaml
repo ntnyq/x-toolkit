@@ -618,6 +618,32 @@ image:
   title: 下載圖片
   unavailable: 媒體無法使用
   waiting: 等待下載…
+keywords:
+  add: 新增規則
+  allow: 允許的帳號（以空格分隔）
+  bio: 個人簡介
+  clear: 清空規則
+  clearConfirm: 刪除全部關鍵字規則？
+  contains: 包含關鍵字
+  exact: 完全符合
+  exportRules: 匯出 JSON
+  handle: 使用者名稱
+  hint: 僅過濾貼文詳情頁的回覆，始終保留自己的回覆。可貼上多行關鍵字，或在回覆中選取文字新增規則。
+  importRules: 匯入 JSON
+  input: 每行一個關鍵字，按 Enter 新增
+  invalid: 請檢查檔案或輸入內容。最多 500 條規則，每條 1 至 128 個字元，最多 500 個有效的使用者名稱。
+  keepAuthor: 保留原作者的回覆
+  matched: 已過濾回覆 · 符合「$1」
+  name: 顯示名稱
+  remove: 移除
+  replace: 取代目前的規則、允許的帳號和比對選項？
+  restore: 摺疊符合的回覆（$1）
+  sensitive: 區分大小寫
+  show: 顯示全部符合的回覆（$1）
+  spaces: 合併連續空白
+  text: 回覆內文
+  title: 留言關鍵字過濾
+  word: 完整單字
 page:
   connectionUnavailable: 暫未連線頁面
   detect: 偵測媒體

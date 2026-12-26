@@ -11,6 +11,7 @@ import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import ClearActivity from '~/features/browsing/ClearActivity.vue'
+import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import ReaderDialog from '~/features/reader/ReaderDialog.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
@@ -19,6 +20,7 @@ import { usePageTheme } from './usePageTheme'
 import type { PageMediaSnapshot } from '~/types/video'
 import type { observeReader } from './reader'
 import type { observeReading } from './reading'
+import type { observeReplies } from './replies'
 
 /**
  * State supplied by the content script that owns the floating download panel.
@@ -28,6 +30,10 @@ interface Props {
    * Active long post or thread in this page.
    */
   reader?: ReturnType<typeof observeReader>
+  /**
+   * Reply controls on detail pages.
+   */
+  replies?: ReturnType<typeof observeReplies>
   /**
    * Optional controls for the selected reading surfaces.
    */
@@ -170,6 +176,19 @@ watch(
       :reader
       :page-theme
     />
+    <div
+      @keydown.esc.stop="replies.dismiss"
+      v-if="replies?.selection.value"
+      class="pointer-events-auto absolute bottom-4 left-1/2 max-h-[90vh] w-96 max-w-[95vw] -translate-x-1/2 overflow-auto rounded-xl border bg-background p-4 text-sm shadow-lg"
+    >
+      <p class="mb-2 font-medium">{{ i18n.t('keywords.title') }}</p>
+      <KeywordEditor
+        @done="replies.dismiss"
+        :key="replies.selection.value"
+        :settings="replies.settings"
+        :initial="replies.selection.value"
+      />
+    </div>
     <FloatingDownloadLauncher
       @toggle="isOpen ? emit('close') : emit('open')"
       ref="toggleButtonRef"
@@ -207,6 +226,22 @@ watch(
         >
           {{ settingsError }}
         </p>
+        <div
+          v-if="replies?.count.value"
+          class="px-4 py-2"
+        >
+          <Button
+            @click="replies.toggle"
+            variant="outline"
+            size="sm"
+            >{{
+              i18n.t(
+                replies.revealed.value ? 'keywords.restore' : 'keywords.show',
+                [String(replies.count.value)],
+              )
+            }}</Button
+          >
+        </div>
         <div
           v-if="reading?.active.value"
           class="flex flex-wrap gap-1 px-4 py-2"
