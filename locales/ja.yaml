@@ -669,6 +669,34 @@ quality:
   resolution: 解像度
   smallest: 容量を節約
   video: 動画 $1 の画質
+reader:
+  clear: 読書位置を消去
+  positions: 読書位置 $1 件
+reading:
+  all: 読み込み済みのポストを既読にする
+  badge: 既読
+  bookmarks: ブックマーク
+  clearProgress: 再生位置をすべて削除
+  clearRead: 既読情報をすべて削除
+  collapse: 折りたたむ
+  confirm: この端末に保存されたこの X アカウントの対象データをすべて削除します。元に戻せません。
+  detail: ポストの詳細
+  dim: 薄く表示
+  dwell: 表示時間
+  enabled: 既読のポストに印を付ける
+  expand: 展開
+  hint: 画面から消えたポストが再表示されると既読表示になります。既読情報は閲覧履歴とは別に X アカウントごとに端末に保存されます。
+  home: ホーム
+  lists: リスト
+  mark: 既読にする
+  posts: 既読 $1 件
+  profile: プロフィール
+  retention: 保存期間
+  reveal: 一時的にすべて表示
+  search: 検索結果
+  title: 閲覧と既読
+  unmark: 未読にする
+  videos: 動画 $1 件
 replay:
   actualQuality: ダウンロード画質：$1
   assembling: MP4 に変換中…

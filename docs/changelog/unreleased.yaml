@@ -40,3 +40,14 @@ changes:
       - features/preferences/composables/useSectionOrder.ts
       - features/preferences/components/ThemeSettings.vue
     commits: []
+  - id: read-marks
+    type: changelog.feature
+    messages:
+      en: Mark posts as read automatically or manually, then label, dim or collapse them when they reappear.
+      zh_CN: 自动或手动标记已读帖子，再次遇到时可显示已读标记、淡化或折叠。
+      zh_TW: 自動或手動標記已讀貼文，再次出現時可顯示已讀標記、淡化或摺疊。
+      ja: 自動または手動で既読にしたポストが再表示されたときに、既読マークを付けたり、薄く表示したり、折りたたんだりできます。
+      ko: 자동 또는 수동으로 읽음 표시한 게시물이 다시 나타나면 읽음 표시를 보이거나 게시물을 흐리게 표시하거나 접을 수 있습니다.
+    paths:
+      - entrypoints/content/reading.ts
+    commits: []

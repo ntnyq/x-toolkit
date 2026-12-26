@@ -5,20 +5,27 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import IconButton from '~/components/shared/IconButton.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
+import { Button } from '~/components/ui/button'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
+import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
 import type { PageMediaSnapshot } from '~/types/video'
+import type { observeReading } from './reading'
 
 /**
  * State supplied by the content script that owns the floating download panel.
  */
 interface Props {
+  /**
+   * Optional controls for the selected reading surfaces.
+   */
+  reading?: ReturnType<typeof observeReading>
   profile?: string
   /**
    * Videos associated with posts on the current page.
@@ -189,6 +196,33 @@ watch(
         >
           {{ settingsError }}
         </p>
+        <div
+          v-if="reading?.active.value"
+          class="flex flex-wrap gap-1 px-4 py-2"
+        >
+          <Button
+            @click="reading.mark"
+            size="sm"
+            variant="outline"
+            >{{ i18n.t('reading.all') }}</Button
+          >
+          <Button
+            @click="reading.toggle"
+            :aria-pressed="reading.revealed.value"
+            size="sm"
+            variant="outline"
+            >{{ i18n.t('reading.reveal') }}</Button
+          >
+          <ClearActivity
+            @confirm="reading.clear"
+            :label="i18n.t('reading.clearRead')"
+          />
+          <span
+            v-if="reading.failed.value"
+            role="alert"
+            >{{ i18n.t('settings.saveFailed') }}</span
+          >
+        </div>
         <DownloadWorkspace
           @refresh="emit('refresh')"
           @show-all="emit('showAll')"

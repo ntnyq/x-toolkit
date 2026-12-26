@@ -669,6 +669,34 @@ quality:
   resolution: 分辨率
   smallest: 节省空间
   video: 视频 $1 画质
+reader:
+  clear: 清除阅读位置
+  positions: $1 条阅读位置
+reading:
+  all: 标记已加载帖子为已读
+  badge: 已读
+  bookmarks: 书签
+  clearProgress: 清除全部播放进度
+  clearRead: 清除全部已读记录
+  collapse: 折叠
+  confirm: 将清除本机上该 X 账号的全部此类记录。此操作无法撤销。
+  detail: 帖子详情
+  dim: 降低透明度
+  dwell: 停留时间
+  enabled: 标记已读帖子
+  expand: 展开
+  hint: 帖子离开视口后再次出现时才应用已读样式。已读记录按 X 账号保存在本机，与浏览历史分开管理。
+  home: 首页
+  lists: 列表
+  mark: 标记为已读
+  posts: $1 条已读帖子
+  profile: 用户主页
+  retention: 保留时间
+  reveal: 临时显示全部
+  search: 搜索结果
+  title: 浏览与阅读
+  unmark: 标记为未读
+  videos: $1 个视频
 replay:
   actualQuality: 下载画质：$1
   assembling: 正在封装 MP4…

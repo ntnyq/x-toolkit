@@ -25,6 +25,47 @@ export function isQuotedContent(element: Element | null) {
 }
 
 /**
+ * More menu trigger shared by the classic and redesigned action headers.
+ */
+export const POST_MENU_SELECTOR =
+  '[data-testid="caret"], [data-slot="xds-menu-trigger"]:has(use[href="#icon-more-dots-hor"])'
+
+/**
+ * Resolve a menu click without attaching actions to an embedded quote.
+ * @param target - Original click target in the light DOM.
+ * @returns The outer article when its own More control was activated.
+ */
+export function findMenuArticle(target: Element) {
+  const trigger = target.closest(POST_MENU_SELECTOR)
+
+  return trigger && !isQuotedContent(trigger)
+    ? trigger.closest('article')
+    : null
+}
+
+/**
+ * Close the redesigned menu through its expanded trigger. Classic menus
+ * dismiss on an outside click.
+ * @param item - Extension action inside the active menu.
+ */
+export function closePostMenu(item: HTMLElement) {
+  const id = item.closest('[role="menu"]')?.getAttribute('aria-labelledby')
+  const trigger =
+    id
+    && [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="xds-menu-trigger"][aria-expanded="true"]',
+      ),
+    ].find(button => button.id === id && findMenuArticle(button))
+
+  if (trigger) {
+    trigger.click()
+  } else {
+    document.body.click()
+  }
+}
+
+/**
  * Resolves the post ID from a timeline wrapper, analytics, timestamp, or media link.
  * Excludes timestamp and media links inside quoted posts.
  *

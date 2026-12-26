@@ -9,6 +9,7 @@ import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
+import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
@@ -18,6 +19,7 @@ import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
 import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
+import { observeReading } from './reading'
 import { createDisposableShadowRootUi } from './shadowUi'
 import type { ContentScriptContext } from '#imports'
 import type { Viewer } from '~/schemas/browsing-history/model'
@@ -54,6 +56,7 @@ export default defineContentScript({
       scope.stop()
       cleanup.clear()
     })
+    const readingSettings = scope.run(useReadingPreferences)!
     const pageMedia = createPageMedia(
       ctx,
       payload => {
@@ -164,6 +167,7 @@ export default defineContentScript({
       return
     }
 
+    const reading = shallowRef<ReturnType<typeof observeReading>>()
     const ui = await createDisposableShadowRootUi(ctx, {
       name: 'x-toolkit',
       position: 'inline',
@@ -192,6 +196,7 @@ export default defineContentScript({
            */
           render() {
             return h(App, {
+              reading: reading.value,
               snapshot: pageMedia.snapshot.value,
               profile: route.value,
               isOpen: isOpen.value,
@@ -276,6 +281,17 @@ export default defineContentScript({
       open,
       () => embeddedViewer,
     )
+
+    if (viewer) {
+      reading.value = scope.run(() =>
+        observeReading(
+          ctx,
+          pageMedia,
+          () => viewer()?.viewerId,
+          readingSettings.preferences,
+        ),
+      )
+    }
 
     observePlayerControls(
       ctx,

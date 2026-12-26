@@ -21,6 +21,7 @@ import {
 import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
 import CleanupSettings from '~/features/preferences/components/CleanupSettings.vue'
 import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
+import ReadingSettings from '~/features/preferences/components/ReadingSettings.vue'
 import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
 import { sections } from '~/features/preferences/constants/sections'
 import ExtensionAbout from './ExtensionAbout.vue'
@@ -126,6 +127,7 @@ function changeSection(value: unknown) {
         <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
         <PlayerSettings v-if="section.id === 'player'" />
+        <ReadingSettings v-if="section.id === 'reading'" />
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <CleanupSettings v-if="section.id === 'interface-cleanup'" />
         <ThemeSettings v-if="section.id === 'appearance'" />

@@ -30,6 +30,7 @@ import {
   requestHistory,
 } from '~/features/browsing-history/utils/client'
 import { formatDay } from '~/features/browsing-history/utils/filters'
+import { clearReadRecords } from '~/features/browsing/clear'
 import HistoryFields from './HistoryFields.vue'
 import type { Preferences, VisitRange } from '~/schemas/browsing-history/model'
 
@@ -87,6 +88,11 @@ const to = shallowRef(formatDay())
  * The entries option clears whole visits. Other choices remove only the selected field.
  */
 const field = shallowRef<'entries' | 'excerpt' | 'played'>('entries')
+
+/**
+ * Optional removal of this account's read marks during full cleanup.
+ */
+const clearMarks = shallowRef(false)
 
 /**
  * Heading identifying the action awaiting confirmation.
@@ -220,6 +226,7 @@ function promptChange(
   period.value = 'all'
   field.value = 'entries'
   requestError.value = ''
+  clearMarks.value = false
   mode.value = action
 }
 
@@ -254,6 +261,15 @@ async function save(prefs: Preferences, clear = false) {
         clear,
         expected: expected.value,
       })
+    }
+
+    if (
+      mode.value === 'cleanup'
+      && field.value === 'entries'
+      && period.value === 'all'
+      && clearMarks.value
+    ) {
+      await clearReadRecords(prefs.viewerId)
     }
 
     mode.value = undefined
@@ -517,6 +533,11 @@ watch(
             </SelectContent></Select
           >
         </div>
+        <label
+          v-if="mode === 'cleanup' && field === 'entries' && period === 'all'"
+          class="flex items-center justify-between gap-2"
+          >{{ t('reading.clearRead') }}<Switch v-model="clearMarks"
+        /></label>
         <p v-if="mode === 'retention' || (mode === 'enable' && range.to)">
           {{ t('browsingHistory.days', [draft.days]) }} · {{ t('archive.to') }}
           {{ range.to }}

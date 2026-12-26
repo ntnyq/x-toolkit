@@ -28,6 +28,10 @@ Image and GIF sources are kept in extension session storage. Image sources are r
 
 The extension queries the browser for the state, filename, and byte counts of its recorded download IDs. It verifies the download's extension ID and original URL before using the result. Settings and records are not synchronized through the extension's storage.sync API.
 
+### Read marks
+
+Read marks are off by default and independent of browsing history. When enabled, they use local IndexedDB per X account. On first use, read marks include recent visits from active browsing history. Read marks store account and post IDs and read times for 7, 30 (default) or 90 days, up to 50,000 posts. Clear marks in Browsing and reading. Startup and daily cleanup remove expired records even when tracking is off.
+
 ### Optional X browsing history
 
 History is off by default for each X account. The extension matches the account ID and handle already provided by X against the signed-in navigation. It uses no login credentials for this check. Recording stops when the account cannot be confirmed. It excludes private windows, direct messages and promoted posts. The extension does not request access to your browser's history.
@@ -99,6 +103,10 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 图片和 GIF 来源地址保存在扩展会话存储中。图片保存成功或移除记录后会清理对应的来源地址。失败或取消的图片可在本次会话中重试。GIF 来源地址在关闭转换页时清理。扩展在本地记录图片实际保存的尺寸档位，并保存原图地址或 GIF 标识的 SHA-256 摘要用于查重。旧版扩展为每种格式分别保留最多 250 条记录，包含图片地址或 GIF 标识、浏览器下载 ID 和本地 Blob 地址。扩展兼容读取这些记录，文件保存成功后清理匹配的旧记录。
 
 扩展按自身记录的下载 ID 向浏览器查询状态、文件名和字节数，并核对下载所属的扩展 ID 和原始地址后才使用查询结果。设置和任务记录不会通过扩展的 storage.sync API 同步。
+
+### 已读记录
+
+已读标记默认关闭，独立于浏览历史。启用后按 X 账号在本机 IndexedDB 中存储。首次使用时会导入正在记录的浏览历史中保留期内的已读帖子。已读记录包含账号 ID、帖子 ID 和阅读时间，最多 50,000 条，保留 7、30（默认）或 90 天。可在「浏览与阅读」中清除。关闭功能后仍会在启动和每日清理时删除过期记录。
 
 ### 可选的 X 浏览历史
 

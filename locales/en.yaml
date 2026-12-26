@@ -669,6 +669,34 @@ quality:
   resolution: Resolution
   smallest: Save space
   video: Quality for video $1
+reader:
+  clear: Clear reading positions
+  positions: $1 reading positions
+reading:
+  all: Mark loaded posts as read
+  badge: Read
+  bookmarks: Bookmarks
+  clearProgress: Clear all playback positions
+  clearRead: Clear all read marks
+  collapse: Collapse
+  confirm: This removes all selected records for this X account on this device. This cannot be undone.
+  detail: Post details
+  dim: Dim
+  dwell: Time in view
+  enabled: Mark read posts
+  expand: Expand
+  hint: Posts change appearance when they reappear. Read marks are stored locally per X account, independently of browsing history.
+  home: Home
+  lists: Lists
+  mark: Mark as read
+  posts: $1 read posts
+  profile: Profiles
+  retention: Keep records for
+  reveal: Temporarily show all
+  search: Search
+  title: Browsing and reading
+  unmark: Mark as unread
+  videos: $1 videos
 replay:
   actualQuality: 'Download quality: $1'
   assembling: Packaging MP4…

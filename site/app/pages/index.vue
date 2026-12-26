@@ -2,6 +2,7 @@
 import {
   Archive,
   ArrowUpRight,
+  BookOpen,
   ChevronRight,
   Download,
   Files,
@@ -121,6 +122,7 @@ const tools = [
     icon: History,
     link: 'guide/getting-started#browsing-history',
   },
+  { key: 'reading', icon: BookOpen, link: 'guide/reading' },
   { key: 'archives', icon: Archive, link: 'guide/archives' },
   { key: 'player', icon: Play, link: 'guide/player' },
   { key: 'cleanup', icon: PanelRightClose, link: 'guide/cleanup' },

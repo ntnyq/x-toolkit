@@ -32,6 +32,7 @@
 
 - [选择画质、保存封面或批量下载](./downloads.md)。
 - [归档用户主页](./archives.md)，离线浏览帖子和媒体。
+- [浏览与阅读](./reading.md)。
 - [查看播放器快捷键](./player.md#shortcuts)。
 - [调整界面](./cleanup.md)。
 - [更改外观主题](../themes.md)，或拖动悬浮按钮调整位置。

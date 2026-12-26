@@ -1,0 +1,128 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { effectScope, shallowRef } from 'vue'
+import { observeReading } from '~/entrypoints/content/reading'
+import { getReadingSource } from '~/features/browsing/model'
+import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
+import { createContentScriptContext } from '../helpers/contentScript'
+import type { createPageMedia } from '~/entrypoints/content/pageMedia'
+
+const send = vi.hoisted(() => vi.fn())
+
+vi.mock('#imports', () => ({
+  browser: {
+    runtime: { sendMessage: send },
+    storage: {
+      local: {
+        async get() {
+          return {
+            reading: { enabled: true, display: 'dim' },
+          }
+        },
+      },
+      onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+    },
+  },
+}))
+vi.mock('#i18n', () => ({
+  i18n: { t: (key: string) => key },
+}))
+vi.mock('~/entrypoints/content/articleMedia', () => ({
+  resolveArticlePostId: (node: { id: string }) => node.id,
+}))
+vi.mock('~/entrypoints/content/browsingHistory', () => ({
+  canRecord: () => true,
+  canTrackReading: () => true,
+}))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+test('separates lists and bookmarks from unsupported or private routes', () => {
+  expect(getReadingSource('https://x.com/i/lists/123')).toBe('lists')
+  expect(getReadingSource('https://x.com/i/bookmarks')).toBe('bookmarks')
+  expect(getReadingSource('https://x.com/messages')).toBeUndefined()
+  expect(getReadingSource('https://x.com/explore')).toBeUndefined()
+})
+
+test('interrupts dwell on blur, defers styling until exit and resets a recycled row', async () => {
+  vi.useFakeTimers()
+  const { ctx, events, invalidate } = createContentScriptContext()
+  const scope = effectScope()
+  let top = 0
+  const node = {
+    id: '101',
+    dataset: {},
+    getBoundingClientRect() {
+      return {
+        top,
+        bottom: top + 200,
+        left: 0,
+        right: 300,
+        width: 300,
+        height: 200,
+      }
+    },
+  }
+  let scan = () => {}
+  const page = {
+    scan: () => scan(),
+    snapshot: shallowRef({}),
+    observe(callback: (nodes: unknown[]) => void) {
+      scan = () => callback([node])
+      scan()
+
+      return vi.fn()
+    },
+  } as unknown as ReturnType<typeof createPageMedia>
+
+  vi.stubGlobal('window', globalThis)
+  vi.stubGlobal('location', { href: 'https://x.com/home' })
+  vi.stubGlobal('innerHeight', 600)
+  vi.stubGlobal('innerWidth', 350)
+  vi.stubGlobal('document', {
+    visibilityState: 'visible',
+    hasFocus: () => true,
+    head: { append: vi.fn() },
+    createElement() {
+      return {
+        remove: vi.fn(),
+      }
+    },
+  })
+  send.mockImplementation(async request =>
+    request.operation.action === 'lookup' ? [] : true,
+  )
+  scope.run(() =>
+    observeReading(ctx, page, () => '12', useReadingPreferences().preferences),
+  )
+  await vi.advanceTimersByTimeAsync(1200)
+  events.dispatchEvent(new Event('blur'))
+  await vi.advanceTimersByTimeAsync(600)
+  expect(send).toHaveBeenCalledTimes(1)
+  events.dispatchEvent(new Event('focus'))
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(send).toHaveBeenLastCalledWith({
+    type: 'visits-activity',
+    viewerId: '12',
+    operation: { action: 'mark', ids: ['101'] },
+  })
+  expect(node.dataset).toEqual({})
+  Object.assign(document, { documentElement: { hasAttribute: () => true } })
+  scan()
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(node.dataset).toEqual({})
+  Object.assign(document, { documentElement: { hasAttribute: () => false } })
+  top = 601
+  scan()
+  top = 0
+  scan()
+  expect(node.dataset).toEqual({ xtkRead: 'dim' })
+  node.id = '102'
+  scan()
+  expect(node.dataset).toEqual({})
+  scope.stop()
+  invalidate()
+})

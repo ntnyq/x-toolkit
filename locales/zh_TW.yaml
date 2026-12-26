@@ -669,6 +669,34 @@ quality:
   resolution: 解析度
   smallest: 節省空間
   video: 影片 $1 畫質
+reader:
+  clear: 清除閱讀位置
+  positions: $1 筆閱讀位置
+reading:
+  all: 將已載入貼文標為已讀
+  badge: 已讀
+  bookmarks: 書籤
+  clearProgress: 清除所有播放進度
+  clearRead: 清除所有已讀紀錄
+  collapse: 摺疊
+  confirm: 將清除此裝置上該 X 帳號的所有此類紀錄。此操作無法復原。
+  detail: 貼文詳情
+  dim: 降低透明度
+  dwell: 停留時間
+  enabled: 標記已讀貼文
+  expand: 展開
+  hint: 貼文離開畫面後再次出現時才套用已讀樣式。已讀紀錄依 X 帳號儲存在本機，與瀏覽記錄分開管理。
+  home: 首頁
+  lists: 列表
+  mark: 標記為已讀
+  posts: $1 則已讀貼文
+  profile: 個人檔案
+  retention: 保留時間
+  reveal: 暫時顯示全部
+  search: 搜尋結果
+  title: 瀏覽與閱讀
+  unmark: 標記為未讀
+  videos: $1 部影片
 replay:
   actualQuality: 下載畫質：$1
   assembling: 正在封裝 MP4…

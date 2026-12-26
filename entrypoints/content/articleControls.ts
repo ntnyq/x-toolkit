@@ -11,7 +11,7 @@ import {
 } from '~/features/preferences/utils/preferences'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { logger } from '~/utils/logger'
-import { isQuotedContent } from './articleMedia'
+import { isQuotedContent, POST_MENU_SELECTOR } from './articleMedia'
 import InlineDownloadButton from './InlineDownloadButton.vue'
 import { createDisposableShadowRootUi } from './shadowUi'
 import ToolbarDownloadButton from './ToolbarDownloadButton.vue'
@@ -176,9 +176,7 @@ export async function observeArticleControls(
    * @param article - Post whose own menu should anchor the control.
    */
   function findHeaderAnchor(article: Element) {
-    for (const menu of article.querySelectorAll(
-      '[data-testid="caret"], [data-slot="xds-menu-trigger"]:has(use[href="#icon-more-dots-hor"])',
-    )) {
+    for (const menu of article.querySelectorAll(POST_MENU_SELECTOR)) {
       if (menu.closest('article') !== article || isQuotedContent(menu)) {
         continue
       }

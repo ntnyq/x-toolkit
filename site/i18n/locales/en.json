@@ -56,7 +56,7 @@
     },
     "privacy": {
       "label": "Extension permissions",
-      "text": "Preferences and download records stay in your browser. Browsing history is off by default and can be enabled separately for each X account.",
+      "text": "Preferences and download records stay in your browser. Browsing history is off by default and can be enabled separately for each X account. Read marks are also opt-in and stored locally by account.",
       "title": "Where is my data stored?"
     }
   },
@@ -96,6 +96,10 @@
     "quality": {
       "text": "Compare resolutions and bitrates before saving a video. Keep animated posts as GIF or MP4.",
       "title": "Video quality"
+    },
+    "reading": {
+      "text": "Mark read posts.",
+      "title": "Browsing and reading"
     }
   }
 }

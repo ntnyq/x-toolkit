@@ -46,8 +46,10 @@ type Exposure = {
 
 /**
  * Excludes promoted cards, private conversations, hidden content and embedded quotes.
+ * @param article - Outer candidate before applying timeline filters.
+ * @returns Whether the article is eligible for filtering and exposure checks.
  */
-function canRecord(article: Element) {
+export function isTimelineArticle(article: Element) {
   return (
     article.isConnected
     && !article.closest(
@@ -59,6 +61,35 @@ function canRecord(article: Element) {
     && !isQuotedContent(article)
     && !article.parentElement?.closest('article')
     && getComputedStyle(article).visibility === 'visible'
+  )
+}
+
+/**
+ * Suspend exposure while the reader covers the timeline or a filter hides the body.
+ * @param article - Candidate for a visit or read mark.
+ * @returns Whether the user can see the post body.
+ */
+export function canRecord(article: Element) {
+  return (
+    !globalThis.document?.documentElement?.hasAttribute?.('data-xtk-reading')
+    && (article as HTMLElement).dataset?.['xtkRead'] !== 'collapse'
+    && canTrackReading(article)
+  )
+}
+
+/**
+ * Keep read controls mounted while the reader or a read placeholder hides the body.
+ * @param article - Outer timeline row.
+ * @returns Whether higher priority filters permit read controls.
+ */
+export function canTrackReading(article: Element) {
+  const state = (article as HTMLElement).dataset?.['xtkDuplicate']
+
+  return (
+    !(article as HTMLElement).dataset?.['xtkReply']
+    && state !== 'pending'
+    && state !== 'collapsed'
+    && isTimelineArticle(article)
   )
 }
 
@@ -563,7 +594,7 @@ export function observeBrowsingHistory(
 
       identity = result.output.viewer
 
-      if (previous && previous !== identity.viewerId) {
+      if (previous !== identity.viewerId) {
         page.scan()
       }
 
