@@ -4,11 +4,8 @@ import { chromium } from 'playwright-core'
 import captions from './captions.json'
 import type { Buffer } from 'node:buffer'
 import type { Page } from 'playwright-core'
-
-/**
- * Use extension language tags for all generated paths.
- */
-export type Locale = keyof typeof captions
+import type { Locale } from '../../constants/languages'
+import type { WEB_SCREENSHOTS } from './assets'
 
 /**
  * Keep both posts and the floating panel visible at the same time.
@@ -159,7 +156,10 @@ export async function capture(locale: Locale, videoDir?: string) {
       await page.goto(new URL(path, worker.url()).href)
       await page.locator('body :is(h1,button):visible').first().waitFor()
     }
-    const snapshot = async (name: string, height = CAPTURE_VIEWPORT.height) => {
+    const snapshot = async (
+      name: (typeof WEB_SCREENSHOTS)[number],
+      height = CAPTURE_VIEWPORT.height,
+    ) => {
       await page.mouse.move(2, 2)
       await pause()
 

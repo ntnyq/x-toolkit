@@ -46,7 +46,7 @@ Open **Settings → Appearance → Interface language** to choose English, Simpl
 
 ![Interface language menu in dark mode](/screenshots/en/language.webp)
 
-Version updates open the bundled changelog in a new tab. You can also open it from **Settings → Changelog → View changelog**. Release notes follow the extension language and are available offline.
+Version updates open the bundled changelog in a new tab. You can also open it from **Settings → About → View changelog**. Release notes follow the extension language and are available offline.
 
 ## Interface preview
 

@@ -2,6 +2,7 @@
 import { Play, X } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from '#imports'
+import { resolveSiteLocale } from '../../../constants/languages'
 import { GALLERY_SCREENSHOTS } from '../previews'
 import type { GalleryScreenshot } from '../previews'
 
@@ -24,7 +25,7 @@ const isVideoVisible = shallowRef(false)
  * The website uses a shorter Simplified Chinese locale code than the extension.
  */
 const screenshotDirectory = computed(
-  () => `/screenshots/${locale.value === 'zh' ? 'zh-CN' : locale.value}`,
+  () => `/screenshots/${resolveSiteLocale(locale.value)}`,
 )
 
 /**

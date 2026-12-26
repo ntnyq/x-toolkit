@@ -23,6 +23,7 @@
 
 在儲存庫根目錄執行 `pnpm screenshots`。指令碼會準備 Playwright Chromium、建置 Chrome 擴充功能，並在臨時瀏覽器配置中載入本地示例貼文和瀏覽紀錄。首次執行需要聯網下載瀏覽器。錄製影片需要在命令列中能呼叫 `ffmpeg` 和 `ffprobe`，FFmpeg 需支援 libx264 和 AAC。
 
+- `pnpm screenshots --concurrency 2` 預設同時處理兩種語言。可將 `2` 改為其他正整數。
 - `pnpm screenshots --only web` 更新五種語言的網頁截圖。
 - `pnpm screenshots --only store` 更新五種語言的商店截圖和推廣圖。
 - `pnpm screenshots --only video --locale zh-CN` 僅重新錄製簡體中文影片。省略 `--locale` 可更新所有適用語言。商店素材支援 `en`、`zh-CN`、`zh-TW`、`ja` 和 `ko`。

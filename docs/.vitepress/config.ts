@@ -1,11 +1,18 @@
 import { defineConfig } from 'vitepress'
+import {
+  getSiteCode,
+  getSiteUrl,
+  LANGUAGE_NAMES,
+  LOCALES,
+} from '../../constants/languages.ts'
 import labels from './labels.json' with { type: 'json' }
 import type { DefaultTheme } from 'vitepress'
+import type { Locale } from '../../constants/languages.ts'
 
 type Labels = typeof labels.root
 
-function createTheme(code: string, text: Labels): DefaultTheme.Config {
-  const prefix = code === 'root' ? '/' : `/${code}/`
+function createTheme(locale: Locale, text: Labels): DefaultTheme.Config {
+  const prefix = locale === 'en' ? '/' : `/${getSiteCode(locale)}/`
   const page = (label: keyof Labels, path: string) => ({
     text: text[label],
     link: prefix + path,
@@ -51,7 +58,7 @@ function createTheme(code: string, text: Labels): DefaultTheme.Config {
       { text: text.privacy, link: policy.link },
       {
         text: text.website,
-        link: `https://x-toolkit.ntnyq.dev/${code === 'root' ? 'en' : code}`,
+        link: getSiteUrl(locale),
       },
     ],
     sidebar: [
@@ -94,7 +101,15 @@ function createTheme(code: string, text: Labels): DefaultTheme.Config {
   }
 }
 
-const languages = Object.entries(labels)
+const languages = LOCALES.map(locale => {
+  const code = locale === 'en' ? 'root' : getSiteCode(locale)
+
+  return {
+    locale,
+    code,
+    text: labels[code],
+  }
+})
 
 export default defineConfig({
   title: labels.root.title,
@@ -119,7 +134,7 @@ export default defineConfig({
       provider: 'local',
       options: {
         locales: Object.fromEntries(
-          languages.map(([code, text]) => [
+          languages.map(({ code, text }) => [
             code,
             {
               translations: {
@@ -146,14 +161,14 @@ export default defineConfig({
     },
   },
   locales: Object.fromEntries(
-    languages.map(([code, text]) => [
+    languages.map(({ code, text, locale }) => [
       code,
       {
-        label: text.label,
-        lang: text.lang,
+        label: LANGUAGE_NAMES[locale],
+        lang: locale,
         title: text.title,
         description: text.description,
-        themeConfig: createTheme(code, text),
+        themeConfig: createTheme(locale, text),
       },
     ]),
   ),

@@ -23,6 +23,7 @@ Open the URL printed by the server. Check all five languages, including the navi
 
 Run `pnpm screenshots` at the repository root. The script prepares Playwright Chromium, builds the Chrome extension and loads local sample posts and visits in temporary browser profiles. The first browser download requires internet access. Video recording needs `ffmpeg` and `ffprobe` on your PATH with libx264 and AAC support.
 
+- `pnpm screenshots --concurrency 2` limits capture to two languages at a time (the default). Use a positive integer to change the limit.
 - `pnpm screenshots --only web` updates web images for all five languages.
 - `pnpm screenshots --only store` updates store screenshots and promotional artwork in all five languages.
 - `pnpm screenshots --only video --locale zh-CN` records only the Simplified Chinese video. Omit `--locale` for every applicable language. Store assets support `en`, `zh-CN`, `zh-TW`, `ja` and `ko`.

@@ -16,6 +16,7 @@ VitePress は pnpm の `docs` ワークスペースで動作します。ルー�
 
 `pnpm screenshots` は Playwright Chromium を用意し、拡張機能をビルドし、一時プロファイルでローカルのサンプルを表示します。初回はネット接続、動画には libx264 と AAC 対応の FFmpeg と ffprobe が必要です。
 
+- `pnpm screenshots --concurrency 2` — 同時に処理する言語数を正の整数で指定します。既定値は 2 です。
 - `pnpm screenshots --only web` — 5 言語の画像を `screenshots/web/` に出力
 - `pnpm screenshots --only store` — ストア用画像を生成。01～05 が推奨、06～08 は差し替え用です。
 - `pnpm screenshots --only video --locale ja` — この言語だけ録画します。`--locale` を省略すると全言語が対象です。

@@ -5,10 +5,11 @@ import { browser } from '#imports'
 import { Card } from '~/components/ui/card'
 import { Item } from '~/components/ui/item'
 import { Separator } from '~/components/ui/separator'
+import { getDocsUrl, getSiteUrl } from '~/constants/languages'
+import { activeLocale } from '~/utils/language'
 
 /**
  * Project resources and author profiles localized with the interface.
- * The documentation site provides Chinese and English editions.
  */
 const groups = computed(() => [
   {
@@ -27,14 +28,12 @@ const groups = computed(() => [
       {
         icon: BookOpen,
         label: i18n.t('about.documentation'),
-        href: i18n.t('extension.language').startsWith('zh')
-          ? 'https://x-toolkit-docs.ntnyq.dev/zh/'
-          : 'https://x-toolkit-docs.ntnyq.dev/',
+        href: getDocsUrl(activeLocale.value),
       },
       {
         icon: Globe,
         label: i18n.t('about.website'),
-        href: 'https://x-toolkit.ntnyq.dev/',
+        href: getSiteUrl(activeLocale.value),
       },
     ],
   },

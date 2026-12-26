@@ -1,7 +1,5 @@
 {
   "root": {
-    "label": "English",
-    "lang": "en",
     "title": "X Toolkit",
     "guide": "Guide",
     "feature": "Features",
@@ -54,8 +52,6 @@
     "description": "X Toolkit is a free, open-source browser extension for X (Twitter). Download photos, videos, GIFs and live replays, customize playback and the X layout, opt in to local browsing history and archive profiles."
   },
   "zh": {
-    "label": "简体中文",
-    "lang": "zh-CN",
     "title": "X 工具箱",
     "guide": "使用指南",
     "feature": "功能",
@@ -108,8 +104,6 @@
     "description": "X 工具箱是一款免费开源的浏览器扩展，可在 X（Twitter）上批量下载原图、视频、动图和直播回放，调整播放和界面设置，按需开启本地浏览历史，归档用户主页。"
   },
   "zh-TW": {
-    "label": "繁體中文",
-    "lang": "zh-TW",
     "title": "X 工具箱",
     "guide": "使用指南",
     "feature": "功能",
@@ -162,8 +156,6 @@
     "description": "X 工具箱是免費且開放原始碼的瀏覽器擴充功能，可在 X（Twitter）批次下載原圖、影片、GIF 和直播回放，自訂播放方式與介面，選擇是否在本機記錄瀏覽紀錄，並封存個人檔案。"
   },
   "ja": {
-    "label": "日本語",
-    "lang": "ja",
     "title": "X ツールキット",
     "guide": "ガイド",
     "feature": "機能",
@@ -216,8 +208,6 @@
     "description": "X ツールキットは、X（Twitter）向けの無料のオープンソース拡張機能です。原寸画像や動画、GIF、ライブ配信のアーカイブを一括保存でき、再生方法や画面のカスタマイズ、端末での閲覧履歴の記録、プロフィールの保存にも対応しています。"
   },
   "ko": {
-    "label": "한국어",
-    "lang": "ko",
     "title": "X 도구 모음",
     "guide": "사용법",
     "feature": "기능",

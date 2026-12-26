@@ -1,5 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { watchEffect } from 'vue'
+import {
+  getDocsUrl,
+  getSiteUrl,
+  resolveSiteLocale,
+} from '../../constants/languages'
 import { i18n } from '../../locales/index'
 import {
   activeLocale,
@@ -91,3 +96,18 @@ test('loads the saved locale and reacts to local, external and browser language 
   stop()
   expect(listeners.size).toBe(0)
 })
+
+test.each([
+  ['en', 'en', ''],
+  ['zh-CN', 'zh', 'zh/'],
+  ['zh-TW', 'zh-TW', 'zh-TW/'],
+  ['ja', 'ja', 'ja/'],
+  ['ko', 'ko', 'ko/'],
+] as const)(
+  'links %s to matching guides and website assets',
+  (locale, code, path) => {
+    expect(getDocsUrl(locale)).toBe(`https://x-toolkit-docs.ntnyq.dev/${path}`)
+    expect(getSiteUrl(locale)).toBe(`https://x-toolkit.ntnyq.dev/${code}`)
+    expect(resolveSiteLocale(code)).toBe(locale)
+  },
+)

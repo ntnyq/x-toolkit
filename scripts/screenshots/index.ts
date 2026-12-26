@@ -5,15 +5,10 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 import sharp from 'sharp'
-import captions from './captions.json'
+import { LOCALES } from '../../constants/languages'
 import { capture } from './capture'
 import { renderStore } from './store'
-import type { Locale } from './capture'
-
-/**
- * Supported targets match the localized sites and Chrome listing.
- */
-const SCREENSHOT_LOCALES = Object.keys(captions) as Locale[]
+import type { Locale } from '../../constants/languages'
 
 /**
  * Run workspace tools through the same pnpm installation that launched this script.
@@ -102,9 +97,10 @@ function encodeVideo(recording: string, output: string) {
  */
 async function main() {
   const {
-    values: { locale, only, help },
+    values: { locale, only, help, concurrency },
   } = parseArgs({
     options: {
+      concurrency: { type: 'string', default: '2' },
       locale: { type: 'string' },
       only: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -113,17 +109,23 @@ async function main() {
 
   if (help) {
     console.info(
-      `pnpm screenshots [--locale ${SCREENSHOT_LOCALES.join('|')}] [--only web|store|video]`,
+      `pnpm screenshots [--locale ${LOCALES.join('|')}] [--only web|store|video] [--concurrency 2]`,
     )
 
     return
+  }
+
+  const limit = Number(concurrency)
+
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new Error('Expected --concurrency to be a positive integer')
   }
 
   if (only !== undefined && !['web', 'store', 'video'].includes(only)) {
     throw new Error('Expected --only web, store or video')
   }
 
-  const languages = SCREENSHOT_LOCALES.filter(
+  const languages = LOCALES.filter(
     lang => locale === undefined || lang === locale,
   )
 
@@ -157,55 +159,66 @@ async function main() {
   const output = join(temporary, 'screenshots')
 
   try {
-    const results = await Promise.allSettled(
-      languages.map(async lang => {
-        const directory = join(output, 'chrome-store', lang)
+    const captureLanguage = async (lang: Locale) => {
+      const directory = join(output, 'chrome-store', lang)
+
+      if (only !== 'web') {
+        mkdirSync(directory, { recursive: true })
+      }
+
+      if (only !== 'video') {
+        console.info(`[${lang}] Capturing screenshots`)
+        const { images } = await capture(lang)
+
+        if (only !== 'store') {
+          const web = join(output, 'web', lang)
+
+          mkdirSync(web, { recursive: true })
+
+          for (const [name, png] of images) {
+            await sharp(png)
+              .webp(
+                name === 'batch'
+                  ? { quality: 90, smartSubsample: true }
+                  : { lossless: true },
+              )
+              .toFile(join(web, `${name}.webp`))
+          }
+        }
 
         if (only !== 'web') {
-          mkdirSync(directory, { recursive: true })
+          await renderStore(lang, images, directory)
+        }
+      }
+
+      if (video) {
+        console.info(`[${lang}] Recording walkthrough`)
+        const { recording } = await capture(
+          lang,
+          join(temporary, 'recordings', lang),
+        )
+
+        if (!recording) {
+          throw new Error('Playwright did not produce a recording')
         }
 
-        if (only !== 'video') {
-          console.info(`[${lang}] Capturing screenshots`)
-          const { images } = await capture(lang)
-
-          if (only !== 'store') {
-            const web = join(output, 'web', lang)
-
-            mkdirSync(web, { recursive: true })
-
-            for (const [name, png] of images) {
-              await sharp(png)
-                .webp({ lossless: true })
-                .toFile(join(web, `${name}.webp`))
-            }
-          }
-
-          if (only !== 'web') {
-            await renderStore(lang, images, directory)
-          }
+        return {
+          recording,
+          directory,
         }
+      }
 
-        if (video) {
-          console.info(`[${lang}] Recording walkthrough`)
-          const { recording } = await capture(
-            lang,
-            join(temporary, 'recordings', lang),
-          )
+      return undefined
+    }
 
-          if (!recording) {
-            throw new Error('Playwright did not produce a recording')
-          }
+    // Settle the entire batch before starting more browsers or removing profiles.
+    const results = []
 
-          return {
-            recording,
-            directory,
-          }
-        }
+    for (let index = 0; index < languages.length; index += limit) {
+      const batch = languages.slice(index, index + limit)
 
-        return undefined
-      }),
-    )
+      results.push(...(await Promise.allSettled(batch.map(captureLanguage))))
+    }
 
     // Wait for every browser to close before encoding or removing temporary files.
     for (const result of results) {

@@ -21,38 +21,42 @@ import station from '~/assets/images/station.svg'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Button } from '~/components/ui/button'
 import { useTheme } from '~/composables/useTheme'
+import { getDocsUrl } from '~/constants/languages'
+import { activeLocale } from '~/utils/language'
 
 const { themeStyle } = useTheme()
 
-const { t } = i18n
 /**
  * Equal placement for the extension's three independent tools.
  */
-const features = [
-  {
-    icon: Download,
-    title: 'browsingHistory.media',
-    description: 'browsingHistory.mediaHelp',
-    action: 'browsingHistory.downloads',
-    href: '/options.html#downloads',
-  },
-  {
-    icon: History,
-    title: 'browsingHistory.title',
-    description: 'browsingHistory.find',
-    action: 'browsingHistory.settings',
-    href: '/options.html#browsing-history',
-  },
-  {
-    icon: Archive,
-    title: 'archive.title',
-    description: 'browsingHistory.archiveHelp',
-    action: 'browsingHistory.archiveGuide',
-    href: `https://x-toolkit-docs.ntnyq.dev/${
-      t('extension.language').startsWith('zh') ? 'zh/' : ''
-    }guide/archives`,
-  },
-] as const
+const features = computed(
+  () =>
+    [
+      {
+        icon: Download,
+        title: 'browsingHistory.media',
+        description: 'browsingHistory.mediaHelp',
+        action: 'browsingHistory.downloads',
+        href: '/options.html#downloads',
+      },
+      {
+        icon: History,
+        title: 'browsingHistory.title',
+        description: 'browsingHistory.find',
+        action: 'browsingHistory.settings',
+        href: '/options.html#browsing-history',
+      },
+      {
+        icon: Archive,
+        title: 'archive.title',
+        description: 'browsingHistory.archiveHelp',
+        action: 'browsingHistory.archiveGuide',
+        href: `${getDocsUrl(activeLocale.value)}guide/archives`,
+      },
+    ] as const,
+)
+
+const { t } = i18n
 /**
  * Header links in keyboard navigation order.
  */

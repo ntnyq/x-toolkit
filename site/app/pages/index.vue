@@ -20,10 +20,16 @@ import { useDark, useMounted } from '@vueuse/core'
 import { computed } from 'vue'
 import { definePageMeta, navigateTo, useI18n, useNuxtApp } from '#imports'
 import toolkitIcon from '../../../assets/images/toolkit.svg'
+import {
+  getDocsUrl,
+  getSiteCode,
+  LOCALES,
+  resolveSiteLocale,
+} from '../../../constants/languages'
 import { version } from '../../../package.json'
 
 definePageMeta({
-  alias: ['/en', '/zh', '/zh-TW', '/ja', '/ko'],
+  alias: LOCALES.map(locale => `/${getSiteCode(locale)}`),
   /**
    * Apply the language from a documentation link before opening the shared homepage.
    */
@@ -73,10 +79,7 @@ const { locale, locales, setLocale, t } = useI18n()
 /**
  * English documentation lives at the root. Each translation has its own path.
  */
-const docs = computed(
-  () =>
-    `https://x-toolkit-docs.ntnyq.dev/${locale.value === 'en' ? '' : `${locale.value}/`}`,
-)
+const docs = computed(() => getDocsUrl(resolveSiteLocale(locale.value)))
 
 /**
  * Use plain text in place of the X logo in browser and social card titles.

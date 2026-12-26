@@ -98,12 +98,15 @@ changes:
   - id: localized-guides-and-demos
     type: changelog.improvement
     messages:
-      en: The website and guides now support Traditional Chinese, Japanese and Korean. Explore features with localized screenshots, video walkthroughs and an interactive reading demo.
-      zh_CN: 官网和使用指南新增繁体中文、日语和韩语。可通过各语言版本的截图和演示视频了解功能，也可在官网试用阅读设置。
-      zh_TW: 官網和使用指南新增繁體中文、日文和韓文。可透過各語言版本的螢幕截圖和示範影片瞭解功能，也可在官網試用閱讀設定。
-      ja: 公式サイトとガイドが繁体字中国語、日本語、韓国語に対応しました。各言語のスクリーンショットや動画で機能を確認し、公式サイトのデモで閲覧設定を試せます。
-      ko: 공식 웹사이트와 사용 가이드에서 중국어 번체, 일본어, 한국어를 지원합니다. 언어별 스크린샷과 동영상으로 기능을 살펴보고 웹사이트에서 읽기 설정을 체험할 수 있습니다.
+      en: The website and guides now support Traditional Chinese, Japanese and Korean. Links from the extension open in your interface language. Explore features with localized screenshots, video walkthroughs and an interactive reading demo.
+      zh_CN: 官网和使用指南新增繁体中文、日语和韩语。从扩展打开官网或指南时，页面语言会与扩展界面一致。可通过各语言版本的截图和演示视频了解功能，也可在官网试用阅读设置。
+      zh_TW: 官網和使用指南新增繁體中文、日文和韓文。從擴充功能開啟官網或指南時，頁面語言會與擴充功能介面一致。可透過各語言版本的螢幕截圖和示範影片瞭解功能，也可在官網試用閱讀設定。
+      ja: 公式サイトとガイドが繁体字中国語、日本語、韓国語に対応しました。拡張機能から開くと、拡張機能と同じ言語で表示されます。各言語のスクリーンショットや動画で機能を確認し、公式サイトのデモで閲覧設定を試せます。
+      ko: 공식 웹사이트와 사용 가이드에서 중국어 번체, 일본어, 한국어를 지원합니다. 확장 프로그램에서 열면 확장 프로그램과 같은 언어로 표시됩니다. 언어별 스크린샷과 동영상으로 기능을 살펴보고 웹사이트에서 읽기 설정을 체험할 수 있습니다.
     paths:
+      - entrypoints/options/ExtensionAbout.vue
+      - entrypoints/welcome/App.vue
+      - constants/languages.ts
       - docs/.vitepress/config.ts
       - site/nuxt.config.ts
       - site/app/components/ScreenshotGallery.vue

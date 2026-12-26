@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import { getSiteCode, LANGUAGE_NAMES, LOCALES } from '../constants/languages.ts'
 
 const SITE_URL = 'https://x-toolkit.ntnyq.dev'
 const SHARE_IMAGE = `${SITE_URL}/og-image.png`
@@ -34,28 +35,18 @@ export default defineNuxtConfig({
     baseUrl: SITE_URL,
     defaultLocale: 'en',
     strategy: 'no_prefix',
-    locales: [
-      {
-        code: 'en',
-        file: 'en.json',
-        language: 'en-US',
-        name: 'English',
-      },
-      {
-        code: 'zh',
-        file: 'zh.json',
-        language: 'zh-CN',
-        name: '简体中文',
-      },
-      {
-        code: 'zh-TW',
-        file: 'zh-TW.json',
-        language: 'zh-TW',
-        name: '繁體中文',
-      },
-      { code: 'ja', file: 'ja.json', language: 'ja-JP', name: '日本語' },
-      { code: 'ko', file: 'ko.json', language: 'ko-KR', name: '한국어' },
-    ],
+    locales: LOCALES.map(locale => {
+      const code = getSiteCode(locale)
+      const region = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' }
+
+      return {
+        code,
+        file: `${code}.json`,
+        name: LANGUAGE_NAMES[locale],
+        language:
+          locale === 'zh-CN' || locale === 'zh-TW' ? locale : region[locale],
+      }
+    }),
   },
   vite: {
     plugins: [tailwindcss()],

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import captions from './captions.json'
 import type { Buffer } from 'node:buffer'
-import type { Locale } from './capture'
+import type { Locale } from '../../constants/languages'
 
 /**
  * Keep the five recommended uploads first and the alternatives last.

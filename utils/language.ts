@@ -1,36 +1,9 @@
 import { computed, readonly, shallowRef } from 'vue'
 import { browser } from '#imports'
+import { LANGUAGE_NAMES } from '../constants/languages'
+import type { Locale } from '../constants/languages'
 
-/**
- * Supported interface locales and their names in those languages.
- */
-export const LANGUAGE_NAMES = {
-  /**
-   * Default translation catalog.
-   */
-  en: 'English',
-  /**
-   * Simplified Chinese.
-   */
-  'zh-CN': '简体中文',
-  /**
-   * Traditional Chinese.
-   */
-  'zh-TW': '繁體中文',
-  /**
-   * Japanese.
-   */
-  ja: '日本語',
-  /**
-   * Korean.
-   */
-  ko: '한국어',
-} as const
-
-/**
- * Language tags with bundled translations.
- */
-type Locale = keyof typeof LANGUAGE_NAMES
+export { LANGUAGE_NAMES }
 
 /**
  * Persisted language selection. Automatic mode follows the browser.

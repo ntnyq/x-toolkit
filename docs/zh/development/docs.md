@@ -23,6 +23,7 @@
 
 在仓库根目录运行 `pnpm screenshots`。脚本会准备 Playwright Chromium、构建 Chrome 扩展，并在临时浏览器配置中加载本地示例帖子和浏览记录。首次运行需要联网下载浏览器。录制视频需要在命令行中能调用 `ffmpeg` 和 `ffprobe`，FFmpeg 需支持 libx264 和 AAC。
 
+- `pnpm screenshots --concurrency 2` 默认同时处理两种语言。可将 `2` 改为其他正整数。
 - `pnpm screenshots --only web` 更新五种语言的网页截图。
 - `pnpm screenshots --only store` 更新五种语言的商店截图和推广图。
 - `pnpm screenshots --only video --locale zh-CN` 仅重新录制简体中文视频。省略 `--locale` 可更新所有适用语言。商店素材支持 `en`、`zh-CN`、`zh-TW`、`ja` 和 `ko`。
