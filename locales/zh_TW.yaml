@@ -752,16 +752,21 @@ theme:
   indigo: 靛藍
   invalid: 請輸入三個 0–255 之間的 RGB 整數。
   lime: 青檸
+  moveSection: 移動$1（第 $2 項，共 $3 項），按上下方向鍵調整順序
   ocean: 海藍
   orange: 橙色
+  orderHint: 拖曳側欄控點，或將焦點移至控點後按 ↑ 或 ↓ 調整順序。變更會自動儲存。
+  orderReadFailed: 無法讀取側欄順序。
   presets: 內建主題配色
   preview: 效果預覽
   purple: 紫色
   readFailed: 無法讀取主題，可重新選擇並儲存。
   red: 紅色
+  resetOrder: 還原預設順序
   rgbHelp: '支援 rgb(29, 155, 240) 或 29, 155, 240，每個通道為 0–255 的整數。'
   rose: 玫紅
   saved: 主題已儲存。
+  sectionOrder: 設定側欄
   teal: 青綠
   title: 外觀
 video:

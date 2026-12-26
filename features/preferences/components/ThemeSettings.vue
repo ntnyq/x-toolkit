@@ -13,7 +13,13 @@ import { Switch } from '~/components/ui/switch'
 import { useTheme } from '~/composables/useTheme'
 import { THEME_PRESETS } from '~/constants/theme'
 import { getThemeForeground, parseThemeColor } from '~/utils/ui/theme'
+import { useSectionOrder } from '../composables/useSectionOrder'
 import LanguageSettings from './LanguageSettings.vue'
+
+/**
+ * Reset affects only the saved settings navigation.
+ */
+const { isDefaultOrder, isBusy, saveSectionOrder } = useSectionOrder()
 
 /**
  * Shared theme and storage status for the preset and custom controls.
@@ -62,6 +68,22 @@ watch(
   <section class="space-y-6">
     <h2 class="text-xl font-semibold">{{ i18n.t('theme.title') }}</h2>
     <LanguageSettings /><Separator />
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1 basis-60 space-y-1">
+        <h3 class="font-semibold">{{ i18n.t('theme.sectionOrder') }}</h3>
+        <p class="text-sm text-muted-foreground">
+          {{ i18n.t('theme.orderHint') }}
+        </p>
+      </div>
+      <Button
+        @click="saveSectionOrder()"
+        :disabled="isDefaultOrder || isBusy"
+        variant="outline"
+      >
+        {{ i18n.t('theme.resetOrder') }}
+      </Button>
+    </div>
+    <Separator />
     <p class="text-sm text-muted-foreground">
       {{ i18n.t('theme.description') }}
     </p>

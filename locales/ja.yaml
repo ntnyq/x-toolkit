@@ -752,16 +752,21 @@ theme:
   indigo: インディゴ
   invalid: 0〜255 の RGB 整数を3つ入力してください。
   lime: ライム
+  moveSection: $1（$3 件中 $2 番目）を上下の矢印キーで移動
   ocean: オーシャン
   orange: オレンジ
+  orderHint: サイドバーのハンドルをドラッグするか、ハンドルにフォーカスして ↑ または ↓ を押します。変更は自動保存されます。
+  orderReadFailed: サイドバーの順序を読み込めませんでした。
   presets: テーマカラー
   preview: プレビュー
   purple: パープル
   readFailed: テーマを読み込めませんでした。選び直して保存できます。
   red: レッド
+  resetOrder: 既定の順序に戻す
   rgbHelp: 'rgb(29, 155, 240) または 29, 155, 240 を入力。各値は 0〜255 の整数です。'
   rose: ローズ
   saved: テーマを保存しました。
+  sectionOrder: 設定のサイドバー
   teal: ティール
   title: 外観
 video:

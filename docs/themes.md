@@ -13,6 +13,12 @@ Click **Apply color** to save a custom color. Click **Grok · Default** to reset
 Panels and inline controls on X follow its visible light, dim, or black background.
 The toolbar popup, settings, and welcome page follow the system color scheme.
 
+## Settings sidebar
+
+On wide screens, hover over a settings link and drag the handle on its right. You can also press Tab to focus a handle and use ↑ or ↓ to move the item. The current page stays open. The order is saved locally and also applies to the drop-down menu on narrow screens.
+
+Choose **Settings → Appearance → Settings sidebar → Restore default order** to reset just the menu order.
+
 ## CSS overrides
 
 Public variables override the saved accent and built-in surface defaults. Set them

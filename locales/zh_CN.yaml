@@ -752,16 +752,21 @@ theme:
   indigo: 靛蓝
   invalid: 请输入三个 0–255 之间的 RGB 整数。
   lime: 青柠
+  moveSection: 移动$1（第 $2 项，共 $3 项），按上下方向键调整顺序
   ocean: 海蓝
   orange: 橙色
+  orderHint: 拖动侧栏手柄，或聚焦手柄后按 ↑ 或 ↓ 调整顺序。更改会自动保存。
+  orderReadFailed: 无法读取侧栏顺序。
   presets: 内置主题配色
   preview: 效果预览
   purple: 紫色
   readFailed: 无法读取主题，可重新选择并保存。
   red: 红色
+  resetOrder: 恢复默认顺序
   rgbHelp: '支持 rgb(29, 155, 240) 或 29, 155, 240，每个通道为 0–255 的整数。'
   rose: 玫红
   saved: 主题已保存。
+  sectionOrder: 设置侧栏
   teal: 青绿
   title: 外观
 video:

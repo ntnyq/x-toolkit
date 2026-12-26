@@ -21,8 +21,15 @@ import {
 import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
 import CleanupSettings from '~/features/preferences/components/CleanupSettings.vue'
 import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
+import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
 import { sections } from '~/features/preferences/constants/sections'
 import ExtensionAbout from './ExtensionAbout.vue'
+import SectionNav from './SectionNav.vue'
+
+/**
+ * Both navigation layouts use the saved order without changing the fallback route.
+ */
+const { orderedSections } = useSectionOrder()
 
 const { themeStyle } = useTheme()
 
@@ -87,25 +94,13 @@ function changeSection(value: unknown) {
       ></HintTooltip>
     </SurfaceHeader>
     <div
-      class="mx-auto grid max-w-232.5 gap-7 px-4 py-7 sm:px-5 md:grid-cols-[178px_minmax(0,1fr)] md:gap-12 md:py-12"
+      class="mx-auto grid max-w-232.5 gap-7 px-4 py-7 sm:px-5 md:grid-cols-[208px_minmax(0,1fr)] md:gap-12 md:py-12"
     >
       <aside>
         <h2 class="mb-5 px-2 text-2xl font-semibold">
           {{ t('common.settings') }}
         </h2>
-        <nav
-          :aria-label="t('common.settings')"
-          class="hidden flex-wrap gap-1 sm:flex md:grid"
-        >
-          <a
-            v-for="item in sections"
-            :key="item.id"
-            :href="`#${item.id}`"
-            :aria-current="section.id === item.id ? 'page' : undefined"
-            class="flex items-center gap-2 rounded-lg p-3 text-sm font-medium text-muted-foreground hover:bg-secondary aria-[current=page]:bg-control aria-[current=page]:text-foreground md:gap-3"
-            ><UiIcon :name="item.icon" />{{ t(item.label) }}</a
-          >
-        </nav>
+        <SectionNav :active="section" />
         <Select
           @update:model-value="changeSection"
           :model-value="section.id"
@@ -118,7 +113,7 @@ function changeSection(value: unknown) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem
-              v-for="item in sections"
+              v-for="item in orderedSections"
               :key="item.id"
               :value="item.id"
             >

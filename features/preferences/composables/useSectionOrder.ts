@@ -1,0 +1,77 @@
+import { createSharedComposable } from '@vueuse/core'
+import { toast } from 'vue-sonner'
+import { i18n } from '#i18n'
+import { storage } from '#imports'
+import { sections } from '../constants/sections'
+import { getOrderedSections } from '../sectionOrder'
+import type { Section } from '../sectionOrder'
+
+/**
+ * Only stable IDs are persisted, independently of language and theme.
+ */
+const sectionOrder = storage.defineItem<string[]>('local:sectionOrder')
+
+/**
+ * Shares the navigation order and reset state with the appearance panel.
+ */
+export const useSectionOrder = createSharedComposable(() => {
+  const orderedSections = shallowRef<Section[]>([...sections])
+  const isBusy = shallowRef(true)
+  const isDefaultOrder = computed(() =>
+    orderedSections.value.every((item, index) => item === sections[index]),
+  )
+
+  // A change from another settings tab takes precedence over the initial read.
+  let hasChanged = false
+  const stop = sectionOrder.watch(value => {
+    hasChanged = true
+    orderedSections.value = getOrderedSections(value)
+  })
+
+  onScopeDispose(stop)
+
+  sectionOrder
+    .getValue()
+    .then(value => {
+      if (!hasChanged) {
+        orderedSections.value = getOrderedSections(value)
+      }
+    })
+    .catch(() => toast.error(i18n.t('theme.orderReadFailed')))
+    .finally(() => {
+      isBusy.value = false
+    })
+
+  /**
+   * Applies changes after a successful write, leaving the previous order on failure.
+   * @param items - New order, or omitted to remove the preference.
+   */
+  async function saveSectionOrder(items?: Section[]) {
+    if (isBusy.value || items === orderedSections.value) {
+      return
+    }
+
+    isBusy.value = true
+
+    try {
+      if (items) {
+        await sectionOrder.setValue(items.map(item => item.id))
+      } else {
+        await sectionOrder.removeValue()
+      }
+
+      orderedSections.value = items ?? [...sections]
+    } catch {
+      toast.error(i18n.t('settings.saveFailed'))
+    } finally {
+      isBusy.value = false
+    }
+  }
+
+  return {
+    orderedSections,
+    isBusy,
+    isDefaultOrder,
+    saveSectionOrder,
+  }
+})

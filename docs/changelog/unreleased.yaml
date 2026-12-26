@@ -27,3 +27,16 @@ changes:
       - features/preferences/components/CleanupSidebarPreview.vue
       - features/preferences/components/CleanupSettings.vue
     commits: []
+  - id: settings-sidebar-order
+    type: changelog.feature
+    messages:
+      en: Reorder the settings sidebar by dragging or using the arrow keys. The order is saved automatically. Restore the default order in Appearance.
+      zh_CN: 拖动设置侧栏的手柄或使用方向键调整菜单顺序，更改会自动保存。可在「外观」中恢复默认顺序。
+      zh_TW: 拖曳設定側欄的控點或使用方向鍵調整選單順序，變更會自動儲存。可在「外觀」中還原預設順序。
+      ja: 設定のサイドバーの項目をドラッグまたは矢印キーで並べ替えられます。順序は自動保存され、「外観」で既定の順序に戻せます。
+      ko: 설정 사이드바의 항목을 드래그하거나 방향키로 순서를 변경할 수 있습니다. 순서는 자동으로 저장되며 모양 설정에서 기본 순서로 복원할 수 있습니다.
+    paths:
+      - entrypoints/options/SectionNav.vue
+      - features/preferences/composables/useSectionOrder.ts
+      - features/preferences/components/ThemeSettings.vue
+    commits: []

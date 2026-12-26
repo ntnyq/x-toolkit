@@ -752,16 +752,21 @@ theme:
   indigo: Indigo
   invalid: Enter three RGB values between 0 and 255.
   lime: Lime
+  moveSection: Move $1 ($2 of $3) with the up or down arrow key
   ocean: Ocean
   orange: Orange
+  orderHint: Drag a sidebar handle or focus it and press ↑ or ↓. Changes are saved automatically.
+  orderReadFailed: Could not load the sidebar order.
   presets: Built-in color themes
   preview: Preview
   purple: Purple
   readFailed: Could not read the theme. You can choose and save it again.
   red: Red
+  resetOrder: Restore default order
   rgbHelp: 'Use rgb(29, 155, 240) or 29, 155, 240. Each channel must be an integer from 0 to 255.'
   rose: Rose
   saved: Theme saved.
+  sectionOrder: Settings sidebar
   teal: Teal
   title: Appearance
 video:

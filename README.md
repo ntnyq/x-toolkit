@@ -43,7 +43,7 @@ After installing or updating, **reload any open X pages**.
 - 🗂️ **Profile archives** — Filter posts by date and media type, then browse the exported index offline.
 - 🎛️ **[Video player](https://x-toolkit-docs.ntnyq.dev/guide/player)** — Set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.
 - 🧹 **[Interface cleanup](https://x-toolkit-docs.ntnyq.dev/guide/cleanup)** — Preview the layout and hide recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices.
-- 🎨 **Preferences** — Customize filenames, colors and the position of the download button.
+- 🎨 **Preferences** — Customize filenames, colors and the download button position. [Drag to reorder the settings sidebar](https://x-toolkit-docs.ntnyq.dev/themes#settings-sidebar).
 
 ## 📸 Screenshots
 
