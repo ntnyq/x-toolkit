@@ -1,8 +1,11 @@
 import { createApp, effectScope, h, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
+import { getSource } from '~/features/browsing-history/utils/viewer'
 import PlayerTools from '~/features/player/components/PlayerTools.vue'
+import ResumeNotice from '~/features/player/components/ResumeNotice.vue'
 import { findPosterId, findVideoIndex } from '~/features/player/native'
 import { bindPlayback } from '~/features/player/playback'
+import { bindProgress, findProgressId } from '~/features/player/progress'
 import { usePlayerPreferences } from '~/features/preferences/composables/usePlayerPreferences'
 import { logger } from '~/utils/logger'
 import { isXGifPreview } from '~/utils/video/variants'
@@ -64,12 +67,16 @@ export function observePlayerControls(
          * @param player - Native controls and toolbar anchor.
          * @param key - Identity used to detect virtualized row reuse.
          * @param postId - Verified owning post, when available.
+         * @param viewerId - Signed-in viewer.
+         * @param mediaId - Stable progress key for ordinary videos.
          */
         function mount(
           video: HTMLVideoElement,
           player: HTMLElement,
           key: string,
           postId?: string,
+          viewerId?: string,
+          mediaId?: string,
         ) {
           const playback = bindPlayback({
             video,
@@ -80,6 +87,20 @@ export function observePlayerControls(
           })
           const controller = new AbortController()
           const { signal } = controller
+          const progress =
+            viewerId && postId && mediaId
+              ? bindProgress(
+                  video,
+                  player,
+                  {
+                    viewerId,
+                    postId,
+                    id: mediaId,
+                    mode: settings.preferences.value.resume,
+                  },
+                  signal,
+                )
+              : undefined
           let remove: (() => void) | undefined
           let host: HTMLElement | undefined
 
@@ -118,24 +139,27 @@ export function observePlayerControls(
                     ? page.snapshot.value.posts.find(item => item.id === postId)
                     : undefined
 
-                  return h(PlayerTools, {
-                    video,
-                    player,
-                    playback,
-                    post,
-                    index: findVideoIndex(video, post),
-                    preferences: settings.preferences.value,
-                    expanded: active.value === video,
-                    signal,
-                    onToggle(value: boolean) {
-                      active.value = value ? video : undefined
-                    },
-                    onDownload() {
-                      if (postId) {
-                        open(postId)
-                      }
-                    },
-                  })
+                  return [
+                    progress ? h(ResumeNotice, { progress }) : null,
+                    h(PlayerTools, {
+                      video,
+                      player,
+                      playback,
+                      post,
+                      index: findVideoIndex(video, post),
+                      preferences: settings.preferences.value,
+                      expanded: active.value === video,
+                      signal,
+                      onToggle(value: boolean) {
+                        active.value = value ? video : undefined
+                      },
+                      onDownload() {
+                        if (postId) {
+                          open(postId)
+                        }
+                      },
+                    }),
+                  ]
                 },
               })
 
@@ -219,7 +243,17 @@ export function observePlayerControls(
               article && !isQuotedContent(video)
                 ? page.resolveArticleEntryId(article)
                 : undefined
+            const mode = settings.preferences.value.resume
+            const mediaId =
+              viewer && id && mode !== 'off' && getSource(location.href)
+                ? findProgressId(
+                    video,
+                    page.snapshot.value.posts.find(item => item.id === id),
+                  )
+                : undefined
             const key = JSON.stringify([
+              mode,
+              mediaId,
               location.href,
               viewer,
               id,
@@ -234,11 +268,12 @@ export function observePlayerControls(
             }
 
             old?.dispose()
-            sessions.set(video, mount(video, player, key, id))
+            sessions.set(video, mount(video, player, key, id, viewer, mediaId))
           }
         }
 
         const unsubscribe = page.observe(scan)
+        const stopResume = watch(() => settings.preferences.value.resume, scan)
         const stop = watch(
           () => settings.preferences.value.pauseOffscreen,
           () => {
@@ -250,6 +285,7 @@ export function observePlayerControls(
 
         cleanup(() => {
           unsubscribe()
+          stopResume()
           stop()
           observer.disconnect()
 

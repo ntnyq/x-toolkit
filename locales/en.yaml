@@ -674,12 +674,15 @@ reader:
   positions: $1 reading positions
 reading:
   all: Mark loaded posts as read
+  ask: Ask first
+  auto: Automatically
   badge: Read
   bookmarks: Bookmarks
   clearProgress: Clear all playback positions
   clearRead: Clear all read marks
   collapse: Collapse
   confirm: This removes all selected records for this X account on this device. This cannot be undone.
+  continue: Resume at $1
   detail: Post details
   dim: Dim
   dwell: Time in view
@@ -689,8 +692,13 @@ reading:
   home: Home
   lists: Lists
   mark: Mark as read
+  off: Off
   posts: $1 read posts
   profile: Profiles
+  progressHint: For videos of at least 30 seconds, playback positions are saved locally per X account for 90 days. Autoplay previews are ignored.
+  restart: Start over
+  resume: Resume playback
+  resumed: Resumed at $1
   retention: Keep records for
   reveal: Temporarily show all
   search: Search

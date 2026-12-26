@@ -674,12 +674,15 @@ reader:
   positions: $1 筆閱讀位置
 reading:
   all: 將已載入貼文標為已讀
+  ask: 詢問後續播
+  auto: 自動續播
   badge: 已讀
   bookmarks: 書籤
   clearProgress: 清除所有播放進度
   clearRead: 清除所有已讀紀錄
   collapse: 摺疊
   confirm: 將清除此裝置上該 X 帳號的所有此類紀錄。此操作無法復原。
+  continue: 從 $1 繼續播放
   detail: 貼文詳情
   dim: 降低透明度
   dwell: 停留時間
@@ -689,8 +692,13 @@ reading:
   home: 首頁
   lists: 列表
   mark: 標記為已讀
+  off: 關閉
   posts: $1 則已讀貼文
   profile: 個人檔案
+  progressHint: 片長至少 30 秒的影片可續播。進度依 X 帳號在本機保留 90 天，自動播放預覽不記錄。
+  restart: 從頭播放
+  resume: 影片接續播放
+  resumed: 已從 $1 繼續播放
   retention: 保留時間
   reveal: 暫時顯示全部
   search: 搜尋結果

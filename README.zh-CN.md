@@ -42,7 +42,7 @@
 - 🔎 **下载记录** — 按作者、文件名或帖子 ID 搜索，重复下载时显示提醒。
 - 🗂️ **主页归档** — 按日期和媒体类型筛选帖子，导出索引后离线浏览。
 - 📖 **[浏览与阅读](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading)** — 标记已读帖子。
-- 🎛️ **[视频播放器](https://x-toolkit-docs.ntnyq.dev/zh/guide/player)** — 设置默认倍速，记住音量和静音状态。用快捷键切换画中画、截图或下载当前视频。
+- 🎛️ **[视频播放器](https://x-toolkit-docs.ntnyq.dev/zh/guide/player)** — 从上次观看位置续播，设置默认倍速，记住音量和静音状态。用快捷键切换画中画、截图或下载当前视频。
 - 🧹 **[界面精简](https://x-toolkit-docs.ntnyq.dev/zh/guide/cleanup)** — 预览精简效果，按需隐藏推荐内容、侧栏模块、左侧导航入口、「更多」菜单项和帖子按钮。暂停精简时保留已有选择。
 - 🎨 **个性设置** — 自定义文件名模板、主题颜色和下载按钮位置，支持[拖动调整设置侧栏顺序](https://x-toolkit-docs.ntnyq.dev/zh/themes#设置侧栏)。
 

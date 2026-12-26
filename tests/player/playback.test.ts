@@ -68,6 +68,7 @@ function fixture(duration = 60) {
 test('defaults to opt-in and recovers each malformed preference independently', () => {
   expect(v.parse(PlayerPreferencesSchema, {})).toEqual({
     enabled: false,
+    resume: 'off',
     defaultRate: 1,
     rememberVolume: true,
     pauseOffscreen: true,

@@ -26,3 +26,9 @@ Click the video or press `Tab` to focus it. You can switch **Keyboard shortcuts*
 Pause on the frame you want before pressing `S`. If the frame has yet to load, play the video briefly and try again. Content protection or cross-origin restrictions can prevent screenshots.
 
 To compare resolutions before downloading, open the [video quality menu](./downloads.md).
+
+## Resume playback {#resume}
+
+Under **Resume playback**, choose **Automatically** or **Ask first**. The default is **Off**. Start the same video manually to resume. After automatic recovery, choose **Start over** to return to the beginning.
+
+Positions are saved from 5 seconds into ordinary videos lasting at least 30 seconds. Autoplay previews, GIFs and live streams are excluded. Positions are removed at 95% playback or with less than 5 seconds left. Each X account keeps up to 2,000 positions locally for 90 days. Clear them in the video player settings.

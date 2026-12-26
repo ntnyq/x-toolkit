@@ -674,12 +674,15 @@ reader:
   positions: $1 条阅读位置
 reading:
   all: 标记已加载帖子为已读
+  ask: 询问后续播
+  auto: 自动续播
   badge: 已读
   bookmarks: 书签
   clearProgress: 清除全部播放进度
   clearRead: 清除全部已读记录
   collapse: 折叠
   confirm: 将清除本机上该 X 账号的全部此类记录。此操作无法撤销。
+  continue: 从 $1 继续播放
   detail: 帖子详情
   dim: 降低透明度
   dwell: 停留时间
@@ -689,8 +692,13 @@ reading:
   home: 首页
   lists: 列表
   mark: 标记为已读
+  off: 关闭
   posts: $1 条已读帖子
   profile: 用户主页
+  progressHint: 时长至少 30 秒的视频可续播。进度按 X 账号在本机保留 90 天，自动播放预览不记录。
+  restart: 从头播放
+  resume: 视频断点续播
+  resumed: 已从 $1 继续播放
   retention: 保留时间
   reveal: 临时显示全部
   search: 搜索结果

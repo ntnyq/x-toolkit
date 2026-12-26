@@ -5,6 +5,7 @@ import { Card } from '~/components/ui/card'
 import { Switch } from '~/components/ui/switch'
 import { PLAYER_RATES } from '~/schemas/preference/player'
 import { usePlayerPreferences } from '../composables/usePlayerPreferences'
+import ActivityRecords from './ActivityRecords.vue'
 
 /**
  * Independent settings follow changes made in other extension pages.
@@ -36,6 +37,10 @@ const shortcuts = [
   ['D', 'download'],
   ['Esc', 'close'],
 ] as const
+/**
+ * Supported mode selections in display order.
+ */
+const modeOptions = ['off', 'auto', 'ask'] as const
 </script>
 
 <template>
@@ -76,7 +81,26 @@ const shortcuts = [
           >
         </div>
       </div>
+      <div class="grid gap-3 py-4 text-sm">
+        <span>{{ i18n.t('reading.resume') }}</span>
+        <div class="flex flex-wrap gap-2">
+          <Button
+            @click="save('resume', mode)"
+            v-for="mode in modeOptions"
+            :key="mode"
+            :disabled="!ready || !preferences.enabled"
+            :variant="mode === preferences.resume ? 'default' : 'outline'"
+            :aria-pressed="mode === preferences.resume"
+            size="sm"
+            >{{ i18n.t(`reading.${mode}`) }}</Button
+          >
+        </div>
+        <p class="text-muted-foreground">
+          {{ i18n.t('reading.progressHint') }}
+        </p>
+      </div>
     </Card>
+    <ActivityRecords progress />
     <p class="text-sm text-muted-foreground">{{ i18n.t('player.focus') }}</p>
     <dl class="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 text-sm">
       <template

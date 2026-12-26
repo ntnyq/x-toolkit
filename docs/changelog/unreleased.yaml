@@ -51,3 +51,14 @@ changes:
     paths:
       - entrypoints/content/reading.ts
     commits: []
+  - id: video-resume
+    type: changelog.feature
+    messages:
+      en: Resume videos automatically or choose whether to continue from your last position.
+      zh_CN: 视频可自动从上次观看的位置继续播放，也可在续播前询问。
+      zh_TW: 影片可自動從上次觀看的位置繼續播放，也可在續播前詢問。
+      ja: 動画を前回の位置から自動で再生するか、再開前に確認するかを選べます。
+      ko: 동영상을 마지막 위치에서 자동으로 이어 보거나 재생 전에 확인하도록 설정할 수 있습니다.
+    paths:
+      - features/player/progress.ts
+    commits: []

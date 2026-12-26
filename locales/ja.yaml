@@ -674,12 +674,15 @@ reader:
   positions: 読書位置 $1 件
 reading:
   all: 読み込み済みのポストを既読にする
+  ask: 毎回確認
+  auto: 自動
   badge: 既読
   bookmarks: ブックマーク
   clearProgress: 再生位置をすべて削除
   clearRead: 既読情報をすべて削除
   collapse: 折りたたむ
   confirm: この端末に保存されたこの X アカウントの対象データをすべて削除します。元に戻せません。
+  continue: $1 から再開
   detail: ポストの詳細
   dim: 薄く表示
   dwell: 表示時間
@@ -689,8 +692,13 @@ reading:
   home: ホーム
   lists: リスト
   mark: 既読にする
+  off: オフ
   posts: 既読 $1 件
   profile: プロフィール
+  progressHint: 30 秒以上の動画の再生位置を X アカウントごとに端末に 90 日間保存します。自動再生のプレビューは対象外です。
+  restart: 最初から再生
+  resume: 続きから再生
+  resumed: $1 から再開しました
   retention: 保存期間
   reveal: 一時的にすべて表示
   search: 検索結果
