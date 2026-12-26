@@ -28,7 +28,7 @@
 
 [<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/chrome/chrome.svg" width="48" alt="Chrome" valign="middle">][chrome-store] [<img valign="middle" src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep.svg?label=%20" alt="Chrome version">][chrome-store] Also supports Edge and other Chromium browsers (111+)
 
-[<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/firefox/firefox.svg" width="48" alt="Firefox" valign="middle">][firefox-store] [<img valign="middle" src="https://img.shields.io/amo/v/x-toolkit-ntnyq.svg?label=%20" alt="Firefox version">][firefox-store] Firefox 140+
+[<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/firefox/firefox.svg" width="48" alt="Firefox" valign="middle">][firefox-store] [<img valign="middle" src="https://img.shields.io/amo/v/x-toolkit-ntnyq.svg?label=%20" alt="Firefox version">][firefox-store] Firefox 140+ on desktop, 142+ on Android
 
 After installing or updating, **reload any open X pages**.
 

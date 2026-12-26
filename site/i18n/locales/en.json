@@ -53,7 +53,7 @@
     },
     "browsers": {
       "label": "Installation guide",
-      "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). For Firefox 140+, install from Firefox Add-ons.",
+      "text": "Install from the Chrome Web Store on Chrome, Edge, or another Chromium browser (111+). Install from Firefox Add-ons with Firefox 140 or later on desktop or 142 or later on Android.",
       "title": "Which browsers can I use?"
     },
     "cleanup": {

@@ -53,7 +53,7 @@
     },
     "browsers": {
       "label": "설치 가이드",
-      "text": "Chrome, Edge 등 Chromium 기반 브라우저(111 이상)에서는 Chrome 웹 스토어에서 설치하세요. Firefox 140 이상에서는 Firefox 부가 기능 사이트에서 설치할 수 있습니다.",
+      "text": "Chrome, Edge 등 Chromium 기반 브라우저(111 이상)에서는 Chrome 웹 스토어에서 설치하세요. Firefox 부가 기능 사이트에서 설치하려면 데스크톱용 Firefox 140 이상 또는 Android용 Firefox 142 이상이 필요합니다.",
       "title": "어떤 브라우저를 지원하나요?"
     },
     "cleanup": {

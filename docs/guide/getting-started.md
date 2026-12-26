@@ -3,7 +3,7 @@
 ## Install the extension
 
 - [**Install from the Chrome Web Store**][chrome-store] · Chrome, Edge, and other Chromium browsers (111+)
-- [**Install from Firefox Add-ons**][firefox-store] · Firefox 140+
+- [**Install from Firefox Add-ons**][firefox-store] · Firefox 140+ on desktop, 142+ on Android
 
 After installing or updating, **reload any open X pages**.
 

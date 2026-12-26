@@ -28,7 +28,7 @@
 
 [<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/chrome/chrome.svg" width="48" alt="Chrome" valign="middle">][chrome-store] [<img valign="middle" src="https://img.shields.io/chrome-web-store/v/jpialchpmmppdegagfhibhmpfaocjiep.svg?label=%20" alt="Chrome 版本">][chrome-store] 也支持 Edge 和其他 Chromium 浏览器（111+）
 
-[<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/firefox/firefox.svg" width="48" alt="Firefox" valign="middle">][firefox-store] [<img valign="middle" src="https://img.shields.io/amo/v/x-toolkit-ntnyq.svg?label=%20" alt="Firefox 版本">][firefox-store] Firefox 140+
+[<img src="https://raw.githubusercontent.com/alrra/browser-logos/90fdf03c/src/firefox/firefox.svg" width="48" alt="Firefox" valign="middle">][firefox-store] [<img valign="middle" src="https://img.shields.io/amo/v/x-toolkit-ntnyq.svg?label=%20" alt="Firefox 版本">][firefox-store] Firefox 桌面版 140+，Android 版 142+
 
 安装或更新后，请**刷新已打开的 X 页面**。
 

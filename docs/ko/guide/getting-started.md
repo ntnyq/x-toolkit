@@ -3,7 +3,7 @@
 ## 확장 프로그램 설치
 
 - [Chrome 웹 스토어에서 설치][chrome-store] · Chrome, Edge 등 Chromium 기반 브라우저 111 이상
-- [Firefox 부가 기능에서 설치][firefox-store] · Firefox 140 이상
+- [Firefox 부가 기능에서 설치][firefox-store] · 데스크톱용 Firefox 140 이상, Android용 Firefox 142 이상
 
 설치하거나 업데이트한 후에는 열려 있는 X 탭을 새로고침하세요. 직접 로드하려면 [소스에서 빌드하기](../development/local.md#build)를 참고하세요.
 

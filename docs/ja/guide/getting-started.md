@@ -3,7 +3,7 @@
 ## インストール
 
 - [Chrome ウェブストアから追加][chrome-store]（Chrome、Edge などの Chromium 系ブラウザー 111 以降）
-- [Firefox アドオンから追加][firefox-store]（Firefox 140 以降）
+- [Firefox アドオンから追加][firefox-store]（デスクトップ版 Firefox 140 以降、Android 版 Firefox 142 以降）
 
 インストールや更新の後は、開いている X のタブを再読み込みしてください。手動で読み込む場合は[ソースからのビルド](../development/local.md#build)をご覧ください。
 

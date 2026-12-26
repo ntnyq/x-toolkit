@@ -53,7 +53,7 @@
     },
     "browsers": {
       "label": "安裝指南",
-      "text": "Chrome、Edge 及其他 Chromium 瀏覽器（111 以上版本）可從 Chrome 線上應用程式商店安裝。Firefox 140 以上版本可從 Firefox 附加元件網站安裝。",
+      "text": "Chrome、Edge 及其他 Chromium 瀏覽器（111 以上版本）可從 Chrome 線上應用程式商店安裝。Firefox 可從 Firefox 附加元件網站安裝，桌面版需 140 以上版本，Android 版需 142 以上版本。",
       "title": "支援哪些瀏覽器？"
     },
     "cleanup": {

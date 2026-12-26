@@ -3,7 +3,7 @@
 ## 安装扩展
 
 - [**从 Chrome 应用商店安装**][chrome-store] · 支持 Chrome、Edge 和其他 Chromium 浏览器（111+）
-- [**从 Firefox 附加组件网站安装**][firefox-store] · Firefox 140+
+- [**从 Firefox 附加组件网站安装**][firefox-store] · Firefox 桌面版 140+，Android 版 142+
 
 安装或更新后，请**刷新已打开的 X 页面**。
 

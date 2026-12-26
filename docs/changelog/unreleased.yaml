@@ -12,7 +12,8 @@ changes:
       - entrypoints/content/cleanup/navigation.ts
       - features/preferences/constants/cleanup.ts
       - features/preferences/composables/useCleanupPreferences.ts
-    commits: []
+    commits:
+      - 770438f282f667c6acc7285e382e714eea90a022
   - id: cleanup-category-previews
     type: changelog.improvement
     messages:
@@ -26,7 +27,8 @@ changes:
       - features/preferences/components/CleanupFeedPreview.vue
       - features/preferences/components/CleanupSidebarPreview.vue
       - features/preferences/components/CleanupSettings.vue
-    commits: []
+    commits:
+      - 770438f282f667c6acc7285e382e714eea90a022
   - id: settings-sidebar-order
     type: changelog.feature
     messages:
@@ -39,7 +41,8 @@ changes:
       - entrypoints/options/SectionNav.vue
       - features/preferences/composables/useSectionOrder.ts
       - features/preferences/components/ThemeSettings.vue
-    commits: []
+    commits:
+      - 3d26aa3b0054803bae9c2acea2cb1fb4a38c7a03
   - id: read-marks
     type: changelog.feature
     messages:
@@ -50,29 +53,32 @@ changes:
       ko: 자동 또는 수동으로 읽음 표시한 게시물이 다시 나타나면 읽음 표시를 보이거나 게시물을 흐리게 표시하거나 접을 수 있습니다.
     paths:
       - entrypoints/content/reading.ts
-    commits: []
+    commits:
+      - 8114e1f046c04d4d518dc60ed02c242c4ea72f61
   - id: video-resume
     type: changelog.feature
     messages:
-      en: Resume videos automatically or choose whether to continue from your last position.
-      zh_CN: 视频可自动从上次观看的位置继续播放，也可在续播前询问。
-      zh_TW: 影片可自動從上次觀看的位置繼續播放，也可在續播前詢問。
-      ja: 動画を前回の位置から自動で再生するか、再開前に確認するかを選べます。
-      ko: 동영상을 마지막 위치에서 자동으로 이어 보거나 재생 전에 확인하도록 설정할 수 있습니다.
+      en: For videos at least 30 seconds long, resume automatically or ask before continuing from the last saved position. Autoplay previews do not save progress.
+      zh_CN: 时长至少 30 秒的视频可自动续播或在续播前询问。自动播放的预览不记录进度。
+      zh_TW: 長度至少 30 秒的影片可自動續播或在續播前詢問。自動播放的預覽不會記錄進度。
+      ja: 30 秒以上の動画は、前回の位置から自動で再開するか、再開前に確認するかを選べます。自動再生のプレビューは進捗を記録しません。
+      ko: 30초 이상인 동영상은 마지막 위치에서 자동으로 이어 보거나 재개 전에 확인하도록 설정할 수 있습니다. 자동 재생 미리보기는 재생 위치를 저장하지 않습니다.
     paths:
       - features/player/progress.ts
-    commits: []
+    commits:
+      - e0e3e153426b5ceebe5bad3fa8290cfb72e00773
   - id: thread-reader
     type: changelog.feature
     messages:
-      en: Read long posts and threads in full screen, adjust the layout and save your place.
-      zh_CN: 全屏阅读长帖和串帖，调整排版并记住阅读位置。
-      zh_TW: 全螢幕閱讀長文和串文，調整排版並記住閱讀位置。
-      ja: 長文ポストやスレッドを全画面で読み、レイアウトを調整して読んだ位置を保存できます。
-      ko: 긴 게시물과 스레드를 전체 화면으로 읽고 레이아웃을 조절하거나 읽던 위치를 저장할 수 있습니다.
+      en: Read long posts and threads in full screen. Jump between posts with the outline, adjust the layout, copy the full text and save your place.
+      zh_CN: 全屏阅读长帖和串帖，使用目录跳转、调整排版、复制全文，并记住阅读位置。
+      zh_TW: 全螢幕閱讀長文和串文，使用目錄跳轉、調整排版、複製全文，並記住閱讀位置。
+      ja: 長文ポストやスレッドを全画面で読めます。目次から移動したり、レイアウトを調整したり、全文をコピーしたりできます。読んだ位置も保存できます。
+      ko: 긴 게시물과 스레드를 전체 화면으로 읽고 목차에서 원하는 게시물로 이동할 수 있습니다. 레이아웃 조절, 전문 복사, 읽던 위치 저장도 지원합니다.
     paths:
       - features/reader/ReaderDialog.vue
-    commits: []
+    commits:
+      - 4b7b719380127b30ce2c040414ae91285ff929ae
   - id: timeline-duplicates
     type: changelog.feature
     messages:
@@ -83,18 +89,21 @@ changes:
       ko: 홈과 리스트에서 게시물, 재게시물, 미디어 또는 본문이 일치하는 중복 항목을 접을 수 있습니다.
     paths:
       - entrypoints/content/duplicates.ts
-    commits: []
+    commits:
+      - 6d3228c7581447992e7197adcdc4e1f26f6dc6f8
   - id: reply-keywords
     type: changelog.feature
     messages:
-      en: Filter replies by keyword on post detail pages and exempt selected accounts.
-      zh_CN: 在帖子详情页按关键词过滤回复，可将指定账号加入白名单。
-      zh_TW: 在貼文詳情頁依關鍵字篩選回覆，可將指定帳號加入允許清單。
-      ja: ポストの詳細画面で返信をキーワードで絞り込み、指定したアカウントを対象外にできます。
-      ko: 게시물 상세 페이지에서 키워드로 답글을 필터링하고 특정 계정을 필터 대상에서 제외할 수 있습니다.
+      en: Filter replies by keyword on post detail pages and exempt selected accounts. Select text in a reply to add a rule, or import and export rules as JSON.
+      zh_CN: 在帖子详情页按关键词过滤回复，可将指定账号加入白名单。选中回复文字即可添加规则，也可用 JSON 文件导入和导出规则。
+      zh_TW: 在貼文詳情頁依關鍵字篩選回覆，可將指定帳號加入允許清單。選取回覆文字即可新增規則，也可用 JSON 檔案匯入和匯出規則。
+      ja: ポストの詳細画面で返信をキーワードで絞り込み、指定したアカウントを対象外にできます。返信の文字を選択してルールを追加したり、JSON ファイルでルールをインポート、エクスポートしたりできます。
+      ko: 게시물 상세 페이지에서 키워드로 답글을 필터링하고 특정 계정을 제외할 수 있습니다. 답글에서 텍스트를 선택해 규칙을 추가하거나 JSON 파일로 규칙을 가져오고 내보낼 수 있습니다.
     paths:
       - entrypoints/content/replies.ts
-    commits: []
+      - features/preferences/components/KeywordSettings.vue
+    commits:
+      - 3bcf00cdd6e382d335258b67810fe3ea64486c8d
   - id: localized-guides-and-demos
     type: changelog.improvement
     messages:
@@ -111,4 +120,32 @@ changes:
       - site/nuxt.config.ts
       - site/app/components/ScreenshotGallery.vue
       - site/app/components/DownloadDemo.vue
-    commits: []
+    commits:
+      - dd7d55f1e7b65f15f9358475e7219fa98dec473a
+      - 5f4e0fa2ac80305265d5370a68ea82bea5443250
+  - id: local-archive-zip
+    type: changelog.fix
+    messages:
+      en: Local X archive ZIP files are now unpacked using only built-in decoders.
+      zh_CN: 导入本地 X 数据包时，仅使用内置解码器解压 ZIP 文件。
+      zh_TW: 匯入本機 X 資料封存檔時，僅使用內建解碼器解壓縮 ZIP 檔案。
+      ja: ローカルの X アーカイブを読み込む際は、内蔵のデコーダーだけで ZIP ファイルを展開します。
+      ko: 로컬 X 아카이브를 가져올 때 내장 디코더만 사용하여 ZIP 파일의 압축을 풉니다.
+    paths:
+      - features/archive/utils/sources/localArchive.ts
+      - patches/@zip.js__zip.js@2.28.1.patch
+      - tests/archive/archive.test.ts
+    commits:
+      - ae13125240236b49b07ad42c831b49068580db7f
+  - id: firefox-android-minimum
+    type: changelog.fix
+    messages:
+      en: Firefox for Android now requires version 142 or later. The desktop minimum remains Firefox 140.
+      zh_CN: Android 版 Firefox 最低版本调整为 142，桌面版仍为 140。
+      zh_TW: Android 版 Firefox 最低版本調整為 142，桌面版仍為 140。
+      ja: Android 版 Firefox は 142 以降が必要です。デスクトップ版は引き続き 140 以降で利用できます。
+      ko: Android용 Firefox는 142 이상이 필요합니다. 데스크톱에서는 기존과 같이 Firefox 140 이상을 지원합니다.
+    paths:
+      - wxt.config.ts
+    commits:
+      - ae13125240236b49b07ad42c831b49068580db7f

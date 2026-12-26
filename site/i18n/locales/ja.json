@@ -53,7 +53,7 @@
     },
     "browsers": {
       "label": "インストールガイド",
-      "text": "Chrome、Edge などの Chromium 系ブラウザー（バージョン 111 以降）では Chrome ウェブストアから、Firefox 140 以降では Firefox アドオンからインストールできます。",
+      "text": "Chrome、Edge などの Chromium 系ブラウザー（バージョン 111 以降）では Chrome ウェブストアから、Firefox では Firefox アドオンからインストールできます。デスクトップ版は 140 以降、Android 版は 142 以降が必要です。",
       "title": "対応ブラウザーは？"
     },
     "cleanup": {

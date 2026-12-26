@@ -3,7 +3,7 @@
 ## 安裝擴充功能
 
 - [**從 Chrome 線上應用程式商店安裝**][chrome-store] · 支援 Chrome、Edge 和其他 Chromium 瀏覽器（111+）
-- [**從 Firefox 附加元件網站安裝**][firefox-store] · Firefox 140+
+- [**從 Firefox 附加元件網站安裝**][firefox-store] · Firefox 桌面版 140+，Android 版 142+
 
 安裝或更新後，請**重新整理已開啟的 X 頁面**。
 
