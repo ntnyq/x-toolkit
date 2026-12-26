@@ -793,6 +793,7 @@ test('publishes reader bodies only for enabled consumers', () => {
     data: {
       channel: constants.MEDIA_CAPTURE_CHANNEL,
       type: 'reader-enabled',
+      duplicates: false,
       enabled: true,
     },
   })

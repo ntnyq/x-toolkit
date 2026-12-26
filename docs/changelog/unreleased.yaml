@@ -73,3 +73,14 @@ changes:
     paths:
       - features/reader/ReaderDialog.vue
     commits: []
+  - id: timeline-duplicates
+    type: changelog.feature
+    messages:
+      en: Collapse duplicate posts on Home and Lists using post, repost, media or text matching.
+      zh_CN: 在首页和列表中按帖子、转帖、媒体或正文折叠重复内容。
+      zh_TW: 在首頁和列表中依貼文、轉貼、媒體或內文摺疊重複內容。
+      ja: ホームとリストでポスト、リポスト、メディア、本文の一致に基づいて重複を折りたためます。
+      ko: 홈과 리스트에서 게시물, 재게시물, 미디어 또는 본문이 일치하는 중복 항목을 접을 수 있습니다.
+    paths:
+      - entrypoints/content/duplicates.ts
+    commits: []

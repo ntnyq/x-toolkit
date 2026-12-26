@@ -3,6 +3,7 @@ import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Switch } from '~/components/ui/switch'
+import { duplicateRules, duplicateScopes } from '~/features/browsing/duplicates'
 import ReaderSettings from '~/features/reader/ReaderSettings.vue'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import ActivityRecords from './ActivityRecords.vue'
@@ -109,6 +110,49 @@ const daysOptions = [7, 30, 90] as const
               :model-value="preferences[source]"
           /></label>
         </div>
+      </fieldset>
+    </Card>
+    <Card class="gap-0 divide-y px-5 py-0 text-sm">
+      <label class="flex items-center justify-between gap-3 py-4 font-medium">
+        {{ i18n.t('duplicates.enabled') }}
+        <Switch
+          @update:model-value="save('duplicates', $event)"
+          :model-value="preferences.duplicates"
+          :disabled="!ready"
+        />
+      </label>
+      <p class="py-4 text-muted-foreground">{{ i18n.t('duplicates.hint') }}</p>
+      <fieldset
+        :disabled="!preferences.duplicates"
+        class="grid min-w-0 gap-4 py-4"
+      >
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label
+            v-for="rule in duplicateRules"
+            :key="rule"
+            class="flex items-center justify-between gap-2"
+          >
+            {{ i18n.t(`duplicates.${rule}`) }}
+            <Switch
+              @update:model-value="save(rule, $event)"
+              :model-value="preferences[rule]"
+              :disabled="!preferences.duplicates"
+            />
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          {{ i18n.t('duplicates.scope') }}
+          <Button
+            @click="save('scope', scope)"
+            v-for="scope in duplicateScopes"
+            :key="scope"
+            :variant="preferences.scope === scope ? 'default' : 'outline'"
+            :aria-pressed="preferences.scope === scope"
+            size="sm"
+            >{{ i18n.t(`duplicates.${scope}`) }}</Button
+          >
+        </div>
+        <p class="text-muted-foreground">{{ i18n.t('duplicates.storage') }}</p>
       </fieldset>
     </Card>
     <ActivityRecords

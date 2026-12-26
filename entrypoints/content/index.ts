@@ -17,6 +17,7 @@ import App from './App.vue'
 import { observeArticleControls } from './articleControls'
 import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
+import { observeDuplicates, observeTimelineIdentities } from './duplicates'
 import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
 import { createReaderCache, observeReader } from './reader'
@@ -59,6 +60,20 @@ export default defineContentScript({
     })
     const readingSettings = scope.run(useReadingPreferences)!
     const cache = scope.run(() => createReaderCache(ctx, readingSettings))!
+    const { identities } = observeTimelineIdentities(ctx, refreshTimeline)
+
+    scope.run(() => {
+      watch(
+        () =>
+          readingSettings.ready.value
+          && !readingSettings.preferences.value.duplicates,
+        disabled => {
+          if (disabled) {
+            identities.clear()
+          }
+        },
+      )
+    })
     const pageMedia = createPageMedia(
       ctx,
       payload => {
@@ -70,6 +85,13 @@ export default defineContentScript({
         cache.capture(tweet)
       },
     )
+
+    function refreshTimeline() {
+      if (readingSettings.preferences.value.duplicates) {
+        pageMedia.scheduleScan()
+      }
+    }
+
     const route = shallowRef(
       extractProfileHandleFromUrl(globalThis.location?.href),
     )
@@ -265,6 +287,7 @@ export default defineContentScript({
 
           return (
             readingSettings.preferences.value.reader
+            || readingSettings.preferences.value.duplicates
             || (flags.enabled
               && (flags.ads
                 || flags.recommendations
@@ -301,6 +324,15 @@ export default defineContentScript({
     )
 
     if (viewer) {
+      scope.run(() =>
+        observeDuplicates(
+          ctx,
+          pageMedia,
+          () => viewer()?.viewerId,
+          identities,
+          readingSettings.preferences,
+        ),
+      )
       reading.value = scope.run(() =>
         observeReading(
           ctx,

@@ -16,6 +16,7 @@ import {
 } from '~/features/browsing-history/utils/repository'
 import { getSource } from '~/features/browsing-history/utils/viewer'
 import { clearReadRecords } from '~/features/browsing/clear'
+import { compareDuplicates } from '~/features/browsing/duplicateStore'
 import { getReadingSource, ReadingSchema } from '~/features/browsing/model'
 import {
   initializeReadPosts,
@@ -212,6 +213,7 @@ export async function handleHistory(
 
   if (
     request.type === 'visits-scope'
+    || request.type === 'visits-duplicates'
     || request.type === 'visits-activity'
     || 'event' in request
   ) {
@@ -223,6 +225,33 @@ export async function handleHistory(
 
     if (!tab) {
       return false
+    }
+
+    if (request.type === 'visits-duplicates') {
+      const surface = route && getReadingSource(route)
+
+      if (
+        tab.viewerId !== request.viewerId
+        || tab.source !== source
+        || (surface !== 'home' && surface !== 'lists')
+      ) {
+        return false
+      }
+
+      const prefs = v.parse(
+        ReadingSchema,
+        (await browser.storage.local.get('reading'))['reading'] ?? {},
+      )
+
+      if (
+        !prefs.duplicates
+        || prefs.scope !== request.scope
+        || request.rows.some(row => row.keys.some(({ rule }) => !prefs[rule]))
+      ) {
+        return false
+      }
+
+      return compareDuplicates(tab.viewerId, request.scope, request.rows)
     }
 
     if (request.type === 'visits-activity') {

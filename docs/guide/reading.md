@@ -17,6 +17,16 @@ The post stays unchanged until it leaves the viewport and returns. Choose a **�
 - On first use for each account, existing visits within the retention period seed read marks if browsing history is enabled and running. Clearing marks prevents a second import.
 - Only account IDs, post IDs and timestamps are stored locally. [Browsing history](./getting-started.md#browsing-history) is optional. When clearing all visits, you can also remove read marks.
 
+## Filter timeline duplicates
+
+Turn on **Filter timeline duplicates** separately in **Settings → Browsing and reading**. It is off by default. On Home and Lists, the first matching post stays visible. Later matches show a reason and an **Expand** button. Collapsed posts do not count toward read time or browsing history.
+
+- **Same post** and **Repost of the same post** are on by default. If an entry might be a remount of the first post, it stays visible.
+- Optionally compare videos, photos or identical text. The complete set of media IDs must match, regardless of order or resolution. Enable both media rules for mixed sets. Reuploads with new IDs are distinct.
+- Text must exceed 30 characters after Unicode and whitespace normalization. Quotes are excluded from text and media matching.
+
+**Current timeline** keeps separate records in memory for For You, Following and each list until reload. It keeps up to 10,000 fingerprints for each of the 12 most recently visited timelines. **Browser session** compares across tabs for the same account. Choose **24 hours**, **7 days** or **30 days** to keep fingerprints locally across browser restarts. The filter does not store post text on disk.
+
 ## Reader mode for long posts and threads
 
 Turn on **Reader mode** in **Settings → Browsing and reading**. It is off by default. Look for the book icon in the action row of a long-form note, a post over 500 characters, a detected preview or a thread of consecutive replies by one author. You can also open the reader from the post menu.

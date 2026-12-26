@@ -495,6 +495,21 @@ download:
   videoError: 'Video $1: $2'
   videoProgress: Download progress for $1
   videos: Download media
+duplicates:
+  day: 24 hours
+  enabled: Filter timeline duplicates
+  hint: Keep the first match on Home and Lists. Expand any collapsed post. Text must exceed 30 characters and media sets must match in full.
+  month: 30 days
+  photo: Same photos
+  post: Same post
+  repost: Repost of the same post
+  scope: Compare within
+  session: Browser session
+  storage: Wider scopes store fingerprints locally per account. Post text is never saved by this filter.
+  text: Identical text
+  timeline: Current timeline
+  video: Same video
+  week: 7 days
 errors:
   actionFailed: Action failed. Please try again.
   downloadFailed: Download did not start. Please try again.

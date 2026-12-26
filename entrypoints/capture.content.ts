@@ -16,6 +16,7 @@ import {
   findResponseViewer,
   findViewer,
 } from '~/features/browsing-history/utils/viewer'
+import { readTimelineIdentity } from '~/features/browsing/duplicates'
 import { readReaderPost } from '~/features/reader/posts'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
@@ -25,6 +26,7 @@ import {
 import { isXUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
+import type { TimelineIdentity } from '~/features/browsing/duplicates'
 import type { ReaderPost } from '~/features/reader/posts'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
@@ -65,6 +67,7 @@ export default defineContentScript({
     const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
     let initialViewer: Viewer | undefined
     let readerEnabled = false
+    let duplicatesEnabled = false
     let responseViewer: Viewer | undefined
     let viewerRequested = false
 
@@ -205,10 +208,13 @@ export default defineContentScript({
       broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
 
       const readerPosts: ReaderPost[] = []
+      const identities: TimelineIdentity[] = []
       const timeline =
         /\/(?:TweetDetail|HomeTimeline|HomeLatestTimeline|ListLatestTweetsTimeline|ListTimeline)$/.test(
           path,
         )
+      const detail = path.endsWith('/TweetDetail')
+      const captureIdentities = timeline && !detail && duplicatesEnabled
       const readerSource =
         readerEnabled
         && (timeline
@@ -217,24 +223,48 @@ export default defineContentScript({
           ))
       const posts = extractMediaPosts(
         payload,
-        readerSource
+        captureIdentities || readerSource
           ? tweet => {
-              const post = readReaderPost(tweet)
+              if (readerSource) {
+                const post = readReaderPost(tweet)
 
-              if (post) {
-                readerPosts.push(post)
+                if (post) {
+                  readerPosts.push(post)
+                }
+              }
+
+              if (!captureIdentities) {
+                return
+              }
+
+              const identity = readTimelineIdentity(tweet, detail)
+
+              if (identity) {
+                identities.push(identity)
               }
             }
           : undefined,
       )
 
       // Long notes can exceed the preview limit by orders of magnitude.
+      // Use smaller batches than the metadata-only timeline bridge.
       for (let i = 0; i < readerPosts.length; i += 25) {
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
             type: 'reader-posts',
             items: readerPosts.slice(i, i + 25),
+          },
+          location.origin,
+        )
+      }
+
+      for (let i = 0; i < identities.length; i += 100) {
+        window.postMessage(
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: 'timeline-identities',
+            items: identities.slice(i, i + 100),
           },
           location.origin,
         )
@@ -450,11 +480,13 @@ export default defineContentScript({
             channel: v.literal(MEDIA_CAPTURE_CHANNEL),
             type: v.literal('reader-enabled'),
             enabled: v.boolean(),
+            duplicates: v.boolean(),
           }),
           event.data,
         )
       ) {
         readerEnabled = event.data.enabled
+        duplicatesEnabled = event.data.duplicates
 
         return
       }

@@ -495,6 +495,21 @@ download:
   videoError: 影片 $1：$2
   videoProgress: $1 的下載進度
   videos: 下載媒體
+duplicates:
+  day: 24 小時
+  enabled: 過濾時間軸重複內容
+  hint: 首頁和列表保留首次出現的內容，重複項可單獨展開。內文須超過 30 個字元，媒體須整組相同。
+  month: 30 天
+  photo: 相同圖片
+  post: 相同貼文
+  repost: 同一原文的轉發
+  scope: 比對範圍
+  session: 本次瀏覽工作階段
+  storage: 跨時間軸時依帳號在本機儲存摘要，過濾功能不儲存內文。
+  text: 相同內文
+  timeline: 目前時間軸
+  video: 相同影片
+  week: 7 天
 errors:
   actionFailed: 操作失敗，請重試。
   downloadFailed: 下載未開始，請重試。

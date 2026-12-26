@@ -495,6 +495,21 @@ download:
   videoError: '동영상 $1: $2'
   videoProgress: $1 다운로드 진행 상황
   videos: 미디어 다운로드
+duplicates:
+  day: 24시간
+  enabled: 타임라인 중복 필터링
+  hint: 홈과 리스트에서 첫 게시물을 유지합니다. 중복 항목은 개별적으로 펼칠 수 있습니다. 본문은 30자를 초과해야 하며 미디어는 모두 일치해야 합니다.
+  month: 30일
+  photo: 같은 이미지
+  post: 같은 게시물
+  repost: 같은 원본의 재게시물
+  scope: 비교 범위
+  session: 브라우저 세션
+  storage: 여러 타임라인을 비교하면 계정별로 해시 값을 기기에 저장합니다. 필터는 본문을 저장하지 않습니다.
+  text: 동일한 본문
+  timeline: 현재 타임라인
+  video: 같은 동영상
+  week: 7일
 errors:
   actionFailed: 작업에 실패했습니다. 다시 시도하세요.
   downloadFailed: 다운로드를 시작하지 못했습니다. 다시 시도하세요.

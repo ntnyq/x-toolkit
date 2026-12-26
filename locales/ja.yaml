@@ -495,6 +495,21 @@ download:
   videoError: 動画 $1：$2
   videoProgress: $1 のダウンロード進捗
   videos: メディアをダウンロード
+duplicates:
+  day: 24 時間
+  enabled: タイムラインの重複を折りたたむ
+  hint: ホームとリストで最初の投稿を残します。重複は個別に展開できます。本文は 31 文字以上、メディアは全件一致が条件です。
+  month: 30 日間
+  photo: 同じ画像
+  post: 同じポスト
+  repost: 同じ投稿のリポスト
+  scope: 比較範囲
+  session: ブラウザーセッション
+  storage: タイムラインをまたぐ場合はアカウントごとにハッシュ値を端末に保存します。フィルターは本文を保存しません。
+  text: 同じ本文
+  timeline: 現在のタイムライン
+  video: 同じ動画
+  week: 7 日間
 errors:
   actionFailed: 操作に失敗しました。再試行してください。
   downloadFailed: ダウンロードを開始できませんでした。再試行してください。

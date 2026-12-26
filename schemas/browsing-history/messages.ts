@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { FingerprintSchema } from '~/features/browsing/duplicates'
 import { ActivitySchema } from '~/features/browsing/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
@@ -38,6 +39,12 @@ export type VisitMedia = v.InferOutput<typeof VisitMediaSchema>
  */
 export const HistoryRequestSchema = v.variant('type', [
   ActivitySchema,
+  v.strictObject({
+    type: v.literal('visits-duplicates'),
+    viewerId: PostIdSchema,
+    scope: v.picklist(['session', 'day', 'week', 'month']),
+    rows: v.pipe(v.array(FingerprintSchema), v.nonEmpty(), v.maxLength(100)),
+  }),
   v.strictObject({ type: v.literal('visits-media'), event: VisitMediaSchema }),
   v.strictObject({ type: v.literal('visits-scope'), viewerId: PostIdSchema }),
   v.strictObject({

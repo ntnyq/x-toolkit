@@ -14,7 +14,7 @@ X Toolkit is an independent browser extension maintained by ntnyq. It helps you 
 
 The extension processes information from the current X / Twitter page to find media and provide download controls. This includes the page or post URL, post ID, post text, the author's username, the post's creation date when available, media identifiers, original post IDs and authors, image URLs, descriptions, availability, durations, MP4 URLs, resolutions, bitrates, and HLS playlist URLs. Author usernames may identify individuals. The extension does not use them to identify or profile the person who installed the extension.
 
-A script observes eligible responses to requests that the X page already makes. It does not make its own requests to X's private API. It extracts media-related post data and excludes direct-message API paths. The extension also reads public post data embedded in post and profile pages as they load. A direct MP4 URL exposed by a page video player may also be used. Replay detection reads the broadcast ID, media identifier, and HLS playlist URL exposed by the page. The extension does not extract or store passwords, authentication cookies, or login tokens.
+A script observes eligible responses to requests that the X page already makes. It does not make its own requests to X's private API. It extracts media-related post data and excludes direct-message API paths. Home and List responses also supply public post IDs, author handles, repost and quote metadata, and media IDs for timeline matching. The extension also reads public post data embedded in post and profile pages as they load. A direct MP4 URL exposed by a page video player may also be used. Replay detection reads the broadcast ID, media identifier, and HLS playlist URL exposed by the page. The extension does not extract or store passwords, authentication cookies, or login tokens.
 
 Detected posts are held in page memory, with a cache of up to 250 posts. The extension does not create a general history of websites you visit.
 
@@ -31,6 +31,10 @@ The extension queries the browser for the state, filename, and byte counts of it
 ### Reader mode
 
 Reader mode is off by default. Post bodies, author details, formatting and reply relationships stay in tab memory. The reader displays media and avatars from X and copies text only when you choose Copy text. Reading preferences are local. With position saving enabled, IndexedDB stores the account ID, entry and branch post IDs, scroll fraction and update time for up to 90 days and 2,000 entries per account. Clear positions in Browsing and reading. Private windows and unverified accounts use only temporary positions.
+
+### Timeline duplicates
+
+Filtering is off by default. Current timeline comparisons use tab memory. Browser session comparisons use extension session storage per account. The 24-hour, 7-day and 30-day options store account IDs, occurrence and matching digests, repost flags and timestamps in local IndexedDB. Expired entries are ignored and removed at startup and daily. This filter does not save post text or send fingerprints to a server.
 
 ### Read marks and playback positions
 
@@ -94,7 +98,7 @@ X 工具箱是由 ntnyq 维护的独立浏览器扩展，用于保存你有权�
 
 扩展读取当前 X / Twitter 页面中的媒体相关信息，以检测媒体并提供下载入口，包括页面或帖子链接、帖子 ID、帖子文字、作者用户名、可用的发帖日期、媒体 ID、原帖 ID 和原作者、图片地址、描述、可用状态、时长、MP4 地址、分辨率、码率和 HLS 播放列表地址。作者用户名可能识别个人；扩展不会据此识别安装者或建立安装者画像。
 
-捕获脚本观察 X 页面本身已发起请求的符合条件的响应，不自行请求 X 私有 API，只提取媒体相关帖子信息，并排除直接消息 API 路径。加载帖子和个人主页时，扩展也会读取页面内嵌的公开帖子数据。页面播放器提供的 MP4 直链也可作为补充来源。回放检测读取页面已经获取的直播 ID、媒体标识和 HLS 播放列表地址。扩展不提取或保存密码、认证 Cookie 或登录令牌。
+捕获脚本观察 X 页面本身已发起请求的符合条件的响应，不自行请求 X 私有 API，提取媒体相关帖子信息，并排除直接消息 API 路径。首页和列表响应还提供用于去重的公开帖子 ID、作者用户名、转帖和引用信息及媒体 ID。加载帖子和个人主页时，扩展也会读取页面内嵌的公开帖子数据。页面播放器提供的 MP4 直链也可作为补充来源。回放检测读取页面已经获取的直播 ID、媒体标识和 HLS 播放列表地址。扩展不提取或保存密码、认证 Cookie 或登录令牌。
 
 已检测帖子保存在当前页面内存中，最多缓存 250 条，不建立全站浏览历史。
 
@@ -111,6 +115,10 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 ### 阅读模式
 
 阅读模式默认关闭。正文、作者信息、排版和回复关系仅缓存在标签页内存中。阅读器显示来自 X 的媒体和头像，点击「复制全文」时才将文字写入剪贴板。阅读偏好保存在本机。开启「记住阅读位置」后，本机 IndexedDB 保存账号 ID、入口和分支帖子 ID、滚动比例及更新时间，每个账号最多 2,000 条，保留 90 天。可在「浏览与阅读」清除。隐私窗口和无法确认账号的页面仅临时记忆阅读位置。
+
+### 时间线重复内容过滤
+
+过滤默认关闭。当前时间线使用标签页内存，本次浏览会话按账号使用扩展会话存储。选择 24 小时、7 天或 30 天时，本机 IndexedDB 保存账号 ID、条目标识和匹配内容的摘要、转帖标记及时间。过期记录不参与比较，在启动和每日清理时删除。过滤功能不保存帖子正文，不向服务器发送摘要。
 
 ### 已读记录和播放进度
 

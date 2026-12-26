@@ -495,6 +495,21 @@ download:
   videoError: 视频 $1：$2
   videoProgress: $1 下载进度
   videos: 下载媒体
+duplicates:
+  day: 24 小时
+  enabled: 过滤时间线重复内容
+  hint: 首页和列表保留首次出现的内容，重复项可单独展开。正文须超过 30 个字符，媒体须整组相同。
+  month: 30 天
+  photo: 相同图片
+  post: 相同帖子
+  repost: 同一原帖的转帖
+  scope: 去重范围
+  session: 本次浏览会话
+  storage: 跨时间线时按账号在本机保存摘要，过滤功能不保存正文。
+  text: 相同正文
+  timeline: 当前时间线
+  video: 相同视频
+  week: 7 天
 errors:
   actionFailed: 操作失败，请重试。
   downloadFailed: 下载未开始，请重试。

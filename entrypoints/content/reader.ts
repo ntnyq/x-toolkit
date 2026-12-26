@@ -75,7 +75,7 @@ export function createReaderCache(
 
   function publish() {
     const prefs = settings.preferences.value
-    const active = !ctx.isInvalid && prefs.reader
+    const active = !ctx.isInvalid && (prefs.reader || prefs.duplicates)
 
     if (!active && !subscribed) {
       return
@@ -87,6 +87,7 @@ export function createReaderCache(
         channel: MEDIA_CAPTURE_CHANNEL,
         type: 'reader-enabled',
         enabled: !ctx.isInvalid && enabled(),
+        duplicates: !ctx.isInvalid && settings.preferences.value.duplicates,
       },
       location.origin,
     )
@@ -97,13 +98,16 @@ export function createReaderCache(
 
     publish()
   })
-  watch([settings.ready, enabled], () => {
-    if (!enabled()) {
-      posts.clear()
-    }
+  watch(
+    [settings.ready, enabled, () => settings.preferences.value.duplicates],
+    () => {
+      if (!enabled()) {
+        posts.clear()
+      }
 
-    publish()
-  })
+      publish()
+    },
+  )
   ctx.addEventListener(window, 'message', (event: MessageEvent) => {
     if (event.source !== window || event.origin !== location.origin) {
       return

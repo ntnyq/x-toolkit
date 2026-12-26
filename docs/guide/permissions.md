@@ -6,18 +6,18 @@ Read the [privacy policy](../privacy-policy.md) for details.
 
 ## Browser and site access
 
-| Permission / Site scope                            | Purpose                                                              |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `downloads`                                        | Save selected media files with the browser's download manager        |
-| `storage`                                          | Save preferences, filename templates, and extension download records |
-| `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                |
-| `alarms`                                           | Clean up expired visits, read marks, reader and playback positions   |
-| `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut          |
-| `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected           |
-| `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                       |
-| `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN               |
-| `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN      |
-| `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect media and add download controls on X / Twitter                |
+| Permission / Site scope                            | Purpose                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `downloads`                                        | Save selected media files with the browser's download manager                              |
+| `storage`                                          | Save preferences, filename templates, and extension download records                       |
+| `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                                      |
+| `alarms`                                           | Clean up expired visits, read marks, duplicate fingerprints, reader and playback positions |
+| `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut                                |
+| `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected                                 |
+| `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                                             |
+| `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN                                     |
+| `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN                            |
+| `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect media and add download controls on X / Twitter                                      |
 
 ## Media detection
 

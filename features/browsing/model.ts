@@ -3,6 +3,7 @@ import { getSource } from '~/features/browsing-history/utils/viewer'
 import { ReaderSettingsSchema } from '~/features/reader/settings'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
+import { duplicateScopes } from './duplicates'
 
 /**
  * Opt-in display and exposure rules shared by settings and timeline tabs.
@@ -10,6 +11,13 @@ import { SafeIntegerSchema } from '~/schemas/shared/number'
 export const ReadingSchema = v.object({
   reader: v.fallback(v.boolean(), false),
   layout: v.fallback(ReaderSettingsSchema, v.parse(ReaderSettingsSchema, {})),
+  duplicates: v.fallback(v.boolean(), false),
+  scope: v.fallback(v.picklist(duplicateScopes), 'timeline'),
+  post: v.fallback(v.boolean(), true),
+  repost: v.fallback(v.boolean(), true),
+  video: v.fallback(v.boolean(), false),
+  photo: v.fallback(v.boolean(), false),
+  text: v.fallback(v.boolean(), false),
   enabled: v.fallback(v.boolean(), false),
   display: v.fallback(v.picklist(['badge', 'dim', 'collapse']), 'badge'),
   dwell: v.fallback(v.picklist([1, 1.5, 3, 5]), 1.5),

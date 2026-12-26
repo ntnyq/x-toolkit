@@ -24,6 +24,8 @@ vi.mock('#imports', () => ({
             reading: {
               reader: true,
               enabled: true,
+              duplicates: true,
+              scope: 'week',
             },
             'player.enabled': true,
             'player.resume': 'auto',
@@ -363,4 +365,48 @@ test('activity requests verify viewer, allowed surface, timestamp and sender', a
       content,
     ),
   ).toBe(20)
+})
+
+test('accepts only opted-in rule digests from a verified timeline', async () => {
+  const row = {
+    owner: '1'.repeat(64),
+    repost: false,
+    keys: [{ rule: 'post', key: '2'.repeat(64) }],
+  }
+  const request = {
+    type: 'visits-duplicates',
+    scope: 'week',
+    viewerId: mock.viewer.viewerId,
+    rows: [row],
+  }
+
+  expect(await handleHistory(request, options)).toBe(false)
+  expect(await handleHistory({ ...request, viewerId: '999' }, content)).toBe(
+    false,
+  )
+  expect(await handleHistory({ ...request, scope: 'month' }, content)).toBe(
+    false,
+  )
+  expect(
+    await handleHistory(
+      { ...request, rows: [{ ...row, owner: 'raw text' }] },
+      content,
+    ),
+  ).toBe(false)
+  expect(
+    await handleHistory(
+      {
+        ...request,
+        rows: [{ ...row, keys: [{ rule: 'video', key: '2'.repeat(64) }] }],
+      },
+      content,
+    ),
+  ).toBe(false)
+  expect(await handleHistory(request, content)).toEqual([null])
+  expect(
+    await handleHistory(
+      { ...request, rows: [{ ...row, owner: '3'.repeat(64) }] },
+      content,
+    ),
+  ).toEqual(['post'])
 })
