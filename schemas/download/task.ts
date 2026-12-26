@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { RelativePath } from '~/schemas/archive/model'
+import { RelativePathSchema } from '~/schemas/archive/model'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { IMAGE_SIZES } from '~/utils/video/images'
 
@@ -51,7 +51,7 @@ export const TaskUpdateSchema = v.variant('state', [
     filename: v.pipe(v.string(), v.nonEmpty(), v.maxLength(256)),
     bytes: CountSchema,
     savedId: v.optional(CountSchema),
-    savedPath: v.optional(RelativePath),
+    savedPath: v.optional(RelativePathSchema),
   }),
   v.object({
     state: v.literal('interrupted'),

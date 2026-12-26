@@ -2,7 +2,7 @@ import { createSharedComposable } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import { storage } from '#imports'
-import { sections } from '../constants/sections'
+import { PREFERENCE_SECTIONS } from '../constants/sections'
 import { getOrderedSections } from '../sectionOrder'
 import type { Section } from '../sectionOrder'
 
@@ -15,10 +15,12 @@ const sectionOrder = storage.defineItem<string[]>('local:sectionOrder')
  * Shares the navigation order and reset state with the appearance panel.
  */
 export const useSectionOrder = createSharedComposable(() => {
-  const orderedSections = shallowRef<Section[]>([...sections])
+  const orderedSections = shallowRef<Section[]>([...PREFERENCE_SECTIONS])
   const isBusy = shallowRef(true)
   const isDefaultOrder = computed(() =>
-    orderedSections.value.every((item, index) => item === sections[index]),
+    orderedSections.value.every(
+      (item, index) => item === PREFERENCE_SECTIONS[index],
+    ),
   )
 
   // A change from another settings tab takes precedence over the initial read.
@@ -60,7 +62,7 @@ export const useSectionOrder = createSharedComposable(() => {
         await sectionOrder.removeValue()
       }
 
-      orderedSections.value = items ?? [...sections]
+      orderedSections.value = items ?? [...PREFERENCE_SECTIONS]
     } catch {
       toast.error(i18n.t('settings.saveFailed'))
     } finally {

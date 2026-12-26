@@ -3,7 +3,7 @@ import { Ellipsis, Search } from '@lucide/vue'
 import { i18n } from '#i18n'
 import lighthouse from '~/assets/images/lighthouse.svg'
 import mountain from '~/assets/images/mountain.svg'
-import { cleanupIcons, sidebarModules } from '../constants/cleanup'
+import { cleanupIcons, SIDEBAR_MODULES } from '../constants/cleanup'
 import type { CleanupRule } from '../constants/cleanup'
 
 /**
@@ -29,7 +29,7 @@ defineProps<Props>()
       <Search class="size-3.5" />{{ i18n.t('cleanup.sample.search') }}
     </div>
     <template
-      v-for="key in sidebarModules"
+      v-for="key in SIDEBAR_MODULES"
       :key
     >
       <div

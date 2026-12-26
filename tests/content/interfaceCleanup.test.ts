@@ -8,12 +8,12 @@ import {
 import { isPromotedRow } from '~/entrypoints/content/cleanup/promoted'
 import {
   canHideAds,
-  cleanupFields,
+  CLEANUP_FIELDS,
   readCleanupPreferences,
   useCleanupPreferences,
 } from '~/features/preferences/composables/useCleanupPreferences'
 import {
-  cleanupGroups,
+  CLEANUP_GROUPS,
   recommendedRules,
 } from '~/features/preferences/constants/cleanup'
 import { createContentScriptContext } from '../helpers/contentScript'
@@ -87,11 +87,11 @@ test('cleanup starts disabled, keeps concurrent tab changes and resets only its 
   )
   changed({ 'cleanup.footer': {} }, 'local')
   expect(settings.preferences.value).toEqual(defaults)
-  expect(settings.paused.value).toBe(false)
+  expect(settings.isPaused.value).toBe(false)
   changed({ 'cleanup.enabled': { newValue: false } }, 'local')
-  expect(settings.paused.value).toBe(true)
+  expect(settings.isPaused.value).toBe(true)
   changed({ 'cleanup.enabled': {} }, 'local')
-  expect(settings.paused.value).toBe(false)
+  expect(settings.isPaused.value).toBe(false)
   scope.stop()
   expect(storage.onChanged.removeListener).toHaveBeenCalledWith(changed)
 })
@@ -383,12 +383,12 @@ test('explicit playback survives hiding until the source changes', () => {
 })
 
 test('each available cleanup rule belongs to one editor', () => {
-  const rules = cleanupGroups.flatMap(group => [...group.keys])
+  const rules = CLEANUP_GROUPS.flatMap(group => [...group.keys])
 
   expect(rules.sort()).toEqual(
-    cleanupFields
-      .filter(key => key !== 'enabled' && (canHideAds || key !== 'ads'))
-      .sort(),
+    CLEANUP_FIELDS.filter(
+      key => key !== 'enabled' && (canHideAds || key !== 'ads'),
+    ).sort(),
   )
 })
 

@@ -1,6 +1,10 @@
 import { sendArchiveRequest } from '../utils/client'
-import type { Media, StoredPost, Task } from '~/schemas/archive/model'
-import type { Manifest } from '../types'
+import type {
+  ArchiveMediaRecord,
+  ArchiveTask,
+  StoredArchivePost,
+} from '~/schemas/archive/model'
+import type { ArchiveManifest } from '../types'
 
 /**
  * Live or imported archive inputs and page-level error reporting.
@@ -9,11 +13,11 @@ interface UseArchivePageOptions {
   /**
    * Live task if available.
    */
-  task?: Task
+  task?: ArchiveTask
   /**
    * Read-only input opened from disk.
    */
-  manifest?: Manifest
+  manifest?: ArchiveManifest
   /**
    * Error handler for the current surface.
    *
@@ -29,8 +33,12 @@ interface UseArchivePageOptions {
  * @returns Page rows, filters, layout state and actions to reset or show failures.
  */
 export function useArchivePage(options: UseArchivePageOptions) {
-  const status = shallowRef<Media['status'] | 'allStates'>('allStates')
-  const format = shallowRef<Media['format'] | 'allFormats'>('allFormats')
+  const status = shallowRef<ArchiveMediaRecord['status'] | 'allStates'>(
+    'allStates',
+  )
+  const format = shallowRef<ArchiveMediaRecord['format'] | 'allFormats'>(
+    'allFormats',
+  )
   const tab = shallowRef<'posts' | 'media'>(
     options.manifest || options.task?.scan === 'scanning' ? 'posts' : 'media',
   )
@@ -39,10 +47,10 @@ export function useArchivePage(options: UseArchivePageOptions) {
   )
   const offset = shallowRef(0)
   const total = shallowRef(0)
-  const loading = shallowRef(false)
-  const rows = shallowRef<{ post: StoredPost; item?: Media; url?: string }[]>(
-    [],
-  )
+  const isLoading = shallowRef(false)
+  const rows = shallowRef<
+    { post: StoredArchivePost; item?: ArchiveMediaRecord; url?: string }[]
+  >([])
   const pageSize = 50
   const imported = computed(() => {
     const data = options.manifest
@@ -52,7 +60,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
     }
 
     const posts = new Map(data.posts.map(post => [post.id, post]))
-    const covers = new Map<string, Media>()
+    const covers = new Map<string, ArchiveMediaRecord>()
 
     for (const item of data.media) {
       if (!covers.has(item.postId)) {
@@ -120,7 +128,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
       const start = offset.value
       const end = start + pageSize
 
-      loading.value = true
+      isLoading.value = true
 
       try {
         const file = imported.value
@@ -195,7 +203,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
         }
       } finally {
         if (!stale) {
-          loading.value = false
+          isLoading.value = false
         }
       }
     },
@@ -210,7 +218,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
     offset,
     total,
     rows,
-    loading,
+    isLoading,
     pageSize,
     resetMediaFilters,
     showFailed,

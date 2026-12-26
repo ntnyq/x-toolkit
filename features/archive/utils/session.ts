@@ -1,18 +1,18 @@
 import { browser } from '#imports'
 import { normalizeImageUrl } from '~/utils/video/images'
 import { getSourceKey } from './archiveScheduler'
-import type { Media } from '~/schemas/archive/model'
+import type { ArchiveMediaRecord } from '~/schemas/archive/model'
 import type { projectPost } from './archiveFilter'
 
 // Leave room for the shared queue's own GIF and image sources.
 /**
  * Maximum estimated session storage in bytes for one archive task.
  */
-const maxTaskBytes = 5 * 1024 * 1024
+const MAX_TASK_BYTES = 5 * 1024 * 1024
 /**
  * Combined archive budget in bytes, reserving space for other queue sources.
  */
-const maxTotalBytes = 7 * 1024 * 1024
+const MAX_TOTAL_BYTES = 7 * 1024 * 1024
 /**
  * Measures serialized session entries in UTF-8 bytes.
  */
@@ -117,8 +117,8 @@ export async function storeSessionSources(
     const diff = bytes - (sizes.get(key) ?? 0)
 
     if (
-      total + diff > maxTotalBytes
-      || (byTask.get(item.taskId) ?? 0) + diff > maxTaskBytes
+      total + diff > MAX_TOTAL_BYTES
+      || (byTask.get(item.taskId) ?? 0) + diff > MAX_TASK_BYTES
     ) {
       item.status = 'unavailable'
       item.error = 'storage'
@@ -176,10 +176,10 @@ async function release(keys: string[]) {
  *
  * @param rows - Media records to check for sources that can be released.
  */
-export async function pruneSessionSources(rows: Media[]) {
+export async function pruneSessionSources(rows: ArchiveMediaRecord[]) {
   if (
-    total > maxTotalBytes / 2
-    || rows.some(item => (byTask.get(item.taskId) ?? 0) > maxTaskBytes / 2)
+    total > MAX_TOTAL_BYTES / 2
+    || rows.some(item => (byTask.get(item.taskId) ?? 0) > MAX_TASK_BYTES / 2)
   ) {
     await release(
       rows
@@ -229,7 +229,7 @@ export async function readSources(items: string[]) {
  *
  * @param items - Media records visible on the current archive page.
  */
-export async function readPreviews(items: Media[]) {
+export async function readPreviews(items: ArchiveMediaRecord[]) {
   const sources = await browser.storage.session.get(items.map(getSourceKey))
   const previews: Record<string, string> = {}
 

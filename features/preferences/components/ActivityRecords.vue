@@ -41,7 +41,7 @@ const records = shallowRef<{ id: string; count: number }[]>([])
 /**
  * Storage errors leave the previous count visible.
  */
-const failed = shallowRef(false)
+const hasError = shallowRef(false)
 
 /**
  * Localized record count for the selected record category.
@@ -93,7 +93,7 @@ async function refresh() {
 
     records.value = counts.filter(item => item.count)
   } catch {
-    failed.value = true
+    hasError.value = true
   }
 }
 
@@ -113,7 +113,7 @@ async function remove(id: string) {
 
     await refresh()
   } catch {
-    failed.value = true
+    hasError.value = true
   }
 }
 
@@ -128,7 +128,7 @@ watch(
 
 <template>
   <p
-    v-if="failed"
+    v-if="hasError"
     role="alert"
     class="text-sm text-destructive"
   >

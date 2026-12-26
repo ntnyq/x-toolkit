@@ -9,13 +9,13 @@ import {
   SelectValue,
 } from '~/components/ui/select'
 import { Switch } from '~/components/ui/switch'
-import type { Preferences } from '~/schemas/browsing-history/model'
+import type { BrowsingHistoryPreferences } from '~/schemas/browsing-history/model'
 
 defineProps<{
   /**
    * Account preferences or the uncommitted first-use draft.
    */
-  preferences: Preferences
+  preferences: BrowsingHistoryPreferences
   /**
    * Whether the parent currently prevents edits.
    * @default false
@@ -27,7 +27,7 @@ defineProps<{
  * Reports only the fields changed by the user.
  */
 const emit = defineEmits<{
-  change: [settings: Partial<Preferences>]
+  change: [settings: Partial<BrowsingHistoryPreferences>]
 }>()
 
 /**

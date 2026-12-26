@@ -18,11 +18,11 @@ import { Card } from '~/components/ui/card'
 import { Switch } from '~/components/ui/switch'
 import UiIcon from '~/components/UiIcon.vue'
 import {
-  cleanupFields,
+  CLEANUP_FIELDS,
   useCleanupPreferences,
 } from '../composables/useCleanupPreferences'
 import {
-  cleanupGroups,
+  CLEANUP_GROUPS,
   cleanupIcons,
   recommendedRules,
 } from '../constants/cleanup'
@@ -32,7 +32,7 @@ import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 /**
  * Storage notifications also update the preview after edits in another tab.
  */
-const { preferences, paused, ready, failed, save, saveRules } =
+const { preferences, isPaused, isReady, hasError, save, saveRules } =
   useCleanupPreferences()
 
 /**
@@ -44,14 +44,14 @@ const group = shallowRef<CleanupGroup>()
  * Only count configured rules. Pausing leaves the selection intact.
  */
 const selected = computed(() =>
-  cleanupFields.filter(key => key !== 'enabled' && preferences.value[key]),
+  CLEANUP_FIELDS.filter(key => key !== 'enabled' && preferences.value[key]),
 )
 
 /**
  * Show the preset before the first action, then the user's actual configuration.
  */
 const suggest = computed(
-  () => !group.value && !selected.value.length && !paused.value,
+  () => !group.value && !selected.value.length && !isPaused.value,
 )
 
 /**
@@ -89,7 +89,7 @@ const allHidden = computed(
  * Explain what editing or applying a preset will do in the current state.
  */
 const hint = computed(() => {
-  if (paused.value) {
+  if (isPaused.value) {
     return 'cleanup.paused'
   }
 
@@ -135,7 +135,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
     keys = ['sidebar']
   }
 
-  saveRules(keys, hidden, hidden && !selected.value.length && !paused.value)
+  saveRules(keys, hidden, hidden && !selected.value.length && !isPaused.value)
 }
 </script>
 
@@ -164,7 +164,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
       <div class="flex flex-wrap items-center gap-2">
         <!-- Reserve the pause button's space when the first or last rule changes. -->
         <HintTooltip
-          v-if="group || selected.length || paused"
+          v-if="group || selected.length || isPaused"
           :text="
             i18n.t(
               preferences.enabled ? 'cleanup.pauseHint' : 'cleanup.resumeHint',
@@ -172,8 +172,8 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           "
           ><Button
             @click="save(['enabled', !preferences.enabled])"
-            :class="{ invisible: !selected.length && !paused }"
-            :disabled="!ready"
+            :class="{ invisible: !selected.length && !isPaused }"
+            :disabled="!isReady"
             variant="outline"
             ><UiIcon :name="preferences.enabled ? 'pause' : 'play'" />{{
               i18n.t(preferences.enabled ? 'cleanup.pause' : 'cleanup.resume')
@@ -183,7 +183,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
         <Button
           @click="saveRules(recommendedRules, true, true)"
           v-if="!group && canApply"
-          :disabled="!ready"
+          :disabled="!isReady"
           ><WandSparkles aria-hidden="true" />{{
             i18n.t('cleanup.apply')
           }}</Button
@@ -197,11 +197,11 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
       {{ i18n.t(hint) }}
     </p>
     <p
-      v-if="failed"
+      v-if="hasError"
       role="alert"
       class="text-destructive"
     >
-      {{ i18n.t(ready ? 'settings.saveFailed' : 'cleanup.readFailed') }}
+      {{ i18n.t(isReady ? 'settings.saveFailed' : 'cleanup.readFailed') }}
     </p>
     <CleanupPreview
       :group="group?.id"
@@ -213,7 +213,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
         <h3 class="font-semibold">{{ i18n.t('cleanup.items') }}</h3>
         <Button
           @click="changeRules(group.keys, !allHidden)"
-          :disabled="!ready"
+          :disabled="!isReady"
           size="sm"
           variant="ghost"
           >{{
@@ -245,7 +245,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           <Switch
             @update:model-value="changeRules([key], $event)"
             :aria-label="i18n.t(`cleanup.${key}`)"
-            :disabled="!ready"
+            :disabled="!isReady"
             :model-value="preferences[key]"
           />
         </label>
@@ -262,7 +262,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
       <Card class="gap-0 divide-y overflow-hidden py-0">
         <Button
           @click="openGroup(item)"
-          v-for="item in cleanupGroups"
+          v-for="item in CLEANUP_GROUPS"
           :key="item.id"
           :id="`cleanup-${item.id}`"
           variant="ghost"
@@ -292,11 +292,11 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
         </Button>
       </Card>
     </template>
-    <AlertDialog v-if="!group && (selected.length || paused)">
+    <AlertDialog v-if="!group && (selected.length || isPaused)">
       <HintTooltip :text="i18n.t('cleanup.resetHint')">
         <AlertDialogTrigger as-child
           ><Button
-            :disabled="!ready"
+            :disabled="!isReady"
             class="justify-self-end"
             variant="ghost"
             >{{ i18n.t('cleanup.reset') }}</Button

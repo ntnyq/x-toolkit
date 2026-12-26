@@ -48,7 +48,10 @@ import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
 import { isBroadcastId, isXUrl, normalizeMediaId } from '~/utils/video/identity'
 import { normalizeVideoUrl } from '~/utils/video/variants'
-import { getHistoryAdmission, handleHistory } from './browsingHistory'
+import {
+  createHistoryReservationHandler,
+  handleHistory,
+} from './browsingHistory'
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
@@ -797,7 +800,7 @@ export default defineBackground(() => {
           return manager.performAction(request.downloadId, request.action)
         }
 
-        const onReserved = await getHistoryAdmission(
+        const onReserved = await createHistoryReservationHandler(
           sender,
           request.type === 'download-action' ? request.downloadId : undefined,
         ).catch(() => undefined)

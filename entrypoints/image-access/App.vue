@@ -7,15 +7,18 @@ import { Button } from '~/components/ui/button'
 import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 
-const pending = shallowRef(false)
+/**
+ * Block repeated clicks until permission handling finishes.
+ */
+const isPending = shallowRef(false)
 const requestError = shallowRef('')
 
 async function authorize(event: MouseEvent) {
-  if (!event.isTrusted || pending.value) {
+  if (!event.isTrusted || isPending.value) {
     return
   }
 
-  pending.value = true
+  isPending.value = true
 
   try {
     requestError.value = ''
@@ -38,7 +41,7 @@ async function authorize(event: MouseEvent) {
   } catch {
     requestError.value = i18n.t('errors.actionFailed')
   } finally {
-    pending.value = false
+    isPending.value = false
   }
 }
 </script>
@@ -58,7 +61,7 @@ async function authorize(event: MouseEvent) {
     <template #actions
       ><Button
         @click="authorize"
-        :disabled="pending"
+        :disabled="isPending"
         >{{ i18n.t('image.start') }}</Button
       >
     </template>

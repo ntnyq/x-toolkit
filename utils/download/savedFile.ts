@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { RelativePath } from '~/schemas/archive/model'
+import { RelativePathSchema } from '~/schemas/archive/model'
 
 /**
  * Retains only the browser's basename and a verified archive-relative path.
@@ -20,7 +20,7 @@ export function resolveSavedFileInfo(suggested: string, actual?: string) {
     && (normalized === path || normalized?.endsWith(`/${path}`))
     && filename.split('.').at(-1)?.toLowerCase()
       === suggested.split('.').at(-1)?.toLowerCase()
-    && v.is(RelativePath, path)
+    && v.is(RelativePathSchema, path)
       ? path
       : undefined
 

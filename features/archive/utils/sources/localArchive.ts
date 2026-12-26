@@ -26,7 +26,7 @@ interface Entry {
 /**
  * Bytes in one mebibyte for the import size limits.
  */
-const mb = 1024 * 1024
+const BYTES_PER_MIB = 1024 * 1024
 /**
  * Supported account and post metadata names and post-linked media paths.
  */
@@ -80,8 +80,8 @@ async function entries(files: File[]) {
       list.has(key)
       || !Number.isSafeInteger(size)
       || size < 0
-      || size > (key.endsWith('.js') ? 64 : 512) * mb
-      || bytes > 32 * 1024 * mb
+      || size > (key.endsWith('.js') ? 64 : 512) * BYTES_PER_MIB
+      || bytes > 32 * 1024 * BYTES_PER_MIB
     ) {
       throw new Error('limit')
     }
@@ -190,7 +190,7 @@ export async function readLocalArchive(files: File[]) {
   const account = list.get('account.js')
 
   // Read at most 1 MiB to establish the archive owner.
-  if (!account || account.size > mb) {
+  if (!account || account.size > BYTES_PER_MIB) {
     throw new Error('invalid')
   }
 
@@ -210,7 +210,10 @@ export async function readLocalArchive(files: File[]) {
     .sort((a, b) => a.name.localeCompare(b.name))
 
   // Limit all metadata parts to 256 MiB before parsing posts and notes.
-  if (metadata.reduce((sum, item) => sum + item.size, 0) > 256 * mb) {
+  if (
+    metadata.reduce((sum, item) => sum + item.size, 0)
+    > 256 * BYTES_PER_MIB
+  ) {
     throw new Error('limit')
   }
 

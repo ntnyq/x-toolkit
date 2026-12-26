@@ -38,21 +38,21 @@ import {
   ArchiveSource,
 } from '~/features/archive/components'
 import { useArchiveTask } from '~/features/archive/composables'
-import type { Task } from '~/schemas/archive/model'
+import type { ArchiveTask } from '~/schemas/archive/model'
 
 const { themeStyle } = useTheme()
 const {
   source,
-  task,
+  selectedTask,
   tasks,
   target,
-  local,
-  imported,
-  selected,
+  localArchive,
+  importedManifest,
+  selectedTaskId,
   budget,
   access,
   error: archiveError,
-  busy,
+  isBusy,
   handleArchiveFileChange,
   createArchiveTask,
   performMediaAction,
@@ -78,24 +78,43 @@ const inputRef = useTemplateRef('inputRef')
 
 const listRef = useTemplateRef('listRef')
 
-const collapsed = shallowRef(false)
-const drawer = shallowRef(false)
-const help = shallowRef(false)
+/**
+ * Whether the desktop task sidebar is collapsed.
+ */
+const isSidebarCollapsed = shallowRef(false)
+/**
+ * Whether the compact task list is open.
+ */
+const isDrawerOpen = shallowRef(false)
+/**
+ * Visibility of the archive instructions.
+ */
+const isHelpDialogOpen = shallowRef(false)
 const account = shallowRef('all')
-const previous = shallowRef('')
-const base = shallowRef<Task>()
+/**
+ * Last viewed task ID, initially empty.
+ */
+const previousTaskId = shallowRef('')
+/**
+ * Original task for an incremental archive.
+ */
+const base = shallowRef<ArchiveTask>()
 const revision = shallowRef(0)
 
 const heading = computed(() =>
-  imported.value ? 'manifest' : task.value ? 'details' : 'newTask',
+  importedManifest.value
+    ? 'manifest'
+    : selectedTask.value
+      ? 'details'
+      : 'newTask',
 )
 const historyProps = computed(() => ({
   tasks: tasks.value,
-  selected: imported.value ? '' : selected.value,
+  selected: importedManifest.value ? '' : selectedTaskId.value,
 }))
 const connected = computed(() =>
-  local.value?.fingerprint === task.value?.checkpoint.fingerprint
-    ? local.value
+  localArchive.value?.fingerprint === selectedTask.value?.checkpoint.fingerprint
+    ? localArchive.value
     : undefined,
 )
 
@@ -103,48 +122,57 @@ const connected = computed(() =>
  * Opens a saved task or the JSON manifest picker from either history view.
  */
 const historyEvents = {
-  choose,
+  choose: selectArchiveTask,
   manifest: () => inputRef.value?.inputElement?.click(),
 }
 
-function choose(id: string, increment?: Task) {
-  if (busy.value) {
+/**
+ * Switch to a saved task or reset the creation form.
+ * @param id - Task ID, or an empty string for a new task.
+ * @param increment - Optional base for an incremental archive.
+ */
+function selectArchiveTask(id: string, increment?: ArchiveTask) {
+  if (isBusy.value) {
     return
   }
 
-  if (task.value) {
-    previous.value = task.value.id
+  if (selectedTask.value) {
+    previousTaskId.value = selectedTask.value.id
   }
 
   base.value = increment
-  selected.value = id
-  imported.value = undefined
+  selectedTaskId.value = id
+  importedManifest.value = undefined
   source.value = increment?.source ?? 'page'
   access.value = ''
   archiveError.value = ''
-  drawer.value = false
+  isDrawerOpen.value = false
   revision.value++
   window.scrollTo(0, 0)
 }
 
 function back() {
-  choose(
+  selectArchiveTask(
     tasks.value.find(
-      t => t.id === (imported.value ? selected.value : previous.value),
+      t =>
+        t.id
+        === (importedManifest.value
+          ? selectedTaskId.value
+          : previousTaskId.value),
     )?.id
       ?? tasks.value[0]?.id
       ?? '',
   )
 }
 
-watch(imported, value => {
+watch(importedManifest, value => {
   if (value) {
-    drawer.value = false
+    isDrawerOpen.value = false
     window.scrollTo(0, 0)
   }
 })
 watch(narrow, () => {
-  drawer.value = false
+  isDrawerOpen.value = false
 })
 watch(source, () => {
   access.value = ''
@@ -164,17 +192,17 @@ watchEffect(() => {
 <template>
   <TooltipProvider :delay-duration="230">
     <div
-      :class="{ collapsed }"
+      :class="{ collapsed: isSidebarCollapsed }"
       class="shell"
     >
-      <aside v-if="!narrow && !collapsed">
+      <aside v-if="!narrow && !isSidebarCollapsed">
         <ArchiveHistory
           v-on="historyEvents"
           v-model:account="account"
           v-bind="historyProps"
         />
       </aside>
-      <Sheet v-model:open="drawer"
+      <Sheet v-model:open="isDrawerOpen"
         ><SheetContent
           side="left"
           class="max-w-72 p-0"
@@ -192,7 +220,7 @@ watchEffect(() => {
       <Input
         @change="handleArchiveFileChange($event, true)"
         ref="inputRef"
-        :disabled="busy"
+        :disabled="isBusy"
         type="file"
         accept=".json"
         hidden
@@ -200,7 +228,11 @@ watchEffect(() => {
       <main>
         <header class="top">
           <ArchiveIcon
-            @click="narrow ? (drawer = true) : (collapsed = !collapsed)"
+            @click="
+              narrow
+                ? (isDrawerOpen = true)
+                : (isSidebarCollapsed = !isSidebarCollapsed)
+            "
             :label="i18n.t('archive.toggleHistory')"
             :icon="PanelLeft"
           /><i /><b>{{ i18n.t('archive.title') }}</b><ChevronRight /><span>{{
@@ -208,7 +240,7 @@ watchEffect(() => {
           }}</span>
           <div class="tools">
             <ArchiveIcon
-              @click="choose('')"
+              @click="selectArchiveTask('')"
               :icon="Plus"
               :label="i18n.t('archive.newTask')"
               class="mobile"
@@ -219,7 +251,7 @@ watchEffect(() => {
               :label="i18n.t(dark ? 'archive.light' : 'archive.dark')"
             />
             <ArchiveIcon
-              @click="help = true"
+              @click="isHelpDialogOpen = true"
               :icon="Info"
               :label="i18n.t('archive.help')"
             />
@@ -234,10 +266,10 @@ watchEffect(() => {
           >
             {{ archiveError }}
           </Alert>
-          <template v-if="imported">
+          <template v-if="importedManifest">
             <div class="profile">
               <div class="titleline">
-                <h1>@{{ imported.task.profile.author }}</h1>
+                <h1>@{{ importedManifest.task.profile.author }}</h1>
                 <Badge class="phase">{{ i18n.t('archive.readOnly') }}</Badge>
               </div>
               <Button
@@ -247,30 +279,30 @@ watchEffect(() => {
               >
             </div>
             <div class="meta">
-              {{ i18n.t(`archive.${imported.task.source}`) }} ·
-              {{ imported.coverage.earliest?.slice(0, 10) }} –
-              {{ imported.coverage.latest?.slice(0, 10) }}
+              {{ i18n.t(`archive.${importedManifest.task.source}`) }} ·
+              {{ importedManifest.coverage.earliest?.slice(0, 10) }} –
+              {{ importedManifest.coverage.latest?.slice(0, 10) }}
             </div>
             <div class="hint">
               <FileJson />{{ i18n.t('archive.manifestHint') }}
             </div>
             <ArchiveMediaList
-              :manifest="imported"
-              :busy
+              :manifest="importedManifest"
+              :busy="isBusy"
             />
           </template>
-          <template v-else-if="task">
+          <template v-else-if="selectedTask">
             <ArchiveProgress
               @action="performTaskAction"
               @focus="focusSourceTab"
               @export="exportArchiveFiles"
               @failed="listRef?.showFailed()"
-              @increment="choose('', task)"
-              :key="task.id"
+              @increment="selectArchiveTask('', selectedTask)"
+              :key="selectedTask.id"
               :export-failure
-              :task
+              :task="selectedTask"
               :tasks
-              :busy
+              :busy="isBusy"
               :profile
               :connected="!!connected"
             >
@@ -280,9 +312,9 @@ watchEffect(() => {
                 v-model="source"
                 v-model:access="access"
                 v-model:budget="budget"
-                :local
-                :task
-                :busy
+                :local="localArchive"
+                :task="selectedTask"
+                :busy="isBusy"
               />
             </ArchiveProgress>
             <ArchiveMediaList
@@ -290,10 +322,10 @@ watchEffect(() => {
               @select="performMediaAction"
               @select-page="setPageMediaSelection"
               ref="listRef"
-              :key="task.id"
-              :task
+              :key="selectedTask.id"
+              :task="selectedTask"
               :local="connected"
-              :busy
+              :busy="isBusy"
             />
           </template>
           <ArchiveSettings
@@ -305,7 +337,7 @@ watchEffect(() => {
             :profile="target"
             :base
             :tasks
-            :busy
+            :busy="isBusy"
           >
             <ArchiveSource
               @load="handleArchiveFileChange"
@@ -313,14 +345,14 @@ watchEffect(() => {
               v-model="source"
               v-model:access="access"
               v-model:budget="budget"
-              :local
-              :busy
+              :local="localArchive"
+              :busy="isBusy"
             />
           </ArchiveSettings>
         </article>
       </main>
     </div>
-    <Dialog v-model:open="help"
+    <Dialog v-model:open="isHelpDialogOpen"
       ><DialogContent
         ><DialogTitle>{{ i18n.t('archive.help') }}</DialogTitle
         ><DialogDescription>{{ i18n.t('archive.guide') }}</DialogDescription>

@@ -1,6 +1,6 @@
 import { isLiveRecommendation } from './broadcasts'
 import { isPromotedRow } from './promoted'
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * Custom home tabs share /home. Check the active tab when X renders a tab bar.
@@ -42,7 +42,7 @@ function isHomeTimeline() {
  * @param flags - Selected home feed filters.
  * @returns Independent rows to collapse before media discovery.
  */
-export function getHiddenRows(flags: Preferences) {
+export function getHiddenRows(flags: CleanupPreferences) {
   const next = new Set<Element>()
 
   if (

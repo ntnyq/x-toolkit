@@ -28,7 +28,7 @@ test('merges changes during startup, debounces volume pairs and unsubscribes on 
 
   change({ 'player.enabled': { newValue: true } }, 'local')
   await Promise.resolve()
-  expect(settings?.ready.value).toBe(true)
+  expect(settings?.isReady.value).toBe(true)
   expect(settings?.preferences.value).toMatchObject({
     enabled: true,
     defaultRate: 1.75,
@@ -52,7 +52,7 @@ test('keeps applied preferences on write failure and reports the error', async (
 
   await Promise.resolve()
   await settings?.save('enabled', true)
-  expect(settings?.failed.value).toBe(true)
+  expect(settings?.hasError.value).toBe(true)
   expect(settings?.preferences.value.enabled).toBe(false)
   scope.stop()
 })

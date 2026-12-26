@@ -56,7 +56,7 @@ const props = defineProps<{
   disabled: boolean
 }>()
 
-useEventListener(window, 'beforeunload', handleBeforeUnload)
+useEventListener(window, 'beforeunload', onBeforeUnload)
 
 /**
  * Native caret position for inserting variables.
@@ -74,7 +74,7 @@ const saved = shallowRef(JSON.stringify(draft.value))
 /**
  * Prevent overlapping reads and writes.
  */
-const busy = shallowRef(true)
+const isBusy = shallowRef(true)
 /**
  * Sample input stays in memory and uses the same capture limit as actual posts.
  */
@@ -233,7 +233,7 @@ const reasons = {
  * Protect unsaved edits across tab closure.
  * @param event - Browser navigation request.
  */
-function handleBeforeUnload(event: BeforeUnloadEvent) {
+function onBeforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) {
     event.preventDefault()
     event.returnValue = ''
@@ -283,11 +283,11 @@ function insertToken(name: string) {
  * Persist a validated plain object without sample text or Vue proxies.
  */
 async function save() {
-  if (!parsed.value.success || busy.value || props.disabled) {
+  if (!parsed.value.success || isBusy.value || props.disabled) {
     return
   }
 
-  busy.value = true
+  isBusy.value = true
 
   try {
     const policy = parsed.value.output
@@ -299,7 +299,7 @@ async function save() {
   } catch {
     toast.error(i18n.t('settings.saveFailed'))
   } finally {
-    busy.value = false
+    isBusy.value = false
   }
 }
 
@@ -307,7 +307,7 @@ onMounted(async () => {
   try {
     draft.value = await readVideoTitlePreferences()
     saved.value = JSON.stringify(draft.value)
-    busy.value = false
+    isBusy.value = false
   } catch {
     toast.error(i18n.t('settings.readFailed'))
   }
@@ -322,7 +322,7 @@ onMounted(async () => {
     <template #actions
       ><Switch
         v-model="draft.enabled"
-        :disabled="disabled || busy"
+        :disabled="disabled || isBusy"
         :aria-label="i18n.t('videoTitle.title')"
     /></template>
     <p class="text-xs/relaxed text-muted-foreground">
@@ -330,7 +330,7 @@ onMounted(async () => {
     </p>
     <form @submit.prevent="save">
       <fieldset
-        :disabled="disabled || busy"
+        :disabled="disabled || isBusy"
         class="min-w-0 space-y-4 text-xs"
       >
         <template v-if="draft.enabled">
@@ -346,7 +346,7 @@ onMounted(async () => {
               :aria-label="i18n.t('videoTitle.minConfidence')"
               :max="100"
               :step="1"
-              :disabled="disabled || busy"
+              :disabled="disabled || isBusy"
               class="min-w-20 flex-1"
             />
             <Input
@@ -369,7 +369,7 @@ onMounted(async () => {
             }}</Label>
             <Select
               v-model="draft.filenameTemplate"
-              :disabled="disabled || busy"
+              :disabled="disabled || isBusy"
             >
               <SelectTrigger
                 :aria-label="i18n.t('videoTitle.template')"
@@ -424,7 +424,7 @@ onMounted(async () => {
             }}</Label>
             <Select
               v-model="draft.episodePadding"
-              :disabled="disabled || busy"
+              :disabled="disabled || isBusy"
             >
               <SelectTrigger
                 id="episode-padding"
@@ -447,7 +447,7 @@ onMounted(async () => {
             class="flex items-center gap-2"
             ><Checkbox
               v-model="draft[key]"
-              :disabled="disabled || busy"
+              :disabled="disabled || isBusy"
             />{{ i18n.t(`videoTitle.${key}`) }}</Label
           >
           <Collapsible class="border-t pt-3">
@@ -464,7 +464,7 @@ onMounted(async () => {
                 class="flex items-center gap-2"
                 ><Checkbox
                   v-model="draft[key]"
-                  :disabled="disabled || busy"
+                  :disabled="disabled || isBusy"
                 />{{ i18n.t(`videoTitle.${key}`) }}</Label
               >
               <Label class="flex items-center gap-2"

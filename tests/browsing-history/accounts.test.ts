@@ -42,7 +42,7 @@ test('settings replace a missing selection with the only connected account and p
   })
 
   sendMessage.mockResolvedValue([])
-  const settings = scope.run(() => useHistoryAccounts(true))
+  const settings = scope.run(() => useHistoryAccounts({ isSettingsPage: true }))
 
   expect.assert(settings)
   await settings.refresh()

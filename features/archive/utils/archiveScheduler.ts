@@ -1,6 +1,9 @@
 import * as v from 'valibot'
 import { MAX_OUTSTANDING_DOWNLOADS } from '~/features/downloads/constants'
-import { ArchiveFileRecordSchema, RelativePath } from '~/schemas/archive/model'
+import {
+  ArchiveFileRecordSchema,
+  RelativePathSchema,
+} from '~/schemas/archive/model'
 import {
   DownloadRequestSchema,
   DownloadRequestsSchema,
@@ -19,8 +22,8 @@ import type {
   DownloadRecord,
   DownloadRequest,
 } from '~/features/downloads/types'
-import type { Media, Task } from '~/schemas/archive/model'
-import type { ArchiveDB } from '../types'
+import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
+import type { ArchiveDatabase } from '../types'
 
 /**
  * Download manager operations used to reconcile and control archive submissions.
@@ -37,7 +40,7 @@ type Queue = Pick<
  *
  * @param item - Media record identifying the source in session storage.
  */
-export const getSourceKey = (item: Media) =>
+export const getSourceKey = (item: ArchiveMediaRecord) =>
   `archive:${item.taskId}:${item.key}:${item.postId}:${item.index}`
 /**
  * Identifies queue entries that still count against the transfer limit.
@@ -68,14 +71,18 @@ export function getAvailableSubmissionCount(total: number, active: number) {
  * @param item - Queued media record to save, retry or flag for review.
  * @param record - Matching queue receipt, including the final filename if known.
  */
-function complete(task: Task, item: Media, record: DownloadRecord) {
+function complete(
+  task: ArchiveTask,
+  item: ArchiveMediaRecord,
+  record: DownloadRecord,
+) {
   const path = record.savedPath
 
   if (
     record.state === 'complete'
     && record.archiveKey === item.key
     && record.directory === item.directory
-    && v.is(RelativePath, path)
+    && v.is(RelativePathSchema, path)
     && path === item.directory + record.displayFilename
   ) {
     setMediaStatus(task, item, 'saved')
@@ -150,14 +157,14 @@ export function createArchiveScheduler(
   }: {
     read: (keys: string[]) => Promise<Record<string, unknown>>
     scheduleArchiveUpdate: (delay?: number) => void
-    release?: (items: Media[]) => Promise<void>
+    release?: (items: ArchiveMediaRecord[]) => Promise<void>
   },
 ) {
   let last = ''
 
   async function control(
-    db: ArchiveDB,
-    task: Task,
+    db: ArchiveDatabase,
+    task: ArchiveTask,
     action: 'cancel' | 'pause' | 'resume',
   ) {
     const refs = new Set<string>()
@@ -178,7 +185,7 @@ export function createArchiveScheduler(
     }
   }
 
-  async function tick(db: ArchiveDB) {
+  async function tick(db: ArchiveDatabase) {
     // A progress update changes the task timestamp. Rotate by a stable order to avoid starving older accounts.
     const tasks = (await listTasks(db)).sort(
       (a, b) => a.created - b.created || a.id.localeCompare(b.id),
@@ -200,7 +207,7 @@ export function createArchiveScheduler(
         continue
       }
 
-      const changed: Media[] = []
+      const changed: ArchiveMediaRecord[] = []
 
       if (task.counts.queued) {
         for (const raw of await db.getAllFromIndex('media', 'status', [
@@ -291,8 +298,8 @@ export function createArchiveScheduler(
 
       const sources = await read(rows.map(getSourceKey))
       const requests: DownloadRequest[] = []
-      const items: Media[] = []
-      const changed: Media[] = []
+      const items: ArchiveMediaRecord[] = []
+      const changed: ArchiveMediaRecord[] = []
       const positions = new Set<string>()
       const keys = new Set<string>()
 

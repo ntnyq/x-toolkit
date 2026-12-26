@@ -76,7 +76,7 @@ function setupExport() {
   const other = createExportTask()
 
   state.tasks.value = [task, other]
-  state.selected.value = task.id
+  state.selectedTaskId.value = task.id
   sendArchiveRequest.mockImplementation(async () => ({
     tasks: state.tasks.value,
     total: 0,
@@ -115,9 +115,9 @@ test('retries only remaining archive files across interruptions and task switche
     remaining: 3,
   })
 
-  state.selected.value = other.id
+  state.selectedTaskId.value = other.id
   expect(state.exportFailure.value).toBeUndefined()
-  state.selected.value = task.id
+  state.selectedTaskId.value = task.id
   saveBlob
     .mockClear()
     .mockResolvedValueOnce({})

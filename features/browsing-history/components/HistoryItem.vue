@@ -77,11 +77,11 @@ const emit = defineEmits<{
 /**
  * Whether to reveal the full locally saved excerpt.
  */
-const expanded = shallowRef(false)
+const isExpanded = shallowRef(false)
 /**
  * Whether linked tasks are visible below the daily entry.
  */
-const details = shallowRef(false)
+const isDetailsOpen = shallowRef(false)
 
 /**
  * Canonical post link without query parameters.
@@ -193,7 +193,7 @@ const { t } = i18n
       {{ clock.format(time) }}</time
     >
     <Collapsible
-      v-model:open="details"
+      v-model:open="isDetailsOpen"
       class="min-w-0 border-b py-5"
     >
       <div
@@ -218,12 +218,12 @@ const { t } = i18n
             }}</span>
           </div>
           <Button
-            @click="expanded = !expanded"
-            :aria-expanded="expanded"
+            @click="isExpanded = !isExpanded"
+            :aria-expanded="isExpanded"
             variant="link"
             class="block h-auto max-w-full whitespace-normal p-0 text-left font-normal leading-relaxed wrap-anywhere hover:no-underline"
           >
-            <span :class="expanded ? 'block' : 'line-clamp-2'"
+            <span :class="isExpanded ? 'block' : 'line-clamp-2'"
               >{{ excerpt[0]
               }}<mark
                 v-if="excerpt[1]"
@@ -312,9 +312,13 @@ const { t } = i18n
             ><ArrowUpRight />{{ t('image.source') }}</Button
           >
           <Button
-            @click="summary.finished ? (details = !details) : emit('select')"
+            @click="
+              summary.finished
+                ? (isDetailsOpen = !isDetailsOpen)
+                : emit('select')
+            "
             v-if="media.length"
-            :variant="details ? 'default' : 'outline'"
+            :variant="isDetailsOpen ? 'default' : 'outline'"
             size="sm"
             class="text-xs"
           >

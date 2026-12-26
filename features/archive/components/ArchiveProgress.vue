@@ -62,13 +62,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '~/components/ui/tooltip'
-import { states } from '~/schemas/archive/model'
+import { ARCHIVE_MEDIA_STATES } from '~/schemas/archive/model'
 import { formatBytes } from '~/utils/formatBytes'
 import { getArchivePhase, getMediaCount } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import type { VNode } from 'vue'
-import type { actions } from '~/schemas/archive/messages'
-import type { Profile, Task } from '~/schemas/archive/model'
+import type { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/messages'
+import type { ArchiveProfile, ArchiveTask } from '~/schemas/archive/model'
 import type { ArchiveExportFailure } from '../types'
 
 /**
@@ -78,11 +78,11 @@ interface Props {
   /**
    * Current archive.
    */
-  task: Task
+  task: ArchiveTask
   /**
    * Records used to calculate the account deletion scope.
    */
-  tasks: Task[]
+  tasks: ArchiveTask[]
   /**
    * Operation in progress.
    */
@@ -94,7 +94,7 @@ interface Props {
   /**
    * Profile available for a new incremental task.
    */
-  profile?: Profile
+  profile?: ArchiveProfile
   /**
    * The original package is available in this tab.
    */
@@ -110,7 +110,7 @@ const props = defineProps<Props>()
  * Delegates task updates, navigation and exports to the archive page.
  */
 const emit = defineEmits<{
-  action: [action: (typeof actions)[number]]
+  action: [action: (typeof ARCHIVE_TASK_ACTIONS)[number]]
   export: []
   focus: []
   failed: []
@@ -265,7 +265,7 @@ const outputs = [
  *
  * @param t - Archive task being considered for removal.
  */
-function idle(t: Task) {
+function idle(t: ArchiveTask) {
   return (
     t.scan !== 'scanning' && t.download !== 'downloading' && !t.counts.queued
   )
@@ -566,8 +566,7 @@ watch(
     <component :is="phase === 'done' ? CircleCheck : CircleAlert" />
     <span
       >{{
-        states
-          .filter(s => s === 'saved' || counts[s])
+        ARCHIVE_MEDIA_STATES.filter(s => s === 'saved' || counts[s])
           .map(s => `${i18n.t(`archive.${s}`)} ${counts[s]}`)
           .join(' · ')
       }}

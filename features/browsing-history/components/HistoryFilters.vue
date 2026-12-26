@@ -28,12 +28,12 @@ import {
   SelectValue,
 } from '~/components/ui/select'
 import { formatDay } from '../utils/filters'
-import type { Filters } from '~/schemas/browsing-history/model'
+import type { VisitFilters } from '~/schemas/browsing-history/model'
 
 /**
  * Applied timeline filters shared with the parent view.
  */
-const filters = defineModel<Filters>({ required: true })
+const filters = defineModel<VisitFilters>({ required: true })
 
 /**
  * Switches to the filter dialog below the desktop toolbar breakpoint.
@@ -43,7 +43,7 @@ const narrow = useMediaQuery('(max-width: 699px)')
 /**
  * Whether the narrow-screen filter dialog is open.
  */
-const open = shallowRef(false)
+const isFilterDialogOpen = shallowRef(false)
 /**
  * Date preset used by the current draft.
  */
@@ -55,7 +55,7 @@ const savedPeriod = shallowRef('')
 /**
  * Temporary choices kept separate from the applied settings.
  */
-const draft = ref<Filters>({ query: '', kind: '', behavior: '' })
+const draft = ref<VisitFilters>({ query: '', kind: '', behavior: '' })
 
 /**
  * Number of active date, type and behavior filters.
@@ -160,7 +160,7 @@ function apply() {
     filters.value = { ...draft.value, query: filters.value.query }
   }
 
-  open.value = false
+  isFilterDialogOpen.value = false
 }
 
 /**
@@ -182,7 +182,7 @@ function setPeriod(value: string) {
  * @param key - Filter being edited.
  * @param selected - The Select reserves empty strings for placeholders, so all represents an inactive filter.
  */
-function choose(key: 'period' | 'kind' | 'behavior', selected: unknown) {
+function updateFilter(key: 'period' | 'kind' | 'behavior', selected: unknown) {
   if (typeof selected !== 'string') {
     return
   }
@@ -209,7 +209,7 @@ watch(filters, value => {
 
   savedPeriod.value = period.value
 })
-watch(open, show => {
+watch(isFilterDialogOpen, show => {
   if (show || narrow.value) {
     draft.value = { ...filters.value }
     period.value = savedPeriod.value
@@ -233,7 +233,7 @@ watch(open, show => {
       />
     </InputGroup>
     <Button
-      @click="open = true"
+      @click="isFilterDialogOpen = true"
       v-if="narrow"
       variant="outline"
       class="h-10"
@@ -241,9 +241,9 @@ watch(open, show => {
       {{ count || '' }}</Button
     >
     <component
-      @update:open="open = $event"
+      @update:open="isFilterDialogOpen = $event"
       :is="narrow ? Dialog : 'div'"
-      :open
+      :open="isFilterDialogOpen"
       class="contents"
     >
       <component
@@ -257,7 +257,7 @@ watch(open, show => {
           }}</DialogDescription></template
         >
         <Select
-          @update:model-value="choose(item.key, $event)"
+          @update:model-value="updateFilter(item.key, $event)"
           v-for="item in choices"
           :key="item.key"
           :model-value="

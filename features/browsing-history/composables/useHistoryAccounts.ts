@@ -6,13 +6,25 @@ import { isPostId } from '~/utils/video/identity'
 import { requestHistory } from '../utils/client'
 
 /**
+ * Account selection behavior for the history settings page.
+ */
+interface UseHistoryAccountsOptions {
+  /**
+   * Track visit changes and select the only connected viewer when possible.
+   * @default false
+   */
+  isSettingsPage?: boolean
+}
+
+/**
  * Provides account switching without guessing the last logged-in account.
  *
  * @param options - Track visit changes for settings and select the sole connected
  * account when the requested account is absent from local preferences and open tabs.
  * @returns Account selection, preferences, visit revision and refresh state.
  */
-export function useHistoryAccounts(options = false) {
+export function useHistoryAccounts(options: UseHistoryAccountsOptions = {}) {
+  const { isSettingsPage = false } = options
   const initial = new URLSearchParams(location.search).get('viewer') ?? ''
   const viewerId = shallowRef(isPostId(initial) ? initial : '')
   const accounts = shallowRef<v.InferOutput<typeof AccountsSchema>>([])
@@ -28,8 +40,8 @@ export function useHistoryAccounts(options = false) {
 
     return prefs
   })
-  const failed = shallowRef(false)
-  const ready = shallowRef(false)
+  const hasError = shallowRef(false)
+  const isReady = shallowRef(false)
   // A visit can update an existing row, so settings must query the stored total.
   const visitRevision = shallowRef(0)
   let version = 0
@@ -50,18 +62,18 @@ export function useHistoryAccounts(options = false) {
       accounts.value = list
       const connected = list.filter(item => item.connected)
 
-      if (options && !account.value && connected.length === 1) {
+      if (isSettingsPage && !account.value && connected.length === 1) {
         viewerId.value = connected[0]?.viewerId ?? ''
       }
 
-      failed.value = false
+      hasError.value = false
     } catch {
       if (current === version) {
-        failed.value = true
+        hasError.value = true
       }
     } finally {
       if (current === version) {
-        ready.value = true
+        isReady.value = true
       }
     }
   }
@@ -75,7 +87,7 @@ export function useHistoryAccounts(options = false) {
       url.searchParams.delete('viewer')
     }
 
-    url.hash = options ? 'browsing-history' : ''
+    url.hash = isSettingsPage ? 'browsing-history' : ''
     history.replaceState(null, '', url)
   })
   const listener: Parameters<
@@ -97,7 +109,7 @@ export function useHistoryAccounts(options = false) {
 
     if (message.change === 'scope') {
       refresh()
-    } else if (options && message.viewerId === viewerId.value) {
+    } else if (isSettingsPage && message.viewerId === viewerId.value) {
       visitRevision.value++
     }
   }
@@ -113,8 +125,8 @@ export function useHistoryAccounts(options = false) {
     accounts,
     preferences,
     visitRevision,
-    ready,
-    failed,
+    isReady,
+    hasError,
     refresh,
   }
 }

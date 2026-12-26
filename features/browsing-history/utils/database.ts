@@ -1,8 +1,8 @@
 import { openDB } from 'idb'
 import type { DBSchema, IDBPDatabase } from 'idb'
 import type {
+  BrowsingHistoryPreferences,
   DownloadLink,
-  Preferences,
   Visit,
   VisitRange,
 } from '~/schemas/browsing-history/model'
@@ -37,7 +37,7 @@ export interface HistoryDatabase extends DBSchema {
   /**
    * Consent and revision change atomically with destructive operations.
    */
-  meta: { key: string; value: Preferences }
+  meta: { key: string; value: BrowsingHistoryPreferences }
   /**
    * Queue identities are detached when the last visit disappears.
    */

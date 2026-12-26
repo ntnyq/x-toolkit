@@ -63,9 +63,9 @@ export function observeReading(
   getViewer: () => string | undefined,
   preferences: ReturnType<typeof useReadingPreferences>['preferences'],
 ) {
-  const active = shallowRef(false)
-  const revealed = shallowRef(false)
-  const failed = shallowRef(false)
+  const isActive = shallowRef(false)
+  const isRevealed = shallowRef(false)
+  const hasError = shallowRef(false)
   const rows = new Map<Element, Row>()
   let account = ''
   let route = ''
@@ -79,7 +79,7 @@ export function observeReading(
       viewerId: account,
     }) as const
   const current = () =>
-    active.value && account === getViewer() && route === location.href
+    isActive.value && account === getViewer() && route === location.href
 
   function reset(node: Element, row: Row) {
     window.clearTimeout(row.timer)
@@ -95,15 +95,15 @@ export function observeReading(
 
     menuItem?.remove()
     menuTarget = null
-    revealed.value = false
-    active.value = false
+    isRevealed.value = false
+    isActive.value = false
   }
 
   function render(node: Element, row: Row) {
     const mode =
       row.read
       && !row.deferred
-      && !revealed.value
+      && !isRevealed.value
       && !row.expanded
       && !(node as HTMLElement).dataset['xtkRevealed']
       && (node as HTMLElement).dataset['xtkDuplicate'] !== 'expanded'
@@ -180,7 +180,7 @@ export function observeReading(
     const initialRoute = route
     const context = request()
 
-    failed.value = false
+    hasError.value = false
 
     try {
       if (action === 'clearRead') {
@@ -223,7 +223,7 @@ export function observeReading(
         render(node, row)
       }
     } catch {
-      failed.value = true
+      hasError.value = true
     }
   }
 
@@ -303,7 +303,7 @@ export function observeReading(
       route = location.href
     }
 
-    active.value = true
+    isActive.value = true
     const mounted = new Set(nodes)
 
     for (const [node, row] of rows) {
@@ -483,7 +483,11 @@ export function observeReading(
     document,
     'click',
     (event: MouseEvent) => {
-      if (active.value && event.isTrusted && event.target instanceof Element) {
+      if (
+        isActive.value
+        && event.isTrusted
+        && event.target instanceof Element
+      ) {
         menuTarget = findMenuArticle(event.target)
       }
     },
@@ -493,7 +497,7 @@ export function observeReading(
     window,
     'scroll',
     () => {
-      if (active.value && !frame) {
+      if (isActive.value && !frame) {
         frame = requestAnimationFrame(() => {
           frame = 0
           refresh()
@@ -527,14 +531,14 @@ export function observeReading(
   })
 
   return {
-    active,
-    revealed,
-    failed,
+    isActive,
+    isRevealed,
+    hasError,
     mark() {
       return change('mark', [...new Set([...rows.values()].map(row => row.id))])
     },
     toggle() {
-      revealed.value = !revealed.value
+      isRevealed.value = !isRevealed.value
 
       for (const [node, row] of rows) {
         render(node, row)

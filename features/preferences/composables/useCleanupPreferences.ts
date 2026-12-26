@@ -12,7 +12,7 @@ export const canHideAds =
 /**
  * Independent local keys let simultaneous changes in separate tabs coexist.
  */
-export const cleanupFields = [
+export const CLEANUP_FIELDS = [
   'enabled',
   'sidebar',
   'news',
@@ -57,7 +57,7 @@ export const cleanupFields = [
 /**
  * The master switch and each opt-in hiding rule.
  */
-export type CleanupField = (typeof cleanupFields)[number]
+export type CleanupField = (typeof CLEANUP_FIELDS)[number]
 
 /**
  * Only an explicit boolean true enables a rule, including after upgrades.
@@ -66,7 +66,7 @@ export type CleanupField = (typeof cleanupFields)[number]
  */
 export function readCleanupPreferences(values: Record<string, unknown>) {
   return Object.fromEntries(
-    cleanupFields.map(key => [
+    CLEANUP_FIELDS.map(key => [
       key,
       (key !== 'ads' || canHideAds) && values[`cleanup.${key}`] === true,
     ]),
@@ -78,19 +78,19 @@ export function readCleanupPreferences(values: Record<string, unknown>) {
  * @returns Current flags, initialization status and scoped write operations.
  */
 export function useCleanupPreferences() {
-  const keys = cleanupFields.map(key => `cleanup.${key}`)
+  const keys = CLEANUP_FIELDS.map(key => `cleanup.${key}`)
   const values: Record<string, unknown> = {}
   const preferences = shallowRef(readCleanupPreferences(values))
   // Explicit false distinguishes a user pause from a fresh installation or reset.
-  const paused = shallowRef(false)
-  const ready = shallowRef(false)
-  const failed = shallowRef(false)
+  const isPaused = shallowRef(false)
+  const isReady = shallowRef(false)
+  const hasError = shallowRef(false)
 
   /**
    * Publish one consistent snapshot for both storage reads and live changes.
    */
   function sync() {
-    paused.value = values['cleanup.enabled'] === false
+    isPaused.value = values['cleanup.enabled'] === false
     preferences.value = readCleanupPreferences(values)
   }
 
@@ -128,10 +128,10 @@ export function useCleanupPreferences() {
       // Keep notifications received while the initial read was in flight.
       Object.assign(values, { ...snapshot, ...values })
       sync()
-      ready.value = true
+      isReady.value = true
     })
     .catch(() => {
-      failed.value = true
+      hasError.value = true
     })
 
   /**
@@ -145,7 +145,7 @@ export function useCleanupPreferences() {
     value: boolean,
     enable = false,
   ) {
-    failed.value = false
+    hasError.value = false
     const changes = Object.fromEntries(
       fields.map(field => [`cleanup.${field}`, value]),
     )
@@ -157,7 +157,7 @@ export function useCleanupPreferences() {
     try {
       await browser.storage.local.set(changes)
     } catch {
-      failed.value = true
+      hasError.value = true
     }
   }
 
@@ -170,20 +170,20 @@ export function useCleanupPreferences() {
       return saveRules([change[0]], change[1])
     }
 
-    failed.value = false
+    hasError.value = false
 
     try {
       await browser.storage.local.remove(keys)
     } catch {
-      failed.value = true
+      hasError.value = true
     }
   }
 
   return {
     preferences,
-    paused,
-    ready,
-    failed,
+    isPaused,
+    isReady,
+    hasError,
     save,
     saveRules,
   }

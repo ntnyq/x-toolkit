@@ -35,11 +35,11 @@ const emit = defineEmits<{
 /**
  * Whether the current task has a verified visit for this viewer.
  */
-const linked = shallowRef(false)
+const isLinked = shallowRef(false)
 /**
  * Whether the most recent history request failed.
  */
-const failed = shallowRef(false)
+const hasError = shallowRef(false)
 
 /**
  * Checks queue identity when the menu opens to avoid per-row background queries.
@@ -49,8 +49,8 @@ async function checkLink(open: boolean) {
     return
   }
 
-  failed.value = false
-  linked.value = false
+  hasError.value = false
+  isLinked.value = false
 
   try {
     const links = await requestHistory(
@@ -58,12 +58,12 @@ async function checkLink(open: boolean) {
       v.array(v.object({ id: v.number(), startedAt: v.number() })),
     )
 
-    linked.value = links.some(
+    isLinked.value = links.some(
       link =>
         link.id === props.item.id && link.startedAt === props.item.startedAt,
     )
   } catch {
-    failed.value = true
+    hasError.value = true
   }
 }
 
@@ -78,7 +78,7 @@ async function openHistory() {
       startedAt: props.item.startedAt,
     })
   } catch {
-    failed.value = true
+    hasError.value = true
   }
 }
 </script>
@@ -92,7 +92,7 @@ async function openHistory() {
           size="icon-sm"
           variant="ghost"
           ><UiIcon
-            :name="failed ? 'alert' : 'more'" /></Button></DropdownMenuTrigger
+            :name="hasError ? 'alert' : 'more'" /></Button></DropdownMenuTrigger
     ></HintTooltip>
     <DropdownMenuContent align="end">
       <DropdownMenuItem @select="emit('details')"
@@ -102,7 +102,7 @@ async function openHistory() {
       >
       <DropdownMenuItem
         @select="openHistory"
-        v-if="linked"
+        v-if="isLinked"
         ><UiIcon name="history" />{{
           i18n.t('browsingHistory.reverse')
         }}</DropdownMenuItem

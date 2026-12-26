@@ -67,7 +67,7 @@ export default defineContentScript({
     scope.run(() => {
       watch(
         () =>
-          readingSettings.ready.value
+          readingSettings.isReady.value
           && !readingSettings.preferences.value.duplicates
           && !readingSettings.preferences.value.replies,
         disabled => {
@@ -88,7 +88,7 @@ export default defineContentScript({
         cache.capture(tweet)
 
         if (
-          !readingSettings.ready.value
+          !readingSettings.isReady.value
           || readingSettings.preferences.value.replies
         ) {
           const item = readTimelineIdentity(tweet, true)

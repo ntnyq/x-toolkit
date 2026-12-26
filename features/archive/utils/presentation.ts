@@ -1,5 +1,5 @@
 import { i18n } from '#i18n'
-import type { Task } from '~/schemas/archive/model'
+import type { ArchiveSource, ArchiveTask } from '~/schemas/archive/model'
 
 /**
  * Derives one display phase from scan state, download state and unresolved media.
@@ -13,7 +13,7 @@ export function getArchivePhase({
   scan,
   download,
   counts,
-}: Pick<Task, 'scan' | 'download' | 'counts'>) {
+}: Pick<ArchiveTask, 'scan' | 'download' | 'counts'>) {
   if (scan === 'cancelled' || download === 'cancelled') {
     return 'cancelled'
   }
@@ -58,7 +58,7 @@ export function getArchivePhase({
  *
  * @param task - Archive snapshot containing the per-status counts.
  */
-export function getMediaCount(task: Pick<Task, 'counts'>) {
+export function getMediaCount(task: Pick<ArchiveTask, 'counts'>) {
   return Object.values(task.counts).reduce((sum, n) => sum + n, 0)
 }
 
@@ -70,11 +70,11 @@ export function getMediaCount(task: Pick<Task, 'counts'>) {
  */
 export function getArchiveChoices<
   T extends
-    | Task['source']
-    | Task['options']['scope']['mode']
-    | Task['options']['layout']
-    | keyof Task['counts']
-    | Task['options']['formats'][number]
+    | ArchiveSource
+    | ArchiveTask['options']['scope']['mode']
+    | ArchiveTask['options']['layout']
+    | keyof ArchiveTask['counts']
+    | ArchiveTask['options']['formats'][number]
     | 'allStates'
     | 'allFormats',
 >(keys: readonly T[]) {

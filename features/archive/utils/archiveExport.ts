@@ -12,7 +12,7 @@ import {
   buildOfflinePostHtml,
   offlineFooter,
 } from './offline'
-import type { Media, Task } from '~/schemas/archive/model'
+import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
 import type { ArchiveExportFailure } from '../types'
 
 /**
@@ -100,7 +100,7 @@ export { buildOfflinePostHtml } from './offline'
  * @returns The interrupted file and completed saves, or undefined on success.
  */
 export async function exportTask(
-  task: Task,
+  task: ArchiveTask,
   previous: Record<string, string> = {},
 ): Promise<ArchiveExportFailure | undefined> {
   const { id, checkpoint } = task
@@ -135,7 +135,7 @@ export async function exportTask(
   const failed = [header]
   const posts: string[] = []
   const html = [buildOfflineHeaderHtml(task)]
-  const grouped = new Map<string, Media[]>()
+  const grouped = new Map<string, ArchiveMediaRecord[]>()
 
   // Both export loops advance by the 50 records returned per repository page.
   for (let offset = 0; ; offset += 50) {

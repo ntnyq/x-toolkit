@@ -35,13 +35,22 @@ import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
 import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { buildFilename } from '~/features/preferences/utils/filename'
-import { formats, kinds, layouts } from '~/schemas/archive/model'
+import {
+  ARCHIVE_DIRECTORY_LAYOUTS,
+  ARCHIVE_MEDIA_FORMATS,
+  ARCHIVE_POST_KINDS,
+} from '~/schemas/archive/model'
 import { buildArchiveDirectory } from '../utils/archiveFilter'
 import { getArchiveChoices } from '../utils/presentation'
 import ArchiveSelect from './ArchiveSelect.vue'
 import ArchiveTimeZone from './ArchiveTimeZone.vue'
 import type { VNode } from 'vue'
-import type { ArchiveOptions, Profile, Task } from '~/schemas/archive/model'
+import type {
+  ArchiveOptions,
+  ArchiveProfile,
+  ArchiveSource,
+  ArchiveTask,
+} from '~/schemas/archive/model'
 
 /**
  * Account and task context for configuring an archive scan.
@@ -50,11 +59,11 @@ interface Props {
   /**
    * Verified account for the selected source.
    */
-  profile?: Profile
+  profile?: ArchiveProfile
   /**
    * Candidates for incremental collection.
    */
-  tasks: Task[]
+  tasks: ArchiveTask[]
   /**
    * Pending archive operation.
    */
@@ -62,7 +71,7 @@ interface Props {
   /**
    * Task chosen from the incremental archive menu.
    */
-  base?: Task
+  base?: ArchiveTask
 }
 
 /**
@@ -85,7 +94,7 @@ defineSlots<{
 /**
  * Selected collection method shared with the source controls.
  */
-const source = defineModel<Task['source']>({ required: true })
+const source = defineModel<ArchiveSource>({ required: true })
 
 /**
  * Saved naming and conversion settings used in the path preview.
@@ -470,7 +479,7 @@ watch([source, () => props.profile?.userId], () => {
           <h3>{{ i18n.t('archive.postTypes') }}</h3>
           <div class="choices">
             <Label
-              v-for="kind in kinds"
+              v-for="kind in ARCHIVE_POST_KINDS"
               :key="kind"
               ><Checkbox
                 @update:model-value="toggle(options.kinds, kind)"
@@ -483,7 +492,7 @@ watch([source, () => props.profile?.userId], () => {
           <h3>{{ i18n.t('archive.formats') }}</h3>
           <div class="choices">
             <Label
-              v-for="format in formats.filter(
+              v-for="format in ARCHIVE_MEDIA_FORMATS.filter(
                 f => f !== 'replay' || source === 'page',
               )"
               :key="format"
@@ -513,7 +522,7 @@ watch([source, () => props.profile?.userId], () => {
           <h3>{{ i18n.t('archive.folder') }}</h3>
           <ArchiveSelect
             v-model="options.layout"
-            :options="getArchiveChoices(layouts)"
+            :options="getArchiveChoices(ARCHIVE_DIRECTORY_LAYOUTS)"
             :label="i18n.t('archive.folder')"
             ><Folder
           /></ArchiveSelect>

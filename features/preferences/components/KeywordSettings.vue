@@ -15,7 +15,7 @@ import { Card } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
 import { Switch } from '~/components/ui/switch'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
-import { FilterSchema } from '~/features/browsing/keywords'
+import { KeywordFilterSchema } from '~/features/browsing/keywords'
 import type { useReadingPreferences } from '../composables/useReadingPreferences'
 
 /**
@@ -36,15 +36,15 @@ const fileRef = useTemplateRef('fileRef')
 /**
  * Errors from account validation or file parsing.
  */
-const invalid = ref(false)
+const isInvalid = ref(false)
 /**
  * Distinguish removing rules from replacing all options.
  */
-const clearing = ref(false)
+const isClearing = ref(false)
 /**
  * Validated replacement held until the user confirms.
  */
-const pending = ref<v.InferOutput<typeof FilterSchema>>()
+const pending = ref<v.InferOutput<typeof KeywordFilterSchema>>()
 
 /**
  * Latest saved rules and account exceptions.
@@ -61,9 +61,9 @@ const flags = ['spaces', 'keepAuthor'] as const
  * @param value - Updated rule set.
  */
 function update(value: unknown) {
-  const result = v.safeParse(FilterSchema, value)
+  const result = v.safeParse(KeywordFilterSchema, value)
 
-  invalid.value = !result.success
+  isInvalid.value = !result.success
 
   if (result.success) {
     props.settings.save('filter', result.output)
@@ -99,17 +99,17 @@ async function importRules(event: Event) {
 
   try {
     if (file.size > 1024 * 1024) {
-      invalid.value = true
+      isInvalid.value = true
 
       return
     }
 
-    const data = v.parse(FilterSchema, JSON.parse(await file.text()))
+    const data = v.parse(KeywordFilterSchema, JSON.parse(await file.text()))
 
-    clearing.value = false
+    isClearing.value = false
     pending.value = data
   } catch {
-    invalid.value = true
+    isInvalid.value = true
   }
 }
 
@@ -133,7 +133,7 @@ function exportRules() {
  * Remove rules while retaining the account exceptions.
  */
 function clear() {
-  clearing.value = true
+  isClearing.value = true
   pending.value = { ...filter.value, rules: [] }
 }
 
@@ -252,7 +252,7 @@ function confirmChange() {
       >
     </div>
     <p
-      v-if="invalid"
+      v-if="isInvalid"
       role="alert"
       class="text-destructive"
     >
@@ -265,12 +265,12 @@ function confirmChange() {
       <AlertDialogContent>
         <AlertDialogTitle>{{ i18n.t('keywords.title') }}</AlertDialogTitle>
         <AlertDialogDescription>{{
-          i18n.t(clearing ? 'keywords.clearConfirm' : 'keywords.replace')
+          i18n.t(isClearing ? 'keywords.clearConfirm' : 'keywords.replace')
         }}</AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogCancel>{{ i18n.t('common.cancel') }}</AlertDialogCancel>
           <Button @click="confirmChange">{{
-            i18n.t(clearing ? 'keywords.clear' : 'keywords.importRules')
+            i18n.t(isClearing ? 'keywords.clear' : 'keywords.importRules')
           }}</Button>
         </AlertDialogFooter>
       </AlertDialogContent>

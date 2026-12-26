@@ -2,7 +2,7 @@
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Switch } from '~/components/ui/switch'
-import { choices, toggles } from './settings'
+import { READER_CHOICES, READER_TOGGLES } from './settings'
 import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
 
 /**
@@ -39,8 +39,8 @@ function update(
  * @returns Label for the preset button.
  */
 function formatChoice(
-  key: keyof typeof choices,
-  value: (typeof choices)[keyof typeof choices][number],
+  key: keyof typeof READER_CHOICES,
+  value: (typeof READER_CHOICES)[keyof typeof READER_CHOICES][number],
 ) {
   if (typeof value === 'string') {
     return i18n.t(`reader.${value}`)
@@ -56,7 +56,7 @@ function formatChoice(
 <template>
   <div class="grid gap-4 text-sm">
     <div
-      v-for="(values, key) in choices"
+      v-for="(values, key) in READER_CHOICES"
       :key
       class="flex flex-wrap items-center gap-2"
     >
@@ -72,7 +72,7 @@ function formatChoice(
       >
     </div>
     <label
-      v-for="key in toggles"
+      v-for="key in READER_TOGGLES"
       :key
       class="flex items-center justify-between gap-2"
       >{{ i18n.t(`reader.${key}`)

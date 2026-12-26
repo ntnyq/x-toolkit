@@ -37,7 +37,7 @@ const props = defineProps<{
   disabled: boolean
 }>()
 
-useEventListener(window, 'beforeunload', handleBeforeUnload)
+useEventListener(window, 'beforeunload', onBeforeUnload)
 
 /**
  * Provides access to the native selection when inserting a token.
@@ -96,7 +96,7 @@ const tokenHelp = [
  *
  * @param event - Page unload event to cancel when the template has unsaved edits.
  */
-function handleBeforeUnload(event: BeforeUnloadEvent) {
+function onBeforeUnload(event: BeforeUnloadEvent) {
   if (isDirty.value) {
     event.preventDefault()
     event.returnValue = ''

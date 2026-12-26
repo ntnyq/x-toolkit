@@ -1,10 +1,10 @@
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * @param flags - Organization and verification preferences.
  * @returns Badge selectors scoped to account names. Unknown colors stay visible.
  */
-export function getBadgeSelectors(flags: Preferences) {
+export function getBadgeSelectors(flags: CleanupPreferences) {
   const hidden: string[] = []
   const name =
     'main :is([data-testid="User-Name"],[data-testid="UserName"],[data-testid="UserCell"])'

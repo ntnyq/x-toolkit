@@ -5,7 +5,7 @@ import { normalizeVideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
 import { fileTasks } from '../../entrypoints/background/fileTasks'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
-import type { Media } from '~/schemas/archive/model'
+import type { ArchiveMediaRecord } from '~/schemas/archive/model'
 import type {
   DownloadRecord,
   DownloadRequest,
@@ -1207,7 +1207,7 @@ function archiveFixture() {
     normalizePreferences({ saveAs: true, filenameTemplate: '{postId}' }),
   )
   const submission = crypto.randomUUID()
-  const item: Media = {
+  const item: ArchiveMediaRecord = {
     schemaVersion: 1,
     taskId: task.id,
     postId: '123',

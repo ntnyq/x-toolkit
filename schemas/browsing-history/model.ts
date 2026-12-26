@@ -19,7 +19,7 @@ export type Viewer = v.InferOutput<typeof ViewerSchema>
 /**
  * Explicit consent and collection scope, stored separately for each viewer.
  */
-export const PreferencesSchema = v.strictObject({
+export const BrowsingHistoryPreferencesSchema = v.strictObject({
   ...ViewerSchema.entries,
   enabled: v.boolean(),
   paused: v.boolean(),
@@ -32,7 +32,9 @@ export const PreferencesSchema = v.strictObject({
 /**
  * Per-account local preferences.
  */
-export type Preferences = v.InferOutput<typeof PreferencesSchema>
+export type BrowsingHistoryPreferences = v.InferOutput<
+  typeof BrowsingHistoryPreferencesSchema
+>
 
 /**
  * Calendar date at the time of the visit, independent of later timezone changes.
@@ -119,7 +121,7 @@ export type DownloadLink = v.InferOutput<typeof LinkSchema>
 /**
  * Live task details exposed to the read-only history view.
  */
-export const TaskSchema = v.strictObject({
+export const LinkedTaskSchema = v.strictObject({
   ...LinkSchema.entries,
   id: SafeIntegerSchema,
   state: DownloadStateSchema,
@@ -130,7 +132,7 @@ export const TaskSchema = v.strictObject({
 /**
  * Sanitized current download with verified ownership.
  */
-export type LinkedTask = v.InferOutput<typeof TaskSchema>
+export type LinkedTask = v.InferOutput<typeof LinkedTaskSchema>
 
 /**
  * Inclusive date limits and optional post scope for previews and cleanup.
@@ -149,7 +151,7 @@ export type VisitRange = v.InferOutput<typeof RangeSchema>
 /**
  * Combined search constraints, with empty strings for inactive choices.
  */
-export const FilterSchema = v.strictObject({
+export const VisitFiltersSchema = v.strictObject({
   ...RangeSchema.entries,
   query: v.pipe(v.string(), v.maxLength(500)),
   kind: v.picklist(['', 'text', 'photo', 'video', 'animated_gif', 'replay']),
@@ -159,4 +161,4 @@ export const FilterSchema = v.strictObject({
 /**
  * Active timeline filters.
  */
-export type Filters = v.InferOutput<typeof FilterSchema>
+export type VisitFilters = v.InferOutput<typeof VisitFiltersSchema>

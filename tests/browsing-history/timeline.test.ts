@@ -30,7 +30,8 @@ vi.mock('~/features/browsing-history/composables/useHistoryAccounts', () => ({
   useHistoryAccounts() {
     return {
       viewerId: shallowRef('12'),
-      preferences: shallowRef({ revision: 1 }),
+      preferences: shallowRef({ revision: 1, paused: false }),
+      refresh: vi.fn(),
     }
   },
 }))
@@ -123,7 +124,7 @@ test('keeps downloaded pages mounted during progress, rechecks completion and st
   await vi.advanceTimersByTimeAsync(0)
   timeline.filters.value = { query: '', kind: '', behavior: 'downloaded' }
   await vi.advanceTimersByTimeAsync(1)
-  await timeline.load(true)
+  await timeline.loadVisits({ append: true })
   expect(timeline.page.value?.visits).toHaveLength(100)
   const initial = queries
 
@@ -153,4 +154,78 @@ test('keeps downloaded pages mounted during progress, rechecks completion and st
   expect(polls).toBe(count + 1)
   scope.stop()
   expect(stop).toHaveBeenCalledOnce()
+})
+
+test('preserves visit navigation, removal scope and recording state when using named options', async ({
+  onTestFinished,
+}) => {
+  const scope = effectScope()
+
+  onTestFinished(() => scope.stop())
+  stubGlobals({
+    computed,
+    onScopeDispose,
+    shallowRef,
+    watch,
+    location: new URL('https://example.com'),
+  })
+  mock.watch.mockReturnValue(() => {})
+  mock.sendMessage.mockResolvedValueOnce({
+    visits: [],
+    positions: [],
+    tasks: [],
+    total: 0,
+  })
+  const timeline = scope.run(useBrowsingHistory)!
+  const visit = {
+    viewerId: '12',
+    postId: '201',
+    day: '2026-12-16',
+    first: 1,
+    last: 1,
+    source: 'home' as const,
+    media: [],
+  }
+
+  mock.sendMessage.mockResolvedValueOnce('opened')
+  await timeline.openVisit(visit)
+  expect(mock.sendMessage).toHaveBeenLastCalledWith({
+    type: 'visits-select',
+    viewerId: '12',
+    day: visit.day,
+    postId: '201',
+    source: undefined,
+  })
+  mock.sendMessage.mockResolvedValueOnce('opened')
+  await timeline.openVisit(visit, { locate: true })
+  expect(mock.sendMessage).toHaveBeenLastCalledWith({
+    type: 'visits-locate',
+    viewerId: '12',
+    day: visit.day,
+    postId: '201',
+    source: 'home',
+  })
+
+  mock.sendMessage.mockResolvedValueOnce(1)
+  await timeline.prepareRemoval(visit, { allDays: false })
+  expect(timeline.removal.value).toEqual({
+    expected: 1,
+    range: { postId: '201', from: visit.day, to: visit.day },
+  })
+  mock.sendMessage.mockResolvedValueOnce(3)
+  await timeline.prepareRemoval(visit, { allDays: true })
+  expect(timeline.removal.value).toEqual({
+    expected: 3,
+    range: { postId: '201' },
+  })
+
+  for (const paused of [false, true]) {
+    timeline.preferences.value!.paused = paused
+    mock.sendMessage.mockResolvedValueOnce(true)
+    await timeline.toggleRecordingPaused()
+    expect(mock.sendMessage).toHaveBeenLastCalledWith({
+      type: 'visits-save',
+      preferences: { revision: 1, paused: !paused },
+    })
+  }
 })

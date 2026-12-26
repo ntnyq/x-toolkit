@@ -23,7 +23,7 @@ import CleanupSettings from '~/features/preferences/components/CleanupSettings.v
 import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
 import ReadingSettings from '~/features/preferences/components/ReadingSettings.vue'
 import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
-import { sections } from '~/features/preferences/constants/sections'
+import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
 import ExtensionAbout from './ExtensionAbout.vue'
 import SectionNav from './SectionNav.vue'
 
@@ -47,7 +47,9 @@ const hash = shallowRef(location.hash)
  * Active category with downloads as the fallback for unknown fragments.
  */
 const section = computed(
-  () => sections.find(item => `#${item.id}` === hash.value) ?? sections[0],
+  () =>
+    PREFERENCE_SECTIONS.find(item => `#${item.id}` === hash.value)
+    ?? PREFERENCE_SECTIONS[0],
 )
 
 provideOverlayTarget(overlayRef)
@@ -69,7 +71,7 @@ function syncSection() {
  * @param value - Section ID emitted by the settings selector.
  */
 function changeSection(value: unknown) {
-  const nextSection = sections.find(item => item.id === value)
+  const nextSection = PREFERENCE_SECTIONS.find(item => item.id === value)
 
   if (nextSection) {
     location.hash = nextSection.id

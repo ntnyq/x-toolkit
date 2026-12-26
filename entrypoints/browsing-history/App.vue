@@ -48,20 +48,20 @@ const {
   viewerId,
   accounts,
   account,
-  ready,
-  failed,
+  isReady,
+  hasError,
   refresh,
   page,
-  pending,
+  isLoadingVisits,
   filters,
-  filtered,
-  load,
-  open,
-  pause,
-  latest,
+  hasActiveFilters,
+  loadVisits,
+  openVisit,
+  toggleRecordingPaused,
+  resetFiltersAndScrollToTop,
   requestError,
   actionError,
-  newVisits,
+  hasNewVisits,
   removal,
   prepareRemoval,
   remove,
@@ -93,7 +93,7 @@ const recordingLabel = computed(() => {
  * Distinguishes a filtered miss from an empty account.
  */
 const emptyTitle = computed(() =>
-  filtered.value
+  hasActiveFilters.value
     ? i18n.t('archive.empty')
     : i18n.t(
         account.value?.enabled
@@ -105,7 +105,7 @@ const emptyTitle = computed(() =>
  * Guidance for recording the first visit.
  */
 const emptyHelp = computed(() =>
-  filtered.value
+  hasActiveFilters.value
     ? undefined
     : i18n.t(
         account.value?.enabled
@@ -182,7 +182,7 @@ function selectSource(value: unknown) {
  */
 async function retry() {
   await refresh()
-  await load()
+  await loadVisits()
 }
 
 /**
@@ -269,7 +269,7 @@ watch(viewerId, () => {
             />{{ recordingLabel }}</span
           >
           <Button
-            @click="pause"
+            @click="toggleRecordingPaused"
             v-if="account.enabled"
             variant="outline"
             size="sm"
@@ -285,7 +285,7 @@ watch(viewerId, () => {
         </div>
       </div>
       <div
-        v-if="failed || requestError"
+        v-if="hasError || requestError"
         role="alert"
         class="flex flex-wrap items-center gap-3 py-4 text-sm text-destructive"
       >
@@ -298,7 +298,7 @@ watch(viewerId, () => {
         >
       </div>
       <EmptyState
-        v-if="ready && !account && !failed"
+        v-if="isReady && !account && !hasError"
         :title="
           t(
             accounts.length
@@ -321,19 +321,19 @@ watch(viewerId, () => {
         <div class="sticky top-0 z-10 bg-background">
           <HistoryFilters v-model="filters" />
           <div
-            v-if="filtered || newVisits"
+            v-if="hasActiveFilters || hasNewVisits"
             class="flex flex-wrap items-center justify-between gap-2 py-2 text-xs text-muted-foreground"
           >
             <span>{{ t('browsingHistory.count', [page?.total ?? 0]) }}</span>
             <Button
-              @click="load()"
-              v-if="newVisits"
+              @click="loadVisits()"
+              v-if="hasNewVisits"
               size="sm"
               variant="secondary"
               >{{ t('browsingHistory.new') }}</Button
             >
             <Button
-              @click="latest"
+              @click="resetFiltersAndScrollToTop"
               size="sm"
               variant="ghost"
               class="text-xs"
@@ -349,7 +349,7 @@ watch(viewerId, () => {
           </p>
         </div>
         <div
-          v-if="!page && pending"
+          v-if="!page && isLoadingVisits"
           role="status"
           class="space-y-4 py-5"
         >
@@ -368,8 +368,8 @@ watch(viewerId, () => {
           class="mt-10"
         >
           <Button
-            @click="latest"
-            v-if="filtered"
+            @click="resetFiltersAndScrollToTop"
+            v-if="hasActiveFilters"
             variant="outline"
             >{{ t('archive.clear') }}</Button
           >
@@ -409,7 +409,7 @@ watch(viewerId, () => {
               dateFormat.format(new Date(`${day}T12:00:00`))
             }}</time>
             <div
-              v-if="!index && position && !filtered"
+              v-if="!index && position && !hasActiveFilters"
               class="ml-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
             >
               <Bookmark class="size-3.5" />
@@ -451,7 +451,7 @@ watch(viewerId, () => {
                 }}</a
               >
               <Button
-                @click="open(position, true)"
+                @click="openVisit(position, { locate: true })"
                 size="sm"
                 variant="ghost"
                 class="text-xs text-foreground"
@@ -461,9 +461,9 @@ watch(viewerId, () => {
           </div>
           <HistoryItem
             @author="filters = { ...filters, query: $event }"
-            @select="open(visit)"
+            @select="openVisit(visit)"
             @copy="copy"
-            @remove="prepareRemoval(visit, $event)"
+            @remove="prepareRemoval(visit, { allDays: $event })"
             v-for="visit in visits"
             :key="visit.postId"
             :visit
@@ -474,9 +474,9 @@ watch(viewerId, () => {
           />
         </section>
         <Button
-          @click="load(true)"
+          @click="loadVisits({ append: true })"
           v-if="page?.cursor"
-          :disabled="pending"
+          :disabled="isLoadingVisits"
           class="mt-6 w-full"
           variant="outline"
           >{{ t('archive.older') }}</Button

@@ -3,7 +3,7 @@ import * as v from 'valibot'
 /**
  * Available typography and layout presets in display order.
  */
-export const choices = {
+export const READER_CHOICES = {
   /**
    * Automatic or explicit X surface.
    */
@@ -32,7 +32,7 @@ export const choices = {
 /**
  * Independent visibility and position options.
  */
-export const toggles = [
+export const READER_TOGGLES = [
   'dividers',
   'media',
   'time',
@@ -43,12 +43,12 @@ export const toggles = [
  * Validate stored preferences independently to retain compatible settings.
  */
 export const ReaderSettingsSchema = v.object({
-  theme: v.fallback(v.picklist(choices.theme), 'auto'),
-  font: v.fallback(v.picklist(choices.font), 'system'),
-  size: v.fallback(v.picklist(choices.size), 18),
-  height: v.fallback(v.picklist(choices.height), 1.8),
-  width: v.fallback(v.picklist(choices.width), 720),
-  gap: v.fallback(v.picklist(choices.gap), 1),
+  theme: v.fallback(v.picklist(READER_CHOICES.theme), 'auto'),
+  font: v.fallback(v.picklist(READER_CHOICES.font), 'system'),
+  size: v.fallback(v.picklist(READER_CHOICES.size), 18),
+  height: v.fallback(v.picklist(READER_CHOICES.height), 1.8),
+  width: v.fallback(v.picklist(READER_CHOICES.width), 720),
+  gap: v.fallback(v.picklist(READER_CHOICES.gap), 1),
   dividers: v.fallback(v.boolean(), true),
   media: v.fallback(v.boolean(), true),
   time: v.fallback(v.boolean(), true),

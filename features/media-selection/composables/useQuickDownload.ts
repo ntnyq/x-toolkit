@@ -46,8 +46,8 @@ export function useQuickDownload({
   } = useDownloadSubmission({
     getPosts: () => toArray(getPost()),
   })
-  const resolving = shallowRef(false)
-  const isPending = computed(() => resolving.value || isSubmitting.value)
+  const isResolving = shallowRef(false)
+  const isPending = computed(() => isResolving.value || isSubmitting.value)
   const quickRequests = computed(() =>
     createQuickDownloadRequests(getPost(), getQuality()),
   )
@@ -68,7 +68,7 @@ export function useQuickDownload({
       return
     }
 
-    resolving.value = true
+    isResolving.value = true
 
     try {
       let requests = selectPreferredDownloads(quickRequests.value, priority)
@@ -97,7 +97,7 @@ export function useQuickDownload({
         await submit(mode === 'single' ? requests[0] : requests)
       }
     } finally {
-      resolving.value = false
+      isResolving.value = false
     }
   }
 

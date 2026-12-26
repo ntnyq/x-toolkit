@@ -1,7 +1,7 @@
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import type {
-  Filters,
   Visit,
+  VisitFilters,
   VisitRange,
 } from '~/schemas/browsing-history/model'
 
@@ -34,7 +34,10 @@ export function matchesRange(visit: Visit, range: VisitRange) {
 /**
  * Compiles the search once per query, including exact handles and canonical post links.
  */
-export function createVisitFilter(filters: Filters, downloaded: Set<string>) {
+export function createVisitFilter(
+  filters: VisitFilters,
+  downloaded: Set<string>,
+) {
   const query = filters.query.trim().toLowerCase()
   const postId = extractPostIdFromUrl(query)
 

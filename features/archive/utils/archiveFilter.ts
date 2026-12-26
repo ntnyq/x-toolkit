@@ -7,10 +7,10 @@ import { normalizeMediaId } from '~/utils/video/identity'
 import { selectPreferredVariant } from '~/utils/video/variants'
 import type { DownloadRequest } from '~/features/downloads/types'
 import type {
+  ArchiveMediaRecord,
   ArchivePost,
-  Media,
-  StoredPost,
-  Task,
+  ArchiveTask,
+  StoredArchivePost,
 } from '~/schemas/archive/model'
 
 /**
@@ -21,9 +21,9 @@ import type {
  * @param format - Folder name when grouping by media format.
  */
 export function buildArchiveDirectory(
-  task: Pick<Task, 'profile' | 'options'>,
+  task: Pick<ArchiveTask, 'profile' | 'options'>,
   post: Pick<ArchivePost, 'id' | 'createdAt'>,
-  format: Media['format'],
+  format: ArchiveMediaRecord['format'],
 ) {
   const name = task.profile.author.replace(
     /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i,
@@ -121,7 +121,7 @@ const getDateRangeBounds = memoize(
  * @param scope - Collection scope with optional calendar date limits.
  * @returns An inclusive lower bound and exclusive upper bound, defaulting to zero and MAX_SAFE_INTEGER.
  */
-export function getDateBounds(scope: Task['options']['scope']) {
+export function getDateBounds(scope: ArchiveTask['options']['scope']) {
   if (scope.mode !== 'dateRange') {
     return {
       after: 0,
@@ -158,7 +158,7 @@ export function getPostSortKey(post: ArchivePost) {
  * @returns A post record even when excluded, plus matching output records and sources.
  */
 export async function projectPost(
-  task: Task,
+  task: ArchiveTask,
   input: ArchivePost,
   bounds: ReturnType<typeof getDateBounds>,
 ) {
@@ -175,7 +175,7 @@ export async function projectPost(
     : options.scope.mode !== 'dateRange'
       || (date !== undefined && date >= bounds.after && date < bounds.before)
   const eligible = options.kinds.includes(fields.kind) && inRange
-  const post: StoredPost = {
+  const post: StoredArchivePost = {
     ...fields,
     schemaVersion: 1,
     taskId: task.id,
@@ -189,7 +189,7 @@ export async function projectPost(
   }
 
   const outputs: {
-    item: Media
+    item: ArchiveMediaRecord
     request?: DownloadRequest
     preview?: string
   }[] = []
@@ -202,7 +202,7 @@ export async function projectPost(
     actual,
   }: {
     index: number
-    format: Media['format']
+    format: ArchiveMediaRecord['format']
     id: string
     request?: unknown
     actual?: string
@@ -222,7 +222,7 @@ export async function projectPost(
             : task.settings.quality
     // Include the output settings so a new quality can be saved for the same source.
     const key = `${task.profile.userId}:${await sha256Hex([format, id, spec].join(':'))}`
-    const item: Media = {
+    const item: ArchiveMediaRecord = {
       schemaVersion: 1,
       taskId: task.id,
       postId: post.id,

@@ -36,8 +36,12 @@ import type {
   ArchiveRequest,
   ArchiveResponse,
 } from '~/schemas/archive/messages'
-import type { Media, Task } from '~/schemas/archive/model'
-import type { ArchiveDB } from '../types'
+import type {
+  ArchiveMediaRecord,
+  ArchiveSource,
+  ArchiveTask,
+} from '~/schemas/archive/model'
+import type { ArchiveDatabase } from '../types'
 
 /**
  * Runtime sender fields used to identify the extension surface and owning tab.
@@ -53,14 +57,14 @@ type Sender = {
  *
  * @param source - Collection method selected for the archive.
  */
-const isOfficialSource = (source: Task['source']) =>
+const isOfficialSource = (source: ArchiveSource) =>
   source === 'timeline' || source === 'search'
 /**
  * Checks whether a task needs API pagination and authorization.
  *
  * @param task - Archive task whose source determines the collection method.
  */
-const isApi = (task: Task) => isOfficialSource(task.source)
+const isApi = (task: ArchiveTask) => isOfficialSource(task.source)
 /**
  * Session key linking an archive tab to its originating profile tab.
  *
@@ -72,7 +76,7 @@ const getPageKey = (id: number) => `archivePage:${id}`
  *
  * @param task - Archive task being checked for outstanding work.
  */
-const isTaskActive = (task: Task) =>
+const isTaskActive = (task: ArchiveTask) =>
   task.scan === 'scanning'
   || task.download === 'downloading'
   || task.counts.queued > 0
@@ -164,7 +168,7 @@ async function profileAt(tabId?: number) {
  * @param tabId - Profile tab to associate with the scan.
  * @throws A closed error if the profile is missing, mismatched or declines the binding.
  */
-async function bind(task: Task, tabId?: number) {
+async function bind(task: ArchiveTask, tabId?: number) {
   const profile = await profileAt(tabId)
 
   if (
@@ -203,9 +207,9 @@ async function bind(task: Task, tabId?: number) {
  * @param check - When true, flag missing or unverifiable files for review.
  */
 async function resetItems(
-  db: ArchiveDB,
-  task: Task,
-  status: Media['status'],
+  db: ArchiveDatabase,
+  task: ArchiveTask,
+  status: ArchiveMediaRecord['status'],
   check = false,
 ) {
   const rows = await db.getAllFromIndex('media', 'status', [task.id, status])
@@ -284,7 +288,7 @@ export function createArchiveManager(
   queue: Parameters<typeof createArchiveScheduler>[0],
   warn: (error: unknown) => void,
 ) {
-  let database: Promise<ArchiveDB> | undefined
+  let database: Promise<ArchiveDatabase> | undefined
   let pending = Promise.resolve()
   const secrets = new Map<string, string>()
   const fetching = new Map<string, AbortController>()
@@ -299,7 +303,7 @@ export function createArchiveManager(
   const url = () => browser.runtime.getURL('/archive.html')
   const popup = () => browser.runtime.getURL('/popup.html')
 
-  function serial<T>(fn: (db: ArchiveDB) => Promise<T>) {
+  function serial<T>(fn: (db: ArchiveDatabase) => Promise<T>) {
     const result = pending.then(async () =>
       fn(await (database ??= openArchiveDatabase())),
     )
@@ -335,7 +339,7 @@ export function createArchiveManager(
     }, delay)
   }
 
-  function stop(task: Task, reason: Task['reason']) {
+  function stop(task: ArchiveTask, reason: ArchiveTask['reason']) {
     fetching.get(task.id)?.abort()
     secrets.delete(task.id)
     task.run = crypto.randomUUID()
@@ -344,8 +348,8 @@ export function createArchiveManager(
   }
 
   async function store(
-    db: ArchiveDB,
-    task: Task,
+    db: ArchiveDatabase,
+    task: ArchiveTask,
     posts: Extract<ArchiveRequest, { type: 'archive-capture-posts' }>['posts'],
   ) {
     try {
@@ -367,7 +371,7 @@ export function createArchiveManager(
     scheduleArchiveUpdate()
   }
 
-  async function requestPage(db: ArchiveDB, task: Task) {
+  async function requestPage(db: ArchiveDatabase, task: ArchiveTask) {
     const { id, run, checkpoint: cp } = task
     const access = secrets.get(id)
 
@@ -448,8 +452,8 @@ export function createArchiveManager(
   }
 
   async function attach(
-    db: ArchiveDB,
-    task: Task,
+    db: ArchiveDatabase,
+    task: ArchiveTask,
     request: Extract<
       ArchiveRequest,
       { type: 'archive-create' | 'archive-action' }
@@ -527,8 +531,8 @@ export function createArchiveManager(
   }
 
   async function action(
-    db: ArchiveDB,
-    task: Task,
+    db: ArchiveDatabase,
+    task: ArchiveTask,
     request: Extract<ArchiveRequest, { type: 'archive-action' }>,
     owner: number,
   ) {
@@ -645,7 +649,7 @@ export function createArchiveManager(
   }
 
   async function dispatch(
-    db: ArchiveDB,
+    db: ArchiveDatabase,
     request: ArchiveRequest,
     sender: Sender,
   ): Promise<ArchiveResponse> {

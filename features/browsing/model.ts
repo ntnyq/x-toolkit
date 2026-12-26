@@ -3,8 +3,8 @@ import { getSource } from '~/features/browsing-history/utils/viewer'
 import { ReaderSettingsSchema } from '~/features/reader/settings'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
-import { duplicateScopes } from './duplicates'
-import { defaultFilter, FilterSchema } from './keywords'
+import { DUPLICATE_SCOPES } from './duplicates'
+import { DEFAULT_KEYWORD_FILTER, KeywordFilterSchema } from './keywords'
 
 /**
  * Opt-in display and exposure rules shared by settings and timeline tabs.
@@ -13,9 +13,9 @@ export const ReadingSchema = v.object({
   reader: v.fallback(v.boolean(), false),
   layout: v.fallback(ReaderSettingsSchema, v.parse(ReaderSettingsSchema, {})),
   replies: v.fallback(v.boolean(), false),
-  filter: v.fallback(FilterSchema, defaultFilter),
+  filter: v.fallback(KeywordFilterSchema, DEFAULT_KEYWORD_FILTER),
   duplicates: v.fallback(v.boolean(), false),
-  scope: v.fallback(v.picklist(duplicateScopes), 'timeline'),
+  scope: v.fallback(v.picklist(DUPLICATE_SCOPES), 'timeline'),
   post: v.fallback(v.boolean(), true),
   repost: v.fallback(v.boolean(), true),
   video: v.fallback(v.boolean(), false),

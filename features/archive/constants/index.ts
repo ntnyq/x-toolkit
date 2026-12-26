@@ -1,4 +1,4 @@
 /**
  * Optional origin access requested for timeline and search collection.
  */
-export const apiPermission = { origins: ['https://api.x.com/*'] }
+export const ARCHIVE_API_PERMISSION = { origins: ['https://api.x.com/*'] }

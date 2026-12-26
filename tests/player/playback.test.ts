@@ -201,9 +201,9 @@ test('rate steps and seeks respect non-preset speeds and gaps', () => {
   expect(findSeekTarget(video, -5)).toBe(1)
   video.currentTime = 6
   expect(findSeekTarget(video, 5)).toBeUndefined()
-  expect(findNextRate(1.1, true)).toBe(1.25)
-  expect(findNextRate(1.1, false)).toBe(1)
-  expect(findNextRate(2, true)).toBeUndefined()
+  expect(findNextRate(1.1, 'increase')).toBe(1.25)
+  expect(findNextRate(1.1, 'decrease')).toBe(1)
+  expect(findNextRate(2, 'increase')).toBeUndefined()
   session.dispose()
 })
 

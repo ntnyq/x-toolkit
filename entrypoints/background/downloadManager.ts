@@ -27,7 +27,7 @@ import type {
   ImageDownloadRequest,
 } from '~/features/downloads/types'
 import type { DownloadPreferences } from '~/features/preferences/types'
-import type { Media, Task } from '~/schemas/archive/model'
+import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
 import type { TaskUpdate } from '~/schemas/download/task'
 import type { VideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import type { fileTasks } from './fileTasks'
@@ -70,7 +70,7 @@ interface QueueAdmissionOptions extends EnqueueOptions {
   /**
    * Archive settings and media in the same order as the requests.
    */
-  archive?: { settings: Task['settings']; items: Media[] }
+  archive?: { settings: ArchiveTask['settings']; items: ArchiveMediaRecord[] }
 }
 
 /**
@@ -1907,8 +1907,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   }
 
   function enqueueArchive(
-    task: Task,
-    items: Media[],
+    task: ArchiveTask,
+    items: ArchiveMediaRecord[],
     requests: DownloadRequest[],
   ) {
     return runSerially(() =>

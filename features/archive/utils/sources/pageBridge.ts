@@ -7,7 +7,7 @@ import {
   extractProfileHandleFromUrl,
 } from './pageCapture'
 import type { ContentScriptContext } from '#imports'
-import type { ArchivePost, Profile } from '~/schemas/archive/model'
+import type { ArchivePost, ArchiveProfile } from '~/schemas/archive/model'
 
 /**
  * Tracks the current profile and forwards its captured posts in order to a bound run.
@@ -17,7 +17,7 @@ import type { ArchivePost, Profile } from '~/schemas/archive/model'
  */
 export function observeProfile(ctx: ContentScriptContext) {
   const cached = new Map<string, ArchivePost>()
-  let profile: Profile | undefined
+  let profile: ArchiveProfile | undefined
   let binding: v.InferOutput<typeof Binding> | undefined
   let pending = Promise.resolve()
   const getCurrentProfile = () =>

@@ -1,6 +1,6 @@
 import { shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
-import { createMatcher } from '~/features/browsing/keywords'
+import { createKeywordMatcher } from '~/features/browsing/keywords'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
   findPostBody,
@@ -60,7 +60,7 @@ export function observeReplies(
 ) {
   const count = shallowRef(0)
   const selection = shallowRef('')
-  const revealed = shallowRef(false)
+  const isRevealed = shallowRef(false)
   const bodies = new Set<Element>()
   const rows = new Map<
     HTMLElement,
@@ -85,7 +85,7 @@ export function observeReplies(
     bodies.clear()
     count.value = 0
     selection.value = ''
-    revealed.value = false
+    isRevealed.value = false
   }
 
   ctx.addEventListener(document, 'mouseup', (event: MouseEvent) => {
@@ -119,7 +119,7 @@ export function observeReplies(
       }
 
       const filter = settings.preferences.value.filter
-      const match = createMatcher(filter)
+      const match = createKeywordMatcher(filter)
       // Unrelated timeline mutations should not repeat segmentation and up
       // to 500 rule checks on every unchanged reply.
       const matches = new WeakMap<
@@ -213,7 +213,7 @@ export function observeReplies(
           }
 
           active.add(node)
-          const show = revealed.value || expanded.has(id)
+          const show = isRevealed.value || expanded.has(id)
           const old = rows.get(node)
 
           if (
@@ -289,13 +289,13 @@ export function observeReplies(
   return {
     count,
     selection,
-    revealed,
+    isRevealed,
     settings,
     dismiss() {
       selection.value = ''
     },
     toggle() {
-      revealed.value = !revealed.value
+      isRevealed.value = !isRevealed.value
       expanded.clear()
       page.scan()
     },

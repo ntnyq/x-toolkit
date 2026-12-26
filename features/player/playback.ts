@@ -350,10 +350,11 @@ export function findPlayerKey(event: KeyboardEvent, video: HTMLVideoElement) {
 /**
  * Steps from arbitrary native playback rates to the next available preset.
  * @param rate - Current playback rate.
- * @param up - Whether to increase the rate.
+ * @param direction - Move to a higher or lower preset.
+ * @returns The nearest preset in that direction, or undefined at the boundary.
  */
-export function findNextRate(rate: number, up: boolean) {
-  return up
+export function findNextRate(rate: number, direction: 'increase' | 'decrease') {
+  return direction === 'increase'
     ? PLAYER_RATES.find(value => value > rate)
     : PLAYER_RATES.findLast(value => value < rate)
 }

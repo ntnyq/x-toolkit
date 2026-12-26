@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
         <h2 class="mb-5 font-semibold">{{ i18n.t('reader.layout') }}</h2>
         <ReaderSettings :settings="reader.settings" />
         <p
-          v-if="reader.settings.failed.value"
+          v-if="reader.settings.hasError.value"
           role="alert"
         >
           {{ i18n.t('settings.saveFailed') }}

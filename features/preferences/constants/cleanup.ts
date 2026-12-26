@@ -67,7 +67,7 @@ export const recommendedRules: readonly CleanupRule[] = [
 /**
  * The sidebar master hides these modules without overwriting their values.
  */
-export const sidebarModules = [
+export const SIDEBAR_MODULES = [
   'sidebarLive',
   'news',
   'trends',
@@ -80,7 +80,7 @@ export const sidebarModules = [
  * Keep the preview and editor in the same order. Post and floating Grok
  * are rendered separately from the primary links.
  */
-export const navigationLinks = [
+export const NAVIGATION_LINKS = [
   'navExplore',
   'navNotifications',
   'navFollow',
@@ -96,7 +96,7 @@ export const navigationLinks = [
 /**
  * The More popup ends with a permanent settings link after these optional rows.
  */
-export const moreMenuItems = [
+export const MORE_MENU_ITEMS = [
   'navLists',
   'navCommunities',
   'navCreatorStudio',
@@ -152,8 +152,12 @@ export const cleanupIcons: Record<CleanupRule, LucideIcon> = {
 /**
  * Each available rule has a single editor. The preview uses the same group IDs.
  */
-export const cleanupGroups = [
-  { icon: PanelRight, id: 'rightColumn', keys: ['sidebar', ...sidebarModules] },
+export const CLEANUP_GROUPS = [
+  {
+    icon: PanelRight,
+    id: 'rightColumn',
+    keys: ['sidebar', ...SIDEBAR_MODULES],
+  },
   {
     icon: List,
     id: 'timeline',
@@ -181,12 +185,12 @@ export const cleanupGroups = [
   {
     icon: Columns2,
     id: 'navigation',
-    keys: [...navigationLinks, 'navPost', 'floatingGrok'],
+    keys: [...NAVIGATION_LINKS, 'navPost', 'floatingGrok'],
   },
   {
     icon: Ellipsis,
     id: 'moreMenu',
-    keys: moreMenuItems,
+    keys: MORE_MENU_ITEMS,
   },
   { icon: MessageCircle, id: 'actions', keys: ['postGrok', 'views'] },
 ] as const
@@ -194,4 +198,4 @@ export const cleanupGroups = [
 /**
  * Selected editor and its corresponding preview scene.
  */
-export type CleanupGroup = (typeof cleanupGroups)[number]
+export type CleanupGroup = (typeof CLEANUP_GROUPS)[number]

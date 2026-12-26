@@ -54,7 +54,7 @@ interface FileJobItem {
 /**
  * Origin access required to fetch the animation's source MP4.
  */
-const permission = { origins: ['https://video.twimg.com/*'] }
+const VIDEO_HOST_PERMISSION = { origins: ['https://video.twimg.com/*'] }
 /**
  * Diagnostic context for conversion and queue communication failures.
  */
@@ -245,7 +245,7 @@ export function useFileJobRunner() {
     isLoading.value = true
 
     try {
-      const granted = await browser.permissions.request(permission)
+      const granted = await browser.permissions.request(VIDEO_HOST_PERMISSION)
 
       if (disposed) {
         return false
@@ -325,7 +325,7 @@ export function useFileJobRunner() {
         state: { status: 'pending' },
       }))
       stopListening = listenForFileActions(pageId, handleAction)
-      const granted = await browser.permissions.contains(permission)
+      const granted = await browser.permissions.contains(VIDEO_HOST_PERMISSION)
 
       if (disposed) {
         return

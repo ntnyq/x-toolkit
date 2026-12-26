@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import {
-  getHistoryAdmission,
+  createHistoryReservationHandler,
   handleHistory,
 } from '~/entrypoints/background/browsingHistory'
 import {
@@ -273,14 +273,14 @@ test('rechecks account at queue reservation and only links retries of verified t
   }
 
   mock.records = [record]
-  const reserve = await getHistoryAdmission(content)
+  const reserve = await createHistoryReservationHandler(content)
 
   expect.assert(reserve)
   mock.viewer.viewerId = '75'
   await reserve([record])
   expect(await readTasks('74', [record])).toEqual([])
   mock.viewer.viewerId = '74'
-  expect(await getHistoryAdmission(content, -7)).toBeUndefined()
+  expect(await createHistoryReservationHandler(content, -7)).toBeUndefined()
   await reserve([record])
   expect(await readTasks('74', [record])).toHaveLength(1)
   const live = async (): Promise<DownloadRecord[]> => [
@@ -295,8 +295,10 @@ test('rechecks account at queue reservation and only links retries of verified t
     await handleHistory({ ...tasks, viewerId: '75' }, timeline, live),
   ).toEqual([])
   expect(await handleHistory(tasks, content, live)).toBe(false)
-  expect(await getHistoryAdmission(content, -7)).toBeTypeOf('function')
-  expect(await getHistoryAdmission(content, -8)).toBeUndefined()
+  expect(await createHistoryReservationHandler(content, -7)).toBeTypeOf(
+    'function',
+  )
+  expect(await createHistoryReservationHandler(content, -8)).toBeUndefined()
 })
 
 test('activity requests verify viewer, allowed surface, timestamp and sender', async () => {

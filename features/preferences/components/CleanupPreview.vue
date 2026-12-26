@@ -4,11 +4,11 @@ import { computed, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import mountain from '~/assets/images/mountain.svg'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
-import { cleanupFields } from '../composables/useCleanupPreferences'
+import { CLEANUP_FIELDS } from '../composables/useCleanupPreferences'
 import {
   cleanupIcons,
-  moreMenuItems,
-  navigationLinks,
+  MORE_MENU_ITEMS,
+  NAVIGATION_LINKS,
   recommendedRules,
 } from '../constants/cleanup'
 import CleanupFeedPreview from './CleanupFeedPreview.vue'
@@ -53,7 +53,7 @@ const overview = computed(() => !props.group || props.group === 'rightColumn')
  * Leave the More trigger in view below the popup in the shorter menu preview.
  */
 const previewLinks = computed(() =>
-  props.group === 'moreMenu' ? navigationLinks.slice(0, 4) : navigationLinks,
+  props.group === 'moreMenu' ? NAVIGATION_LINKS.slice(0, 4) : NAVIGATION_LINKS,
 )
 
 /**
@@ -62,7 +62,7 @@ const previewLinks = computed(() =>
 const visible = computed(() => {
   const items = new Set<CleanupRule>()
 
-  for (const key of cleanupFields) {
+  for (const key of CLEANUP_FIELDS) {
     if (key === 'enabled') {
       continue
     }
@@ -212,7 +212,7 @@ watch(
             class="absolute bottom-11 left-2 z-10 grid max-h-55 w-52 max-w-[95%] gap-0.5 overflow-y-auto rounded-xl border bg-background py-1 text-xs/5 font-semibold shadow-lg"
           >
             <template
-              v-for="key in moreMenuItems"
+              v-for="key in MORE_MENU_ITEMS"
               :key
             >
               <span
@@ -240,7 +240,7 @@ watch(
             <b class="text-base">𝕏</b>
             <House class="size-4 fill-current" />
             <template
-              v-for="key in navigationLinks"
+              v-for="key in NAVIGATION_LINKS"
               :key
             >
               <component

@@ -34,7 +34,10 @@ import {
   readTabs,
 } from './historyTabs'
 import type { DownloadRecord } from '~/features/downloads/types'
-import type { Preferences, VisitRange } from '~/schemas/browsing-history/model'
+import type {
+  BrowsingHistoryPreferences,
+  VisitRange,
+} from '~/schemas/browsing-history/model'
 import type { Sender } from './historyTabs'
 
 /**
@@ -50,9 +53,15 @@ function notify(
 }
 
 /**
- * Captures consent before queue admission. Failures never block a normal download.
+ * Capture consent before linking reserved downloads to the current viewer.
+ * @param sender - Extension context requesting the download.
+ * @param retryId - Existing queue or download ID to check on a retry.
+ * @returns A reservation callback when history is enabled for the viewer.
  */
-export async function getHistoryAdmission(sender: Sender, retryId?: number) {
+export async function createHistoryReservationHandler(
+  sender: Sender,
+  retryId?: number,
+) {
   if (sender.frameId || sender.tab?.incognito) {
     return
   }
@@ -73,7 +82,7 @@ export async function getHistoryAdmission(sender: Sender, retryId?: number) {
   // Retry requests can originate from the global queue under a different X account.
   if (
     retryId !== undefined
-    && !(await getTasks(tab.viewerId)).some(
+    && !(await readStoredViewerTasks(tab.viewerId)).some(
       task => task.id === retryId || task.queueId === retryId,
     )
   ) {
@@ -92,8 +101,10 @@ export async function getHistoryAdmission(sender: Sender, retryId?: number) {
 
 /**
  * Parses stored queue rows defensively, including legacy entries.
+ * @param viewerId - Account whose download links should be read.
+ * @returns Linked tasks for the requested viewer.
  */
-async function getTasks(viewerId: string) {
+async function readStoredViewerTasks(viewerId: string) {
   const records = await downloadRecords.getValue()
 
   return readTasks(
@@ -188,10 +199,12 @@ export async function handleHistory(
 
       await expireVisits(tab.viewerId)
 
-      return (await getTasks(tab.viewerId)).map(({ id, startedAt }) => ({
-        id,
-        startedAt,
-      }))
+      return (await readStoredViewerTasks(tab.viewerId)).map(
+        ({ id, startedAt }) => ({
+          id,
+          startedAt,
+        }),
+      )
     }
 
     if (request.downloadId === undefined) {
@@ -203,7 +216,7 @@ export async function handleHistory(
     }
 
     await expireVisits(tab.viewerId)
-    const task = (await getTasks(tab.viewerId)).find(
+    const task = (await readStoredViewerTasks(tab.viewerId)).find(
       item =>
         item.id === request.downloadId && item.startedAt === request.startedAt,
     )
@@ -435,7 +448,7 @@ export async function handleHistory(
   const readViewerTasks = async () =>
     readSnapshot
       ? readTasks(viewerId, await readSnapshot())
-      : getTasks(viewerId)
+      : readStoredViewerTasks(viewerId)
 
   if (request.type === 'visits-tasks') {
     return history ? readViewerTasks() : false
@@ -452,7 +465,10 @@ export async function handleHistory(
       return false
     }
 
-    const prefs: Preferences | undefined = await db.get('meta', viewerId)
+    const prefs: BrowsingHistoryPreferences | undefined = await db.get(
+      'meta',
+      viewerId,
+    )
 
     if (
       !prefs

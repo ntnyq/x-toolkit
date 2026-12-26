@@ -3,7 +3,10 @@ import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Switch } from '~/components/ui/switch'
-import { duplicateRules, duplicateScopes } from '~/features/browsing/duplicates'
+import {
+  DUPLICATE_RULES,
+  DUPLICATE_SCOPES,
+} from '~/features/browsing/duplicates'
 import ReaderSettings from '~/features/reader/ReaderSettings.vue'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import ActivityRecords from './ActivityRecords.vue'
@@ -14,7 +17,7 @@ import KeywordSettings from './KeywordSettings.vue'
  */
 const settings = useReadingPreferences()
 
-const { preferences, ready, failed, save } = settings
+const { preferences, isReady, hasError, save } = settings
 
 /**
  * Timeline surfaces offered independently of history recording.
@@ -45,7 +48,7 @@ const daysOptions = [7, 30, 90] as const
   <section class="grid gap-5">
     <h2 class="text-xl font-semibold">{{ i18n.t('reading.title') }}</h2>
     <p
-      v-if="failed"
+      v-if="hasError"
       role="alert"
       class="text-destructive"
     >
@@ -57,7 +60,7 @@ const daysOptions = [7, 30, 90] as const
         }}<Switch
           @update:model-value="save('enabled', $event)"
           :model-value="preferences.enabled"
-          :disabled="!ready"
+          :disabled="!isReady"
       /></label>
       <p class="py-4 text-muted-foreground">{{ i18n.t('reading.hint') }}</p>
       <fieldset
@@ -119,7 +122,7 @@ const daysOptions = [7, 30, 90] as const
         <Switch
           @update:model-value="save('duplicates', $event)"
           :model-value="preferences.duplicates"
-          :disabled="!ready"
+          :disabled="!isReady"
         />
       </label>
       <p class="py-4 text-muted-foreground">{{ i18n.t('duplicates.hint') }}</p>
@@ -129,7 +132,7 @@ const daysOptions = [7, 30, 90] as const
       >
         <div class="grid gap-4 sm:grid-cols-2">
           <label
-            v-for="rule in duplicateRules"
+            v-for="rule in DUPLICATE_RULES"
             :key="rule"
             class="flex items-center justify-between gap-2"
           >
@@ -145,7 +148,7 @@ const daysOptions = [7, 30, 90] as const
           {{ i18n.t('duplicates.scope') }}
           <Button
             @click="save('scope', scope)"
-            v-for="scope in duplicateScopes"
+            v-for="scope in DUPLICATE_SCOPES"
             :key="scope"
             :variant="preferences.scope === scope ? 'default' : 'outline'"
             :aria-pressed="preferences.scope === scope"
@@ -157,11 +160,11 @@ const daysOptions = [7, 30, 90] as const
       </fieldset>
     </Card>
     <KeywordSettings
-      v-if="ready"
+      v-if="isReady"
       :settings
     />
     <ActivityRecords
-      v-if="ready"
+      v-if="isReady"
       :days="preferences.days"
     />
     <Card class="gap-4 px-5 py-4 text-sm">
@@ -169,7 +172,7 @@ const daysOptions = [7, 30, 90] as const
         >{{ i18n.t('reader.title')
         }}<Switch
           @update:model-value="save('reader', $event)"
-          :disabled="!ready"
+          :disabled="!isReady"
           :model-value="preferences.reader"
       /></label>
       <p class="text-muted-foreground">{{ i18n.t('reader.hint') }}</p>
@@ -178,7 +181,7 @@ const daysOptions = [7, 30, 90] as const
         :settings
       />
       <ActivityRecords
-        v-if="ready"
+        v-if="isReady"
         positions
       />
     </Card>

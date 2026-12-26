@@ -1,4 +1,4 @@
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * Match the desktop header and standalone primary navigation, excluding timeline tabs.
@@ -34,7 +34,7 @@ const settingsLabels = new Set([
  * Match destinations and stable controls even when X collapses labels to icons.
  * Each tuple contains a preference, selectors and visible labels for button-only variants.
  */
-const links: [keyof Preferences, string, string][] = [
+const links: [keyof CleanupPreferences, string, string][] = [
   [
     'navExplore',
     '[href="/explore"],[data-testid="AppTabBar_Explore_Link"]',
@@ -88,7 +88,7 @@ const links: [keyof Preferences, string, string][] = [
  * Menu actions can render as buttons without a destination or accessible label.
  * Compare only complete item names within the More menu.
  */
-const menuItems: [keyof Preferences, string, string[]][] = [
+const menuItems: [keyof CleanupPreferences, string, string[]][] = [
   ['navLists', '[href$="/lists"]', ['Lists', '列表', 'リスト', '리스트']],
   [
     'navCommunities',
@@ -134,7 +134,7 @@ const menuItems: [keyof Preferences, string, string[]][] = [
  * @param flags - Active interface preferences.
  * @returns Selectors restricted to the corresponding X controls.
  */
-export function getNavigationSelectors(flags: Preferences) {
+export function getNavigationSelectors(flags: CleanupPreferences) {
   const hidden: string[] = []
 
   for (const [key, selector, label] of links) {
@@ -168,7 +168,10 @@ export function getNavigationSelectors(flags: Preferences) {
  * @param flags - Current switches.
  * @param rows - Elements restored by the shared cleanup lifecycle.
  */
-export function collectNavigationRows(flags: Preferences, rows: Set<Element>) {
+export function collectNavigationRows(
+  flags: CleanupPreferences,
+  rows: Set<Element>,
+) {
   if (links.some(([key]) => flags[key])) {
     for (const item of document.querySelectorAll(
       `${navigation} :is(a,button,[role="link"],[role="button"])`,

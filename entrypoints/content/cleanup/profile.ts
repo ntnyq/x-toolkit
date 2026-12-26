@@ -1,10 +1,10 @@
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * @param flags - Profile header and tab preferences.
  * @returns Profile controls outside posts and dialogs.
  */
-export function getProfileSelectors(flags: Preferences) {
+export function getProfileSelectors(flags: CleanupPreferences) {
   const hidden: string[] = []
   const primary = 'main [data-testid="primaryColumn"]'
 

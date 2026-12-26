@@ -7,7 +7,7 @@ import { ScrollArea } from '~/components/ui/scroll-area'
 import { getArchivePhase } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import ArchiveSelect from './ArchiveSelect.vue'
-import type { Task } from '~/schemas/archive/model'
+import type { ArchiveTask } from '~/schemas/archive/model'
 
 /**
  * Task history and current selection supplied by the archive page.
@@ -16,7 +16,7 @@ const props = defineProps<{
   /**
    * Tasks across accounts in the order they should appear within each group.
    */
-  tasks: Task[]
+  tasks: ArchiveTask[]
   /**
    * Active task ID, or an empty string when no task is selected.
    */
@@ -59,7 +59,7 @@ const groups = computed(() => {
   const recent = new Date(today)
 
   recent.setDate(today.getDate() - 30)
-  const result: Record<'today' | 'recent' | 'older', Task[]> = {
+  const result: Record<'today' | 'recent' | 'older', ArchiveTask[]> = {
     today: [],
     recent: [],
     older: [],

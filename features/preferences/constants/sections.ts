@@ -1,7 +1,7 @@
 /**
  * Hashes are public deep links shared by the welcome page and timeline.
  */
-export const sections = [
+export const PREFERENCE_SECTIONS = [
   { icon: 'download', id: 'downloads', label: 'settings.downloads' },
   { icon: 'video', id: 'player', label: 'player.title' },
   { icon: 'history', id: 'reading', label: 'reading.title' },

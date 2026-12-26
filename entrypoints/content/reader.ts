@@ -102,7 +102,7 @@ export function createReaderCache(
   })
   watch(
     [
-      settings.ready,
+      settings.isReady,
       enabled,
       () => settings.preferences.value.duplicates,
       () => settings.preferences.value.replies,
@@ -139,7 +139,7 @@ export function createReaderCache(
   })
 
   function capture(tweet: Record<string, unknown>) {
-    if (enabled() || !settings.ready.value) {
+    if (enabled() || !settings.isReady.value) {
       const post = readReaderPost(tweet)
 
       if (post) {

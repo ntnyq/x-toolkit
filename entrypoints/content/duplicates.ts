@@ -4,7 +4,7 @@ import { i18n } from '#i18n'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { requestHistory } from '~/features/browsing-history/utils/client'
 import {
-  duplicateRules,
+  DUPLICATE_RULES,
   matchDuplicate,
   TimelineIdentitySchema,
 } from '~/features/browsing/duplicates'
@@ -439,7 +439,7 @@ export function observeDuplicates(
                   rows: fingerprints,
                 },
                 v.pipe(
-                  v.array(v.nullable(v.picklist(duplicateRules))),
+                  v.array(v.nullable(v.picklist(DUPLICATE_RULES))),
                   v.length(batch.length),
                 ),
               )
@@ -531,7 +531,7 @@ export function observeDuplicates(
       const prefs = preferences.value
 
       return prefs.duplicates
-        ? [prefs.scope, ...duplicateRules.map(rule => prefs[rule])].join(':')
+        ? [prefs.scope, ...DUPLICATE_RULES.map(rule => prefs[rule])].join(':')
         : ''
     },
     (rules, _, cleanup) => {

@@ -14,8 +14,8 @@ import { Label } from '~/components/ui/label'
 import { getArchiveChoices } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import ArchiveSelect from './ArchiveSelect.vue'
-import type { Task } from '~/schemas/archive/model'
-import type { LocalData } from '../types'
+import type { ArchiveSource, ArchiveTask } from '~/schemas/archive/model'
+import type { LocalArchiveData } from '../types'
 
 /**
  * Source connection state for creation or resumption of a task.
@@ -24,11 +24,11 @@ interface Props {
   /**
    * Active task when reconnecting a source.
    */
-  task?: Task
+  task?: ArchiveTask
   /**
    * Package selected in this tab.
    */
-  local?: LocalData
+  local?: LocalArchiveData
   /**
    * Pending operation.
    */
@@ -51,7 +51,7 @@ const emit = defineEmits<{
 /**
  * Collection method selected for a new task.
  */
-const source = defineModel<Task['source']>({ required: true })
+const source = defineModel<ArchiveSource>({ required: true })
 /**
  * User-supplied API authorization held by the archive page.
  */

@@ -43,14 +43,14 @@ import {
   ArchiveOptionsSchema,
   ArchivePostSchema,
   ArchiveTaskSchema,
-  RelativePath,
+  RelativePathSchema,
 } from '~/schemas/archive/model'
 import 'fake-indexeddb/auto'
 import type {
   DownloadRecord,
   DownloadRequest,
 } from '~/features/downloads/types'
-import type { ArchiveOptions, Task } from '~/schemas/archive/model'
+import type { ArchiveOptions, ArchiveSource } from '~/schemas/archive/model'
 
 const profile = { author: 'example', userId: '111' }
 const options: ArchiveOptions = {
@@ -64,7 +64,7 @@ const options: ArchiveOptions = {
 }
 
 function create(
-  source: Task['source'] = 'page',
+  source: ArchiveSource = 'page',
   custom: Partial<ArchiveOptions> = {},
 ) {
   return createTask(
@@ -131,7 +131,7 @@ test('validates archive boundaries before persistence or assignment', () => {
   expect(extractProfileHandleFromUrl('https://x.com/Example/media')).toBe(
     'example',
   )
-  expect(v.is(RelativePath, 'X-Toolkit/example/2025/01/a.mp4')).toBe(true)
+  expect(v.is(RelativePathSchema, 'X-Toolkit/example/2025/01/a.mp4')).toBe(true)
 
   for (const path of [
     '../a.mp4',
@@ -139,7 +139,7 @@ test('validates archive boundaries before persistence or assignment', () => {
     'X-Toolkit/example/../a.mp4',
     'X-Toolkit/example/a.exe',
   ]) {
-    expect(v.is(RelativePath, path)).toBe(false)
+    expect(v.is(RelativePathSchema, path)).toBe(false)
   }
 
   for (const scope of [

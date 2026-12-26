@@ -1,11 +1,11 @@
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * @param flags - Independent Space entry switches.
  * @param home - Whether the top recommendation strip belongs to Home.
  * @returns Selectors that leave avatar images and text links intact.
  */
-export function getSpaceSelectors(flags: Preferences, home: boolean) {
+export function getSpaceSelectors(flags: CleanupPreferences, home: boolean) {
   const hidden: string[] = []
   const primary = 'main :is([data-testid="primaryColumn"],[id^="urt:home"])'
 

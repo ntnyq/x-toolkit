@@ -3,4 +3,4 @@ import type { CleanupField } from '~/features/preferences/composables/useCleanup
 /**
  * The master flag is checked before evaluating page-specific selectors.
  */
-export type Preferences = Record<CleanupField, boolean>
+export type CleanupPreferences = Record<CleanupField, boolean>

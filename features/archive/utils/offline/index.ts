@@ -1,7 +1,11 @@
 import style from './offline.css?raw'
 import { i18n } from '#i18n'
-import { formats } from '~/schemas/archive/model'
-import type { Media, StoredPost, Task } from '~/schemas/archive/model'
+import { ARCHIVE_MEDIA_FORMATS } from '~/schemas/archive/model'
+import type {
+  ArchiveMediaRecord,
+  ArchiveTask,
+  StoredArchivePost,
+} from '~/schemas/archive/model'
 
 /**
  * Escapes post content for insertion into the offline HTML document.
@@ -31,7 +35,10 @@ function relativePath(path: string) {
  * @param post - Eligible post with optional archived text.
  * @param items - Media belonging to this post, including unsaved entries.
  */
-export function buildOfflinePostHtml(post: StoredPost, items: Media[]) {
+export function buildOfflinePostHtml(
+  post: StoredArchivePost,
+  items: ArchiveMediaRecord[],
+) {
   const date = post.createdAt?.slice(0, 10) ?? ''
   const text = post.text?.trim()
   const caption = escape(text?.slice(0, 100) || post.id)
@@ -63,7 +70,7 @@ export function buildOfflinePostHtml(post: StoredPost, items: Media[]) {
  *
  * @param task - Archive snapshot supplying the profile, coverage and media counts.
  */
-export function buildOfflineHeaderHtml(task: Task) {
+export function buildOfflineHeaderHtml(task: ArchiveTask) {
   const { profile, checkpoint: cp, counts } = task
   const title = i18n.t('archive.offline')
 
@@ -76,7 +83,7 @@ export function buildOfflineHeaderHtml(task: Task) {
  <p>${cp.earliest?.slice(0, 10) ?? ''} – ${cp.latest?.slice(0, 10) ?? ''} · ${i18n.t('archive.posts')} ${cp.selected} · ${i18n.t('archive.localFiles')} ${counts.saved + counts.skipped}</p>
  <form><input type="date" aria-label="${i18n.t('archive.from')}"> – <input type="date" aria-label="${i18n.t('archive.to')}">
  <select aria-label="${i18n.t('archive.formats')}"><option value="">${i18n.t('archive.allFormats')}</option>
- ${formats.map(key => `<option value="${key}">${i18n.t(`archive.${key}`)}</option>`).join('')}</select>
+ ${ARCHIVE_MEDIA_FORMATS.map(key => `<option value="${key}">${i18n.t(`archive.${key}`)}</option>`).join('')}</select>
  <button type="reset">${i18n.t('archive.clear')}</button></form>
  <dialog><button aria-label="${i18n.t('archive.close')}">×</button><img alt="${i18n.t('archive.preview')}"><p></p></dialog>
  <p id="empty" hidden>${i18n.t('archive.empty')}</p><main>`

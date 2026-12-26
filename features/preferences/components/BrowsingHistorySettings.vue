@@ -32,7 +32,10 @@ import {
 import { formatDay } from '~/features/browsing-history/utils/filters'
 import { clearReadRecords } from '~/features/browsing/clear'
 import HistoryFields from './HistoryFields.vue'
-import type { Preferences, VisitRange } from '~/schemas/browsing-history/model'
+import type {
+  BrowsingHistoryPreferences,
+  VisitRange,
+} from '~/schemas/browsing-history/model'
 
 /**
  * Accounts discovered from X and saved local preferences.
@@ -44,9 +47,9 @@ const {
   preferences,
   visitRevision,
   refresh,
-  failed,
-  ready,
-} = useHistoryAccounts(true)
+  hasError,
+  isReady,
+} = useHistoryAccounts({ isSettingsPage: true })
 
 /**
  * Pending confirmation, or undefined while the dialog is closed.
@@ -55,11 +58,11 @@ const mode = shallowRef<'enable' | 'disable' | 'cleanup' | 'retention'>()
 /**
  * Temporary choices kept separate from the applied settings.
  */
-const draft = shallowRef<Preferences>()
+const draft = shallowRef<BrowsingHistoryPreferences>()
 /**
  * Prevents concurrent updates to the same preference revision.
  */
-const busy = shallowRef(false)
+const isBusy = shallowRef(false)
 /**
  * Localized persistence or preview error for this account.
  */
@@ -133,7 +136,7 @@ const confirmLabel = computed(() => {
  */
 const blocked = computed(
   () =>
-    busy.value
+    isBusy.value
     || expected.value === undefined
     || (!expected.value && mode.value === 'cleanup'),
 )
@@ -216,7 +219,7 @@ function setDateRange(first: string, last: string) {
  */
 function promptChange(
   action: NonNullable<typeof mode.value>,
-  patch: Partial<Preferences> = {},
+  patch: Partial<BrowsingHistoryPreferences> = {},
 ) {
   if (!preferences.value) {
     return
@@ -233,12 +236,12 @@ function promptChange(
 /**
  * Commits the confirmed change and reloads the stored revision after success or failure.
  */
-async function save(prefs: Preferences, clear = false) {
-  if (busy.value || prefs.viewerId !== viewerId.value) {
+async function save(prefs: BrowsingHistoryPreferences, clear = false) {
+  if (isBusy.value || prefs.viewerId !== viewerId.value) {
     return
   }
 
-  busy.value = true
+  isBusy.value = true
   requestError.value = ''
 
   try {
@@ -278,14 +281,14 @@ async function save(prefs: Preferences, clear = false) {
     requestError.value = i18n.t('settings.saveFailed')
     await refresh()
   } finally {
-    busy.value = false
+    isBusy.value = false
   }
 }
 
 /**
  * Applies ordinary toggles immediately and previews shorter retention periods.
  */
-function update(patch: Partial<Preferences>) {
+function update(patch: Partial<BrowsingHistoryPreferences>) {
   const current = preferences.value
 
   if (!current) {
@@ -368,14 +371,14 @@ watch(
       }}
     </p>
     <p
-      v-if="failed || requestError"
+      v-if="hasError || requestError"
       role="alert"
       class="py-3 text-destructive"
     >
       {{ requestError || t('archive.storage') }}
     </p>
     <div
-      v-if="ready && (!account || !account.connected)"
+      v-if="isReady && (!account || !account.connected)"
       class="my-4 flex flex-wrap items-center gap-2 text-muted-foreground"
     >
       <p class="mr-auto">
@@ -419,14 +422,14 @@ watch(
               })
             "
             :model-value="preferences.enabled"
-            :disabled="busy || (!account.connected && !preferences.enabled)"
+            :disabled="isBusy || (!account.connected && !preferences.enabled)"
           /> </Label
       ></Field>
       <HistoryFields
         @change="update"
         :key="String(mode) + preferences.revision"
         :preferences
-        :disabled="busy || !preferences.enabled"
+        :disabled="isBusy || !preferences.enabled"
       />
       <h3 class="mt-8 mb-4 flex items-center gap-2 text-base font-semibold">
         <HardDrive class="size-4" />{{ t('browsingHistory.local') }}
@@ -451,7 +454,7 @@ watch(
         <HintTooltip :text="t('browsingHistory.cleanupHint')"
           ><Button
             @click="promptChange('cleanup')"
-            :disabled="!count || busy"
+            :disabled="!count || isBusy"
             variant="outline"
             size="sm"
             class="text-destructive"
@@ -568,7 +571,7 @@ watch(
           <Button
             @click="save(draft)"
             v-if="mode === 'disable'"
-            :disabled="busy"
+            :disabled="isBusy"
             >{{ t('browsingHistory.disable') }}</Button
           >
           <Button

@@ -24,7 +24,7 @@ const isSaving = shallowRef(false)
 /**
  * Indicates that the last language selection could not be saved.
  */
-const saveFailed = shallowRef(false)
+const hasSaveError = shallowRef(false)
 
 /**
  * Updates the interface after the selected mode has been saved.
@@ -40,12 +40,12 @@ async function changeLanguage(value: unknown) {
   }
 
   isSaving.value = true
-  saveFailed.value = false
+  hasSaveError.value = false
 
   try {
     await saveLanguage(value)
   } catch {
-    saveFailed.value = true
+    hasSaveError.value = true
   } finally {
     isSaving.value = false
   }
@@ -99,7 +99,7 @@ async function changeLanguage(value: unknown) {
       {{ i18n.t('settings.languageHelp') }}
     </p>
     <p
-      v-if="saveFailed"
+      v-if="hasSaveError"
       role="alert"
       class="text-sm text-destructive sm:col-span-2"
     >

@@ -5,7 +5,7 @@ import { readAuthor, readField } from '~/utils/video/entities'
 /**
  * Shared order for matching and localized settings.
  */
-export const duplicateRules = [
+export const DUPLICATE_RULES = [
   'post',
   'repost',
   'video',
@@ -16,7 +16,7 @@ export const duplicateRules = [
 /**
  * Timeline state stays in the tab unless the user selects a wider scope.
  */
-export const duplicateScopes = [
+export const DUPLICATE_SCOPES = [
   'timeline',
   'session',
   'day',
@@ -117,9 +117,9 @@ export const FingerprintSchema = v.strictObject({
   owner: digest,
   repost: v.boolean(),
   keys: v.pipe(
-    v.array(v.strictObject({ rule: v.picklist(duplicateRules), key: digest })),
+    v.array(v.strictObject({ rule: v.picklist(DUPLICATE_RULES), key: digest })),
     v.nonEmpty(),
-    v.maxLength(duplicateRules.length),
+    v.maxLength(DUPLICATE_RULES.length),
   ),
 })
 

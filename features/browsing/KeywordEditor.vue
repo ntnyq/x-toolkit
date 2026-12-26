@@ -5,7 +5,11 @@ import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
-import { FilterSchema, modes, targets } from './keywords'
+import {
+  KEYWORD_MATCH_MODES,
+  KEYWORD_TARGETS,
+  KeywordFilterSchema,
+} from './keywords'
 import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
 import type { KeywordRule } from './keywords'
 
@@ -45,11 +49,11 @@ const target = ref<KeywordRule['target']>('text')
 /**
  * Whether newly added rules preserve case.
  */
-const sensitive = ref(false)
+const isCaseSensitive = ref(false)
 /**
  * Validation feedback for empty or oversized imports.
  */
-const invalid = ref(false)
+const isInvalid = ref(false)
 
 /**
  * Append valid literals together and preserve drafts after storage errors.
@@ -64,15 +68,15 @@ async function add() {
       keyword,
       mode: mode.value,
       target: target.value,
-      caseSensitive: sensitive.value,
+      caseSensitive: isCaseSensitive.value,
       enabled: true,
     }))
-  const result = v.safeParse(FilterSchema, {
+  const result = v.safeParse(KeywordFilterSchema, {
     ...filter,
     rules: [...filter.rules, ...rules],
   })
 
-  invalid.value = !result.success || !rules.length
+  isInvalid.value = !result.success || !rules.length
 
   if (!result.success || !rules.length) {
     return
@@ -80,7 +84,7 @@ async function add() {
 
   await props.settings.save('filter', result.output)
 
-  if (!props.settings.failed.value) {
+  if (!props.settings.hasError.value) {
     draft.value = ''
     emit('done')
   }
@@ -110,7 +114,7 @@ function handleEnter(event: KeyboardEvent) {
     <div class="flex flex-wrap gap-1">
       <Button
         @click="mode = item"
-        v-for="item in modes"
+        v-for="item in KEYWORD_MATCH_MODES"
         :key="item"
         :aria-pressed="mode === item"
         :variant="mode === item ? 'default' : 'outline'"
@@ -121,7 +125,7 @@ function handleEnter(event: KeyboardEvent) {
     <div class="flex flex-wrap gap-1">
       <Button
         @click="target = item"
-        v-for="item in targets"
+        v-for="item in KEYWORD_TARGETS"
         :key="item"
         :aria-pressed="target === item"
         :variant="target === item ? 'default' : 'outline'"
@@ -131,7 +135,9 @@ function handleEnter(event: KeyboardEvent) {
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <label class="me-auto flex items-center gap-2"
-        ><Switch v-model="sensitive" />{{ i18n.t('keywords.sensitive') }}</label
+        ><Switch v-model="isCaseSensitive" />{{
+          i18n.t('keywords.sensitive')
+        }}</label
       >
       <Button
         @click="emit('done')"
@@ -148,11 +154,13 @@ function handleEnter(event: KeyboardEvent) {
       >
     </div>
     <p
-      v-if="invalid || settings.failed.value"
+      v-if="isInvalid || settings.hasError.value"
       role="alert"
       class="text-destructive"
     >
-      {{ invalid ? i18n.t('keywords.invalid') : i18n.t('settings.saveFailed') }}
+      {{
+        isInvalid ? i18n.t('keywords.invalid') : i18n.t('settings.saveFailed')
+      }}
     </p>
   </div>
 </template>

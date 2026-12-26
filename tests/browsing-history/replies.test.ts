@@ -6,9 +6,9 @@ import { canRecord } from '~/entrypoints/content/browsingHistory'
 import { observeReplies } from '~/entrypoints/content/replies'
 import { readTimelineIdentity } from '~/features/browsing/duplicates'
 import {
-  createMatcher,
-  defaultFilter,
-  FilterSchema,
+  createKeywordMatcher,
+  DEFAULT_KEYWORD_FILTER,
+  KeywordFilterSchema,
 } from '~/features/browsing/keywords'
 import { ReadingSchema } from '~/features/browsing/model'
 import { createContentScriptContext } from '../helpers/contentScript'
@@ -33,8 +33,8 @@ const rule: KeywordRule = {
 }
 
 test('normalizes literal rules, preserves case and whitespace options and segments words', () => {
-  const match = createMatcher({
-    ...defaultFilter,
+  const match = createKeywordMatcher({
+    ...DEFAULT_KEYWORD_FILTER,
     rules: [
       { ...rule, mode: 'word' },
       { ...rule, keyword: '加入 群聊', target: 'name', mode: 'exact' },
@@ -47,8 +47,8 @@ test('normalizes literal rules, preserves case and whitespace options and segmen
   expect(
     match({ text: 'freedom', bio: 'sales', handle: 'free' }),
   ).toBeUndefined()
-  const phrase = createMatcher({
-    ...defaultFilter,
+  const phrase = createKeywordMatcher({
+    ...DEFAULT_KEYWORD_FILTER,
     rules: [{ ...rule, keyword: 'free trial', mode: 'word' }],
   })
 
@@ -60,8 +60,8 @@ test('normalizes literal rules, preserves case and whitespace options and segmen
   expect(match({ name: '请加入 群聊' })).toBeUndefined()
   expect(match({ bio: 'Salesperson' })).toMatchObject({ target: 'bio' })
   expect(
-    createMatcher({
-      ...defaultFilter,
+    createKeywordMatcher({
+      ...DEFAULT_KEYWORD_FILTER,
       spaces: false,
       rules: [{ ...rule, keyword: 'a b' }],
     })({ text: 'a  b' }),
@@ -69,13 +69,16 @@ test('normalizes literal rules, preserves case and whitespace options and segmen
 
   for (const keyword of ['', '\u{200B}', 'a'.repeat(129)]) {
     expect(
-      v.is(FilterSchema, { ...defaultFilter, rules: [{ ...rule, keyword }] }),
+      v.is(KeywordFilterSchema, {
+        ...DEFAULT_KEYWORD_FILTER,
+        rules: [{ ...rule, keyword }],
+      }),
     ).toBe(false)
   }
 
   expect(
-    v.is(FilterSchema, {
-      ...defaultFilter,
+    v.is(KeywordFilterSchema, {
+      ...DEFAULT_KEYWORD_FILTER,
       rules: Array.from({ length: 501 }, () => rule),
     }),
   ).toBe(false)
@@ -142,7 +145,11 @@ test('filters descendants only, protects exempt replies and resets expansion on 
   const preferences = shallowRef(
     v.parse(ReadingSchema, {
       replies: true,
-      filter: { ...defaultFilter, allow: ['Allowed'], rules: [rule, rule] },
+      filter: {
+        ...DEFAULT_KEYWORD_FILTER,
+        allow: ['Allowed'],
+        rules: [rule, rule],
+      },
     }),
   )
   let scan = () => {}
@@ -161,8 +168,8 @@ test('filters descendants only, protects exempt replies and resets expansion on 
   const controls = scope.run(() =>
     observeReplies(ctx, page, () => account, identities, {
       preferences,
-      ready: shallowRef(true),
-      failed: shallowRef(false),
+      isReady: shallowRef(true),
+      hasError: shallowRef(false),
       save: vi.fn(),
     }),
   )!

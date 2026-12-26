@@ -8,12 +8,12 @@ import { getSidebarSelectors } from './sidebar'
 import { getSpaceSelectors } from './spaces'
 import { getHiddenRows } from './timeline'
 import type { ContentScriptContext } from '#imports'
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * Mark hidden rows, navigation controls and sidebar modules for media and player observers.
  */
-const rowAttribute = 'data-x-toolkit-hidden'
+const HIDDEN_ROW_ATTRIBUTE = 'data-x-toolkit-hidden'
 
 /**
  * Build CSS only for selected controls. Keep their original layout rules
@@ -25,7 +25,7 @@ const rowAttribute = 'data-x-toolkit-hidden'
  * @returns Page-specific CSS with no selectors for inactive controls.
  */
 export function buildCleanupStyles(
-  flags: Preferences,
+  flags: CleanupPreferences,
   reading: boolean,
   home = false,
   profile = false,
@@ -83,7 +83,7 @@ export function buildCleanupStyles(
     || flags.sidebarLive
     || navigation.length
   ) {
-    hidden.push(`[${rowAttribute}]`)
+    hidden.push(`[${HIDDEN_ROW_ATTRIBUTE}]`)
   }
 
   return (
@@ -101,7 +101,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
   const guard = createPlaybackGuard(isHidden, ctx)
   let style: HTMLStyleElement | undefined
   let marked = new Set<Element>()
-  let previous: Preferences | undefined
+  let previous: CleanupPreferences | undefined
   let route = ''
   let reading = false
   let hideSidebar = false
@@ -116,7 +116,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
       return false
     }
 
-    const row = element.closest(`[${rowAttribute}]`)
+    const row = element.closest(`[${HIDDEN_ROW_ATTRIBUTE}]`)
 
     return !!row && marked.has(row)
   }
@@ -129,7 +129,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
     style = undefined
 
     for (const row of marked) {
-      row.removeAttribute(rowAttribute)
+      row.removeAttribute(HIDDEN_ROW_ATTRIBUTE)
     }
 
     marked.clear()
@@ -141,7 +141,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
    * @param flags - Immutable preferences from the storage subscription.
    * @returns Articles still eligible for history and download controls.
    */
-  function scan(articles: Element[], flags: Preferences) {
+  function scan(articles: Element[], flags: CleanupPreferences) {
     if (!flags.enabled) {
       if (previous) {
         clear()
@@ -200,13 +200,13 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
 
     for (const row of marked) {
       if (!next.has(row)) {
-        row.removeAttribute(rowAttribute)
+        row.removeAttribute(HIDDEN_ROW_ATTRIBUTE)
       }
     }
 
     for (const row of next) {
-      if (!row.hasAttribute(rowAttribute)) {
-        row.setAttribute(rowAttribute, '')
+      if (!row.hasAttribute(HIDDEN_ROW_ATTRIBUTE)) {
+        row.setAttribute(HIDDEN_ROW_ATTRIBUTE, '')
       }
 
       guard.pauseHidden(row)

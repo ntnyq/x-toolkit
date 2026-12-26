@@ -5,9 +5,9 @@ import type { IDBPDatabase, IDBPTransaction } from 'idb'
 import type { DownloadRecord } from '~/features/downloads/types'
 import type { VisitMedia } from '~/schemas/browsing-history/messages'
 import type {
+  BrowsingHistoryPreferences,
   LinkedTask,
   Observation,
-  Preferences,
   Viewer,
   Visit,
   VisitRange,
@@ -20,7 +20,7 @@ export { openHistory } from './database'
 /**
  * Defaults are never persisted by discovering a signed-in account.
  */
-export function getDefaults(viewer: Viewer): Preferences {
+export function getDefaults(viewer: Viewer): BrowsingHistoryPreferences {
   return {
     ...viewer,
     enabled: false,
@@ -92,7 +92,11 @@ async function removeVisits(
 /**
  * Retains the most recent calendar days and up to 10,000 daily posts per account.
  */
-async function prune(tx: HistoryWrite, prefs: Preferences, limit = 10000) {
+async function prune(
+  tx: HistoryWrite,
+  prefs: BrowsingHistoryPreferences,
+  limit = 10000,
+) {
   const { viewerId, days } = prefs
   const store = tx.objectStore('visits')
   const expired = await store.getAllKeys(
@@ -255,7 +259,7 @@ export async function countVisits(viewerId: string, range: VisitRange) {
  * Rejects stale previews before deleting any visits or changing preferences.
  */
 export async function updateHistory(
-  prefs: Preferences,
+  prefs: BrowsingHistoryPreferences,
   range?: VisitRange,
   expected?: number,
   field?: 'excerpt' | 'played',
@@ -309,7 +313,7 @@ export async function updateHistory(
  * Attaches only newly reserved tasks to posts already recorded by this viewer.
  */
 export async function linkDownloads(
-  prefs: Preferences,
+  prefs: BrowsingHistoryPreferences,
   records: DownloadRecord[],
 ) {
   const tx = beginWrite(await openHistory())

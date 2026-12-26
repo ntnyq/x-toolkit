@@ -8,8 +8,8 @@ import {
   Video,
 } from '@lucide/vue'
 import { useElementVisibility } from '@vueuse/core'
-import type { Media } from '~/schemas/archive/model'
-import type { LocalData } from '../types'
+import type { ArchiveMediaRecord } from '~/schemas/archive/model'
+import type { LocalArchiveData } from '../types'
 
 /**
  * Preview sources and display size for an archive item.
@@ -18,7 +18,7 @@ interface Props {
   /**
    * Media for the post or the selected output.
    */
-  item?: Media
+  item?: ArchiveMediaRecord
   /**
    * Validated session image.
    */
@@ -26,7 +26,7 @@ interface Props {
   /**
    * Matching local package.
    */
-  local?: LocalData
+  local?: LocalArchiveData
   /**
    * Load the larger rendition in the preview dialog.
    * @default false

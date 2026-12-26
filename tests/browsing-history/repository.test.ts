@@ -20,9 +20,12 @@ import {
 } from '~/features/browsing/repository'
 import 'fake-indexeddb/auto'
 import type { DownloadRecord } from '~/features/downloads/types'
-import type { Filters, Observation } from '~/schemas/browsing-history/model'
+import type {
+  Observation,
+  VisitFilters,
+} from '~/schemas/browsing-history/model'
 
-const filters: Filters = { query: '', kind: '', behavior: '' }
+const filters: VisitFilters = { query: '', kind: '', behavior: '' }
 const now = Date.now()
 const event: Observation = {
   viewerId: '1',

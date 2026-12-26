@@ -2,8 +2,8 @@ import * as v from 'valibot'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { sendArchiveRequest } from './client'
-import type { Task } from '~/schemas/archive/model'
-import type { LocalData } from '../types'
+import type { ArchiveTask } from '~/schemas/archive/model'
+import type { LocalArchiveData } from '../types'
 
 /**
  * Resumes a matching local import and saves claimed attachments one at a time.
@@ -13,8 +13,8 @@ import type { LocalData } from '../types'
  * @param signal - Stops further claims and cancels an active save.
  */
 export async function runLocalArchiveTask(
-  task: Task,
-  data: LocalData,
+  task: ArchiveTask,
+  data: LocalArchiveData,
   signal: AbortSignal,
 ) {
   const { id, run } = task

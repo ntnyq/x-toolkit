@@ -2,18 +2,18 @@ import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { ImageUrlSchema } from '~/schemas/shared/media'
 import {
+  ArchiveMediaFormatSchema,
   ArchiveMediaRecordSchema,
+  ArchiveMediaStatusSchema,
   ArchiveOptionsSchema,
   ArchivePostSchema,
   ArchiveProfileSchema,
+  ArchiveSourceSchema,
   ArchiveTaskSchema,
-  Count,
-  Format,
-  RelativePath,
-  Source,
-  Status,
+  NonNegativeIntegerSchema,
+  RelativePathSchema,
   StoredArchivePostSchema,
-  Token,
+  UuidSchema,
 } from './model'
 
 /**
@@ -21,8 +21,8 @@ import {
  * the content script should forward post text.
  */
 export const Binding = v.object({
-  id: Token,
-  run: Token,
+  id: UuidSchema,
+  run: UuidSchema,
   profile: ArchiveProfileSchema,
   text: v.boolean(),
 })
@@ -51,7 +51,11 @@ const Batch = v.pipe(
 /**
  * Number of API requests allocated when starting or extending a scan.
  */
-const Budget = v.pipe(Count, v.minValue(1), v.maxValue(10000))
+const Budget = v.pipe(
+  NonNegativeIntegerSchema,
+  v.minValue(1),
+  v.maxValue(10000),
+)
 
 /**
  * SHA-256 digest of the account ID, metadata hashes and file inventory used
@@ -70,7 +74,7 @@ const Access = v.optional(
 /**
  * Commands accepted by the archive manager for a task or its account.
  */
-export const actions = [
+export const ARCHIVE_TASK_ACTIONS = [
   'pause',
   'resume',
   'finish',
@@ -89,47 +93,51 @@ export const actions = [
  * import messages carry the run ID so the manager can reject stale work.
  */
 export const ArchiveRequestSchema = v.variant('type', [
-  v.strictObject({ type: v.literal('archive-detach'), id: Token, run: Token }),
+  v.strictObject({
+    type: v.literal('archive-detach'),
+    id: UuidSchema,
+    run: UuidSchema,
+  }),
   v.strictObject({ type: v.literal('open-archive') }),
   v.strictObject({ type: v.literal('archive-get-tasks') }),
   v.strictObject({
     type: v.literal('archive-capture-posts'),
-    id: Token,
-    run: Token,
+    id: UuidSchema,
+    run: UuidSchema,
     posts: Batch,
   }),
   v.strictObject({
     type: v.literal('archive-create'),
     profile: ArchiveProfileSchema,
-    source: Source,
+    source: ArchiveSourceSchema,
     options: ArchiveOptionsSchema,
-    tabId: v.optional(Count),
+    tabId: v.optional(NonNegativeIntegerSchema),
     budget: Budget,
     access: Access,
     fingerprint: v.optional(Fingerprint),
   }),
   v.strictObject({
     type: v.literal('archive-action'),
-    id: Token,
-    action: v.picklist(actions),
-    tabId: v.optional(Count),
+    id: UuidSchema,
+    action: v.picklist(ARCHIVE_TASK_ACTIONS),
+    tabId: v.optional(NonNegativeIntegerSchema),
     budget: v.optional(Budget),
     access: Access,
     fingerprint: v.optional(Fingerprint),
   }),
   v.strictObject({
     type: v.literal('archive-page'),
-    id: Token,
-    offset: Count,
-    status: v.optional(Status),
-    format: v.optional(Format),
+    id: UuidSchema,
+    offset: NonNegativeIntegerSchema,
+    status: v.optional(ArchiveMediaStatusSchema),
+    format: v.optional(ArchiveMediaFormatSchema),
     posts: v.optional(v.boolean()),
     previews: v.optional(v.boolean()),
   }),
-  v.strictObject({ type: v.literal('archive-focus'), id: Token }),
+  v.strictObject({ type: v.literal('archive-focus'), id: UuidSchema }),
   v.strictObject({
     type: v.literal('archive-select-page'),
-    id: Token,
+    id: UuidSchema,
     sorts: v.pipe(
       v.array(v.pipe(v.string(), v.maxLength(128))),
       v.nonEmpty(),
@@ -140,38 +148,38 @@ export const ArchiveRequestSchema = v.variant('type', [
   }),
   v.strictObject({
     type: v.literal('archive-select'),
-    id: Token,
+    id: UuidSchema,
     sort: v.pipe(v.string(), v.maxLength(128)),
     fingerprint: v.optional(Fingerprint),
     action: v.picklist(['toggle', 'retry', 'force']),
   }),
   v.strictObject({
     type: v.literal('archive-local'),
-    id: Token,
-    run: Token,
-    position: Count,
+    id: UuidSchema,
+    run: UuidSchema,
+    position: NonNegativeIntegerSchema,
     posts: Batch,
     end: v.boolean(),
   }),
   v.strictObject({
     type: v.literal('archive-claim'),
-    id: Token,
-    run: Token,
+    id: UuidSchema,
+    run: UuidSchema,
     fingerprint: Fingerprint,
   }),
   v.strictObject({
     type: v.literal('archive-saved'),
-    id: Token,
-    run: Token,
-    submission: Token,
+    id: UuidSchema,
+    run: UuidSchema,
+    submission: UuidSchema,
     result: v.optional(
       v.object({
         /**
          * A completed save without a verified archive path needs review.
          */
-        path: v.optional(RelativePath),
-        bytes: Count,
-        nativeId: Count,
+        path: v.optional(RelativePathSchema),
+        bytes: NonNegativeIntegerSchema,
+        nativeId: NonNegativeIntegerSchema,
       }),
     ),
     missing: v.boolean(),
@@ -189,10 +197,10 @@ export const ArchiveResponseSchema = v.variant('ok', [
     tasks: v.optional(v.array(ArchiveTaskSchema)),
     task: v.optional(ArchiveTaskSchema),
     profile: v.optional(ArchiveProfileSchema),
-    tabId: v.optional(Count),
+    tabId: v.optional(NonNegativeIntegerSchema),
     items: v.optional(v.array(ArchiveMediaRecordSchema)),
     posts: v.optional(v.array(StoredArchivePostSchema)),
-    total: v.optional(Count),
+    total: v.optional(NonNegativeIntegerSchema),
     previews: v.optional(v.record(v.string(), ImageUrlSchema)),
   }),
   v.object({ ok: v.literal(false), error: v.optional(v.string()) }),

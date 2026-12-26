@@ -9,12 +9,12 @@ import {
 import { getDateBounds, projectPost } from './archiveFilter'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
 import type {
+  ArchiveMediaRecord,
   ArchivePost,
-  Media,
-  StoredPost,
-  Task,
+  ArchiveTask,
+  StoredArchivePost,
 } from '~/schemas/archive/model'
-import type { ArchiveDB, Database } from '../types'
+import type { ArchiveDatabase, ArchiveDatabaseSchema } from '../types'
 
 /**
  * Opens the archive database and upgrades existing post selection indexes.
@@ -22,7 +22,7 @@ import type { ArchiveDB, Database } from '../types'
  * @param name - Database name, overridable for isolated stores.
  */
 export function openArchiveDatabase(name = 'x-toolkit-archive') {
-  return openDB<Database>(name, 2, {
+  return openDB<ArchiveDatabaseSchema>(name, 2, {
     async upgrade(db, version, _, tx) {
       if (version === 1) {
         const posts = tx.objectStore('posts')
@@ -82,7 +82,7 @@ export const parseMediaRecord = (raw: unknown) =>
  *
  * @param db - Open archive database.
  */
-export async function listTasks(db: ArchiveDB) {
+export async function listTasks(db: ArchiveDatabase) {
   return (await db.getAllFromIndex('tasks', 'updated'))
     .reverse()
     .flatMap(value => {
@@ -97,7 +97,7 @@ export async function listTasks(db: ArchiveDB) {
  * @param db - Open archive database.
  * @param id - Task ID to look up.
  */
-export async function readTask(db: ArchiveDB, id: string) {
+export async function readTask(db: ArchiveDatabase, id: string) {
   return v.parse(ArchiveTaskSchema, await db.get('tasks', id))
 }
 
@@ -107,7 +107,7 @@ export async function readTask(db: ArchiveDB, id: string) {
  * @param db - Open archive database.
  * @param task - Snapshot whose update time is refreshed before writing.
  */
-export function saveTask(db: ArchiveDB, task: Task) {
+export function saveTask(db: ArchiveDatabase, task: ArchiveTask) {
   task.updated = Date.now()
 
   return db.put('tasks', v.parse(ArchiveTaskSchema, task))
@@ -120,9 +120,9 @@ export function saveTask(db: ArchiveDB, task: Task) {
  * @param status - Destination state, with waiting also clearing retry errors.
  */
 export function setMediaStatus(
-  task: Task,
-  item: Media,
-  status: Media['status'],
+  task: ArchiveTask,
+  item: ArchiveMediaRecord,
+  status: ArchiveMediaRecord['status'],
 ) {
   task.counts[item.status]--
   item.status = status
@@ -146,9 +146,9 @@ export function setMediaStatus(
  * @param items - Media records to write in the same transaction.
  */
 export async function commitMediaChanges(
-  db: ArchiveDB,
-  task: Task,
-  items: Media[],
+  db: ArchiveDatabase,
+  task: ArchiveTask,
+  items: ArchiveMediaRecord[],
 ) {
   const tx = db.transaction(['tasks', 'media', 'files'], 'readwrite')
 
@@ -189,8 +189,8 @@ export async function commitMediaChanges(
  * @param storeSessionSources - Stores temporary sources before opening the write transaction.
  */
 export async function ingestArchivePosts(
-  db: ArchiveDB,
-  task: Task,
+  db: ArchiveDatabase,
+  task: ArchiveTask,
   posts: ArchivePost[],
   storeSessionSources: (
     rows: Awaited<ReturnType<typeof projectPost>>['outputs'],
@@ -342,9 +342,9 @@ export async function ingestArchivePosts(
  * @param reason - Reason collection ended.
  */
 export async function finishScan(
-  db: ArchiveDB,
-  task: Task,
-  reason: Task['reason'],
+  db: ArchiveDatabase,
+  task: ArchiveTask,
+  reason: ArchiveTask['reason'],
 ) {
   const scope = task.options.scope
 
@@ -402,7 +402,7 @@ export async function finishScan(
  * @returns Matching total and page rows with related posts or first media items.
  */
 export async function readArchivePage(
-  db: ArchiveDB,
+  db: ArchiveDatabase,
   query: Extract<ArchiveRequest, { type: 'archive-page' }>,
 ) {
   const { id, status, format, offset } = query
@@ -431,8 +431,8 @@ export async function readArchivePage(
     cursor = offset >= total ? null : await cursor.advance(offset)
   }
 
-  const items: Media[] = []
-  const posts: StoredPost[] = []
+  const items: ArchiveMediaRecord[] = []
+  const posts: StoredArchivePost[] = []
 
   while (cursor && items.length + posts.length < 50) {
     if (query.posts) {
@@ -483,7 +483,7 @@ export async function readArchivePage(
  * @param db - Open archive database.
  * @param task - Task whose posts, media and file references should be removed.
  */
-export async function removeTask(db: ArchiveDB, task: Task) {
+export async function removeTask(db: ArchiveDatabase, task: ArchiveTask) {
   const tx = db.transaction(['tasks', 'posts', 'media', 'files'], 'readwrite')
   const media = tx.objectStore('media')
 
@@ -509,7 +509,7 @@ export async function removeTask(db: ArchiveDB, task: Task) {
  * @param request - Task ID, media sort keys and desired inclusion state.
  */
 export async function setPageMediaSelection(
-  db: ArchiveDB,
+  db: ArchiveDatabase,
   request: Extract<ArchiveRequest, { type: 'archive-select-page' }>,
 ) {
   const tx = db.transaction(['tasks', 'media'], 'readwrite')
@@ -566,8 +566,8 @@ export async function setPageMediaSelection(
  * @param limit - Maximum batch size for normal scheduling.
  */
 export async function readWaitingMedia(
-  db: ArchiveDB,
-  task: Task,
+  db: ArchiveDatabase,
+  task: ArchiveTask,
   limit: number,
 ) {
   if (task.retrySort) {
@@ -587,7 +587,7 @@ export async function readWaitingMedia(
  * @param db - Open archive database.
  * @param task - Task whose remaining media determine the final download state.
  */
-export async function finishDownloads(db: ArchiveDB, task: Task) {
+export async function finishDownloads(db: ArchiveDatabase, task: ArchiveTask) {
   delete task.retrySort
   task.download = task.counts.waiting ? 'pending' : 'completed'
   await saveTask(db, task)

@@ -1,8 +1,11 @@
 import * as v from 'valibot'
-import { ArchiveTaskSchema, Settings } from '~/schemas/archive/model'
+import {
+  ArchiveSettingsSchema,
+  ArchiveTaskSchema,
+} from '~/schemas/archive/model'
 import { getDateBounds } from './archiveFilter'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
-import type { Task } from '~/schemas/archive/model'
+import type { ArchiveTask } from '~/schemas/archive/model'
 
 /**
  * Creates a validated scan with a snapshot of download settings and time bounds.
@@ -15,7 +18,7 @@ import type { Task } from '~/schemas/archive/model'
 export function createTask(
   request: Extract<ArchiveRequest, { type: 'archive-create' }>,
   preferences: unknown,
-  previous?: Task,
+  previous?: ArchiveTask,
 ) {
   const { source, profile, options, tabId, budget, fingerprint } = request
   const { scope } = options
@@ -31,7 +34,7 @@ export function createTask(
     throw new Error('invalid')
   }
 
-  const settings = v.parse(Settings, preferences)
+  const settings = v.parse(ArchiveSettingsSchema, preferences)
   const now = Date.now()
   const bounds = getDateBounds(scope)
   const same =

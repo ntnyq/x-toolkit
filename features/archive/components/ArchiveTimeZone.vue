@@ -14,7 +14,7 @@ import {
   ComboboxTrigger,
   ComboboxViewport,
 } from '~/components/ui/combobox'
-import { Zone } from '~/schemas/archive/model'
+import { TimeZoneSchema } from '~/schemas/archive/model'
 
 /**
  * Calendar zone committed by selecting a result, independent of the search text.
@@ -41,7 +41,7 @@ const choices = computed(() => {
 
   // Avoid showing a second copy when the typed zone differs only in case.
   return input
-    && v.is(Zone, input)
+    && v.is(TimeZoneSchema, input)
     && !zones.value.some(item => item.toLowerCase() === input.toLowerCase())
     ? [input, ...zones.value]
     : zones.value

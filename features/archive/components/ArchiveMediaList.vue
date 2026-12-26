@@ -48,15 +48,22 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '~/components/ui/tooltip'
-import { formats, states } from '~/schemas/archive/model'
+import {
+  ARCHIVE_MEDIA_FORMATS,
+  ARCHIVE_MEDIA_STATES,
+} from '~/schemas/archive/model'
 import { formatBytes } from '~/utils/formatBytes'
 import { useArchivePage } from '../composables/useArchivePage'
 import { getArchiveChoices, getMediaCount } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import ArchiveSelect from './ArchiveSelect.vue'
 import ArchiveThumbnail from './ArchiveThumbnail.vue'
-import type { Media, StoredPost, Task } from '~/schemas/archive/model'
-import type { LocalData, Manifest } from '../types'
+import type {
+  ArchiveMediaRecord,
+  ArchiveTask,
+  StoredArchivePost,
+} from '~/schemas/archive/model'
+import type { ArchiveManifest, LocalArchiveData } from '../types'
 
 /**
  * Archive data and operation state for browsing posts and media.
@@ -65,15 +72,15 @@ interface Props {
   /**
    * Current task for editable views.
    */
-  task?: Task
+  task?: ArchiveTask
   /**
    * Imported read-only data.
    */
-  manifest?: Manifest
+  manifest?: ArchiveManifest
   /**
    * Local package matching this task.
    */
-  local?: LocalData
+  local?: LocalArchiveData
   /**
    * Pending task operation.
    */
@@ -89,7 +96,7 @@ const props = defineProps<Props>()
  * Requests item or page changes and forwards page loading errors.
  */
 const emit = defineEmits<{
-  select: [item: Media, action: 'toggle' | 'retry' | 'force']
+  select: [item: ArchiveMediaRecord, action: 'toggle' | 'retry' | 'force']
   selectPage: [sorts: string[], selected: boolean]
   error: [cause: unknown]
 }>()
@@ -105,7 +112,7 @@ const {
   offset,
   total,
   rows,
-  loading,
+  isLoading,
   pageSize,
   resetMediaFilters,
   showFailed,
@@ -126,7 +133,7 @@ const preview = shallowRef(-1)
 /**
  * Item awaiting confirmation before another copy is downloaded.
  */
-const force = shallowRef<Media>()
+const force = shallowRef<ArchiveMediaRecord>()
 
 /**
  * Previewed row, undefined when the preview is closed.
@@ -188,18 +195,24 @@ const panels = ['media', 'posts']
 /**
  * Localized media status filters including the unfiltered option.
  */
-const statuses = getArchiveChoices(['allStates', ...states] as const)
+const statuses = getArchiveChoices([
+  'allStates',
+  ...ARCHIVE_MEDIA_STATES,
+] as const)
 /**
  * Localized output format filters including the unfiltered option.
  */
-const types = getArchiveChoices(['allFormats', ...formats] as const)
+const types = getArchiveChoices([
+  'allFormats',
+  ...ARCHIVE_MEDIA_FORMATS,
+] as const)
 
 /**
  * Checks whether a row can switch between waiting and excluded.
  *
  * @param item - Media record associated with the row, if any.
  */
-function canSelect(item?: Media) {
+function canSelect(item?: ArchiveMediaRecord) {
   return (
     editable.value
     && (item?.status === 'waiting' || item?.status === 'excluded')
@@ -222,7 +235,7 @@ function focusPreview(event: Event) {
  * @param post - Stored post supplying the text and completeness marker.
  * @param item - Media record used to label a row without post text.
  */
-function caption(post: StoredPost, item?: Media) {
+function caption(post: StoredArchivePost, item?: ArchiveMediaRecord) {
   const text = post.text?.trim()
 
   return text
@@ -238,7 +251,7 @@ function caption(post: StoredPost, item?: Media) {
  * @param post - Stored post to summarize in the list.
  * @param item - Fallback media details for a post without text.
  */
-function shortCaption(post: StoredPost, item?: Media) {
+function shortCaption(post: StoredArchivePost, item?: ArchiveMediaRecord) {
   return caption(post, item).slice(0, 120)
 }
 
@@ -248,7 +261,7 @@ function shortCaption(post: StoredPost, item?: Media) {
  * @param item - Media record whose status determines the available action.
  * @returns The action to offer, or undefined when neither action applies.
  */
-function actionFor(item: Media) {
+function getMediaAction(item: ArchiveMediaRecord) {
   if (['failed', 'unavailable'].includes(item.status)) {
     return 'retry'
   }
@@ -263,8 +276,8 @@ function actionFor(item: Media) {
  *
  * @param item - Media record selected for another download attempt.
  */
-function retry(item: Media) {
-  if (actionFor(item) === 'retry') {
+function retry(item: ArchiveMediaRecord) {
+  if (getMediaAction(item) === 'retry') {
     emit('select', item, 'retry')
   } else {
     force.value = item
@@ -358,7 +371,7 @@ defineExpose({
             ><Checkbox
               @update:model-value="selectPage"
               :model-value="checked"
-              :disabled="busy || loading || !selectable.length"
+              :disabled="busy || isLoading || !selectable.length"
             />{{ i18n.t('archive.selectPage') }}</Label
           >
           <span class="counter"
@@ -386,7 +399,7 @@ defineExpose({
       <div
         v-if="rows.length"
         :class="tiles ? 'tiles' : 'rows'"
-        :aria-busy="loading"
+        :aria-busy="isLoading"
       >
         <section
           v-for="({ post, item, url }, index) in rows"
@@ -403,7 +416,7 @@ defineExpose({
               :class="tiles ? 'tick' : ''"
               :aria-label="`${i18n.t('archive.select')} ${shortCaption(post, item)}`"
               :model-value="item.status === 'waiting'"
-              :disabled="busy || loading"
+              :disabled="busy || isLoading"
             />
             <Button
               @click="preview = index"
@@ -469,16 +482,16 @@ defineExpose({
               >
               <ArchiveIcon
                 @click="retry(item)"
-                v-if="editable && actionFor(item)"
+                v-if="editable && getMediaAction(item)"
                 :label="
                   i18n.t(
-                    actionFor(item) === 'retry'
+                    getMediaAction(item) === 'retry'
                       ? 'common.retry'
                       : 'download.again',
                   )
                 "
-                :icon="actionFor(item) === 'retry' ? RotateCcw : Download"
-                :disabled="busy || loading"
+                :icon="getMediaAction(item) === 'retry' ? RotateCcw : Download"
+                :disabled="busy || isLoading"
                 size="icon-sm"
               />
               <ArchiveIcon
@@ -505,8 +518,8 @@ defineExpose({
         v-else
         class="empty"
       >
-        <Spinner v-if="loading" /><Images v-else />{{
-          i18n.t(loading ? 'common.loading' : 'archive.empty')
+        <Spinner v-if="isLoading" /><Images v-else />{{
+          i18n.t(isLoading ? 'common.loading' : 'archive.empty')
         }}
         <Button
           @click="resetMediaFilters"
@@ -542,7 +555,7 @@ defineExpose({
         >
         <HintTooltip :text="i18n.t('archive.prevPage')"
           ><PaginationPrevious
-            :disabled="!offset || loading"
+            :disabled="!offset || isLoading"
             :aria-label="i18n.t('archive.prevPage')"
             size="icon-sm"
             class="px-0 sm:pr-0"
@@ -550,7 +563,7 @@ defineExpose({
         ></HintTooltip>
         <HintTooltip :text="i18n.t('archive.nextPage')"
           ><PaginationNext
-            :disabled="offset + pageSize >= total || loading"
+            :disabled="offset + pageSize >= total || isLoading"
             :aria-label="i18n.t('archive.nextPage')"
             size="icon-sm"
             class="px-0 sm:pr-0"
@@ -605,7 +618,7 @@ defineExpose({
         <Button
           @click="emit('select', current.item, 'toggle')"
           v-if="tab === 'media' && current.item && canSelect(current.item)"
-          :disabled="busy || loading"
+          :disabled="busy || isLoading"
           >{{
             i18n.t(
               current.item.status === 'waiting'

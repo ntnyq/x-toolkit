@@ -4,14 +4,14 @@ import { ActivitySchema } from '~/features/browsing/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import {
+  BrowsingHistoryPreferencesSchema,
   DaySchema,
-  FilterSchema,
+  LinkedTaskSchema,
   MediaSchema,
   ObservationSchema,
-  PreferencesSchema,
   RangeSchema,
-  TaskSchema,
   ViewerSchema,
+  VisitFiltersSchema,
   VisitSchema,
 } from './model'
 
@@ -64,7 +64,7 @@ export const HistoryRequestSchema = v.variant('type', [
   }),
   v.strictObject({
     type: v.literal('visits-save'),
-    preferences: PreferencesSchema,
+    preferences: BrowsingHistoryPreferencesSchema,
     clear: v.optional(v.boolean()),
     expected: v.optional(SafeIntegerSchema),
   }),
@@ -78,7 +78,7 @@ export const HistoryRequestSchema = v.variant('type', [
   v.strictObject({
     type: v.literal('visits-query'),
     viewerId: PostIdSchema,
-    filters: FilterSchema,
+    filters: VisitFiltersSchema,
     cursor: v.optional(v.tuple([SafeIntegerSchema, PostIdSchema])),
   }),
   v.strictObject({ type: v.literal('visits-tasks'), viewerId: PostIdSchema }),
@@ -133,7 +133,7 @@ export const PageSchema = v.strictObject({
   visits: v.pipe(v.array(VisitSchema), v.maxLength(50)),
   total: SafeIntegerSchema,
   positions: v.array(VisitSchema),
-  tasks: v.array(TaskSchema),
+  tasks: v.array(LinkedTaskSchema),
   cursor: v.optional(v.tuple([SafeIntegerSchema, PostIdSchema])),
 })
 
@@ -141,5 +141,8 @@ export const PageSchema = v.strictObject({
  * Accounts with saved preferences or currently confirmed in open X tabs.
  */
 export const AccountsSchema = v.array(
-  v.strictObject({ ...PreferencesSchema.entries, connected: v.boolean() }),
+  v.strictObject({
+    ...BrowsingHistoryPreferencesSchema.entries,
+    connected: v.boolean(),
+  }),
 )

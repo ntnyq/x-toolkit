@@ -1,10 +1,10 @@
-import type { Preferences } from './types'
+import type { CleanupPreferences } from './types'
 
 /**
  * @param flags - Active interface preferences.
  * @returns Selectors restricted to the corresponding X controls.
  */
-export function getSidebarSelectors(flags: Preferences) {
+export function getSidebarSelectors(flags: CleanupPreferences) {
   const hidden: string[] = []
   const side = 'main [data-testid="sidebarColumn"]'
 

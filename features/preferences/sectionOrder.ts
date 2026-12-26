@@ -1,9 +1,9 @@
-import { sections } from './constants/sections'
+import { PREFERENCE_SECTIONS } from './constants/sections'
 
 /**
  * Settings entries retain their original labels, icons and deep links.
  */
-export type Section = (typeof sections)[number]
+export type Section = (typeof PREFERENCE_SECTIONS)[number]
 
 /**
  * Keeps the first occurrence of each known ID and appends new sections.
@@ -11,12 +11,12 @@ export type Section = (typeof sections)[number]
  * @returns Every current section exactly once.
  */
 export function getOrderedSections(value: unknown): Section[] {
-  const remaining = new Set<Section>(sections)
+  const remaining = new Set<Section>(PREFERENCE_SECTIONS)
   const ordered: Section[] = []
 
   if (Array.isArray(value)) {
     for (const id of value) {
-      const item = sections.find(section => section.id === id)
+      const item = PREFERENCE_SECTIONS.find(section => section.id === id)
 
       if (item && remaining.delete(item)) {
         ordered.push(item)

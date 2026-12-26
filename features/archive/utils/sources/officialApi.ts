@@ -2,20 +2,20 @@ import * as v from 'valibot'
 import { ArchivePostSchema } from '~/schemas/archive/model'
 import { sha256Hex } from '~/utils/sha256Hex'
 import { normalizeMediaItem } from '~/utils/video/media'
-import type { ArchivePost, Task } from '~/schemas/archive/model'
+import type { ArchivePost, ArchiveTask } from '~/schemas/archive/model'
 
 /**
  * Earliest search boundary in epoch milliseconds, 2006-03-21 UTC.
  */
-const first = Date.UTC(2006, 2, 21)
+const EARLIEST_SEARCH_TIME_MS = Date.UTC(2006, 2, 21)
 /**
  * Fixed 365-day search window in milliseconds.
  */
-const year = 365 * 86400000
+const SEARCH_WINDOW_MS = 365 * 86_400_000
 /**
  * Post fields used for attribution, references, text and media lookup.
  */
-const tweet = v.object({
+const TweetSchema = v.object({
   id: v.string(),
   author_id: v.string(),
   created_at: v.optional(v.string()),
@@ -32,10 +32,10 @@ const tweet = v.object({
  * Bounded primary results with optional expansions and pagination metadata.
  */
 const ResponseSchema = v.object({
-  data: v.optional(v.pipe(v.array(tweet), v.maxLength(100))),
+  data: v.optional(v.pipe(v.array(TweetSchema), v.maxLength(100))),
   includes: v.optional(
     v.object({
-      tweets: v.optional(v.array(tweet)),
+      tweets: v.optional(v.array(TweetSchema)),
       users: v.optional(
         v.array(v.object({ id: v.string(), username: v.string() })),
       ),
@@ -64,7 +64,7 @@ const ResponseSchema = v.object({
  * @param task - Archive task supplying the account, source and pagination checkpoint.
  * @returns A request URL with the source-specific cursor and time bounds.
  */
-export function buildApiUrl(task: Task) {
+export function buildApiUrl(task: ArchiveTask) {
   const search = task.source === 'search'
   const { before, after, cursor } = task.checkpoint
   const url = new URL(
@@ -72,7 +72,9 @@ export function buildApiUrl(task: Task) {
       ? 'https://api.x.com/2/tweets/search/all'
       : `https://api.x.com/2/users/${task.profile.userId}/tweets`,
   )
-  const from = search ? Math.max(first, after, before - year) : after
+  const from = search
+    ? Math.max(EARLIEST_SEARCH_TIME_MS, after, before - SEARCH_WINDOW_MS)
+    : after
 
   url.search = new URLSearchParams({
     max_results: '100',
@@ -96,7 +98,7 @@ export function buildApiUrl(task: Task) {
  * @param value - Untrusted JSON response from a timeline or search request.
  * @returns Normalized posts and the optional next cursor, even for an empty page.
  */
-export function parseApiPage(task: Task, value: unknown) {
+export function parseApiPage(task: ArchiveTask, value: unknown) {
   const { data, includes, meta } = v.parse(ResponseSchema, value)
 
   if (meta.result_count !== (data?.length ?? 0)) {
@@ -184,7 +186,7 @@ export function parseApiPage(task: Task, value: unknown) {
  * @param next - Next page token, omitted when the current window is exhausted.
  * @returns Whether to continue, pause for a repeated cursor or finish the scan.
  */
-export async function advanceCheckpoint(task: Task, next?: string) {
+export async function advanceCheckpoint(task: ArchiveTask, next?: string) {
   const cp = task.checkpoint
 
   if (next) {
@@ -206,9 +208,10 @@ export async function advanceCheckpoint(task: Task, next?: string) {
 
   if (
     task.source === 'search'
-    && cp.before - year > Math.max(cp.after, first)
+    && cp.before - SEARCH_WINDOW_MS
+      > Math.max(cp.after, EARLIEST_SEARCH_TIME_MS)
   ) {
-    cp.before -= year
+    cp.before -= SEARCH_WINDOW_MS
 
     return 'running'
   }
@@ -225,7 +228,7 @@ export async function advanceCheckpoint(task: Task, next?: string) {
  * @returns Parsed posts or a pause reason with an optional retry time in epoch milliseconds.
  */
 export async function fetchApiPage(
-  task: Task,
+  task: ArchiveTask,
   access: string,
   signal: AbortSignal,
 ) {

@@ -2,9 +2,9 @@ import { getRange, openHistory } from './database'
 import { getDownloadedPostIds } from './downloadLinks'
 import { createVisitFilter } from './filters'
 import type {
-  Filters,
   LinkedTask,
   Visit,
+  VisitFilters,
 } from '~/schemas/browsing-history/model'
 
 /**
@@ -18,7 +18,7 @@ import type {
  */
 export async function queryVisits(
   viewerId: string,
-  filters: Filters,
+  filters: VisitFilters,
   tasks: LinkedTask[],
   cursor?: [number, string],
 ) {

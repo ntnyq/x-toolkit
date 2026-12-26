@@ -10,7 +10,7 @@ import ActivityRecords from './ActivityRecords.vue'
 /**
  * Independent settings follow changes made in other extension pages.
  */
-const { preferences, ready, failed, save } = usePlayerPreferences()
+const { preferences, isReady, hasError, save } = usePlayerPreferences()
 
 /**
  * The master switch remains accessible when enhancements are disabled.
@@ -47,11 +47,11 @@ const modeOptions = ['off', 'auto', 'ask'] as const
   <section class="grid gap-5">
     <h2 class="text-xl font-semibold">{{ i18n.t('player.title') }}</h2>
     <p
-      v-if="failed"
+      v-if="hasError"
       role="alert"
       class="text-destructive"
     >
-      {{ i18n.t(ready ? 'settings.saveFailed' : 'player.readFailed') }}
+      {{ i18n.t(isReady ? 'settings.saveFailed' : 'player.readFailed') }}
     </p>
     <Card class="gap-0 divide-y px-5 py-0">
       <label
@@ -63,7 +63,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
         <Switch
           @update:model-value="save(key, $event)"
           :model-value="preferences[key]"
-          :disabled="!ready || (key !== 'enabled' && !preferences.enabled)"
+          :disabled="!isReady || (key !== 'enabled' && !preferences.enabled)"
         />
       </label>
       <div class="grid gap-3 py-4 text-sm">
@@ -73,7 +73,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
             @click="save('defaultRate', rate)"
             v-for="rate in PLAYER_RATES"
             :key="rate"
-            :disabled="!ready || !preferences.enabled"
+            :disabled="!isReady || !preferences.enabled"
             :aria-pressed="rate === preferences.defaultRate"
             :variant="rate === preferences.defaultRate ? 'default' : 'outline'"
             size="sm"
@@ -88,7 +88,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
             @click="save('resume', mode)"
             v-for="mode in modeOptions"
             :key="mode"
-            :disabled="!ready || !preferences.enabled"
+            :disabled="!isReady || !preferences.enabled"
             :variant="mode === preferences.resume ? 'default' : 'outline'"
             :aria-pressed="mode === preferences.resume"
             size="sm"

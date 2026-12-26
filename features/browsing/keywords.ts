@@ -3,11 +3,11 @@ import * as v from 'valibot'
 /**
  * Literal comparisons available in both rule editors.
  */
-export const modes = ['contains', 'word', 'exact'] as const
+export const KEYWORD_MATCH_MODES = ['contains', 'word', 'exact'] as const
 /**
  * Public fields supplied by the page for a reply.
  */
-export const targets = ['text', 'name', 'handle', 'bio'] as const
+export const KEYWORD_TARGETS = ['text', 'name', 'handle', 'bio'] as const
 
 /**
  * Normalize only comparison copies, preserving emoji joiners.
@@ -36,8 +36,8 @@ const RuleSchema = v.strictObject({
     v.maxLength(128),
     v.check(value => Boolean(normalize(value, true, false))),
   ),
-  mode: v.picklist(modes),
-  target: v.picklist(targets),
+  mode: v.picklist(KEYWORD_MATCH_MODES),
+  target: v.picklist(KEYWORD_TARGETS),
   caseSensitive: v.boolean(),
   enabled: v.boolean(),
 })
@@ -49,7 +49,7 @@ export type KeywordRule = v.InferOutput<typeof RuleSchema>
 /**
  * Portable settings omit the master switch.
  */
-export const FilterSchema = v.strictObject({
+export const KeywordFilterSchema = v.strictObject({
   rules: v.pipe(v.array(RuleSchema), v.maxLength(500)),
   spaces: v.boolean(),
   keepAuthor: v.boolean(),
@@ -59,9 +59,14 @@ export const FilterSchema = v.strictObject({
   ),
 })
 /**
+ * Validated settings shared by the editor, storage and matcher.
+ */
+export type KeywordFilter = v.InferOutput<typeof KeywordFilterSchema>
+
+/**
  * Empty configuration for new and existing installations.
  */
-export const defaultFilter: v.InferOutput<typeof FilterSchema> = {
+export const DEFAULT_KEYWORD_FILTER: KeywordFilter = {
   rules: [],
   spaces: true,
   keepAuthor: true,
@@ -73,7 +78,7 @@ export const defaultFilter: v.InferOutput<typeof FilterSchema> = {
  * @param filter - Validated preferences for all detail pages.
  * @returns First matching rule in user order.
  */
-export function createMatcher(filter: typeof defaultFilter) {
+export function createKeywordMatcher(filter: KeywordFilter) {
   const rules = filter.rules
     .filter(rule => rule.enabled)
     .map(rule => ({

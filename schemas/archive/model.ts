@@ -29,22 +29,27 @@ export const ArchiveProfileSchema = v.object({
 /**
  * Non-negative safe integer for counts, byte sizes and epoch milliseconds.
  */
-export const Count = v.pipe(SafeIntegerSchema, v.minValue(0))
+export const NonNegativeIntegerSchema = v.pipe(SafeIntegerSchema, v.minValue(0))
 
 /**
  * UUID identifying a task, a scan run or an individual download submission.
  */
-export const Token = v.pipe(v.string(), v.uuid())
+export const UuidSchema = v.pipe(v.string(), v.uuid())
 
 /**
  * Post categories available when filtering an account's posts.
  */
-export const kinds = ['original', 'reply', 'repost', 'quote'] as const
+export const ARCHIVE_POST_KINDS = [
+  'original',
+  'reply',
+  'repost',
+  'quote',
+] as const
 
 /**
  * Archive outputs selectable independently, including posters and replays.
  */
-export const formats = [
+export const ARCHIVE_MEDIA_FORMATS = [
   'photo',
   'video',
   'animated_gif',
@@ -55,17 +60,22 @@ export const formats = [
 /**
  * Profile captures, API timelines and searches, and local archive imports.
  */
-export const sources = ['page', 'timeline', 'search', 'local'] as const
+export const ARCHIVE_SOURCES = ['page', 'timeline', 'search', 'local'] as const
 
 /**
  * Folder layouts available under the account's archive directory.
  */
-export const layouts = ['month', 'author', 'format', 'post'] as const
+export const ARCHIVE_DIRECTORY_LAYOUTS = [
+  'month',
+  'author',
+  'format',
+  'post',
+] as const
 
 /**
  * Media states counted separately for each archive task.
  */
-export const states = [
+export const ARCHIVE_MEDIA_STATES = [
   'waiting',
   'queued',
   'saved',
@@ -80,23 +90,28 @@ export const states = [
 /**
  * Collection method used to resume a scan from its checkpoint.
  */
-export const Source = v.picklist(sources)
+export const ArchiveSourceSchema = v.picklist(ARCHIVE_SOURCES)
+
+/**
+ * Collection method stored on an archive task.
+ */
+export type ArchiveSource = v.InferOutput<typeof ArchiveSourceSchema>
 
 /**
  * Output category distinguishing a video from its poster, for example.
  */
-export const Format = v.picklist(formats)
+export const ArchiveMediaFormatSchema = v.picklist(ARCHIVE_MEDIA_FORMATS)
 
 /**
  * Current state of one archive output, independent of the task's scan state.
  */
-export const Status = v.picklist(states)
+export const ArchiveMediaStatusSchema = v.picklist(ARCHIVE_MEDIA_STATES)
 
 /**
  * Calendar date in YYYY-MM-DD form. Round-tripping through UTC rejects
  * impossible dates that JavaScript rolls into the next month.
  */
-export const Day = v.pipe(
+export const DaySchema = v.pipe(
   v.string(),
   v.isoDate(),
   v.check(
@@ -109,7 +124,7 @@ export const Day = v.pipe(
 /**
  * Time zone recognized by Intl for interpreting the selected calendar dates.
  */
-export const Zone = v.pipe(
+export const TimeZoneSchema = v.pipe(
   v.string(),
   v.maxLength(80),
   v.check(timeZone => {
@@ -126,19 +141,22 @@ export const Zone = v.pipe(
  * A scan can collect all posts, the latest matches, an inclusive date range
  * in a chosen time zone or changes since a previous task.
  */
-const Scope = v.variant('mode', [
+const ArchiveScopeSchema = v.variant('mode', [
   v.strictObject({ mode: v.literal('all') }),
   v.strictObject({
     mode: v.literal('latest'),
-    limit: v.pipe(Count, v.minValue(1)),
+    limit: v.pipe(NonNegativeIntegerSchema, v.minValue(1)),
   }),
   v.strictObject({
     mode: v.literal('dateRange'),
-    start: Day,
-    end: Day,
-    zone: Zone,
+    start: DaySchema,
+    end: DaySchema,
+    zone: TimeZoneSchema,
   }),
-  v.strictObject({ mode: v.literal('incremental'), previousTaskId: Token }),
+  v.strictObject({
+    mode: v.literal('incremental'),
+    previousTaskId: UuidSchema,
+  }),
 ])
 
 /**
@@ -148,19 +166,19 @@ const Scope = v.variant('mode', [
  */
 export const ArchiveOptionsSchema = v.pipe(
   v.strictObject({
-    scope: Scope,
+    scope: ArchiveScopeSchema,
     kinds: v.pipe(
-      v.array(v.picklist(kinds)),
+      v.array(v.picklist(ARCHIVE_POST_KINDS)),
       v.nonEmpty(),
-      v.maxLength(kinds.length),
+      v.maxLength(ARCHIVE_POST_KINDS.length),
       v.transform(values => [...new Set(values)]),
     ),
     formats: v.pipe(
-      v.array(Format),
-      v.maxLength(formats.length),
+      v.array(ArchiveMediaFormatSchema),
+      v.maxLength(ARCHIVE_MEDIA_FORMATS.length),
       v.transform(values => [...new Set(values)]),
     ),
-    layout: v.picklist(layouts),
+    layout: v.picklist(ARCHIVE_DIRECTORY_LAYOUTS),
     /**
      * Start downloading matching media while the scan is still running.
      */
@@ -185,7 +203,7 @@ export const ArchiveOptionsSchema = v.pipe(
 /**
  * Download preferences captured at task creation and reused when resuming.
  */
-export const Settings = v.object({
+export const ArchiveSettingsSchema = v.object({
   quality: QualityPreferenceSchema,
   filenameTemplate: FilenameTemplateSchema,
   gifDownloadFormat: GifDownloadFormatSchema,
@@ -196,10 +214,10 @@ export const Settings = v.object({
  * Metadata shared by incoming and stored posts. Timestamps are normalized
  * to UTC and text completeness distinguishes summaries from full posts.
  */
-const PostFields = {
+const ARCHIVE_POST_FIELDS = {
   ...ArchiveProfileSchema.entries,
   id: PostIdSchema,
-  kind: v.picklist(kinds),
+  kind: v.picklist(ARCHIVE_POST_KINDS),
   createdAt: v.optional(
     v.pipe(
       v.string(),
@@ -221,7 +239,7 @@ const PostFields = {
  * Incoming post with up to 16 media items, including posts with text alone.
  */
 export const ArchivePostSchema = v.object({
-  ...PostFields,
+  ...ARCHIVE_POST_FIELDS,
   media: v.pipe(v.array(MediaItemSchema), v.maxLength(16)),
 })
 
@@ -230,9 +248,9 @@ export const ArchivePostSchema = v.object({
  * Media outputs are stored separately.
  */
 export const StoredArchivePostSchema = v.object({
-  ...PostFields,
+  ...ARCHIVE_POST_FIELDS,
   schemaVersion: v.literal(1),
-  taskId: Token,
+  taskId: UuidSchema,
   sort: v.string(),
   eligible: v.boolean(),
 })
@@ -244,15 +262,15 @@ export const ArchiveCheckpointSchema = v.object({
   /**
    * Distinct posts processed, including those excluded by the filters.
    */
-  position: Count,
+  position: NonNegativeIntegerSchema,
   /**
    * Posts currently eligible for the archive after filtering.
    * @default 0
    */
-  selected: v.optional(Count, 0),
+  selected: v.optional(NonNegativeIntegerSchema, 0),
   earliest: v.optional(v.string()),
   latest: v.optional(v.string()),
-  undated: Count,
+  undated: NonNegativeIntegerSchema,
   cursor: v.optional(v.pipe(v.string(), v.maxLength(4096))),
   /**
    * Cursor hashes used to detect repeated pages within the current window.
@@ -261,28 +279,28 @@ export const ArchiveCheckpointSchema = v.object({
   /**
    * API requests charged to the budget, including the request in flight.
    */
-  used: Count,
-  budget: Count,
+  used: NonNegativeIntegerSchema,
+  budget: NonNegativeIntegerSchema,
   /**
    * Exclusive end of the current search window in epoch milliseconds.
    */
-  before: Count,
+  before: NonNegativeIntegerSchema,
   /**
    * Original cutoff in epoch milliseconds, retained as the search moves back.
    */
-  upper: v.optional(Count),
+  upper: v.optional(NonNegativeIntegerSchema),
   /**
    * Inclusive lower bound for the scan in epoch milliseconds.
    */
-  after: Count,
+  after: NonNegativeIntegerSchema,
   /**
    * Number of API time windows whose pages have been exhausted.
    */
-  windows: Count,
+  windows: NonNegativeIntegerSchema,
   /**
    * Earliest time to resume after rate limiting, in epoch milliseconds.
    */
-  retryAt: v.optional(Count),
+  retryAt: v.optional(NonNegativeIntegerSchema),
   /**
    * Local archive digest checked when the user reselects the source files.
    */
@@ -295,11 +313,11 @@ export const ArchiveCheckpointSchema = v.object({
  */
 export const ArchiveTaskSchema = v.object({
   schemaVersion: v.literal(1),
-  id: Token,
+  id: UuidSchema,
   profile: ArchiveProfileSchema,
-  source: Source,
+  source: ArchiveSourceSchema,
   options: ArchiveOptionsSchema,
-  settings: Settings,
+  settings: ArchiveSettingsSchema,
   scan: v.picklist(['scanning', 'paused', 'completed', 'cancelled']),
   download: v.picklist([
     'pending',
@@ -311,12 +329,12 @@ export const ArchiveTaskSchema = v.object({
   /**
    * Changes when the scan stops or resumes so stale messages can be rejected.
    */
-  run: Token,
+  run: UuidSchema,
   /**
    * Sort key of the single media item selected for retry.
    */
   retrySort: v.optional(v.string()),
-  tabId: v.optional(Count),
+  tabId: v.optional(NonNegativeIntegerSchema),
   reason: v.picklist([
     'user',
     'end',
@@ -335,27 +353,27 @@ export const ArchiveTaskSchema = v.object({
   /**
    * Task creation time in epoch milliseconds.
    */
-  created: Count,
+  created: NonNegativeIntegerSchema,
   /**
    * Last task update in epoch milliseconds.
    */
-  updated: Count,
+  updated: NonNegativeIntegerSchema,
   checkpoint: ArchiveCheckpointSchema,
   counts: v.object({
-    waiting: Count,
-    queued: Count,
-    saved: Count,
-    excluded: Count,
-    skipped: Count,
-    unavailable: Count,
-    failed: Count,
-    review: Count,
-    duplicate: Count,
+    waiting: NonNegativeIntegerSchema,
+    queued: NonNegativeIntegerSchema,
+    saved: NonNegativeIntegerSchema,
+    excluded: NonNegativeIntegerSchema,
+    skipped: NonNegativeIntegerSchema,
+    unavailable: NonNegativeIntegerSchema,
+    failed: NonNegativeIntegerSchema,
+    review: NonNegativeIntegerSchema,
+    duplicate: NonNegativeIntegerSchema,
   }),
   /**
    * Total bytes saved by this task, excluding reused files.
    */
-  bytes: Count,
+  bytes: NonNegativeIntegerSchema,
 })
 
 /**
@@ -373,7 +391,7 @@ export const DirectorySchema = v.pipe(
  * A supported media filename under a validated archive directory. Reject
  * nested filenames, control characters and consecutive dots.
  */
-export const RelativePath = v.pipe(
+export const RelativePathSchema = v.pipe(
   v.string(),
   v.maxLength(360),
   v.check(path => {
@@ -396,13 +414,13 @@ export const RelativePath = v.pipe(
 export const ArchiveFileRecordSchema = v.object({
   schemaVersion: v.literal(1),
   key: v.pipe(v.string(), v.regex(/^\d{1,25}:[a-f0-9]{64}$/)),
-  path: RelativePath,
-  bytes: Count,
+  path: RelativePathSchema,
+  bytes: NonNegativeIntegerSchema,
   /**
    * Time the save was recorded, in epoch milliseconds.
    */
-  savedAt: Count,
-  nativeId: v.optional(Count),
+  savedAt: NonNegativeIntegerSchema,
+  nativeId: v.optional(NonNegativeIntegerSchema),
   /**
    * Image size label or video dimensions recorded for the saved file.
    */
@@ -415,21 +433,21 @@ export const ArchiveFileRecordSchema = v.object({
  */
 export const ArchiveMediaRecordSchema = v.object({
   schemaVersion: v.literal(1),
-  taskId: Token,
+  taskId: UuidSchema,
   postId: PostIdSchema,
   sourcePostId: v.optional(PostIdSchema),
   index: MediaIndexSchema,
-  format: Format,
+  format: ArchiveMediaFormatSchema,
   sort: v.string(),
   key: ArchiveFileRecordSchema.entries.key,
-  status: Status,
-  attempts: Count,
+  status: ArchiveMediaStatusSchema,
+  attempts: NonNegativeIntegerSchema,
   /**
    * Earliest automatic retry time in epoch milliseconds.
    */
-  retryAt: v.optional(Count),
+  retryAt: v.optional(NonNegativeIntegerSchema),
   directory: DirectorySchema,
-  submission: v.optional(Token),
+  submission: v.optional(UuidSchema),
   queueId: v.optional(SafeIntegerSchema),
   file: v.optional(ArchiveFileRecordSchema),
   error: v.optional(v.pipe(v.string(), v.maxLength(128))),
@@ -441,7 +459,7 @@ export const ArchiveMediaRecordSchema = v.object({
 /**
  * Account identity shared by the source and its archive tasks.
  */
-export type Profile = v.InferOutput<typeof ArchiveProfileSchema>
+export type ArchiveProfile = v.InferOutput<typeof ArchiveProfileSchema>
 
 /**
  * Source post before task filters and output selection are applied.
@@ -451,7 +469,7 @@ export type ArchivePost = v.InferOutput<typeof ArchivePostSchema>
 /**
  * Post metadata retained for archive queries and exports.
  */
-export type StoredPost = v.InferOutput<typeof StoredArchivePostSchema>
+export type StoredArchivePost = v.InferOutput<typeof StoredArchivePostSchema>
 
 /**
  * Validated collection scope, filters and output preferences.
@@ -461,14 +479,14 @@ export type ArchiveOptions = v.InferOutput<typeof ArchiveOptionsSchema>
 /**
  * Resumable archive task with its settings and progress snapshot.
  */
-export type Task = v.InferOutput<typeof ArchiveTaskSchema>
+export type ArchiveTask = v.InferOutput<typeof ArchiveTaskSchema>
 
 /**
  * Archive item tracked from selection through download and retries.
  */
-export type Media = v.InferOutput<typeof ArchiveMediaRecordSchema>
+export type ArchiveMediaRecord = v.InferOutput<typeof ArchiveMediaRecordSchema>
 
 /**
  * Saved output used to recognize files already archived for this account.
  */
-export type SavedFile = v.InferOutput<typeof ArchiveFileRecordSchema>
+export type ArchiveFileRecord = v.InferOutput<typeof ArchiveFileRecordSchema>

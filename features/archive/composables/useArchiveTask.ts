@@ -2,19 +2,24 @@ import { useIntervalFn } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
-import { apiPermission } from '../constants'
+import { ARCHIVE_API_PERMISSION } from '../constants'
 import { ArchiveManifestSchema, exportTask } from '../utils/archiveExport'
 import { sendArchiveRequest } from '../utils/client'
 import { runLocalArchiveTask } from '../utils/localJob'
 import { readLocalArchive } from '../utils/sources/localArchive'
-import type { actions } from '~/schemas/archive/messages'
+import type { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/messages'
 import type {
+  ArchiveMediaRecord,
   ArchiveOptions,
-  Media,
-  Profile,
-  Task,
+  ArchiveProfile,
+  ArchiveSource,
+  ArchiveTask,
 } from '~/schemas/archive/model'
-import type { ArchiveExportFailure, LocalData, Manifest } from '../types'
+import type {
+  ArchiveExportFailure,
+  ArchiveManifest,
+  LocalArchiveData,
+} from '../types'
 
 /**
  * Coordinates archive actions, local imports and polling while the page is visible.
@@ -22,33 +27,37 @@ import type { ArchiveExportFailure, LocalData, Manifest } from '../types'
  * @returns Task and source state, operation feedback and controls for the archive page.
  */
 export function useArchiveTask() {
-  const tasks = shallowRef<Task[]>([])
-  const selected = shallowRef('')
-  const task = computed(() => tasks.value.find(t => t.id === selected.value))
-  const profile = shallowRef<Profile>()
+  const tasks = shallowRef<ArchiveTask[]>([])
+  const selectedTaskId = shallowRef('')
+  const selectedTask = computed(() =>
+    tasks.value.find(task => task.id === selectedTaskId.value),
+  )
+  const profile = shallowRef<ArchiveProfile>()
   const tabId = shallowRef<number>()
-  const source = shallowRef<Task['source']>('page')
-  const local = shallowRef<LocalData>()
-  const imported = shallowRef<Manifest>()
+  const source = shallowRef<ArchiveSource>('page')
+  const localArchive = shallowRef<LocalArchiveData>()
+  const importedManifest = shallowRef<ArchiveManifest>()
   const target = computed(() =>
-    source.value === 'local' ? local.value?.profile : profile.value,
+    source.value === 'local' ? localArchive.value?.profile : profile.value,
   )
   const access = shallowRef('')
   const budget = shallowRef(10)
   const error = shallowRef('')
-  const busy = shallowRef(false)
+  const isBusy = shallowRef(false)
   // Keep only filenames between attempts, never the generated archive contents.
   const exportFailures = shallowReactive(
     new Map<string, ArchiveExportFailure>(),
   )
   const exportFailure = computed(() => {
-    const failure = exportFailures.get(selected.value)
+    const failure = exportFailures.get(selectedTaskId.value)
 
-    return failure?.updated === task.value?.updated ? failure : undefined
+    return failure?.updated === selectedTask.value?.updated
+      ? failure
+      : undefined
   })
-  const runs = new Map<string, AbortController>()
+  const abortControllerByTaskId = new Map<string, AbortController>()
   let sequence = 0
-  let loading = false
+  let isLoading = false
 
   function setArchiveError(cause: unknown) {
     const reason = v.safeParse(
@@ -64,7 +73,7 @@ export function useArchiveTask() {
   async function refresh() {
     const token = ++sequence
 
-    loading = true
+    isLoading = true
 
     try {
       const result = await sendArchiveRequest({ type: 'archive-get-tasks' })
@@ -80,17 +89,17 @@ export function useArchiveTask() {
       setArchiveError(error_)
     } finally {
       if (token === sequence) {
-        loading = false
+        isLoading = false
       }
     }
   }
 
   async function perform(operation: () => Promise<void>) {
-    if (busy.value) {
+    if (isBusy.value) {
       return
     }
 
-    busy.value = true
+    isBusy.value = true
     error.value = ''
 
     try {
@@ -99,41 +108,45 @@ export function useArchiveTask() {
       setArchiveError(error_)
     } finally {
       await refresh()
-      busy.value = false
+      isBusy.value = false
     }
   }
 
-  function run(task: Task) {
-    selected.value = task.id
+  /**
+   * Select the returned task and restart local processing when files are available.
+   * @param task - Updated snapshot returned by the archive manager.
+   */
+  function selectAndRunLocalTask(task: ArchiveTask) {
+    selectedTaskId.value = task.id
 
-    if (task.source !== 'local' || !local.value) {
+    if (task.source !== 'local' || !localArchive.value) {
       return
     }
 
     const controller = new AbortController()
 
-    runs.get(task.id)?.abort()
-    runs.set(task.id, controller)
-    runLocalArchiveTask(task, local.value, controller.signal)
+    abortControllerByTaskId.get(task.id)?.abort()
+    abortControllerByTaskId.set(task.id, controller)
+    runLocalArchiveTask(task, localArchive.value, controller.signal)
       .catch(error_ => {
         if (!controller.signal.aborted) {
           setArchiveError(error_)
         }
       })
       .finally(() => {
-        if (runs.get(task.id) === controller) {
-          runs.delete(task.id)
+        if (abortControllerByTaskId.get(task.id) === controller) {
+          abortControllerByTaskId.delete(task.id)
         }
 
         refresh()
       })
   }
 
-  async function authorize(source: Task['source']) {
+  async function authorize(source: ArchiveSource) {
     if (source === 'timeline' || source === 'search') {
       if (
         !access.value
-        || !(await browser.permissions.request(apiPermission))
+        || !(await browser.permissions.request(ARCHIVE_API_PERMISSION))
       ) {
         throw new Error('auth')
       }
@@ -158,19 +171,21 @@ export function useArchiveTask() {
         budget: budget.value,
         tabId: tabId.value,
         fingerprint:
-          source.value === 'local' ? local.value?.fingerprint : undefined,
+          source.value === 'local'
+            ? localArchive.value?.fingerprint
+            : undefined,
       })
 
       access.value = ''
 
       if (result.task) {
-        run(result.task)
+        selectAndRunLocalTask(result.task)
       }
     })
   }
 
-  function performTaskAction(name: (typeof actions)[number]) {
-    const current = task.value
+  function performTaskAction(name: (typeof ARCHIVE_TASK_ACTIONS)[number]) {
+    const current = selectedTask.value
 
     if (!current) {
       return
@@ -183,7 +198,7 @@ export function useArchiveTask() {
       const credential = attach ? await authorize(current.source) : undefined
 
       if (['cancel', 'pause', 'suspend', 'finish'].includes(name)) {
-        runs.get(id)?.abort()
+        abortControllerByTaskId.get(id)?.abort()
       }
 
       const result = await sendArchiveRequest({
@@ -196,24 +211,24 @@ export function useArchiveTask() {
             ? tabId.value
             : undefined,
         budget: budget.value,
-        fingerprint: local.value?.fingerprint,
+        fingerprint: localArchive.value?.fingerprint,
       })
 
       access.value = ''
 
       if (name === 'delete' || name === 'deleteAccount') {
-        selected.value = ''
+        selectedTaskId.value = ''
       } else if (
         result.task
         && (attach || name === 'start' || name === 'retry')
       ) {
-        run(result.task)
+        selectAndRunLocalTask(result.task)
       }
     })
   }
 
   function performMediaAction(
-    item: Media,
+    item: ArchiveMediaRecord,
     action: 'toggle' | 'retry' | 'force',
   ) {
     return perform(async () => {
@@ -222,17 +237,17 @@ export function useArchiveTask() {
         id: item.taskId,
         sort: item.sort,
         action,
-        fingerprint: local.value?.fingerprint,
+        fingerprint: localArchive.value?.fingerprint,
       })
 
       if (updated && action !== 'toggle') {
-        run(updated)
+        selectAndRunLocalTask(updated)
       }
     })
   }
 
   function setPageMediaSelection(sorts: string[], checked: boolean) {
-    const id = selected.value
+    const id = selectedTaskId.value
 
     return perform(async () => {
       await sendArchiveRequest({
@@ -245,7 +260,7 @@ export function useArchiveTask() {
   }
 
   function focusSourceTab() {
-    const id = selected.value
+    const id = selectedTaskId.value
 
     return perform(async () => {
       await sendArchiveRequest({ type: 'archive-focus', id })
@@ -272,13 +287,13 @@ export function useArchiveTask() {
           throw new Error('limit')
         }
 
-        imported.value = v.parse(
+        importedManifest.value = v.parse(
           ArchiveManifestSchema,
           JSON.parse(await file.text()),
         )
       } else {
-        local.value = undefined
-        local.value = await readLocalArchive(files)
+        localArchive.value = undefined
+        localArchive.value = await readLocalArchive(files)
       }
     })
   }
@@ -287,13 +302,13 @@ export function useArchiveTask() {
     return perform(async () => {
       access.value = ''
       await sendArchiveRequest({ type: 'archive-forget' })
-      await browser.permissions.remove(apiPermission)
+      await browser.permissions.remove(ARCHIVE_API_PERMISSION)
     })
   }
 
   function exportArchiveFiles() {
     return perform(async () => {
-      const current = task.value
+      const current = selectedTask.value
 
       if (!current) {
         return
@@ -312,7 +327,7 @@ export function useArchiveTask() {
   // Poll every 1.5 seconds while visible and idle.
   useIntervalFn(
     () => {
-      if (!loading && !busy.value && !document.hidden) {
+      if (!isLoading && !isBusy.value && !document.hidden) {
         refresh()
       }
     },
@@ -322,23 +337,23 @@ export function useArchiveTask() {
   onScopeDispose(() => {
     sequence++
 
-    for (const controller of runs.values()) {
+    for (const controller of abortControllerByTaskId.values()) {
       controller.abort()
     }
   })
 
   return {
     source,
-    task,
+    selectedTask,
     tasks,
     target,
-    local,
-    imported,
-    selected,
+    localArchive,
+    importedManifest,
+    selectedTaskId,
     budget,
     access,
     error,
-    busy,
+    isBusy,
     handleArchiveFileChange,
     createArchiveTask,
     performMediaAction,

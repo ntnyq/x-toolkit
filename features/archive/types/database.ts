@@ -1,25 +1,25 @@
 import type { DBSchema, IDBPDatabase } from 'idb'
 import type {
-  Media,
-  SavedFile,
-  StoredPost,
-  Task,
+  ArchiveFileRecord,
+  ArchiveMediaRecord,
+  ArchiveTask,
+  StoredArchivePost,
 } from '~/schemas/archive/model'
 
 /**
  * IndexedDB stores and lookup indexes used by the archive manager.
  */
-export interface Database extends DBSchema {
+export interface ArchiveDatabaseSchema extends DBSchema {
   /**
    * Saved file metadata shared across tasks by output identity.
    */
-  files: { key: string; value: SavedFile }
+  files: { key: string; value: ArchiveFileRecord }
   /**
    * Media keyed by task and sort order with queue and file lookups.
    */
   media: {
     key: [string, string]
-    value: Media
+    value: ArchiveMediaRecord
     indexes: {
       both: [string, string, string]
       file: string
@@ -34,7 +34,7 @@ export interface Database extends DBSchema {
   posts: {
     indexes: { selected: [string, string]; time: [string, string] }
     key: [string, string]
-    value: StoredPost & { selectedSort?: string }
+    value: StoredArchivePost & { selectedSort?: string }
   }
   /**
    * Task snapshots indexed by update time and account ID.
@@ -42,11 +42,11 @@ export interface Database extends DBSchema {
   tasks: {
     indexes: { account: string; updated: number }
     key: string
-    value: Task
+    value: ArchiveTask
   }
 }
 
 /**
  * Typed connection shared by archive reads and transactions.
  */
-export type ArchiveDB = IDBPDatabase<Database>
+export type ArchiveDatabase = IDBPDatabase<ArchiveDatabaseSchema>

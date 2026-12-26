@@ -10,8 +10,8 @@ import { stopExtensionListener } from '~/utils/extension/context'
  */
 export function useReadingPreferences() {
   const preferences = shallowRef(v.parse(ReadingSchema, {}))
-  const ready = shallowRef(false)
-  const failed = shallowRef(false)
+  const isReady = shallowRef(false)
+  const hasError = shallowRef(false)
 
   function apply(value: unknown) {
     const parsed = v.safeParse(ReadingSchema, value)
@@ -19,7 +19,7 @@ export function useReadingPreferences() {
     preferences.value = parsed.success
       ? parsed.output
       : v.parse(ReadingSchema, {})
-    ready.value = true
+    isReady.value = true
   }
 
   const changed: Parameters<typeof browser.storage.onChanged.addListener>[0] = (
@@ -35,12 +35,12 @@ export function useReadingPreferences() {
   browser.storage.local
     .get('reading')
     .then(values => {
-      if (!ready.value) {
+      if (!isReady.value) {
         apply(values['reading'])
       }
     })
     .catch(() => {
-      failed.value = true
+      hasError.value = true
     })
   onScopeDispose(() =>
     stopExtensionListener(() =>
@@ -52,21 +52,21 @@ export function useReadingPreferences() {
     key: K,
     value: (typeof preferences.value)[K],
   ) {
-    failed.value = false
+    hasError.value = false
 
     try {
       await browser.storage.local.set({
         reading: { ...preferences.value, [key]: value },
       })
     } catch {
-      failed.value = true
+      hasError.value = true
     }
   }
 
   return {
     preferences,
-    ready,
-    failed,
+    isReady,
+    hasError,
     save,
   }
 }

@@ -236,14 +236,14 @@ watch(
             size="sm"
             >{{
               i18n.t(
-                replies.revealed.value ? 'keywords.restore' : 'keywords.show',
+                replies.isRevealed.value ? 'keywords.restore' : 'keywords.show',
                 [String(replies.count.value)],
               )
             }}</Button
           >
         </div>
         <div
-          v-if="reading?.active.value"
+          v-if="reading?.isActive.value"
           class="flex flex-wrap gap-1 px-4 py-2"
         >
           <Button
@@ -254,7 +254,7 @@ watch(
           >
           <Button
             @click="reading.toggle"
-            :aria-pressed="reading.revealed.value"
+            :aria-pressed="reading.isRevealed.value"
             size="sm"
             variant="outline"
             >{{ i18n.t('reading.reveal') }}</Button
@@ -264,7 +264,7 @@ watch(
             :label="i18n.t('reading.clearRead')"
           />
           <span
-            v-if="reading.failed.value"
+            v-if="reading.hasError.value"
             role="alert"
             >{{ i18n.t('settings.saveFailed') }}</span
           >

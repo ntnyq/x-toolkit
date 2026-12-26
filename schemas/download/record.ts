@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import {
   ArchiveFileRecordSchema,
   DirectorySchema,
-  RelativePath,
+  RelativePathSchema,
 } from '~/schemas/archive/model'
 import { FilenameTemplateSchema } from '~/schemas/preference/download'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
@@ -27,7 +27,7 @@ const RecordEntries = {
    * Verified relative path when the saved directory and extension match
    * the suggested archive destination.
    */
-  savedPath: v.optional(RelativePath),
+  savedPath: v.optional(RelativePathSchema),
   /**
    * Archive submission IDs awaiting the result of this shared download.
    */

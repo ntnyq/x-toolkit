@@ -18,13 +18,13 @@ const props = defineProps<{
 /**
  * Whether the last attempt to open the archive failed.
  */
-const failed = shallowRef(false)
+const hasError = shallowRef(false)
 
 /**
  * Accessible action name or error feedback for the last attempt.
  */
 const label = computed(() =>
-  failed.value
+  hasError.value
     ? i18n.t('errors.actionFailed')
     : props.profile
       ? i18n.t('archive.account', [props.profile])
@@ -37,9 +37,9 @@ const label = computed(() =>
 async function open() {
   try {
     await sendArchiveRequest({ type: 'open-archive' })
-    failed.value = false
+    hasError.value = false
   } catch {
-    failed.value = true
+    hasError.value = true
   }
 }
 </script>

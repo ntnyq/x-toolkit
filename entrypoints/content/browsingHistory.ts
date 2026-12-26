@@ -6,7 +6,7 @@ import { formatDay } from '~/features/browsing-history/utils/filters'
 import { getSource, readViewer } from '~/features/browsing-history/utils/viewer'
 import { isVisible } from '~/features/browsing-history/utils/visibility'
 import {
-  PreferencesSchema,
+  BrowsingHistoryPreferencesSchema,
   ViewerSchema,
 } from '~/schemas/browsing-history/model'
 import { extractPostIdFromUrl, normalizeMediaId } from '~/utils/video/identity'
@@ -15,8 +15,8 @@ import { listenForHistoryMessages } from './historyMessages'
 import { observeManualPlayback } from './manualPlayback'
 import type { ContentScriptContext } from '#imports'
 import type {
+  BrowsingHistoryPreferences,
   Observation,
-  Preferences,
   Viewer,
 } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
@@ -115,7 +115,7 @@ export function observeBrowsingHistory(
   let identity: Viewer | undefined
   const viewerRetries = new Set<() => void>()
   let retryTimer: number | undefined
-  let prefs: Preferences | undefined
+  let prefs: BrowsingHistoryPreferences | undefined
   let binding = ''
   let generation = 0
   let route = location.href
@@ -434,7 +434,7 @@ export function observeBrowsingHistory(
 
     requestHistory(
       { type: 'visits-scope', viewerId: key },
-      v.nullable(PreferencesSchema),
+      v.nullable(BrowsingHistoryPreferencesSchema),
     )
       .then(value => {
         if (

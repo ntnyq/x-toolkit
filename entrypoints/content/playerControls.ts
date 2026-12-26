@@ -37,7 +37,7 @@ export function observePlayerControls(
     const active = shallowRef<HTMLVideoElement>()
 
     watch(
-      () => settings.ready.value && settings.preferences.value.enabled,
+      () => settings.isReady.value && settings.preferences.value.enabled,
       (enabled, _, cleanup) => {
         if (!enabled) {
           return

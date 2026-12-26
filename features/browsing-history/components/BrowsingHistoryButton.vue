@@ -6,7 +6,7 @@ import { changeHistory } from '../utils/client'
 /**
  * Whether the most recent history request failed.
  */
-const failed = shallowRef(false)
+const hasError = shallowRef(false)
 
 /**
  * Opens history for the verified account or the account chooser.
@@ -14,9 +14,9 @@ const failed = shallowRef(false)
 async function open() {
   try {
     await changeHistory({ type: 'visits-open' })
-    failed.value = false
+    hasError.value = false
   } catch {
-    failed.value = true
+    hasError.value = true
   }
 }
 </script>
@@ -24,7 +24,7 @@ async function open() {
 <template>
   <IconButton
     @click="open"
-    :label="i18n.t(failed ? 'errors.actionFailed' : 'browsingHistory.title')"
+    :label="i18n.t(hasError ? 'errors.actionFailed' : 'browsingHistory.title')"
     icon="history"
   />
 </template>

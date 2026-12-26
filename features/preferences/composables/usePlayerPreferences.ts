@@ -18,13 +18,13 @@ import type {
 export function usePlayerPreferences() {
   const preferences = shallowRef(v.parse(PlayerPreferencesSchema, {}))
   const volume = shallowRef<PlayerVolume>()
-  const ready = shallowRef(false)
-  const failed = shallowRef(false)
+  const isReady = shallowRef(false)
+  const hasError = shallowRef(false)
   const fields = Object.keys(preferences.value)
   const values: Record<string, unknown> = {}
   let disposed = false
 
-  let pending: PlayerVolume | undefined
+  let pendingVolume: PlayerVolume | undefined
 
   function sync() {
     preferences.value = v.parse(
@@ -33,7 +33,7 @@ export function usePlayerPreferences() {
     )
     const result = v.safeParse(PlayerVolumeSchema, values['player.volume'])
 
-    volume.value = pending ?? (result.success ? result.output : undefined)
+    volume.value = pendingVolume ?? (result.success ? result.output : undefined)
   }
 
   const changed: Parameters<typeof browser.storage.onChanged.addListener>[0] = (
@@ -69,10 +69,10 @@ export function usePlayerPreferences() {
       // Events delivered during the read supersede the initial snapshot.
       Object.assign(values, { ...snapshot, ...values })
       sync()
-      ready.value = true
+      isReady.value = true
     })
     .catch(() => {
-      failed.value = true
+      hasError.value = true
     })
 
   /**
@@ -84,12 +84,12 @@ export function usePlayerPreferences() {
     key: K,
     value: (PlayerPreferences & { volume: PlayerVolume })[K],
   ) {
-    failed.value = false
+    hasError.value = false
 
     try {
       await browser.storage.local.set({ [`player.${key}`]: value })
     } catch {
-      failed.value = true
+      hasError.value = true
     }
   }
 
@@ -100,12 +100,12 @@ export function usePlayerPreferences() {
    * @param value - Volume and mute state after the gesture.
    */
   function remember(value: PlayerVolume) {
-    pending = value
+    pendingVolume = value
     volume.value = value
     clearTimeout(timer)
     // Coalesce slider events for 150 ms while keeping the latest value available locally.
     timer = setTimeout(() => {
-      pending = undefined
+      pendingVolume = undefined
       save('volume', value)
     }, 150)
   }
@@ -117,16 +117,16 @@ export function usePlayerPreferences() {
     )
     clearTimeout(timer)
 
-    if (pending) {
-      save('volume', pending)
+    if (pendingVolume) {
+      save('volume', pendingVolume)
     }
   })
 
   return {
     preferences,
     volume,
-    ready,
-    failed,
+    isReady,
+    hasError,
     save,
     remember,
   }

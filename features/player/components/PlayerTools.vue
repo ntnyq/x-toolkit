@@ -368,7 +368,7 @@ async function execute(
  * Handle available actions after manual playback attribution on the same event.
  * @param event - Focused video keydown.
  */
-function handleKey(event: KeyboardEvent) {
+function onKeyDown(event: KeyboardEvent) {
   const key = findPlayerKey(event, media)
 
   if (!key) {
@@ -396,7 +396,10 @@ function handleKey(event: KeyboardEvent) {
   } else if (key === 'm') {
     adjust()
   } else if (key === '[' || key === ']') {
-    const rate = findNextRate(media.playbackRate, key === ']')
+    const rate = findNextRate(
+      media.playbackRate,
+      key === ']' ? 'increase' : 'decrease',
+    )
 
     if (!current.vod || !rate) {
       return
@@ -482,8 +485,8 @@ watch(
     media.tabIndex = 0
     // X consumes keys during document capture. Listen earlier only while this
     // video owns focus, and release the listener before another target receives keys.
-    const focus = () => window.addEventListener('keydown', handleKey, true)
-    const blur = () => window.removeEventListener('keydown', handleKey, true)
+    const focus = () => window.addEventListener('keydown', onKeyDown, true)
+    const blur = () => window.removeEventListener('keydown', onKeyDown, true)
 
     media.addEventListener('focus', focus)
     media.addEventListener('blur', blur)
