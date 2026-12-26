@@ -14,6 +14,10 @@ import {
   updateHistory,
   updateVisitMedia,
 } from '~/features/browsing-history/utils/repository'
+import {
+  initializeReadPosts,
+  updateActivity,
+} from '~/features/browsing/repository'
 import 'fake-indexeddb/auto'
 import type { DownloadRecord } from '~/features/downloads/types'
 import type { Filters, Observation } from '~/schemas/browsing-history/model'
@@ -383,4 +387,19 @@ test('a scheduled sweep expires paused and disabled accounts across local midnig
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('seeds read marks once without restoring cleared history or copying new visits', async () => {
+  const viewerId = '909'
+
+  await enable(viewerId)
+  await recordVisit({ ...event, viewerId })
+  await initializeReadPosts(viewerId, 30)
+  const lookup = { action: 'lookup' as const, ids: [event.postId] }
+
+  expect(await updateActivity(viewerId, lookup)).toEqual([event.postId])
+  await updateActivity(viewerId, { action: 'clearRead' })
+  await initializeReadPosts(viewerId, 30)
+  expect(await updateActivity(viewerId, lookup)).toEqual([])
+  expect(await countVisits(viewerId, {})).toBe(1)
 })

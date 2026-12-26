@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { ActivitySchema } from '~/features/browsing/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import {
@@ -36,6 +37,7 @@ export type VisitMedia = v.InferOutput<typeof VisitMediaSchema>
  * Privileged requests are also checked against the sending surface in the background.
  */
 export const HistoryRequestSchema = v.variant('type', [
+  ActivitySchema,
   v.strictObject({ type: v.literal('visits-media'), event: VisitMediaSchema }),
   v.strictObject({ type: v.literal('visits-scope'), viewerId: PostIdSchema }),
   v.strictObject({

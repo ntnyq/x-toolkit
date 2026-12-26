@@ -17,6 +17,20 @@ const mock = vi.hoisted(() => ({
 
 vi.mock('#imports', () => ({
   browser: {
+    storage: {
+      local: {
+        async get() {
+          return {
+            reading: {
+              reader: true,
+              enabled: true,
+            },
+            'player.enabled': true,
+            'player.resume': 'auto',
+          }
+        },
+      },
+    },
     runtime: {
       id: 'test',
       getURL: (path: string) => `chrome-extension://test${path}`,
@@ -281,4 +295,72 @@ test('rechecks account at queue reservation and only links retries of verified t
   expect(await handleHistory(tasks, content, live)).toBe(false)
   expect(await getHistoryAdmission(content, -7)).toBeTypeOf('function')
   expect(await getHistoryAdmission(content, -8)).toBeUndefined()
+})
+
+test('activity requests verify viewer, allowed surface, timestamp and sender', async () => {
+  const viewerId = mock.viewer.viewerId
+  const request = {
+    type: 'visits-activity',
+    viewerId,
+    operation: { action: 'lookup', ids: ['123'] },
+  }
+
+  expect(await handleHistory(request, content)).toEqual([])
+
+  for (const sender of [
+    options,
+    { ...content, frameId: 3 },
+    { ...content, url: 'https://x.com/messages' },
+    { ...content, tab: { ...content.tab, incognito: true } },
+    { ...content, url: 'https://x.com/explore' },
+  ]) {
+    expect(await handleHistory(request, sender)).toBe(false)
+  }
+
+  expect(await handleHistory({ ...request, viewerId: '987' }, content)).toBe(
+    false,
+  )
+  const bookmark = {
+    ...request,
+    operation: { action: 'bookmark', id: '123', branch: '456', ratio: 0.5 },
+  }
+
+  expect(await handleHistory(bookmark, content)).toBe(true)
+  expect(await handleHistory({ ...bookmark, viewerId: '987' }, content)).toBe(
+    false,
+  )
+  expect(
+    await handleHistory(bookmark, {
+      ...content,
+      tab: { ...content.tab, incognito: true },
+    }),
+  ).toBe(false)
+  expect(
+    await handleHistory(
+      { ...request, operation: { action: 'position', id: '123' } },
+      content,
+    ),
+  ).toEqual({ branch: '456', ratio: 0.5 })
+  const operation = {
+    action: 'save',
+    id: '123',
+    postId: '321',
+    duration: 60,
+    time: 20,
+    at: Date.now() - 60000,
+  }
+
+  expect(await handleHistory({ ...request, operation }, content)).toBe(false)
+  expect(
+    await handleHistory(
+      { ...request, operation: { ...operation, at: Date.now() } },
+      content,
+    ),
+  ).toBe(true)
+  expect(
+    await handleHistory(
+      { ...request, operation: { action: 'resume', id: '123' } },
+      content,
+    ),
+  ).toBe(20)
 })

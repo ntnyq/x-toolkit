@@ -1,0 +1,113 @@
+import * as v from 'valibot'
+import { getSource } from '~/features/browsing-history/utils/viewer'
+import { ReaderSettingsSchema } from '~/features/reader/settings'
+import { PostIdSchema } from '~/schemas/shared/identity'
+import { SafeIntegerSchema } from '~/schemas/shared/number'
+
+/**
+ * Opt-in display and exposure rules shared by settings and timeline tabs.
+ */
+export const ReadingSchema = v.object({
+  reader: v.fallback(v.boolean(), false),
+  layout: v.fallback(ReaderSettingsSchema, v.parse(ReaderSettingsSchema, {})),
+  enabled: v.fallback(v.boolean(), false),
+  display: v.fallback(v.picklist(['badge', 'dim', 'collapse']), 'badge'),
+  dwell: v.fallback(v.picklist([1, 1.5, 3, 5]), 1.5),
+  days: v.fallback(v.picklist([7, 30, 90]), 30),
+  home: v.fallback(v.boolean(), true),
+  lists: v.fallback(v.boolean(), true),
+  search: v.fallback(v.boolean(), false),
+  profile: v.fallback(v.boolean(), false),
+  bookmarks: v.fallback(v.boolean(), false),
+  detail: v.fallback(v.boolean(), false),
+})
+
+/**
+ * Seconds within a finite, non-live video.
+ */
+const seconds = v.pipe(v.number(), v.finite(), v.minValue(0))
+/**
+ * Progress is identified by media ID or the post and one-based position.
+ */
+const media = v.pipe(v.string(), v.regex(/^\d{1,25}(?:-\d{1,3})?$/))
+
+/**
+ * Branch selection and normalized progress contain no readable content.
+ */
+export const ReaderPositionSchema = v.object({
+  branch: PostIdSchema,
+  ratio: v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(1)),
+})
+/**
+ * Bounded operations accepted from a verified X tab.
+ */
+export const ActivitySchema = v.strictObject({
+  type: v.literal('visits-activity'),
+  viewerId: PostIdSchema,
+  operation: v.variant('action', [
+    v.strictObject({
+      action: v.picklist(['lookup', 'mark', 'unmark']),
+      ids: v.pipe(v.array(PostIdSchema), v.nonEmpty(), v.maxLength(500)),
+    }),
+    v.strictObject({ action: v.literal('position'), id: PostIdSchema }),
+    v.strictObject({
+      action: v.literal('bookmark'),
+      id: PostIdSchema,
+      ...ReaderPositionSchema.entries,
+    }),
+    v.strictObject({ action: v.literal('resume'), id: media }),
+    v.strictObject({
+      action: v.literal('save'),
+      id: media,
+      postId: PostIdSchema,
+      time: seconds,
+      duration: seconds,
+      at: SafeIntegerSchema,
+    }),
+    v.strictObject({ action: v.literal('clearRead') }),
+  ]),
+})
+
+/**
+ * The operation payload excludes the account verified by the background.
+ */
+export type Activity = v.InferOutput<typeof ActivitySchema>['operation']
+
+/**
+ * Exclude the opening seconds and the completion window.
+ * @param time - Elapsed seconds.
+ * @param duration - Total seconds.
+ * @returns Whether a position is worth restoring.
+ */
+export function canResume(time: number, duration: number) {
+  return (
+    Number.isFinite(duration)
+    && duration >= 30
+    && time >= 5
+    && duration - time >= 5
+    && time < duration * 0.95
+  )
+}
+
+/**
+ * Distinguish lists and bookmarks without persisting navigation URLs.
+ * @param url - Current public X route.
+ * @returns Configurable surface, if any.
+ */
+export function getReadingSource(url: string) {
+  const source = getSource(url)
+
+  if (source !== 'other') {
+    return source
+  }
+
+  const path = new URL(url).pathname
+
+  if (/^\/i\/lists\/\d+\/?$/.test(path)) {
+    return 'lists'
+  }
+
+  if (/^\/(?:i\/)?bookmarks(?:\/|$)/.test(path)) {
+    return 'bookmarks'
+  }
+}

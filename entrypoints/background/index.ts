@@ -6,6 +6,7 @@ import {
   expireVisits,
   pruneDownloadLinks,
 } from '~/features/browsing-history/utils/repository'
+import { expireActivity } from '~/features/browsing/clear'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import {
   createImageDownloadRequest,
@@ -135,7 +136,7 @@ export default defineBackground(() => {
   const expiryAlarm = 'expire-browsing-history'
 
   function expireHistory() {
-    return expireVisits().catch(error =>
+    return Promise.all([expireVisits(), expireActivity()]).catch(error =>
       log.warn('Could not expire visits', error),
     )
   }

@@ -15,6 +15,12 @@ import {
   updateVisitMedia,
 } from '~/features/browsing-history/utils/repository'
 import { getSource } from '~/features/browsing-history/utils/viewer'
+import { clearReadRecords } from '~/features/browsing/clear'
+import { getReadingSource, ReadingSchema } from '~/features/browsing/model'
+import {
+  initializeReadPosts,
+  updateActivity,
+} from '~/features/browsing/repository'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import { HistoryRequestSchema } from '~/schemas/browsing-history/messages'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
@@ -204,7 +210,11 @@ export async function handleHistory(
     return task ? openTimeline(tab.viewerId, task.postId) : false
   }
 
-  if (request.type === 'visits-scope' || 'event' in request) {
+  if (
+    request.type === 'visits-scope'
+    || request.type === 'visits-activity'
+    || 'event' in request
+  ) {
     if (!content) {
       return false
     }
@@ -213,6 +223,68 @@ export async function handleHistory(
 
     if (!tab) {
       return false
+    }
+
+    if (request.type === 'visits-activity') {
+      const { operation, viewerId } = request
+
+      if (tab.viewerId !== viewerId || tab.source !== source) {
+        return false
+      }
+
+      if (operation.action === 'resume' || operation.action === 'save') {
+        const values = await browser.storage.local.get([
+          'player.enabled',
+          'player.resume',
+        ])
+
+        if (
+          values['player.enabled'] !== true
+          || !['auto', 'ask'].includes(String(values['player.resume']))
+          || (operation.action === 'save'
+            && Math.abs(Date.now() - operation.at) > 30000)
+        ) {
+          return false
+        }
+
+        return updateActivity(viewerId, operation)
+      }
+
+      const prefs = v.parse(
+        ReadingSchema,
+        (await browser.storage.local.get('reading'))['reading'] ?? {},
+      )
+
+      if (operation.action === 'position' || operation.action === 'bookmark') {
+        if (!prefs.reader || !prefs.layout.remember || sender.tab?.incognito) {
+          return false
+        }
+
+        return updateActivity(viewerId, operation)
+      }
+
+      const surface = route && getReadingSource(route)
+
+      if (
+        !prefs.enabled
+        || !surface
+        || !prefs[surface]
+        || (!sender.tab?.active && operation.action !== 'lookup')
+      ) {
+        return false
+      }
+
+      if (operation.action === 'clearRead') {
+        await clearReadRecords(viewerId)
+
+        return true
+      }
+
+      // A menu action can race the initial lookup. Finish importing before
+      // applying an explicit unmark so a late import cannot undo it.
+      await initializeReadPosts(viewerId, prefs.days)
+
+      return updateActivity(viewerId, operation, prefs.days)
     }
 
     if (request.type === 'visits-scope') {
