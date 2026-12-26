@@ -1,22 +1,18 @@
 <script lang="ts" setup>
-import {
-  BadgeCheck,
-  Bell,
-  Building2,
-  ChartNoAxesColumn,
-  Heart,
-  House,
-  MessageCircle,
-  Radio,
-  Repeat2,
-  Search,
-  Users,
-} from '@lucide/vue'
+import { CircleEllipsis, House, Settings } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
+import mountain from '~/assets/images/mountain.svg'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
-import { canHideAds } from '../composables/useCleanupPreferences'
-import { recommendedRules, sidebarModules } from '../constants/cleanup'
+import { cleanupFields } from '../composables/useCleanupPreferences'
+import {
+  cleanupIcons,
+  moreMenuItems,
+  navigationLinks,
+  recommendedRules,
+} from '../constants/cleanup'
+import CleanupFeedPreview from './CleanupFeedPreview.vue'
+import CleanupSidebarPreview from './CleanupSidebarPreview.vue'
 import type { CleanupField } from '../composables/useCleanupPreferences'
 import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 
@@ -51,24 +47,51 @@ const view = shallowRef('after')
 /**
  * Wider post details replace the sidebar when inspecting individual controls.
  */
-const overview = computed(
-  () =>
-    !props.group
-    || props.group === 'rightColumn'
-    || props.group === 'navigation',
+const overview = computed(() => !props.group || props.group === 'rightColumn')
+
+/**
+ * Leave the More trigger in view below the popup in the shorter menu preview.
+ */
+const previewLinks = computed(() =>
+  props.group === 'moreMenu' ? navigationLinks.slice(0, 4) : navigationLinks,
 )
 
 /**
- * @param key - Rule corresponding to one illustrated UI element.
- * @returns Whether the element remains in the simulated page.
+ * Resolve the comparison once for all scenes, including the first-run preset.
  */
-function isVisible(key: CleanupRule) {
-  return (
-    view.value === 'before'
-    || !(props.suggest
+const visible = computed(() => {
+  const items = new Set<CleanupRule>()
+
+  for (const key of cleanupFields) {
+    if (key === 'enabled') {
+      continue
+    }
+
+    const hidden = props.suggest
       ? recommendedRules.includes(key)
-      : props.preferences[key])
-  )
+      : props.preferences[key]
+
+    if (view.value === 'before' || !hidden) {
+      items.add(key)
+    }
+  }
+
+  return items
+})
+
+/**
+ * Reserve the full scene height for each editor, independent of the active rules.
+ * Longer translations and experimental cards scroll within the preview.
+ */
+const previewHeights: Record<CleanupGroup['id'], string> = {
+  actions: 'h-74',
+  badges: 'h-68',
+  moreMenu: 'h-67',
+  navigation: 'h-122 max-sm:h-128',
+  profile: 'h-88',
+  rightColumn: 'h-110',
+  spaces: 'h-72',
+  timeline: 'h-110',
 }
 
 watch(
@@ -106,201 +129,151 @@ watch(
     </figcaption>
     <div
       aria-hidden="true"
-      class="relative mx-3 flex min-h-55 justify-center overflow-hidden rounded-t-lg border border-b-0 bg-background text-[11px]/4 sm:mx-6"
+      class="relative mx-3 flex justify-center overflow-hidden rounded-t-lg border border-b-0 bg-background text-[11px]/4 sm:mx-6"
     >
       <div
-        v-if="overview"
-        class="grid shrink-0 content-start justify-items-center gap-2.5 px-2 py-3 sm:px-5"
+        :key="group ?? view"
+        :class="group ? previewHeights[group] : 'h-120'"
+        class="@container flex w-full min-w-0 justify-center overflow-y-auto"
       >
-        <b class="text-base">𝕏</b><House class="size-4" /><Bell
-          class="size-4"
-        />
-        <span
-          v-if="isVisible('navGrok')"
-          class="font-bold"
-          >Grok</span
-        >
-        <span
-          v-if="isVisible('navPremium')"
-          class="font-bold"
-          >𝕏+</span
-        >
-        <Users
-          v-if="isVisible('navCommunities')"
-          class="size-4"
-        />
-      </div>
-      <div class="min-w-0 max-w-100 flex-1 space-y-2 border-x p-3">
         <div
-          v-if="(group === 'spaces' || !group) && isVisible('homeSpaces')"
-          class="flex items-center gap-1.5 rounded-md bg-violet-500/10 px-2 py-1 text-violet-600 dark:text-violet-300"
-        >
-          <Radio class="size-3.5" /> Space · Orbit
-        </div>
-        <div class="flex flex-wrap items-center gap-1">
-          <span
-            :class="
-              isVisible('spaceRings') && group === 'spaces'
-                ? 'ring-2 ring-violet-500 ring-offset-1'
-                : ''
-            "
-            class="mr-1 size-6 rounded-full bg-linear-to-tr from-indigo-600 via-blue-400 to-amber-100"
-          />
-          <strong>Orbit</strong>
-          <BadgeCheck
-            v-if="isVisible('blueChecks')"
-            class="size-3.5 fill-sky-500 text-white"
-          />
-          <Building2
-            v-if="isVisible('affiliations')"
-            class="size-3.5 rounded-sm bg-foreground p-0.5 text-background"
-          />
-          <span class="hidden text-muted-foreground sm:inline">@orbit</span>
-          <span
-            v-if="group === 'profile' && isVisible('subscribeButton')"
-            class="ml-auto rounded-full bg-foreground px-2 py-1 text-background"
-            >{{ i18n.t('cleanup.subscribe') }}</span
-          >
-        </div>
-        <div
-          v-if="group === 'profile'"
-          class="flex gap-5 border-b pb-1"
-        >
-          <b>{{ i18n.t('cleanup.posts') }}</b
-          ><span v-if="isVisible('subscriberTab')">{{
-            i18n.t('cleanup.subscribers')
-          }}</span>
-        </div>
-        <div class="h-1.5 w-4/5 rounded-full bg-foreground/20" />
-        <svg
-          :class="
-            group === 'spaces' || (!group && isVisible('homeSpaces'))
-              ? 'h-14'
-              : 'h-20'
-          "
-          viewBox="0 0 320 88"
-          preserveAspectRatio="xMidYMid slice"
-          class="w-full rounded-md"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <linearGradient
-              id="orbit-sky"
-              x2="0"
-              y2="1"
-            >
-              <stop stop-color="#8ab7ec" />
-              <stop
-                offset=".7"
-                stop-color="#ffd0aa"
-              />
-              <stop
-                offset="1"
-                stop-color="#ffe5b5"
-              />
-            </linearGradient>
-          </defs>
-          <path
-            fill="url(#orbit-sky)"
-            d="M0 0H320V88H0Z"
-          />
-          <circle
-            cx="208"
-            cy="35"
-            r="16"
-            fill="#fff6d9"
-          />
-          <path
-            fill="#8b93c6"
-            d="M0 54L39 29 69 48 109 19 144 41 158 35 192 53 244 38 260 44 294 27 320 39V88H0Z"
-          />
-          <path
-            fill="#536ca4"
-            d="M0 31L26 39 53 51 81 43 138 57 189 60 227 55 288 40 320 30V88H0Z"
-          />
-          <path
-            fill="#92bee2"
-            d="M0 60H320V88H0Z"
-          />
-          <path
-            fill="#ffdcbd"
-            d="M180 60H227L200 63 216 65 183 69 201 66 192 64 211 62Z"
-          />
-          <path
-            fill="#243961"
-            d="M0 44L47 57 90 62 144 78 173 88H0ZM320 38L294 50 263 58 248 64 228 67 320 70Z"
-          />
-          <path
-            fill="#142747"
-            d="M0 58L16 64 22 39 28 65 40 68 47 49 53 71 116 88H0ZM320 55L304 65 298 43 293 67 268 71 245 80 205 88H320Z"
-          />
-        </svg>
-        <div class="flex items-center justify-between text-muted-foreground">
-          <MessageCircle class="size-3.5" /><Repeat2 class="size-3.5" /><Heart
-            class="size-3.5"
-          /><span
-            v-if="isVisible('views')"
-            class="flex gap-1"
-            ><ChartNoAxesColumn class="size-3.5" />2.4K</span
-          ><b v-if="isVisible('postGrok')">Grok</b>
-        </div>
-        <div
-          v-if="group === 'spaces' && isVisible('spaceCards')"
-          class="rounded-md bg-violet-600 p-2 text-white"
-        >
-          Space · Orbit Live
-        </div>
-        <div
-          v-if="group === 'badges'"
-          class="flex items-center gap-1 border-t pt-2"
-        >
-          Studio
-          <BadgeCheck
-            v-if="isVisible('officialChecks')"
-            class="size-4 fill-amber-500 text-white"
-          /><span class="ml-4"
-            >City
-            <BadgeCheck
-              v-if="isVisible('officialChecks')"
-              class="inline size-4 fill-slate-500 text-white"
-          /></span>
-        </div>
-        <div
-          v-if="group === 'timeline' || !group"
-          class="flex flex-wrap gap-2 text-muted-foreground"
-        >
-          <span v-if="isVisible('recommendations')">{{
-            i18n.t('cleanup.suggestions')
-          }}</span>
-          <span v-if="isVisible('liveCards')">{{
-            i18n.t('cleanup.sidebarLive')
-          }}</span>
-          <span v-if="canHideAds && isVisible('ads')">{{
-            i18n.t('cleanup.promoted')
-          }}</span>
-        </div>
-      </div>
-      <div
-        v-if="overview && isVisible('sidebar')"
-        class="w-[30%] space-y-1.5 p-2 text-[10px] sm:p-3 sm:text-[11px]"
-      >
-        <div class="rounded-full bg-muted px-2 py-1">
-          <Search class="size-3.5" />
-        </div>
-        <template
-          v-for="key in sidebarModules"
-          :key
+          v-if="group === 'navigation' || group === 'moreMenu'"
+          class="relative flex w-full min-w-0 justify-center"
         >
           <div
-            v-if="isVisible(key)"
-            class="truncate rounded-sm bg-muted/70 px-1.5 py-0.5"
+            class="flex w-10 shrink-0 flex-col px-1 py-2 text-xs/5 @min-[480px]:w-46 @min-[480px]:px-3"
           >
-            {{ i18n.t(`cleanup.${key}`) }}
+            <span class="px-2 text-lg font-bold">𝕏</span>
+            <strong class="flex items-center gap-3 px-2 py-1">
+              <House class="size-4 shrink-0 fill-current" />
+              <span class="hidden @min-[480px]:inline">{{
+                i18n.t('cleanup.navHome')
+              }}</span>
+            </strong>
+            <template
+              v-for="key in previewLinks"
+              :key
+            >
+              <span
+                v-if="visible.has(key)"
+                class="flex items-center gap-3 px-2 py-1"
+              >
+                <component
+                  :is="cleanupIcons[key]"
+                  class="size-4 shrink-0"
+                />
+                <span class="hidden @min-[480px]:inline">{{
+                  i18n.t(`cleanup.${key}`)
+                }}</span>
+              </span>
+            </template>
+            <span
+              :class="{ 'mt-auto bg-muted font-bold': group === 'moreMenu' }"
+              class="flex items-center gap-3 rounded-full px-2 py-1"
+            >
+              <CircleEllipsis class="size-4 shrink-0" />
+              <span class="hidden @min-[480px]:inline">{{
+                i18n.t('cleanup.navMore')
+              }}</span>
+            </span>
+            <template v-if="group === 'navigation'">
+              <strong
+                v-if="visible.has('navPost')"
+                class="mt-2 rounded-full bg-foreground p-2 text-center text-background"
+              >
+                <component
+                  :is="cleanupIcons.navPost"
+                  class="size-4 @min-[480px]:hidden"
+                />
+                <span class="hidden @min-[480px]:inline">{{
+                  i18n.t('cleanup.navPost')
+                }}</span>
+              </strong>
+              <div class="mt-auto flex items-center gap-2 pt-2">
+                <img
+                  :src="mountain"
+                  class="size-8 rounded-full"
+                  alt=""
+                />
+                <span class="hidden @min-[480px]:grid"
+                  ><b>Orbit</b
+                  ><span class="text-muted-foreground">@orbit</span></span
+                >
+              </div>
+            </template>
+          </div>
+          <CleanupFeedPreview
+            :group
+            :visible
+            class="flex-1"
+          />
+          <div
+            v-if="group === 'moreMenu'"
+            class="absolute bottom-11 left-2 z-10 grid max-h-55 w-52 max-w-[95%] gap-0.5 overflow-y-auto rounded-xl border bg-background py-1 text-xs/5 font-semibold shadow-lg"
+          >
+            <template
+              v-for="key in moreMenuItems"
+              :key
+            >
+              <span
+                v-if="visible.has(key)"
+                class="flex items-center gap-3 px-3 py-1"
+              >
+                <component
+                  :is="cleanupIcons[key]"
+                  class="size-4 shrink-0"
+                />
+                {{ i18n.t(`cleanup.${key}`) }}
+              </span>
+            </template>
+            <span class="flex items-center gap-3 px-3 py-1">
+              <Settings class="size-4 shrink-0" />
+              {{ i18n.t('cleanup.navSettings') }}
+            </span>
+          </div>
+        </div>
+        <template v-else>
+          <div
+            v-if="overview"
+            class="hidden shrink-0 flex-col items-center gap-3 px-3 py-2 @min-[480px]:flex"
+          >
+            <b class="text-base">𝕏</b>
+            <House class="size-4 fill-current" />
+            <template
+              v-for="key in navigationLinks"
+              :key
+            >
+              <component
+                v-if="visible.has(key)"
+                :is="cleanupIcons[key]"
+                class="size-4"
+              />
+            </template>
+            <CircleEllipsis class="size-4" />
+          </div>
+          <div
+            class="flex min-w-0 flex-1 flex-col justify-start @min-[480px]:flex-row @min-[480px]:justify-center"
+          >
+            <CleanupFeedPreview
+              :group
+              :visible
+              :class="{
+                'hidden @min-[480px]:block':
+                  group === 'rightColumn' && visible.has('sidebar'),
+              }"
+              class="shrink-0 @min-[480px]:shrink"
+            />
+            <CleanupSidebarPreview
+              v-if="overview && visible.has('sidebar')"
+              :visible
+            />
           </div>
         </template>
       </div>
       <span
-        v-if="overview && isVisible('floatingGrok')"
+        v-if="
+          (overview || group === 'navigation') && visible.has('floatingGrok')
+        "
         class="absolute right-2 bottom-2 rounded-full bg-foreground px-2 py-1 font-semibold text-background"
         >Grok</span
       >

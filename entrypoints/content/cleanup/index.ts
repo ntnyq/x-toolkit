@@ -1,7 +1,7 @@
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { getBadgeSelectors } from './badges'
 import { getLiveModules } from './broadcasts'
-import { getNavigationSelectors } from './navigation'
+import { collectNavigationRows, getNavigationSelectors } from './navigation'
 import { createPlaybackGuard } from './playback'
 import { getProfileSelectors } from './profile'
 import { getSidebarSelectors } from './sidebar'
@@ -11,7 +11,7 @@ import type { ContentScriptContext } from '#imports'
 import type { Preferences } from './types'
 
 /**
- * Mark hidden rows and sidebar modules for media and player observers.
+ * Mark hidden rows, navigation controls and sidebar modules for media and player observers.
  */
 const rowAttribute = 'data-x-toolkit-hidden'
 
@@ -34,8 +34,9 @@ export function buildCleanupStyles(
     return ''
   }
 
+  const navigation = getNavigationSelectors(flags)
   const hidden = [
-    ...getNavigationSelectors(flags),
+    ...navigation,
     ...getBadgeSelectors(flags),
     ...getSpaceSelectors(flags, home),
   ]
@@ -80,6 +81,7 @@ export function buildCleanupStyles(
     || flags.recommendations
     || flags.liveCards
     || flags.sidebarLive
+    || navigation.length
   ) {
     hidden.push(`[${rowAttribute}]`)
   }
@@ -177,6 +179,8 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
     }
 
     const next = home ? getHiddenRows(flags) : new Set<Element>()
+
+    collectNavigationRows(flags, next)
 
     if (reading && flags.sidebarLive && !hideSidebar) {
       for (const module of getLiveModules()) {

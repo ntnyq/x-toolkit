@@ -403,7 +403,10 @@ test('quick cleanup activates the preset in one write without changing unrelated
       ['enabled', ...recommendedRules].map(key => [`cleanup.${key}`, true]),
     ),
   )
-  expect(recommendedRules).toHaveLength(12)
+  expect(recommendedRules).toHaveLength(15)
+  expect(recommendedRules).toEqual(
+    expect.arrayContaining(['navCreatorStudio', 'navBusiness', 'navAds']),
+  )
 
   for (const rule of [
     'ads',
@@ -512,4 +515,102 @@ test('playback ignores unrelated markers and rechecks hidden videos leaving pict
   fire('play')
   expect(video.pause).toHaveBeenCalledOnce()
   invalidate()
+})
+
+test('navigation switches match individual links, including icon-only and portaled variants', () => {
+  const document = setup(`
+    <header><nav>
+      <a href="/home"></a><button>More</button>
+      <a id="navExplore" href="/explore"></a>
+      <a id="navNotifications" href="/notifications"></a>
+      <a id="navFollow" href="/i/connect_people"></a>
+      <a id="navChat" href="/i/chat"></a>
+      <a id="navCalls" href="/i/calls"></a>
+      <a id="navHistory" href="/i/history"></a>
+      <a id="navArticles" href="/i/articles"></a>
+      <a id="navProfile" data-testid="AppTabBar_Profile_Link" href="/example"></a>
+      <a id="navCommunities" href="/example/communities"></a>
+    </nav><a id="navPost" href="/compose/post"></a></header>
+    <div role="menu">
+      <a href="/settings/account">Settings and privacy</a>
+      <a id="navLists" href="/example/lists"></a>
+      <a id="navCommunitiesMenu" href="/i/communities"></a>
+      <a id="navCreatorStudio" href="/i/creator-studio"></a>
+      <a id="navBusiness" href="/i/business"></a>
+      <a id="navAds" href="https://ads.x.com/"></a>
+      <a id="navSpace" href="/i/spaces/start"></a>
+    </div>
+    <article><a href="/explore"></a><a href="/compose/post"></a></article>
+    <div role="menu"><a href="/example/lists"></a></div>
+  `)
+
+  for (const { id } of document.querySelectorAll(
+    '[id^="nav"]:not([id$="Menu"])',
+  )) {
+    const css = buildCleanupStyles(
+      { ...defaults, enabled: true, [id]: true },
+      false,
+    )
+    const matches = document.querySelectorAll(css.split('{')[0]!)
+
+    expect(Array.from(matches, item => item.id)).toEqual(
+      id === 'navCommunities' ? [id, 'navCommunitiesMenu'] : [id],
+    )
+  }
+})
+
+test('button-only More items follow late mounts, individual changes and pause', () => {
+  const document = setup('<div role="menu"><button>Ads</button></div>')
+  const cleanup = createInterfaceCleanup()
+  const selected = { ...defaults, enabled: true, navAds: true, navSpace: true }
+
+  cleanup.scan([], selected)
+  const menu = document.createElement('div')
+
+  menu.setAttribute('role', 'menu')
+  menu.innerHTML =
+    '<button role="menuitem">Ads</button><button>Create your Space</button><button>Business</button><button>Settings and privacy</button>'
+  document.body.append(menu)
+  const hidden = () =>
+    Array.from(
+      document.querySelectorAll(`[${marker}]`),
+      item => item.textContent,
+    )
+
+  cleanup.scan([], selected)
+  expect(hidden()).toEqual(['Ads', 'Create your Space'])
+  cleanup.scan([], { ...selected, navSpace: false })
+  expect(hidden()).toEqual(['Ads'])
+  cleanup.scan([], defaults)
+  expect(hidden()).toEqual([])
+  cleanup.scan([], selected)
+  expect(hidden()).toEqual(['Ads', 'Create your Space'])
+  cleanup.clear()
+  expect(hidden()).toEqual([])
+})
+
+test('standalone navigation and localized menu buttons leave unrelated actions intact', () => {
+  const document = setup(`
+    <nav><a href="/home">Home</a><button>Calls</button><button>More</button></nav>
+    <article><button>Calls</button></article>
+    <div data-slot="xds-menu-content">
+      <button>创作者工作室</button><button>商业服务</button><button>设置与隐私</button>
+    </div>
+    <div role="menu"><button>商业服务</button></div>
+  `)
+  const cleanup = createInterfaceCleanup()
+
+  cleanup.scan([], {
+    ...defaults,
+    enabled: true,
+    navCalls: true,
+    navBusiness: true,
+  })
+  expect(
+    Array.from(
+      document.querySelectorAll(`[${marker}]`),
+      item => item.textContent,
+    ),
+  ).toEqual(['Calls', '商业服务'])
+  cleanup.clear()
 })

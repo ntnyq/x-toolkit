@@ -21,7 +21,11 @@ import {
   cleanupFields,
   useCleanupPreferences,
 } from '../composables/useCleanupPreferences'
-import { cleanupGroups, recommendedRules } from '../constants/cleanup'
+import {
+  cleanupGroups,
+  cleanupIcons,
+  recommendedRules,
+} from '../constants/cleanup'
 import CleanupPreview from './CleanupPreview.vue'
 import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 
@@ -158,8 +162,9 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
         </h2>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Reserve the pause button's space when the first or last rule changes. -->
         <HintTooltip
-          v-if="selected.length || paused"
+          v-if="group || selected.length || paused"
           :text="
             i18n.t(
               preferences.enabled ? 'cleanup.pauseHint' : 'cleanup.resumeHint',
@@ -167,6 +172,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           "
           ><Button
             @click="save(['enabled', !preferences.enabled])"
+            :class="{ invisible: !selected.length && !paused }"
             :disabled="!ready"
             variant="outline"
             ><UiIcon :name="preferences.enabled ? 'pause' : 'play'" />{{
@@ -221,16 +227,19 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           :key
           class="flex items-center justify-between gap-3 py-3.5"
         >
-          <span class="grid gap-1"
+          <component
+            :is="cleanupIcons[key]"
+            class="size-4.5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span class="grid min-w-0 flex-1 gap-1"
             >{{ i18n.t(`cleanup.${key}`) }}
             <span
-              v-if="key === 'sidebar' || key === 'ads'"
+              v-if="
+                key === 'sidebar' || key === 'ads' || key === 'navCommunities'
+              "
               class="text-xs text-muted-foreground"
-              >{{
-                i18n.t(
-                  key === 'ads' ? 'cleanup.adsHint' : 'cleanup.sidebarHint',
-                )
-              }}</span
+              >{{ i18n.t(`cleanup.${key}Hint`) }}</span
             >
           </span>
           <Switch

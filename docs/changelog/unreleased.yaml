@@ -1,2 +1,29 @@
 baseTag: v0.0.13
-changes: []
+changes:
+  - id: navigation-cleanup
+    type: changelog.feature
+    messages:
+      en: Hide individual links in the left navigation and More menu. Quick cleanup now also hides the Creator Studio, Business and Ads shortcuts.
+      zh_CN: 可逐项隐藏左侧导航和「更多」菜单中的入口。「一键精简」还会隐藏创作者工作室、商业服务和广告入口。
+      zh_TW: 可逐項隱藏左側導覽和「更多」選單中的入口。「一鍵精簡」也會隱藏創作者工作室、商業服務和廣告入口。
+      ja: 左側のナビゲーションと「もっと見る」メニューの項目を個別に非表示にできます。おすすめの設定では、クリエイタースタジオ、ビジネス、広告へのリンクも非表示になります。
+      ko: 왼쪽 탐색 메뉴와 더 보기 메뉴의 항목을 개별적으로 숨길 수 있습니다. 추천 설정을 적용하면 크리에이터 스튜디오, 비즈니스, 광고 바로가기도 숨겨집니다.
+    paths:
+      - entrypoints/content/cleanup/navigation.ts
+      - features/preferences/constants/cleanup.ts
+      - features/preferences/composables/useCleanupPreferences.ts
+    commits: []
+  - id: cleanup-category-previews
+    type: changelog.improvement
+    messages:
+      en: Preview each cleanup category in a layout that mirrors X. Icons help identify items, and switches stay in place as the preview updates.
+      zh_CN: 各分类按 X 的布局预览精简效果，隐藏项目配有对应图标。预览更新时，开关列表保持原位。
+      zh_TW: 各分類依照 X 的版面預覽精簡效果，隱藏項目附有對應圖示。預覽更新時，開關清單保持原位。
+      ja: X のレイアウトに沿って、カテゴリごとに変更をプレビューできます。各項目にアイコンが付き、プレビューの更新時もスイッチの位置が変わりません。
+      ko: X 화면 구성에 맞춰 카테고리별로 변경 사항을 미리 볼 수 있습니다. 각 항목에 아이콘이 표시되며 미리보기가 바뀌어도 스위치 위치는 그대로 유지됩니다.
+    paths:
+      - features/preferences/components/CleanupPreview.vue
+      - features/preferences/components/CleanupFeedPreview.vue
+      - features/preferences/components/CleanupSidebarPreview.vue
+      - features/preferences/components/CleanupSettings.vue
+    commits: []

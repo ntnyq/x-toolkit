@@ -362,10 +362,29 @@ cleanup:
   inherited: 已保留各模块的设置，显示右侧栏后可继续调整。
   items: 隐藏项目
   liveCards: 首页时间线的直播推荐卡片
+  moreMenu: 更多菜单
+  navAds: 广告
+  navArticles: 文章
+  navBusiness: 商业服务
+  navCalls: 通话
+  navChat: 聊天
   navCommunities: 社群
+  navCommunitiesHint: 同时隐藏左侧导航中的社群入口。
+  navCreatorStudio: 创作者工作室
+  navExplore: 探索
+  navFollow: 关注
   navGrok: Grok
+  navHistory: 历史记录
+  navHome: 首页
+  navLists: 列表
+  navMore: 更多
+  navNotifications: 通知
+  navPost: 发帖
   navPremium: Premium
-  navigation: 导航与浮动入口
+  navProfile: 个人资料
+  navSettings: 设置与隐私
+  navSpace: 创建空间
+  navigation: 左侧导航与浮动入口
   news: 今日新闻
   officialChecks: 金色和灰色认证标志
   pause: 暂停
@@ -373,7 +392,7 @@ cleanup:
   paused: 已暂停，保留当前选择。
   postGrok: Grok 按钮
   posts: 帖子
-  presetHint: 隐藏推荐内容、Premium 和 Grok 入口，保留已有选择。
+  presetHint: 隐藏推荐内容及 Premium、Grok、创作者工作室、商业服务和广告入口，保留已有选择。
   preview: 效果预览（模拟）
   profile: 个人主页
   promoted: 广告
@@ -385,6 +404,18 @@ cleanup:
   resume: 继续
   resumeHint: 按已保存的配置继续精简界面。
   rightColumn: 右侧栏
+  sample:
+    city: 海滨步道已重新开放。
+    coast: 海边的最后一缕夕阳。
+    followers: 关注者
+    following: 正在关注
+    forYou: 为你推荐
+    listen: 收听直播
+    media: 媒体
+    photography: 海岸摄影分享
+    replies: 回复
+    search: 搜索
+    studio: 新一期海岸摄影集已发布。
   showAll: 全部显示
   sidebar: 隐藏整个右侧栏
   sidebarHint: 同时隐藏搜索框，主栏宽度保持不变。

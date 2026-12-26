@@ -362,10 +362,29 @@ cleanup:
   inherited: 已保留各模組的設定，顯示右側欄後可繼續調整。
   items: 隱藏項目
   liveCards: 首頁時間軸的直播推薦卡片
+  moreMenu: 更多選單
+  navAds: 廣告
+  navArticles: 文章
+  navBusiness: 商業服務
+  navCalls: 通話
+  navChat: 聊天
   navCommunities: 社群
+  navCommunitiesHint: 同時隱藏左側導覽中的社群入口。
+  navCreatorStudio: 創作者工作室
+  navExplore: 探索
+  navFollow: 跟隨
   navGrok: Grok
+  navHistory: 歷史記錄
+  navHome: 首頁
+  navLists: 列表
+  navMore: 更多
+  navNotifications: 通知
+  navPost: 發文
   navPremium: Premium
-  navigation: 導覽與浮動入口
+  navProfile: 個人資料
+  navSettings: 設定和隱私
+  navSpace: 建立音訊空間
+  navigation: 左側導覽與浮動入口
   news: 今日新聞
   officialChecks: 金色和灰色認證標誌
   pause: 暫停
@@ -373,7 +392,7 @@ cleanup:
   paused: 已暫停，保留目前選項。
   postGrok: Grok 按鈕
   posts: 貼文
-  presetHint: 隱藏推薦內容、Premium 和 Grok 入口，保留現有選擇。
+  presetHint: 隱藏推薦內容及 Premium、Grok、創作者工作室、商業服務和廣告入口，保留現有選擇。
   preview: 效果預覽（模擬）
   profile: 個人檔案
   promoted: 廣告
@@ -385,6 +404,18 @@ cleanup:
   resume: 繼續
   resumeHint: 依照已儲存的設定繼續精簡介面。
   rightColumn: 右側欄
+  sample:
+    city: 濱海步道已重新開放。
+    coast: 海邊的最後一抹夕陽。
+    followers: 跟隨者
+    following: 正在跟隨
+    forYou: 為你推薦
+    listen: 收聽直播
+    media: 媒體
+    photography: 海岸攝影分享
+    replies: 回覆
+    search: 搜尋
+    studio: 最新一期海岸攝影集已發布。
   showAll: 全部顯示
   sidebar: 隱藏整個右側欄
   sidebarHint: 同時隱藏搜尋框，主欄寬度保持不變。

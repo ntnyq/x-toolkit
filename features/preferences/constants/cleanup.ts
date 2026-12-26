@@ -1,13 +1,41 @@
 import {
+  AudioLines,
   BadgeCheck,
+  Bell,
+  Bookmark,
+  Building2,
+  ChartNoAxesColumn,
+  CircleDotDashed,
   Columns2,
+  Crown,
+  Ellipsis,
+  FilePenLine,
+  HeartHandshake,
+  Link2,
   List,
+  Megaphone,
   MessageCircle,
+  Newspaper,
+  NotepadText,
+  Orbit,
   PanelRight,
+  PenLine,
+  Phone,
   Radio,
+  RadioTower,
+  Rocket,
+  Search,
+  ShieldCheck,
+  SquareArrowOutUpRight,
+  TrendingUp,
+  TvMinimalPlay,
   UserRound,
+  UserRoundPlus,
+  UsersRound,
+  Zap,
 } from '@lucide/vue'
 import { canHideAds } from '../composables/useCleanupPreferences'
+import type { LucideIcon } from '@lucide/vue'
 import type { CleanupField } from '../composables/useCleanupPreferences'
 
 /**
@@ -29,6 +57,9 @@ export const recommendedRules: readonly CleanupRule[] = [
   'homeSpaces',
   'navGrok',
   'navPremium',
+  'navCreatorStudio',
+  'navBusiness',
+  'navAds',
   'postGrok',
   'floatingGrok',
 ]
@@ -44,6 +75,79 @@ export const sidebarModules = [
   'subscription',
   'footer',
 ] as const
+
+/**
+ * Keep the preview and editor in the same order. Post and floating Grok
+ * are rendered separately from the primary links.
+ */
+export const navigationLinks = [
+  'navExplore',
+  'navNotifications',
+  'navFollow',
+  'navChat',
+  'navCalls',
+  'navHistory',
+  'navArticles',
+  'navGrok',
+  'navPremium',
+  'navProfile',
+] as const
+
+/**
+ * The More popup ends with a permanent settings link after these optional rows.
+ */
+export const moreMenuItems = [
+  'navLists',
+  'navCommunities',
+  'navCreatorStudio',
+  'navBusiness',
+  'navAds',
+  'navSpace',
+] as const
+
+/**
+ * Every rule has a switch icon. The navigation previews share these icons.
+ */
+export const cleanupIcons: Record<CleanupRule, LucideIcon> = {
+  ads: Megaphone,
+  affiliations: Building2,
+  blueChecks: BadgeCheck,
+  floatingGrok: Orbit,
+  footer: Link2,
+  homeSpaces: Radio,
+  liveCards: TvMinimalPlay,
+  navAds: SquareArrowOutUpRight,
+  navArticles: FilePenLine,
+  navBusiness: Zap,
+  navCalls: Phone,
+  navChat: MessageCircle,
+  navCommunities: UsersRound,
+  navCreatorStudio: Rocket,
+  navExplore: Search,
+  navFollow: UserRoundPlus,
+  navGrok: Orbit,
+  navHistory: Bookmark,
+  navLists: NotepadText,
+  navNotifications: Bell,
+  navPost: PenLine,
+  navPremium: BadgeCheck,
+  navProfile: UserRound,
+  navSpace: AudioLines,
+  news: Newspaper,
+  officialChecks: ShieldCheck,
+  postGrok: Orbit,
+  recommendations: UserRoundPlus,
+  sidebar: PanelRight,
+  sidebarLive: RadioTower,
+  spaceCards: AudioLines,
+  spaceRings: CircleDotDashed,
+  subscribeButton: HeartHandshake,
+  subscriberTab: UsersRound,
+  subscription: Crown,
+  suggestions: UserRoundPlus,
+  trends: TrendingUp,
+  views: ChartNoAxesColumn,
+}
 
 /**
  * Each available rule has a single editor. The preview uses the same group IDs.
@@ -77,7 +181,12 @@ export const cleanupGroups = [
   {
     icon: Columns2,
     id: 'navigation',
-    keys: ['navGrok', 'navPremium', 'navCommunities', 'floatingGrok'],
+    keys: [...navigationLinks, 'navPost', 'floatingGrok'],
+  },
+  {
+    icon: Ellipsis,
+    id: 'moreMenu',
+    keys: moreMenuItems,
   },
   { icon: MessageCircle, id: 'actions', keys: ['postGrok', 'views'] },
 ] as const

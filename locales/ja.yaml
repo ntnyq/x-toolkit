@@ -362,10 +362,29 @@ cleanup:
   inherited: 各項目の設定は保持されます。サイドバーを表示すると編集できます。
   items: 非表示にする項目
   liveCards: ホームのライブ放送のおすすめ
+  moreMenu: もっと見るメニュー
+  navAds: 広告
+  navArticles: 記事
+  navBusiness: ビジネス
+  navCalls: 通話
+  navChat: チャット
   navCommunities: コミュニティ
+  navCommunitiesHint: 左側のナビゲーションのコミュニティも非表示にします。
+  navCreatorStudio: クリエイタースタジオ
+  navExplore: 話題を検索
+  navFollow: フォロー
   navGrok: Grok
+  navHistory: 履歴
+  navHome: ホーム
+  navLists: リスト
+  navMore: もっと見る
+  navNotifications: 通知
+  navPost: ポストする
   navPremium: プレミアム
-  navigation: ナビゲーションとフローティングボタン
+  navProfile: プロフィール
+  navSettings: 設定とプライバシー
+  navSpace: スペースを作成
+  navigation: 左側のナビゲーションとフローティングボタン
   news: 今日のニュース
   officialChecks: 金色とグレーの認証マーク
   pause: 一時停止
@@ -373,7 +392,7 @@ cleanup:
   paused: 一時停止中です。選択内容は保持されます。
   postGrok: Grok ボタン
   posts: ポスト
-  presetHint: おすすめ、Premium、Grok の入口を非表示にします。現在の選択は保持されます。
+  presetHint: おすすめ、Premium、Grok、クリエイタースタジオ、ビジネス、広告へのリンクを非表示にし、現在の選択を保持します。
   preview: プレビュー（サンプル）
   profile: プロフィール
   promoted: 広告
@@ -385,6 +404,18 @@ cleanup:
   resume: 再開
   resumeHint: 保存した設定で表示のカスタマイズを再開します。
   rightColumn: 右サイドバー
+  sample:
+    city: 海沿いの遊歩道が再開しました。
+    coast: 海辺に残る夕日の光。
+    followers: フォロワー
+    following: フォロー中
+    forYou: おすすめ
+    listen: ライブで聴く
+    media: メディア
+    photography: 海辺の写真を語る
+    replies: 返信
+    search: 検索
+    studio: 海岸の新しい写真集を公開しました。
   showAll: すべて表示
   sidebar: 右サイドバー全体を隠す
   sidebarHint: 検索欄も非表示になります。メイン欄の幅は変わりません。

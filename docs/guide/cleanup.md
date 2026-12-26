@@ -4,12 +4,19 @@ Open **Settings → Interface cleanup**. By default, X Toolkit leaves all items 
 
 ## Choose what to hide
 
-- Select **Quick cleanup** to hide recommendations and shortcuts to Premium and Grok while keeping your existing selections.
+- Select **Quick cleanup** to hide recommendations and shortcuts to Premium, Grok, Creator Studio, Business and Ads while keeping your existing selections.
 - To hide individual items, open a category and turn on its switches. The first selection activates cleanup. Changes are saved automatically and apply across open X tabs.
+
+Each category preview updates as you change its switches. Compare **Original** and **Your selection** to see changes to recommendations, account badges and post actions. On narrow screens, the right sidebar preview shows the sidebar alone. Hiding the entire sidebar reveals the timeline.
 
 For example, to keep the search box, leave the right sidebar visible and hide individual modules such as trends. Hiding the entire sidebar also hides search. When you show the sidebar again, it uses your previous module settings.
 
-Navigation links, post buttons and floating buttons have separate switches. You can hide Grok in the navigation and keep it on posts.
+### Left navigation and More menu
+
+- **Left navigation and floating controls** lets you hide Explore, Notifications, Follow, Chat, Calls, History, Articles, Grok, Premium, Profile, Post and the floating Grok button individually. You can keep Grok on posts.
+- **More menu** lets you hide Lists, Communities, Creator Studio, Business, Ads and Create your Space. The Communities switch also applies to the left navigation. Hiding Ads removes the menu shortcut only.
+
+Home, More and Settings and privacy remain available. Hiding a shortcut leaves its destination accessible by URL.
 
 ## Restore hidden items {#restore}
 

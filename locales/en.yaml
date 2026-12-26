@@ -362,10 +362,29 @@ cleanup:
   inherited: Module settings are saved. Show the sidebar to edit them.
   items: Items to hide
   liveCards: Live broadcast recommendations on Home
+  moreMenu: More menu
+  navAds: Ads
+  navArticles: Articles
+  navBusiness: Business
+  navCalls: Calls
+  navChat: Chat
   navCommunities: Communities
+  navCommunitiesHint: Also hides Communities in the left navigation.
+  navCreatorStudio: Creator Studio
+  navExplore: Explore
+  navFollow: Follow
   navGrok: Grok
+  navHistory: History
+  navHome: Home
+  navLists: Lists
+  navMore: More
+  navNotifications: Notifications
+  navPost: Post
   navPremium: Premium
-  navigation: Navigation and floating controls
+  navProfile: Profile
+  navSettings: Settings and privacy
+  navSpace: Create your Space
+  navigation: Left navigation and floating controls
   news: Today’s news
   officialChecks: Gold and gray checkmarks
   pause: Pause
@@ -373,7 +392,7 @@ cleanup:
   paused: Paused. Your selections are saved.
   postGrok: Grok button
   posts: Posts
-  presetHint: Hide recommendations, Premium and Grok shortcuts. Keep existing selections.
+  presetHint: Hide recommendations, Premium, Grok, Creator Studio, Business and Ads shortcuts. Keep existing selections.
   preview: Simulated preview
   profile: Profile
   promoted: Ad
@@ -385,6 +404,18 @@ cleanup:
   resume: Resume
   resumeHint: Resume interface cleanup with your saved settings.
   rightColumn: Right sidebar
+  sample:
+    city: The coastal trail is open again.
+    coast: Last light on the coast.
+    followers: Followers
+    following: Following
+    forYou: For you
+    listen: Listen live
+    media: Media
+    photography: Coastal photography
+    replies: Replies
+    search: Search
+    studio: A new series from the coast.
   showAll: Show all
   sidebar: Hide the entire right sidebar
   sidebarHint: Includes search. The main column keeps its width.

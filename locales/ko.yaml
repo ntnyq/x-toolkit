@@ -362,10 +362,29 @@ cleanup:
   inherited: 각 항목의 설정은 유지됩니다. 사이드바를 표시하면 다시 편집할 수 있습니다.
   items: 숨길 항목
   liveCards: 홈 타임라인 생방송 추천 카드
+  moreMenu: 더 보기 메뉴
+  navAds: 광고
+  navArticles: 아티클
+  navBusiness: 비즈니스
+  navCalls: 통화
+  navChat: 채팅
   navCommunities: 커뮤니티
+  navCommunitiesHint: 왼쪽 탐색 메뉴의 커뮤니티도 숨깁니다.
+  navCreatorStudio: 크리에이터 스튜디오
+  navExplore: 탐색하기
+  navFollow: 팔로우
   navGrok: Grok
+  navHistory: 기록
+  navHome: 홈
+  navLists: 리스트
+  navMore: 더 보기
+  navNotifications: 알림
+  navPost: 게시하기
   navPremium: Premium
-  navigation: 탐색 및 플로팅 버튼
+  navProfile: 프로필
+  navSettings: 설정 및 개인정보
+  navSpace: 스페이스 만들기
+  navigation: 왼쪽 탐색 메뉴 및 플로팅 버튼
   news: 오늘의 뉴스
   officialChecks: 금색 및 회색 인증 마크
   pause: 일시 중지
@@ -373,7 +392,7 @@ cleanup:
   paused: 일시 중지됨. 선택한 항목은 유지됩니다.
   postGrok: Grok 버튼
   posts: 게시물
-  presetHint: 추천 콘텐츠와 Premium 및 Grok 바로가기를 숨깁니다. 기존 선택은 유지됩니다.
+  presetHint: 추천 콘텐츠와 Premium, Grok, 크리에이터 스튜디오, 비즈니스, 광고 바로가기를 숨깁니다. 기존 선택은 유지됩니다.
   preview: 미리보기 (예시)
   profile: 프로필
   promoted: 광고
@@ -385,6 +404,18 @@ cleanup:
   resume: 재개
   resumeHint: 저장한 설정으로 화면 정리를 재개합니다.
   rightColumn: 오른쪽 사이드바
+  sample:
+    city: 해안 산책로가 다시 열렸습니다.
+    coast: 바닷가에 남은 마지막 햇살.
+    followers: 팔로워
+    following: 팔로잉
+    forYou: 추천
+    listen: 실시간으로 듣기
+    media: 미디어
+    photography: 해안 사진 이야기
+    replies: 답글
+    search: 검색
+    studio: 새로운 해안 사진집을 공개합니다.
   showAll: 모두 표시
   sidebar: 오른쪽 사이드바 전체 숨기기
   sidebarHint: 검색창도 숨깁니다. 본문 너비는 유지됩니다.
