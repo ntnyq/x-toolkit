@@ -236,6 +236,65 @@ test('indexed home rows match direct disclosures and count remounted posts once 
   expect(scan()).toBe(false)
 })
 
+test('home attachment ads count once per instance across late API signals and remounts', () => {
+  const row =
+    '<li data-index="1"><div role="article" data-href="/sample/status/456"><article><div id="post-attachments"><div><a href="https://shop.example.com/game?twclid=sample" target="_blank"><div>Ad from example.com</div></a></div></div></article></div></li>'
+  const doc = setup(`<ul>${row}</ul>`)
+  const list = doc.querySelector('ul')!
+  const reports = [vi.fn(), vi.fn()]
+  const instances = reports.map(report =>
+    createInterfaceCleanup(undefined, report),
+  )
+  const timeline = readAdTimeline('/HomeTimeline', {})!
+
+  timeline.items = [{ id: '456', source: 'promotedMetadata' }]
+
+  for (const instance of instances) {
+    expect(
+      instance.scan([...doc.querySelectorAll('article')], flags),
+    ).toHaveLength(0)
+    instance.index.record(timeline, flags, false)
+    instance.index.record(timeline, flags, false)
+  }
+
+  list.innerHTML = ''
+  instances.forEach(instance => instance.scan([], flags))
+  list.innerHTML = row
+
+  for (const instance of instances) {
+    expect(
+      instance.scan([...doc.querySelectorAll('article')], flags),
+    ).toHaveLength(0)
+  }
+
+  for (const report of reports) {
+    expect(report.mock.calls.flatMap(([events]) => events)).toEqual([
+      'home:link',
+      'responses',
+      'unparsed',
+      'promotedMetadata',
+      'responses',
+      'unparsed',
+      'matched',
+    ])
+  }
+
+  for (const ordinary of [
+    row.replace('post-attachments', 'post-text'),
+    row.replace('twclid', 'ref'),
+    row.replace('shop.example.com', 'notexample.com'),
+    row.replace('Ad from', 'News from'),
+    row.replace(
+      'id="post-attachments"',
+      'data-testid="quoteTweet" id="post-attachments"',
+    ),
+    row.replace('https://shop.example.com', 'https://['),
+  ]) {
+    list.innerHTML = ordinary
+    expect(getAdEvidence(list.querySelector('li')!)).toBe(false)
+  }
+})
+
 test('home recommendation headings and user cells remain independent of posts and ads', () => {
   const user = '<div data-testid="UserCell"></div>'
   const doc = setup(

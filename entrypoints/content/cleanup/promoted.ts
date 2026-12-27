@@ -7,10 +7,52 @@ const DISCLOSURE =
   /^(?:Ad|Promoted|广告|廣告|推广|推廣|プロモーション|広告|광고)$/
 
 /**
- * The redesigned timeline puts a disclosure link beside the overflow menu.
- * Require the link to point to the owner of the enclosing post.
+ * @param post - Outer post on the redesigned home timeline.
+ * @returns Whether X labels the attachment with its advertiser's domain.
+ */
+function hasAdSource(post: Element) {
+  for (const link of post.querySelectorAll(
+    '[id$="-attachments"] > div > a[target="_blank"][href^="https://"]',
+  )) {
+    if (
+      link.closest(
+        '[role="link"],[data-testid="quoteTweet"],[data-testid="tweetText"]',
+      )
+      || !link.querySelector(':scope > div:only-child')
+    ) {
+      continue
+    }
+
+    const domain = /^Ad from ([\w-]+(?:\.[\w-]+)+)$/i
+      .exec(link.textContent?.trim() ?? '')?.[1]
+      ?.toLowerCase()
+
+    if (!domain) {
+      continue
+    }
+
+    try {
+      const url = new URL(link.getAttribute('href') ?? '')
+
+      // X can show the parent domain for a campaign on a subdomain.
+      if (
+        url.searchParams.get('twclid')
+        && (url.hostname === domain || url.hostname.endsWith(`.${domain}`))
+      ) {
+        return true
+      }
+    } catch {
+      // Ignore incomplete attachment URLs during rendering.
+    }
+  }
+
+  return false
+}
+
+/**
+ * The redesigned timeline discloses ads beside the menu or below an attachment.
  * @param post - Sole article in a home list item.
- * @returns Whether its own menu has a matching disclosure.
+ * @returns Whether the outer post has a matching disclosure link.
  */
 function hasDisclosureLink(post: Element) {
   const owner = /^\/(\w+)\/status\/\d+$/.exec(
@@ -48,7 +90,10 @@ function hasDisclosureLink(post: Element) {
     }
   }
 
-  return false
+  return (
+    post.parentElement?.matches('[role="article"]') === true
+    && hasAdSource(post)
+  )
 }
 
 /**

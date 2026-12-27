@@ -359,3 +359,15 @@ changes:
       - features/visibility/recovery.ts
       - features/visibility/checks.ts
     commits: []
+  - id: ad-source-disclosure
+    type: changelog.fix
+    messages:
+      en: Fixed missed ads on the X home timeline when the advertiser’s domain appears below the attachment.
+      zh_CN: 修复 X 首页漏掉在附件下方标注广告主域名的广告的问题。
+      zh_TW: 修正 X 首頁漏掉在附件下方標示廣告主網域的廣告的問題。
+      ja: X のホームで添付コンテンツの下に広告主のドメインが表示される広告を見逃す問題を修正しました。
+      ko: X 홈에서 첨부 콘텐츠 아래에 광고주 도메인이 표시되는 광고를 놓치는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/cleanup/promoted.ts
+      - tests/content/interfaceCleanup.test.ts
+    commits: []
