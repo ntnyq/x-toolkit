@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '~/components/ui/select'
 import { Switch } from '~/components/ui/switch'
+import { activeLocale } from '~/utils/language'
 import {
   AD_MATCHES,
   AD_OBSERVE_KEY,
@@ -22,6 +23,7 @@ import {
   OPERATIONS,
   readAdCounts,
 } from './model'
+import ReviewCountdown from './ReviewCountdown.vue'
 import { API_SOURCES } from './signals'
 import { STRUCTURE_KEYS } from './structure'
 import type { AdCounts, StructureTotals } from './model'
@@ -345,7 +347,9 @@ async function update(action: 'clear' | 'review' | 'observe') {
           i18n.t(`adStats.${column}`)
         }}</span>
         <strong class="block text-xl tabular-nums">{{
-          rows.reduce((sum, row) => sum + row[column], 0).toLocaleString()
+          rows
+            .reduce((sum, row) => sum + row[column], 0)
+            .toLocaleString(activeLocale)
         }}</strong>
       </div>
     </div>
@@ -363,38 +367,47 @@ async function update(action: 'clear' | 'review' | 'observe') {
         :disabled="observationDisabled"
       />
     </div>
-    <details
-      :open="!!reviewUntil"
-      class="border-t pt-3 space-y-3"
+    <div
+      v-if="reviewUntil"
+      class="flex flex-wrap items-center gap-3 border-t pt-3"
     >
+      <ReviewCountdown :until="reviewUntil" />
+      <Button
+        @click="update('review')"
+        :disabled="busy"
+        class="h-auto max-w-full whitespace-normal"
+      >
+        <EyeOff aria-hidden="true" />{{ i18n.t('adStats.stop') }}
+      </Button>
+      <p
+        role="status"
+        class="basis-full text-xs text-muted-foreground"
+      >
+        {{
+          i18n.t('adStats.until', [
+            new Date(reviewUntil).toLocaleTimeString(activeLocale),
+          ])
+        }}
+      </p>
+    </div>
+    <details class="border-t pt-3 space-y-3">
       <summary class="cursor-pointer font-medium">
         {{ i18n.t('adStats.review') }}
       </summary>
       <div
-        v-if="!observing || reviewUntil"
+        v-if="!observing && !reviewUntil"
         class="flex flex-wrap items-center gap-3 border-t pt-3"
       >
         <Button
           @click="update('review')"
-          :disabled="busy || (!enabled && !reviewUntil)"
-          :variant="reviewUntil ? 'default' : 'outline'"
+          :disabled="busy || !enabled"
+          variant="outline"
+          class="h-auto max-w-full whitespace-normal"
         >
-          <component
-            :is="reviewUntil ? EyeOff : Eye"
-            aria-hidden="true"
-          />{{ i18n.t(reviewUntil ? 'adStats.stop' : 'adStats.start') }}
+          <Eye aria-hidden="true" />{{ i18n.t('adStats.start') }}
         </Button>
-        <p
-          class="min-w-40 flex-1 text-xs text-muted-foreground"
-          role="status"
-        >
-          {{
-            reviewUntil
-              ? i18n.t('adStats.until', [
-                  new Date(reviewUntil).toLocaleTimeString(),
-                ])
-              : i18n.t('adStats.hint')
-          }}
+        <p class="min-w-40 flex-1 text-xs text-muted-foreground">
+          {{ i18n.t('adStats.hint') }}
         </p>
       </div>
       <details v-if="rows.length">
@@ -463,7 +476,11 @@ async function update(action: 'clear' | 'review' | 'observe') {
                 :key="column"
                 class="text-right"
               >
-                {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
+                {{
+                  (diagnostics[column][metric] ?? 0).toLocaleString(
+                    activeLocale,
+                  )
+                }}
               </td>
             </tr>
           </tbody>
@@ -520,7 +537,9 @@ async function update(action: 'clear' | 'review' | 'observe') {
                 :key="column"
                 class="text-right"
               >
-                {{ (breakdown[column][metric] ?? 0).toLocaleString() }}
+                {{
+                  (breakdown[column][metric] ?? 0).toLocaleString(activeLocale)
+                }}
               </td>
             </tr>
             <tr v-if="fieldRows.length">
@@ -541,7 +560,7 @@ async function update(action: 'clear' | 'review' | 'observe') {
                 :key="column"
                 class="text-right"
               >
-                {{ row[column].toLocaleString() }}
+                {{ row[column].toLocaleString(activeLocale) }}
               </td>
             </tr>
             <tr v-if="typeRows.length">
@@ -568,7 +587,7 @@ async function update(action: 'clear' | 'review' | 'observe') {
                 :key="column"
                 class="text-right"
               >
-                {{ item[column].toLocaleString() }}
+                {{ item[column].toLocaleString(activeLocale) }}
               </td>
             </tr>
           </tbody>

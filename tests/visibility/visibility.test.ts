@@ -1,7 +1,11 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
 import { extractProfileAndPosts } from '~/features/archive/utils/sources/pageCapture'
-import { mergeSignals, SignalsSchema } from '~/features/visibility/profile'
+import {
+  getSampleKey,
+  mergeSignals,
+  SignalsSchema,
+} from '~/features/visibility/profile'
 import {
   compareReports,
   getLabelHint,
@@ -9,6 +13,18 @@ import {
   readHistory,
   ReportSchema,
 } from '~/features/visibility/report'
+
+test('resets checks for changed posts, order or parents but retains results for flag updates', () => {
+  const first = { id: '101', parent: '100' }
+  const second = { id: '102' }
+  const key = getSampleKey([first, second])
+
+  expect(getSampleKey([{ ...first, age: true }, second])).toBe(key)
+  expect(getSampleKey([first])).not.toBe(key)
+  expect(getSampleKey([second, first])).not.toBe(key)
+  expect(getSampleKey([first, { id: '103' }])).not.toBe(key)
+  expect(getSampleKey([{ ...first, parent: '99' }, second])).not.toBe(key)
+})
 
 const user = {
   rest_id: '12',

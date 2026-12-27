@@ -2,7 +2,7 @@
 
 Open an X profile and choose **Account visibility** in the floating panel or extension popup. The popup shows this button only on X profiles, including the Replies and Media tabs. Refresh after more posts load. The tool samples up to 100 distinct posts by this account, excluding reposts. Each count covers only posts with a known flag. Missing fields appear as unknown. Graduated access is inferred from `has_graduated_access`.
 
-Use **Profile & checks** for current signals and **Monthly report** to import and compare reports.
+Use **Profile & checks** for current signals and **Monthly report** to import and compare reports. If refreshing changes the sampled posts or their parent posts, local and API results are cleared. Run each check again as needed. Refreshing never starts an API query.
 
 ## Search and reply visibility
 

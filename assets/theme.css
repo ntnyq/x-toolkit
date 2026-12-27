@@ -12,6 +12,7 @@
   --xtk-default-control-line: #cfd9de;
   --xtk-default-hover: #e7e7e8;
   --xtk-default-danger: #b91c1c;
+  --xtk-default-on-danger: #ffffff;
   --xtk-default-shadow: 0 8px 32px rgb(0 0 0 / 12%), 0 2px 8px rgb(0 0 0 / 6%);
   --xtk-theme-accent: #0f1419;
   --xtk-theme-on-accent: #ffffff;
@@ -31,6 +32,7 @@
     --xtk-default-control-line: #536471;
     --xtk-default-hover: #181818;
     --xtk-default-danger: #f87171;
+    --xtk-default-on-danger: #0f1419;
     --xtk-default-shadow:
       0 8px 32px rgb(0 0 0 / 40%), 0 0 0 1px rgb(255 255 255 / 6%);
     --xtk-theme-accent: #eff3f4;
@@ -50,6 +52,7 @@
   --xtk-default-control-line: #536471;
   --xtk-default-hover: #181818;
   --xtk-default-danger: #f87171;
+  --xtk-default-on-danger: #0f1419;
   --xtk-default-shadow:
     0 8px 32px rgb(0 0 0 / 40%), 0 0 0 1px rgb(255 255 255 / 6%);
   --xtk-theme-accent: #eff3f4;

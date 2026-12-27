@@ -540,7 +540,9 @@ watch([view, query, historyFilter, () => props.account.at], () => {
             rel="noopener noreferrer"
             class="flex min-w-0 items-center gap-1 font-medium hover:underline"
           >
-            <span class="truncate">{{ item.name || `@${item.handle}` }}</span>
+            <span :class="item.name ? 'truncate' : 'wrap-anywhere'">{{
+              item.name || `@${item.handle}`
+            }}</span>
             <BadgeCheck
               v-if="item.verified"
               :aria-label="i18n.t('relationships.verified')"
@@ -593,7 +595,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
         <time
           v-if="isHistoryView"
           :datetime="item.date"
-          class="text-xs text-muted-foreground"
+          class="max-sm:basis-full text-xs text-muted-foreground"
           >{{ new Date(item.date).toLocaleString(activeLocale) }}</time
         >
         <HintTooltip

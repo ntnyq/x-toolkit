@@ -13,7 +13,7 @@ import {
   getSearchNote,
 } from './checks'
 import LocalCheck from './LocalCheck.vue'
-import { getParents } from './profile'
+import { getParents, getSampleKey } from './profile'
 import ReplyDiagnostics from './ReplyDiagnostics.vue'
 import type { Check, Results } from './checks'
 import type { SnapshotSchema } from './profile'
@@ -63,6 +63,10 @@ const runs = ref<Run[]>([])
  */
 const failed = shallowRef(false)
 
+/**
+ * Remount snapshot-based checks together, preserving independent manual tab observations.
+ */
+const sampleKey = computed(() => getSampleKey(props.snapshot.signals.samples))
 /**
  * Distinct parent conversations with at least one sampled direct reply.
  */
@@ -254,7 +258,10 @@ onUnmounted(() => {
       {{ i18n.t('checks.private') }}
     </p>
     <template v-else>
-      <LocalCheck :snapshot />
+      <LocalCheck
+        :key="`LocalCheck-${sampleKey}`"
+        :snapshot
+      />
       <details class="space-y-3 border-t border-border pt-4">
         <summary class="cursor-pointer font-medium">
           {{ i18n.t('hybrid.manual') }}
@@ -319,7 +326,7 @@ onUnmounted(() => {
                   : i18n.t('checks.thread', [parents.indexOf(run.target) + 1])
               }}
             </h3>
-            <span class="text-primary"
+            <span class="text-foreground"
               >{{ label }} {{ self ? i18n.t('checks.self') : '' }}</span
             >
           </div>
@@ -412,7 +419,10 @@ onUnmounted(() => {
           >{{ i18n.t('checks.clear') }}</Button
         >
       </details>
-      <ApiCheck :snapshot />
+      <ApiCheck
+        :key="`ApiCheck-${sampleKey}`"
+        :snapshot
+      />
     </template>
   </section>
 </template>

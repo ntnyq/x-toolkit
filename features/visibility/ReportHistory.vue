@@ -206,7 +206,7 @@ onMounted(() => {
       :class="
         status === 'visibility.invalid' || status === 'visibility.failed'
           ? 'text-destructive'
-          : 'text-primary'
+          : 'text-foreground'
       "
       role="status"
     >
@@ -279,7 +279,7 @@ onMounted(() => {
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-semibold wrap-anywhere">{{ row.label }}</h4>
-            <span class="font-medium text-primary"
+            <span class="font-medium text-foreground"
               >{{ i18n.t(`visibility.${row.kind}`, [row.count]) }}
               <span
                 v-if="previous"

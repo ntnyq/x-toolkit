@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
+import { activeLocale } from '~/utils/language'
 import { getSearchNote } from './checks'
 import { LOCAL_WINDOW_MS, LocalResponseSchema, summarizeLocal } from './local'
 import { getParents } from './profile'
@@ -150,7 +151,7 @@ function formatSuggestion(flag?: boolean) {
           row.viewer ? `@${row.viewer}` : i18n.t('checks.unknownViewer')
         }}</strong>
         <span class="text-muted-foreground">{{
-          new Date(row.at).toLocaleTimeString()
+          new Date(row.at).toLocaleTimeString(activeLocale)
         }}</span>
       </header>
       <dl class="grid gap-3 sm:grid-cols-2">

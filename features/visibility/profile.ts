@@ -44,6 +44,16 @@ export const SnapshotSchema = v.object({
 export type Signals = v.InferOutput<typeof SignalsSchema>
 
 /**
+ * Identify the ordered baseline used by local and API checks, ignoring display flags.
+ *
+ * @param samples - Profile posts and their direct parent IDs.
+ * @returns A stable key that changes when the comparison targets change.
+ */
+export function getSampleKey(samples: Signals['samples']) {
+  return JSON.stringify(samples.map(({ id, parent }) => [id, parent]))
+}
+
+/**
  * Read explicit booleans without coercing absent or malformed fields.
  *
  * @param value - Captured field.

@@ -268,3 +268,68 @@ changes:
       - features/preferences/components/ReadingSettings.vue
       - features/preferences/components/PlayerSettings.vue
     commits: []
+  - id: visibility-sample-refresh
+    type: changelog.fix
+    messages:
+      en: Refreshing a profile clears outdated local and API results when the sampled posts or their parents change. API queries still require confirmation.
+      zh_CN: 刷新主页后，如果样本帖子或其父帖发生变化，会清空旧的本地检测和 API 查询结果。再次查询 API 仍需确认。
+      zh_TW: 重新整理個人檔案後，如果樣本貼文或其父貼文有變更，會清除舊的本機檢測和 API 查詢結果。再次查詢 API 仍需確認。
+      ja: プロフィールの更新で対象のポストや親ポストが変わると、以前のローカルチェックと API の結果が消去されます。API への再問い合わせには確認が必要です。
+      ko: 프로필을 새로고침할 때 표본 게시물이나 상위 게시물이 바뀌면 이전 로컬 검사 및 API 조회 결과가 지워집니다. API를 다시 조회하려면 확인이 필요합니다.
+    paths:
+      - features/visibility/VisibilityChecks.vue
+      - features/visibility/profile.ts
+    commits: []
+  - id: following-status-and-history
+    type: changelog.fix
+    messages:
+      en: Sync errors and batch unfollow results stay visible across follow relationship tabs. Activity history shows full usernames on narrow screens.
+      zh_CN: 切换关注关系页签时，仍可查看同步错误和批量取关结果。窄屏下的操作记录会完整显示用户名。
+      zh_TW: 切換追蹤關係分頁時，仍可查看同步錯誤和批次取消追蹤的結果。窄螢幕上的操作記錄會完整顯示使用者名稱。
+      ja: フォロー関係のタブを切り替えても、同期エラーや一括フォロー解除の結果を確認できます。幅の狭い画面でも操作履歴にユーザー名が省略されずに表示されます。
+      ko: 팔로우 관계 탭을 전환해도 동기화 오류와 일괄 언팔로우 결과가 계속 표시됩니다. 좁은 화면에서도 활동 기록에 사용자 이름이 온전히 표시됩니다.
+    paths:
+      - features/relationships/FollowingManager.vue
+      - features/relationships/FollowingDirectory.vue
+    commits: []
+  - id: theme-text-contrast
+    type: changelog.fix
+    messages:
+      en: Batch unfollow buttons are easier to read in dark mode. Custom theme colors no longer obscure usernames or results in account visibility checks.
+      zh_CN: 提高了深色模式下批量取关按钮的文字对比度，修复了自定义主题色导致账号可见性页面的用户名和检测结果难以辨认的问题。
+      zh_TW: 提高深色模式下批次取消追蹤按鈕的文字對比度，修正自訂主題色導致帳號可見性頁面的使用者名稱和檢測結果難以辨識的問題。
+      ja: ダークモードで一括フォロー解除ボタンの文字が読みやすくなりました。テーマの色によってアカウントの可視性チェックでユーザー名や結果が見づらくなる問題を修正しました。
+      ko: 다크 모드에서 일괄 언팔로우 버튼의 글자 대비를 높였습니다. 사용자 지정 테마 색상 때문에 계정 노출 상태 검사에서 사용자 이름과 결과를 읽기 어려웠던 문제를 해결했습니다.
+    paths:
+      - assets/theme.css
+      - components/ui/button/index.ts
+      - features/visibility/ProfileSignals.vue
+      - features/visibility/ReportHistory.vue
+      - features/visibility/VisibilityChecks.vue
+    commits: []
+  - id: ad-review-countdown
+    type: changelog.improvement
+    messages:
+      en: While ads are temporarily visible, the countdown and Resume hiding button stay visible even when diagnostics are collapsed.
+      zh_CN: 临时显示广告时，收起诊断详情后仍可查看倒计时并随时恢复隐藏。
+      zh_TW: 暫時顯示廣告時，收合診斷詳細資訊後仍可查看倒數計時，並隨時恢復隱藏。
+      ja: 広告の一時表示中は、診断の詳細を閉じても残り時間を確認でき、いつでも非表示に戻せます。
+      ko: 광고를 임시로 표시하는 동안 진단 세부 정보를 접어도 남은 시간을 확인하고 언제든지 광고를 다시 숨길 수 있습니다.
+    paths:
+      - features/ad-stats/AdStatistics.vue
+      - features/ad-stats/ReviewCountdown.vue
+    commits: []
+  - id: settings-language-switch
+    type: changelog.fix
+    messages:
+      en: Switching languages immediately updates the settings category on narrow screens, follow sync errors, local check times and ad statistics.
+      zh_CN: 切换语言后，窄屏设置页的分类名称、关注同步错误提示、本地检测时间和广告统计会立即按新语言显示。
+      zh_TW: 切換語言後，窄螢幕設定頁的分類名稱、追蹤同步錯誤提示、本機檢測時間和廣告統計會立即依新語言顯示。
+      ja: 言語を切り替えると、幅の狭い画面での設定カテゴリ名、フォローの同期エラー、ローカルチェックの時刻、広告統計にすぐに反映されます。
+      ko: 언어를 변경하면 좁은 화면의 설정 카테고리 이름, 팔로우 동기화 오류 메시지, 로컬 검사 시간 및 광고 통계에 즉시 반영됩니다.
+    paths:
+      - entrypoints/options/App.vue
+      - features/relationships/FollowingManager.vue
+      - features/visibility/LocalCheck.vue
+      - features/ad-stats/AdStatistics.vue
+    commits: []

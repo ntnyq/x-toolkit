@@ -50,9 +50,11 @@ const progress = ref('')
  */
 const busy = ref(false)
 /**
- * Localized failure message.
+ * Translate the current error at render time when the language changes.
  */
-const syncError = ref('')
+const syncError = ref<
+  'settings.saveFailed' | 'relationships.failed' | 'unfollow.refresh'
+>()
 
 /**
  * Selection frozen before opening the destructive confirmation.
@@ -120,7 +122,7 @@ const RELATIONSHIP_TABS = ['list', 'display', 'activity'] as const
  */
 async function refresh(change?: () => Promise<void>, id = selected.value) {
   busy.value = true
-  syncError.value = ''
+  syncError.value = undefined
 
   try {
     if (change) {
@@ -132,7 +134,7 @@ async function refresh(change?: () => Promise<void>, id = selected.value) {
       ? id
       : (accounts.value[0]?.viewerId ?? '')
   } catch {
-    syncError.value = i18n.t('settings.saveFailed')
+    syncError.value = 'settings.saveFailed'
   } finally {
     busy.value = false
   }
@@ -147,7 +149,7 @@ async function start(expectedId?: string) {
 
   run.value = controller
   progress.value = ''
-  syncError.value = ''
+  syncError.value = undefined
 
   try {
     const result = await runFollowing(controller.signal, (count, total) => {
@@ -169,7 +171,7 @@ async function start(expectedId?: string) {
     )
   } catch {
     if (!controller.signal.aborted) {
-      syncError.value = i18n.t('relationships.failed')
+      syncError.value = 'relationships.failed'
     }
   } finally {
     run.value = undefined
@@ -219,7 +221,7 @@ function review(ids: string[]) {
     const member = members.get(id)
 
     if (!member || !canUnfollow(current, current, member)) {
-      syncError.value = i18n.t('unfollow.refresh')
+      syncError.value = 'unfollow.refresh'
 
       return
     }
@@ -246,7 +248,7 @@ async function confirmUnfollow() {
 
   batch.value = controller
   paused.value = false
-  syncError.value = ''
+  syncError.value = undefined
   report.value = {
     viewerId: current.viewerId,
     total: targets.length,
@@ -317,6 +319,70 @@ if (!isPrivate) {
         >{{ i18n.t(`relationships.${key}`) }}</TabsTrigger
       >
     </TabsList>
+    <div
+      v-if="syncError"
+      class="flex items-center gap-2 rounded-lg border p-3 text-sm"
+    >
+      <p
+        role="alert"
+        class="min-w-0 flex-1 wrap-anywhere text-destructive"
+      >
+        {{ i18n.t(syncError) }}
+      </p>
+      <Button
+        @click="syncError = undefined"
+        variant="ghost"
+        size="sm"
+        >{{ i18n.t('common.dismiss') }}</Button
+      >
+    </div>
+    <div
+      v-if="account && report.viewerId === account.viewerId"
+      class="grid gap-2 rounded-lg bg-muted p-3 text-sm wrap-anywhere"
+    >
+      <p role="status">
+        {{
+          i18n.t('unfollow.progress', [
+            String(report.success + report.failed + report.skipped),
+            String(report.total),
+            String(report.success),
+            String(report.failed),
+            String(report.skipped),
+          ])
+        }}
+      </p>
+      <p
+        v-if="report.stopped"
+        role="alert"
+      >
+        {{ i18n.t('unfollow.stopped') }}
+      </p>
+      <div
+        v-if="batch"
+        class="flex flex-wrap gap-2"
+      >
+        <Button
+          @click="paused = !paused"
+          size="sm"
+          variant="outline"
+          >{{ i18n.t(paused ? 'common.resume' : 'common.pause') }}</Button
+        >
+        <Button
+          @click="batch.abort()"
+          size="sm"
+          variant="destructive"
+          >{{ i18n.t('unfollow.stop') }}</Button
+        >
+      </div>
+      <Button
+        @click="report.viewerId = ''"
+        v-else
+        variant="ghost"
+        size="sm"
+        class="justify-self-end"
+        >{{ i18n.t('common.dismiss') }}</Button
+      >
+    </div>
     <TabsContent value="display"><slot /></TabsContent>
     <Card
       v-if="!isPrivate"
@@ -375,58 +441,12 @@ if (!isPrivate) {
         {{ progress }}
       </p>
       <p
-        v-if="syncError"
-        role="alert"
-        class="text-destructive"
-      >
-        {{ syncError }}
-      </p>
-      <p
         v-if="!account || run"
         class="text-muted-foreground"
       >
         {{ i18n.t('relationships.syncHint') }}
       </p>
       <template v-if="account">
-        <div
-          v-if="report.viewerId === account.viewerId"
-          class="grid gap-2 rounded-lg bg-muted p-3"
-        >
-          <p role="status">
-            {{
-              i18n.t('unfollow.progress', [
-                String(report.success + report.failed + report.skipped),
-                String(report.total),
-                String(report.success),
-                String(report.failed),
-                String(report.skipped),
-              ])
-            }}
-          </p>
-          <p
-            v-if="report.stopped"
-            role="alert"
-          >
-            {{ i18n.t('unfollow.stopped') }}
-          </p>
-          <div
-            v-if="batch"
-            class="flex flex-wrap gap-2"
-          >
-            <Button
-              @click="paused = !paused"
-              size="sm"
-              variant="outline"
-              >{{ i18n.t(paused ? 'common.resume' : 'common.pause') }}</Button
-            >
-            <Button
-              @click="batch.abort()"
-              size="sm"
-              variant="destructive"
-              >{{ i18n.t('unfollow.stop') }}</Button
-            >
-          </div>
-        </div>
         <AlertDialog
           @update:open="!$event && (reviewTargets = [])"
           :open="!!reviewTargets.length"

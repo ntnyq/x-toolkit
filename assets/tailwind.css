@@ -24,6 +24,7 @@
   --color-accent: var(--xtk-hover, var(--xtk-default-hover));
   --color-accent-foreground: var(--xtk-ink, var(--xtk-default-ink));
   --color-destructive: var(--xtk-danger, var(--xtk-default-danger));
+  --color-destructive-button-foreground: var(--xtk-default-on-danger);
   --color-border: var(--xtk-line, var(--xtk-default-line));
   --color-input: var(--xtk-control-line, var(--xtk-default-control-line));
   --color-ring: var(--xtk-ink, var(--xtk-default-ink));

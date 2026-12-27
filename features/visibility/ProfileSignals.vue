@@ -95,7 +95,7 @@ onMounted(() => {
         {{ i18n.t('visibility.profile') }}
         <span
           v-if="snapshot"
-          class="text-primary"
+          class="text-foreground"
           >@{{ snapshot.author }}</span
         >
       </h2>
@@ -141,7 +141,7 @@ onMounted(() => {
   </section>
   <VisibilityChecks
     v-if="snapshot"
-    :key="snapshot.userId + snapshot.author"
+    :key="`${snapshot.userId}:${snapshot.author}`"
     :snapshot
   />
 </template>

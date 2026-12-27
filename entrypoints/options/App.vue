@@ -113,7 +113,7 @@ function changeSection(value: unknown) {
             :aria-label="t('common.settings')"
             class="h-11 font-semibold sm:hidden"
           >
-            <SelectValue />
+            <SelectValue>{{ t(section.label) }}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem
