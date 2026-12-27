@@ -216,6 +216,7 @@ async function createBackground(
     },
     storage: {
       local: {
+        remove: vi.fn().mockResolvedValue(undefined),
         get: vi.fn().mockResolvedValue({}),
         set: vi.fn().mockResolvedValue(undefined),
       },
@@ -1472,4 +1473,36 @@ test('recognizes a validated popup or content submission only after opt-in', asy
       conflictAction: 'uniquify',
     })
   }
+})
+
+test('rejects reply progress outside the matching normal X top frame', async () => {
+  const { send, browser } = await createBackground()
+  const sender = {
+    id: 'test',
+    frameId: 0,
+    url: 'https://x.com/example/status/50',
+    tab: { id: 8, windowId: 2 },
+  }
+  const message = {
+    type: 'capture-visibility-reply',
+    check: { kind: 'thread', target: '50' },
+  }
+
+  for (const invalid of [
+    { id: 'foreign' },
+    { frameId: 1 },
+    { url: 'https://x.com/example/status/51' },
+    { url: 'https://example.com/example/status/50' },
+    { tab: { ...sender.tab, incognito: true } },
+  ]) {
+    expect(await send(message, { ...sender, ...invalid })).toBeUndefined()
+  }
+
+  expect(
+    await send(
+      { ...message, check: { ...message.check, recency: { ids: ['bad'] } } },
+      sender,
+    ),
+  ).toBeUndefined()
+  expect(browser.storage.local.set).not.toHaveBeenCalled()
 })

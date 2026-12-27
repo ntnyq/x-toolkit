@@ -20,6 +20,10 @@ import {
 import { UpdateSchema } from '~/features/relationships/model'
 import { saveRelationships } from '~/features/relationships/storage'
 import { readVideoTitlePreferences } from '~/features/video-title/preferences'
+import { CheckSchema } from '~/features/visibility/checks'
+import { LOCAL_WINDOW_MS } from '~/features/visibility/local'
+import { RECOVERY_PREFIX } from '~/features/visibility/recovery'
+import { updateRecovery } from '~/features/visibility/recoveryStorage'
 import {
   ClearDownloadsRequestSchema,
   DownloadActionRequestSchema,
@@ -48,7 +52,12 @@ import { RecordSchema } from '~/schemas/shared/object'
 import { isAllowedSender } from '~/utils/extension/sender'
 import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
-import { isBroadcastId, isXUrl, normalizeMediaId } from '~/utils/video/identity'
+import {
+  extractPostIdFromUrl,
+  isBroadcastId,
+  isXUrl,
+  normalizeMediaId,
+} from '~/utils/video/identity'
 import { normalizeVideoUrl } from '~/utils/video/variants'
 import { handleAdStats } from './adStats'
 import {
@@ -159,8 +168,44 @@ export default defineBackground(() => {
     await browser.alarms.create(expiryAlarm, { when: midnight.getTime() })
   }
 
+  /**
+   * Browser restarts and extension updates can discard alarms. Remove records
+   * with no live source and restore each remaining deadline without extending it.
+   */
+  async function restoreRecoveryAlarms() {
+    const [stored, tabs] = await Promise.all([
+      browser.storage.local.get(null),
+      browser.tabs.query({}),
+    ])
+    const sources = new Set(
+      tabs.filter(tab => !tab.incognito).map(tab => RECOVERY_PREFIX + tab.id),
+    )
+
+    for (const [key, value] of Object.entries(stored)) {
+      if (!key.startsWith(RECOVERY_PREFIX)) {
+        continue
+      }
+
+      const at = v.is(v.object({ at: v.number() }), value) ? value.at : 0
+      const now = Date.now()
+
+      if (!sources.has(key) || at > now || now - at >= LOCAL_WINDOW_MS) {
+        await browser.storage.local.remove(key)
+      } else {
+        await browser.alarms.create(key, { when: at + LOCAL_WINDOW_MS })
+      }
+    }
+  }
+
   browser.runtime.onStartup?.addListener(expireHistory)
+  browser.runtime.onStartup?.addListener(() =>
+    restoreRecoveryAlarms().catch(() => undefined),
+  )
   browser.alarms.onAlarm.addListener(alarm => {
+    if (alarm.name.startsWith(RECOVERY_PREFIX)) {
+      browser.storage.local.remove(alarm.name).catch(() => undefined)
+    }
+
     if (alarm.name === expiryAlarm) {
       expireHistory()
       scheduleExpiry().catch(error =>
@@ -363,6 +408,7 @@ export default defineBackground(() => {
   const replayPageUrl = browser.runtime.getURL('/replay.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
+    browser.storage.local.remove(RECOVERY_PREFIX + tabId).catch(() => undefined)
     archive.pauseDisconnectedTasks(tabId)
     browser.storage.session
       .remove(`archivePage:${tabId}`)
@@ -419,6 +465,48 @@ export default defineBackground(() => {
 
       if (type === 'record-hidden-ads' || type === 'clear-ad-stats') {
         handleAdStats(message, sender).then(sendResponse)
+
+        return true
+      }
+
+      if (type === 'capture-visibility-reply') {
+        const tab = sender.tab
+        const tabId = tab?.id
+
+        if (
+          sender.id !== browser.runtime.id
+          || sender.frameId !== 0
+          || !tab
+          || tab.incognito
+          || tabId === undefined
+          || !isXUrl(sender.url)
+        ) {
+          return
+        }
+
+        const parsed = v.safeParse(
+          v.strictObject({
+            type: v.literal('capture-visibility-reply'),
+            check: CheckSchema,
+          }),
+          message,
+        )
+
+        if (
+          !parsed.success
+          || parsed.output.check.kind !== 'thread'
+          || extractPostIdFromUrl(sender.url) !== parsed.output.check.target
+        ) {
+          return
+        }
+
+        updateRecovery(tab.windowId, {
+          check: parsed.output.check,
+          tabId,
+          at: Date.now(),
+        })
+          .then(() => sendResponse(true))
+          .catch(() => sendResponse(false))
 
         return true
       }
@@ -984,6 +1072,10 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(
     async ({ reason, previousVersion }) => {
       try {
+        if (reason === 'update') {
+          await restoreRecoveryAlarms().catch(() => undefined)
+        }
+
         if (reason === 'install') {
           await browser.tabs.create({
             url: browser.runtime.getURL('/welcome.html'),

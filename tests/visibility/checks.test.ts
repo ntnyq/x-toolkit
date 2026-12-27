@@ -9,9 +9,11 @@ import {
   getReplyPositions,
   getReplyStatus,
   getSearchNote,
+  getViewerComparison,
 } from '~/features/visibility/checks'
 import { createCheckObserver } from '~/features/visibility/observe'
 import { mergeSignals, readSample } from '~/features/visibility/profile'
+import { filterViewerReplies } from '~/features/visibility/rankFilters'
 
 function request(
   variables: Record<string, unknown>,
@@ -611,4 +613,440 @@ test('matching or empty filtered lists never upgrade the original ranking', () =
       recency: { ids: [], complete: false },
     })?.filtered,
   ).toEqual({ shared: 0, relevance: 0, recency: 0 })
+})
+
+test('joins streamed Relay replies to null-mode pagination and trusted spam expansion', () => {
+  const observe = createCheckObserver({ kind: 'thread', target: '50' })
+
+  function relay(id: string, parent?: string) {
+    return {
+      entry_id: `tweet-${id}`,
+      content: {
+        itemContent: {
+          tweet_results: {
+            result: {
+              rest_id: id,
+              counts: { reply_count: 3 },
+              reply_to_results: { rest_id: parent },
+            },
+          },
+        },
+      },
+    }
+  }
+
+  const first = relay('60', '50')
+
+  expect(
+    readSample('60', first.content.itemContent.tweet_results.result).parent,
+  ).toBe('50')
+  expect(
+    observe(
+      'relevance',
+      thread(
+        [
+          relay('50'),
+          first,
+          relay('61', '60'),
+          {
+            entry_id: 'cursor-bottom',
+            content: { cursor_type: 'Bottom', value: 'next' },
+          },
+        ],
+        false,
+      ),
+      0,
+    ),
+  ).toMatchObject({
+    relevance: {
+      ids: ['60'],
+      diagnostics: { expected: 3, pagination: 'more' },
+    },
+  })
+  const page = (cursor: string) =>
+    request({ focalTweetId: '50', rankingMode: null, cursor })
+
+  observe(
+    page('next'),
+    thread(
+      [
+        relay('62', '50'),
+        {
+          entry_id: 'cursor-showmorethreads',
+          content: { cursor_type: 'ShowMoreThreads', value: 'spam' },
+        },
+      ],
+      false,
+    ),
+    1,
+  )
+  expect(
+    observe(page('spam'), thread([relay('63', '50')]), 2, undefined, 1),
+  ).toMatchObject({
+    relevance: {
+      ids: ['60', '62', '63'],
+      previews: [
+        { source: 'mainList' },
+        { source: 'mainList' },
+        { source: 'spamSection' },
+      ],
+    },
+  })
+})
+
+test('keeps the direct cursor across nested expansions and reports the terminal cursor', () => {
+  const observe = createCheckObserver({ kind: 'thread', target: '50' })
+  const parent = item('50')
+  const first = {
+    ...root,
+    content: {
+      itemContent: {
+        tweet_results: {
+          result: {
+            ...parent.itemContent.tweet_results.result,
+            counts: { reply_count: 3 },
+          },
+        },
+      },
+    },
+  }
+
+  observe(relevance, thread([first, replies, bottom], false), 1)
+  const expansion = {
+    data: {
+      threaded_conversation_with_injections_v2: {
+        instructions: [
+          {
+            type: 'TimelineAddToModule',
+            module_items: [{ item: item('63', '60') }],
+          },
+        ],
+      },
+    },
+  }
+
+  expect(
+    observe(request({ focalTweetId: '50', cursor: 'nested' }), expansion, 2),
+  ).toBeUndefined()
+  const terminal = thread([
+    {
+      entryId: 'conversationthread-62',
+      content: { items: [{ item: item('62', '50') }] },
+    },
+    bottom,
+  ])
+  const result = v.parse(
+    CheckSchema,
+    observe(request({ focalTweetId: '50', cursor: 'next' }), terminal, 3),
+  )
+
+  expect(result).toMatchObject({
+    relevance: {
+      ids: ['60', '62'],
+      complete: false,
+      diagnostics: { expected: 3, pagination: 'endWithCursor', issues: [] },
+    },
+  })
+})
+
+test('compares the union of direct replies including folds only against a stable reported count', () => {
+  const ids = Array.from({ length: 104 }, (_, i) => String(i + 1))
+  const diagnostics = {
+    expected: 113,
+    pagination: 'endWithCursor' as const,
+    nested: true,
+    issues: [],
+  }
+  const check = {
+    kind: 'thread' as const,
+    target: '500',
+    relevance: {
+      ids,
+      complete: false,
+      diagnostics,
+      previews: ids.slice(96).map(id => ({
+        id,
+        source: 'spamSection' as const,
+      })),
+    },
+    recency: { ids: ids.slice(0, 96).reverse(), complete: false, diagnostics },
+  }
+
+  expect(getReplyComparison(check)).toMatchObject({
+    loaded: 104,
+    difference: 9,
+    filtered: { shared: 96, relevance: 0, recency: 0 },
+    coverage: { relevance: 8, recency: 0, covered: false },
+  })
+  const recency = { ...check.recency, ids: ['105', '105', '1'] }
+
+  expect(getReplyComparison({ ...check, recency })).toMatchObject({
+    loaded: 105,
+    difference: 8,
+  })
+
+  for (const expected of [undefined, 114]) {
+    expect(
+      getReplyComparison({
+        ...check,
+        recency: { ...recency, diagnostics: { ...diagnostics, expected } },
+      })?.difference,
+    ).toBeUndefined()
+  }
+})
+
+test('compares two viewers by direct reply ID across sorts without counting rank changes twice', () => {
+  const diagnostics = {
+    expected: 6,
+    nested: false,
+    issues: [],
+    pagination: 'endWithCursor' as const,
+  }
+  const list = (...ids: string[]) => ({
+    ids,
+    diagnostics,
+    complete: false,
+  })
+  const current = {
+    kind: 'thread' as const,
+    target: '50',
+    viewer: account,
+    relevance: list('1', '2', '3', '3'),
+    recency: list('3', '1'),
+  }
+  const earlier = {
+    ...current,
+    viewer: other,
+    relevance: list('2', '1', '4'),
+    recency: list('4', '3'),
+  }
+  const unrelated = [
+    undefined,
+    current,
+    { ...earlier, viewer: undefined },
+    { ...earlier, target: '55' },
+    { ...earlier, relevance: undefined },
+  ]
+
+  expect(getViewerComparison(current, unrelated)).toBeUndefined()
+  expect(
+    getViewerComparison({ ...current, recency: undefined }, [earlier]),
+  ).toBeUndefined()
+  expect(getViewerComparison(current, [...unrelated, earlier])).toMatchObject({
+    relevance: {
+      shared: 2,
+      loaded: 4,
+      onlyCurrent: ['3'],
+      onlyPrevious: ['4'],
+    },
+    recency: { shared: 1, loaded: 3, onlyCurrent: ['1'], onlyPrevious: ['4'] },
+    union: { shared: 3, loaded: 4, onlyCurrent: [], onlyPrevious: ['4'] },
+    difference: 2,
+  })
+  const reordered = {
+    ...earlier,
+    relevance: list('3', '2', '1'),
+    recency: list('1', '3'),
+  }
+
+  expect(getViewerComparison(current, [reordered])?.union).toEqual({
+    shared: 3,
+    loaded: 3,
+    onlyCurrent: [],
+    onlyPrevious: [],
+  })
+
+  for (const expected of [undefined, 7]) {
+    expect(
+      getViewerComparison(current, [
+        {
+          ...earlier,
+          recency: {
+            ...earlier.recency,
+            diagnostics: { ...diagnostics, expected },
+          },
+        },
+      ])?.difference,
+    ).toBeUndefined()
+  }
+})
+
+test('compares original ranks and confirmed folds independently for each viewer and sort', () => {
+  const list = (ids: string[], folded: string[]) => ({
+    ids,
+    complete: false,
+    previews: ids
+      .filter(id => id !== '4')
+      .map(id => ({
+        id,
+        source: folded.includes(id)
+          ? ('spamSection' as const)
+          : ('mainList' as const),
+      })),
+  })
+  const current = {
+    kind: 'thread' as const,
+    target: '50',
+    viewer: account,
+    relevance: list(['1', '2', '3', '4', '5', '6'], ['3', '6']),
+    recency: list(['4', '2'], []),
+  }
+  const previous = {
+    ...current,
+    viewer: other,
+    relevance: list(['5', '7', '3', '1', '4', '2'], ['2', '7']),
+    recency: list(['4', '2'], []),
+  }
+  const result = getViewerComparison(current, [previous])!
+
+  expect(result.relevance).toMatchObject({
+    shared: 5,
+    rankChanges: 4,
+    foldChanges: 2,
+    unknownSources: 1,
+    onlyCurrent: ['6'],
+    onlyPrevious: ['7'],
+  })
+  expect(
+    result.relevance.replies.map(reply => [
+      reply.id,
+      reply.gap,
+      reply.foldChanged,
+    ]),
+  ).toEqual([
+    ['2', 4, true],
+    ['3', 0, true],
+    ['5', 4, false],
+    ['1', 3, false],
+    ['4', 1, false],
+  ])
+  expect(result.relevance.replies[0]).toMatchObject({
+    current: { rank: 2, source: 'mainList' },
+    previous: { rank: 6, source: 'spamSection' },
+  })
+  expect(result.recency).toMatchObject({
+    rankChanges: 0,
+    foldChanges: 0,
+    shared: 2,
+  })
+  expect(result.union).not.toHaveProperty('replies')
+  const reverse = getViewerComparison(previous, [current])!
+
+  expect(reverse.relevance.replies[0]).toMatchObject({
+    id: '2',
+    gap: 4,
+    current: { rank: 6, source: 'spamSection' },
+    previous: { rank: 2, source: 'mainList' },
+  })
+})
+
+test('treats missing sources and unverified branches as unknown and uses first occurrence ranks', () => {
+  const current = {
+    kind: 'thread' as const,
+    target: '50',
+    viewer: account,
+    relevance: {
+      ids: ['2', '1', '2'],
+      complete: false,
+      previews: [{ id: '2', source: 'unknownSource' as const }],
+    },
+    recency: { ids: [], complete: false },
+  }
+  const previous = {
+    ...current,
+    viewer: other,
+    relevance: {
+      ids: ['1', '2'],
+      complete: false,
+      previews: [
+        { id: '1', source: 'spamSection' as const },
+        { id: '2', source: 'spamSection' as const },
+      ],
+    },
+  }
+  const result = getViewerComparison(current, [previous])!
+
+  expect(result.relevance).toMatchObject({
+    shared: 2,
+    unknownSources: 2,
+    foldChanges: 0,
+    rankChanges: 2,
+  })
+  expect(result.relevance.replies[0]).toMatchObject({
+    id: '2',
+    current: { rank: 1, source: 'unknownSource' },
+  })
+})
+
+test('searches shared replies as strings and combines inclusive gaps with confirmed sections', () => {
+  const id = '2137127995785765022'
+  const ids = [id, '2', '3', '4']
+  const list = {
+    ids,
+    complete: false,
+    previews: [
+      { id, author: 'Some_User', source: 'spamSection' as const },
+      { id: '2', source: 'mainList' as const },
+      { id: '3', source: 'spamSection' as const },
+    ],
+  }
+  const current = {
+    kind: 'thread' as const,
+    target: '50',
+    viewer: account,
+    relevance: list,
+    recency: list,
+  }
+  const prior = {
+    ...current,
+    viewer: other,
+    relevance: {
+      ...list,
+      ids: [...ids].reverse(),
+      previews: [
+        { id, excerpt: 'sample', source: 'mainList' as const },
+        ...list.previews.slice(1),
+      ],
+    },
+  }
+  const { replies } = getViewerComparison(current, [prior])!.relevance
+
+  expect(
+    filterViewerReplies(replies, ' @sOME_ ', 3, 3, 'foldChanged'),
+  ).toMatchObject([
+    {
+      id,
+      author: 'Some_User',
+      excerpt: 'sample',
+      current: { rank: 1 },
+      previous: { rank: 4 },
+    },
+  ])
+  expect(filterViewerReplies(replies, id, '', '', 'allSections')).toHaveLength(
+    1,
+  )
+  expect(
+    filterViewerReplies(replies, '65022', 0, 2, 'allSections'),
+  ).toHaveLength(0)
+  expect(
+    filterViewerReplies(replies, 'user', 0, '', 'bothFolded'),
+  ).toHaveLength(0)
+  expect(filterViewerReplies(replies, '', 1, 1, 'bothFolded')).toMatchObject([
+    { id: '3' },
+  ])
+  expect(filterViewerReplies(replies, '', 0, 1, 'bothMain')).toMatchObject([
+    { id: '2' },
+  ])
+  expect(
+    filterViewerReplies(
+      replies,
+      '@other',
+      0,
+      '',
+      'unknownSource',
+      new Map([['4', { id: '4', author: 'Other', source: 'mainList' }]]),
+    ),
+  ).toMatchObject([{ id: '4', current: { source: 'unknownSource' } }])
+  expect(filterViewerReplies(replies, '', 4, 2, 'allSections')).toEqual([])
+  expect(replies).toHaveLength(4)
 })

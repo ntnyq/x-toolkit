@@ -1,13 +1,18 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { getReplyComparison } from './checks'
-import type { Check } from './checks'
+import ViewerRanks from './ViewerRanks.vue'
+import type { Check, getViewerComparison } from './checks'
 
 interface Props {
   /**
    * Both sort observations for one viewer and parent post.
    */
   check: Extract<Check, { kind: 'thread' }>
+  /**
+   * Independent ID comparisons for two identified viewers of this parent.
+   */
+  viewers?: ReturnType<typeof getViewerComparison>
 }
 
 const props = defineProps<Props>()
@@ -106,6 +111,16 @@ const rows = computed(() =>
     }
   }),
 )
+
+/**
+ * Keep the cross-sort union separate from each observed ranking.
+ */
+const VIEWER_MODES = ['relevance', 'recency', 'union'] as const
+
+/**
+ * Each direction links to replies seen by just one viewer.
+ */
+const VIEWER_SIDES = ['onlyCurrent', 'onlyPrevious'] as const
 </script>
 
 <template>
@@ -115,9 +130,90 @@ const rows = computed(() =>
       {{ summary }}
     </summary>
     <div
+      v-if="viewers"
+      class="rounded-md border p-2 space-y-2"
+    >
+      <p class="font-medium text-foreground">
+        {{ i18n.t('diagnostics.viewers', [viewers.current, viewers.previous]) }}
+      </p>
+      <div
+        v-for="mode in VIEWER_MODES"
+        :key="mode"
+      >
+        <p>
+          {{ i18n.t(`diagnostics.${mode}`) }} ·
+          {{
+            i18n.t('diagnostics.overlap', [
+              viewers[mode].shared,
+              viewers[mode].loaded,
+            ])
+          }}
+          <template v-if="mode === 'union' && viewers.difference">
+            ·
+            {{
+              i18n.t(
+                viewers.difference < 0
+                  ? 'diagnostics.above'
+                  : 'diagnostics.below',
+                [Math.abs(viewers.difference)],
+              )
+            }}
+          </template>
+        </p>
+        <ViewerRanks
+          v-if="mode !== 'union'"
+          :viewers
+          :mode
+        />
+        <div
+          v-for="side in VIEWER_SIDES"
+          :key="side"
+        >
+          <details v-if="viewers[mode][side].length">
+            <summary class="cursor-pointer">
+              {{
+                i18n.t('diagnostics.viewerOnly', [
+                  side === 'onlyCurrent' ? viewers.current : viewers.previous,
+                  viewers[mode][side].length,
+                ])
+              }}
+            </summary>
+            <div class="max-h-40 overflow-y-auto">
+              <a
+                v-for="id in viewers[mode][side]"
+                :key="id"
+                :href="`https://x.com/i/status/${id}`"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block break-all underline"
+                >{{ id }}</a
+              >
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+    <div
       v-if="filteredSummary"
       class="space-y-1 rounded-md bg-muted p-2"
     >
+      <p
+        v-if="comparison"
+        class="font-medium text-foreground"
+      >
+        {{ i18n.t('diagnostics.combined', [comparison.loaded]) }}
+        <template v-if="comparison.difference">
+          ·
+          {{
+            i18n.t(
+              comparison.difference < 0
+                ? 'diagnostics.above'
+                : 'diagnostics.below',
+              [Math.abs(comparison.difference)],
+            )
+          }}
+        </template>
+      </p>
       <p class="font-medium text-foreground">{{ filteredSummary }}</p>
       <p>{{ i18n.t('diagnostics.filteredHint') }}</p>
     </div>

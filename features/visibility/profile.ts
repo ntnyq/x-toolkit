@@ -100,6 +100,21 @@ export function readAccountFlags(user: unknown) {
 }
 
 /**
+ * Read the direct parent from Relay or legacy post data.
+ *
+ * @param tweet - Unwrapped post.
+ * @returns Valid parent ID, excluding conversation and quote IDs.
+ */
+export function readReplyParent(tweet: unknown) {
+  const parent =
+    readField(tweet, 'reply_to_results', 'rest_id')
+    ?? readField(tweet, 'legacy', 'in_reply_to_status_id_str')
+    ?? readField(tweet, 'in_reply_to_status_id_str')
+
+  return isPostId(parent) ? parent : undefined
+}
+
+/**
  * Preserve age gates attached to a visibility wrapper outside the tweet.
  *
  * @param id - Validated post ID.
@@ -108,14 +123,11 @@ export function readAccountFlags(user: unknown) {
  */
 export function readSample(id: string, raw: unknown) {
   const tweet = readField(raw, 'tweet') ?? raw
-  const parent =
-    readField(tweet, 'legacy', 'in_reply_to_status_id_str')
-    ?? readField(tweet, 'in_reply_to_status_id_str')
   const reason = readField(raw, 'tweetInterstitial', 'reason', '__typename')
 
   return {
     id,
-    parent: isPostId(parent) ? parent : undefined,
+    parent: readReplyParent(tweet),
     sensitive: readFlag(
       readField(tweet, 'legacy', 'possibly_sensitive')
         ?? readField(tweet, 'possibly_sensitive'),

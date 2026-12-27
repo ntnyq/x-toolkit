@@ -2,6 +2,7 @@ import { safeParse } from '@ntnyq/utils'
 import { readAuthor, readField } from '~/utils/video/entities'
 import { isPostId } from '~/utils/video/identity'
 import { MAX_RESULTS } from './checks'
+import { readReplyParent } from './profile'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { Check, ReplyIssue, ReplyPreview, Results } from './checks'
 
@@ -77,6 +78,7 @@ export function readTimeline(payload: unknown, check: Check) {
   const previews = new Map<string, Omit<ReplyPreview, 'source'>>()
   let end = false
   let valid = false
+  let hasEntries = false
   const issues = new Set<ReplyIssue>()
   let nestedCursor = false
   let parent = false
@@ -93,7 +95,8 @@ export function readTimeline(payload: unknown, check: Check) {
       return
     }
 
-    const cursor = readField(content, 'cursorType')
+    const cursor =
+      readField(content, 'cursorType') ?? readField(content, 'cursor_type')
 
     if (cursor === 'Bottom') {
       const value = readField(content, 'value')
@@ -150,6 +153,7 @@ export function readTimeline(payload: unknown, check: Check) {
         raw
         || readField(item, 'itemType') === 'TimelineTimelineTweet'
         || readField(item, 'cursorType')
+        || readField(item, 'cursor_type')
       ) {
         issues.add('unreadable')
       }
@@ -169,7 +173,9 @@ export function readTimeline(payload: unknown, check: Check) {
       }
     } else if (id === check.target) {
       parent = true
-      const count = readField(tweet, 'legacy', 'reply_count')
+      const count =
+        readField(tweet, 'counts', 'reply_count')
+        ?? readField(tweet, 'legacy', 'reply_count')
 
       if (
         typeof count === 'number'
@@ -187,9 +193,7 @@ export function readTimeline(payload: unknown, check: Check) {
       ) {
         issues.add('restricted')
       }
-    } else if (
-      readField(tweet, 'legacy', 'in_reply_to_status_id_str') === check.target
-    ) {
+    } else if (readReplyParent(tweet) === check.target) {
       ids.add(id)
 
       if (previews.size < MAX_RESULTS && !previews.has(id)) {
@@ -210,7 +214,8 @@ export function readTimeline(payload: unknown, check: Check) {
   }
 
   for (const instruction of instructions.slice(0, 100)) {
-    const type = readField(instruction, 'type')
+    const type =
+      readField(instruction, 'type') ?? readField(instruction, '__typename')
 
     if (
       type === 'TimelineTerminateTimeline'
@@ -220,7 +225,13 @@ export function readTimeline(payload: unknown, check: Check) {
     }
 
     const entries = readField(instruction, 'entries')
-    const moduleItems = readField(instruction, 'moduleItems')
+    const moduleItems =
+      readField(instruction, 'moduleItems')
+      ?? readField(instruction, 'module_items')
+
+    if (Array.isArray(entries) || readField(instruction, 'entry')) {
+      hasEntries = true
+    }
 
     if (Array.isArray(entries) || Array.isArray(moduleItems)) {
       valid = true
@@ -264,6 +275,8 @@ export function readTimeline(payload: unknown, check: Check) {
             !search
             && key.startsWith('conversationthread-')
             && (readField(item, 'itemContent', 'cursorType')
+              ?? readField(item, 'itemContent', 'cursor_type')
+              ?? readField(item, 'cursor_type')
               ?? readField(item, 'cursorType')) === 'ShowMore'
           ) {
             nestedCursor = true
@@ -286,6 +299,12 @@ export function readTimeline(payload: unknown, check: Check) {
         take(readField(row, 'item'))
       }
     }
+  }
+
+  // A standalone expansion containing only nested replies belongs to a
+  // different cursor chain. Leave the last direct-reply page intact.
+  if (!search && !hasEntries && issues.has('module') && !ids.size && !parent) {
+    return
   }
 
   if (!valid && !end) {
@@ -335,11 +354,11 @@ export function createCheckObserver(initial: Check) {
   let lastSequence = 0
 
   return (
-    url: URL,
+    url: URL | 'relevance' | 'recency',
     payload: unknown,
     sequence: number,
     viewer?: Viewer,
-    spamClickSequence?: number,
+    expansionSequence?: number,
   ) => {
     if (check.viewer?.viewerId !== viewer?.viewerId) {
       if (sequence < lastSequence) {
@@ -351,8 +370,9 @@ export function createCheckObserver(initial: Check) {
     }
 
     lastSequence = Math.max(lastSequence, sequence)
-    const path = url.pathname
-    const query = url.searchParams
+    const embedded = typeof url === 'string'
+    const path = embedded ? '' : url.pathname
+    const query = embedded ? new URLSearchParams() : url.searchParams
 
     if (check.kind === 'search' && /\/search\/typeahead\.json$/.test(path)) {
       const users = readField(payload, 'users')
@@ -388,14 +408,23 @@ export function createCheckObserver(initial: Check) {
     }
 
     if (
-      !path.endsWith(
+      !embedded
+      && !path.endsWith(
         check.kind === 'search' ? '/SearchTimeline' : '/TweetDetail',
       )
     ) {
       return
     }
 
-    const parsed = safeParse(query.get('variables') ?? '')
+    const parsed = embedded
+      ? {
+          success: true,
+          value: {
+            focalTweetId: check.target,
+            rankingMode: url === 'recency' ? 'Recency' : 'Relevance',
+          },
+        }
+      : safeParse(query.get('variables') ?? '')
 
     if (!parsed.success) {
       return
@@ -403,7 +432,7 @@ export function createCheckObserver(initial: Check) {
 
     const variables = parsed.value
     const cursor = readField(variables, 'cursor')
-    const mode = readField(variables, 'rankingMode')
+    const mode = readField(variables, 'rankingMode') ?? undefined
     const sort =
       check.kind === 'search'
         ? 'latest'
@@ -438,7 +467,7 @@ export function createCheckObserver(initial: Check) {
 
     const page = readTimeline(payload, check)
 
-    if (!page) {
+    if (!page || (embedded && (!page.parent || prev))) {
       return
     }
 
@@ -467,9 +496,9 @@ export function createCheckObserver(initial: Check) {
       if (prev?.branch === cursor) {
         issues.add('branch')
         source =
-          spamClickSequence !== undefined
-          && spamClickSequence >= prev.sequence
-          && spamClickSequence < sequence
+          expansionSequence !== undefined
+          && expansionSequence >= prev.sequence
+          && expansionSequence < sequence
             ? 'spamSection'
             : 'unknownSource'
       } else if (!prev || prev.next !== cursor) {
@@ -517,7 +546,14 @@ export function createCheckObserver(initial: Check) {
       check.updatedSort = sort === 'recency' ? 'recency' : 'relevance'
       result.diagnostics = {
         expected,
-        pagination: page.next ? 'more' : page.end ? 'end' : 'unknown',
+        // X can terminate the timeline while retaining a bottom navigation cursor.
+        pagination: page.end
+          ? page.next
+            ? 'endWithCursor'
+            : 'end'
+          : page.next
+            ? 'more'
+            : 'unknown',
         nested: nestedCursor,
         issues: [...issues],
       }

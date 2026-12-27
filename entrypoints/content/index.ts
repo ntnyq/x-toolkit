@@ -77,11 +77,34 @@ export default defineContentScript({
     const initialTarget = getInitialTarget(globalThis.location?.href)
     let capturedInitial = false
     const localChecks = createLocalCache()
-    const replyScroll = createReplyScrollTracker()
+    const replyScroll = createReplyScrollTracker(saveReply)
+
+    /**
+     * Forward thread progress while the isolated script is still connected.
+     *
+     * @param check - Validated response or settled scroll observation.
+     */
+    function saveReply(check: v.InferOutput<typeof CheckSchema>) {
+      const active = viewer?.()
+
+      if (
+        check.kind === 'thread'
+        && !ctx.isInvalid
+        && (!active
+          || !check.viewer
+          || active.viewerId === check.viewer.viewerId)
+      ) {
+        browser.runtime
+          .sendMessage({ type: 'capture-visibility-reply', check })
+          .catch(() => undefined)
+      }
+    }
 
     ctx.addEventListener(window, 'scroll', replyScroll.onScroll, {
       passive: true,
     })
+    // X can defer virtual list rendering while the document is hidden.
+    ctx.addEventListener(document, 'visibilitychange', replyScroll.onScroll)
     ctx.onInvalidated(replyScroll.cancel)
     let observation: v.InferOutput<typeof CheckSchema> | undefined
 
@@ -127,7 +150,7 @@ export default defineContentScript({
       }
 
       replyScroll.update(next)
-      localChecks.save(next)
+      saveReply(localChecks.save(next))
 
       if (target) {
         observation = next
@@ -189,7 +212,7 @@ export default defineContentScript({
               initial: { ids: page.ids.slice(0, MAX_RESULTS), complete: false },
             }
 
-            localChecks.save(initial)
+            saveReply(localChecks.save(initial))
 
             if (target) {
               observation = initial

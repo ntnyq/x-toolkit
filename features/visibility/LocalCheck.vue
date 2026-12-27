@@ -7,8 +7,10 @@ import { activeLocale } from '~/utils/language'
 import { getSearchNote } from './checks'
 import { LOCAL_WINDOW_MS, LocalResponseSchema, summarizeLocal } from './local'
 import { getParents } from './profile'
+import { restoreSorts } from './recovery'
 import ReplyDiagnostics from './ReplyDiagnostics.vue'
 import type { SnapshotSchema } from './profile'
+import type { Recovery } from './recovery'
 
 /**
  * Run all local checks against one profile baseline.
@@ -18,20 +20,48 @@ const props = defineProps<{
    * Current profile and direct reply sample.
    */
   snapshot: v.InferOutput<typeof SnapshotSchema>
+  /**
+   * Validated observations restored for the current profile.
+   */
+  rows?: Recovery['rows']
+}>()
+
+/**
+ * Keep clearing and replacement consistent with the recovery record.
+ */
+const emit = defineEmits<{
+  save: [rows: Recovery['rows'], startedAt: number]
 }>()
 
 /**
  * Empty array means no eligible open X tabs supplied evidence.
  */
-const results = shallowRef<ReturnType<typeof summarizeLocal>>()
+const results = shallowRef(
+  props.rows
+    ? summarizeLocal(props.rows, props.snapshot.signals.samples)
+    : undefined,
+)
 /**
  * Avoid concurrent reads and duplicate messages.
  */
 const pending = shallowRef(false)
 /**
+ * Restored rows must remain distinct from a new successful tab scan.
+ */
+const restored = shallowRef(!!props.rows?.length)
+/**
  * Distinguish unavailable browser operations from empty results.
  */
 const failed = shallowRef(false)
+
+/**
+ * Remove both the displayed results and the local recovery copy.
+ */
+function clearResults() {
+  restored.value = false
+  results.value = undefined
+  emit('save', undefined, Date.now())
+}
 
 /**
  * Query isolated content scripts in this window. Closed, discarded and
@@ -44,12 +74,13 @@ async function scan() {
 
   pending.value = true
   failed.value = false
-  results.value = undefined
+  const startedAt = Date.now()
   const { author, signals } = props.snapshot
   const parents = getParents(signals.samples)
 
   try {
     const tabs = await browser.tabs.query({ currentWindow: true })
+    const disconnected = new Set<number>()
     const rows = await Promise.all(
       tabs.map(async tab => {
         if (tab.id === undefined || tab.discarded) {
@@ -81,12 +112,67 @@ async function scan() {
               tabId,
             }))
         } catch {
+          disconnected.add(tabId)
+
           return []
         }
       }),
     )
 
-    results.value = summarizeLocal(rows.flat(), signals.samples)
+    // A refreshed conversation may have loaded just one of the saved sorts.
+    const now = Date.now()
+    const saved =
+      props.rows?.filter(({ at }) => at <= now && now - at < LOCAL_WINDOW_MS)
+      ?? []
+    const live = rows.flat()
+    // An account switch replaces the content script's current viewer. Keep
+    // the earlier identified viewer separate until the original expiry.
+    const fallback = saved.filter(
+      ({ tabId, check }) =>
+        disconnected.has(tabId)
+        || (check.kind === 'thread'
+          && check.viewer
+          && live.some(
+            entry =>
+              entry.tabId === tabId
+              && entry.check.kind === 'thread'
+              && entry.check.target === check.target
+              && entry.check.viewer
+              && entry.check.viewer.viewerId !== check.viewer?.viewerId,
+          )),
+    )
+
+    restored.value = fallback.length > 0
+    const observations = live.map(entry => {
+      const previous = saved.find(
+        row =>
+          row.tabId === entry.tabId
+          && row.check.target === entry.check.target
+          && row.check.kind === entry.check.kind
+          && row.check.viewer?.viewerId === entry.check.viewer?.viewerId,
+      )
+
+      const check = restoreSorts(entry.check, previous?.check)
+
+      if (
+        check.kind === 'thread'
+        && entry.check.kind === 'thread'
+        && (check.relevance !== entry.check.relevance
+          || check.recency !== entry.check.recency)
+      ) {
+        restored.value = true
+      }
+
+      return {
+        ...entry,
+        check,
+      }
+    })
+
+    observations.push(...fallback)
+    observations.sort((a, b) => b.at - a.at)
+    results.value = summarizeLocal(observations, signals.samples)
+    emit('save', observations, startedAt)
   } catch {
     failed.value = true
   } finally {
@@ -121,13 +207,20 @@ function formatSuggestion(flag?: boolean) {
         }}</Button
       >
       <Button
-        @click="results = undefined"
+        @click="clearResults"
         v-if="results"
         variant="ghost"
         size="sm"
         >{{ i18n.t('checks.clear') }}</Button
       >
     </div>
+    <p
+      v-if="restored"
+      role="status"
+      class="text-muted-foreground"
+    >
+      {{ i18n.t('visibility.restored') }}
+    </p>
     <p
       v-if="failed"
       role="alert"
@@ -213,7 +306,10 @@ function formatSuggestion(flag?: boolean) {
           }}
         </span>
         <span>{{ i18n.t(reply.status) }}</span>
-        <ReplyDiagnostics :check="reply.check" />
+        <ReplyDiagnostics
+          :check="reply.check"
+          :viewers="reply.viewers"
+        />
       </div>
     </article>
   </div>

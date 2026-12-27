@@ -38,6 +38,7 @@ const payload = {
  */
 function createHarness(response: Response, readyState = 'complete') {
   const messages: unknown[] = []
+  const activations = new Map<string, (event: unknown) => void>()
   const listeners: Array<(event: unknown) => void> = []
   const promise = Promise.resolve(response)
 
@@ -113,6 +114,8 @@ function createHarness(response: Response, readyState = 'complete') {
     addEventListener(type: string, listener: (event: unknown) => void) {
       if (type === 'message') {
         listeners.push(listener)
+      } else if (type === 'click' || type === 'keydown') {
+        activations.set(type, listener)
       }
     },
   }
@@ -143,6 +146,7 @@ function createHarness(response: Response, readyState = 'complete') {
   return {
     window,
     messages,
+    activations,
     listeners,
     promise,
     MockXhr,
@@ -922,7 +926,12 @@ test.each([
   const reply = {
     rest_id: '102',
     core: { user_results: { result: owner } },
-    legacy: { full_text: 'Reply', in_reply_to_status_id_str: '101' },
+    ...(url.endsWith('UserRepliesTimeline')
+      ? {
+          reply_to_results: { rest_id: '101' },
+          details: { full_text: 'Reply' },
+        }
+      : { legacy: { full_text: 'Reply', in_reply_to_status_id_str: '101' } }),
   }
   const items = [parent, reply].map(result => ({
     item: { itemContent: { tweet_results: { result } } },
@@ -930,7 +939,9 @@ test.each([
   const entries = [{ entryId: 'profile-conversation-102', content: { items } }]
   const result = {
     ...owner,
-    timeline: { timeline: { instructions: [{ entries }] } },
+    [url.endsWith('UserRepliesTimeline')
+      ? 'profile_user_replies_timeline'
+      : 'timeline']: { timeline: { instructions: [{ entries }] } },
   }
 
   Object.assign(xhr, { response: { data: { user: { result } } } })
@@ -1007,3 +1018,77 @@ test('reports HTTP rate limits only to dedicated unfollow documents', () => {
   xhr.send()
   expect(messages).toContainEqual(message)
 })
+
+test.each([
+  ['click', {}, 'spamSection'],
+  ['keydown', { key: 'Enter' }, 'spamSection'],
+  ['keydown', { key: ' ' }, 'spamSection'],
+  ['keydown', { key: 'Tab' }, 'unknownSource'],
+  ['keydown', { key: 'Enter', isTrusted: false }, 'unknownSource'],
+  ['keydown', { key: ' ', ctrlKey: true }, 'unknownSource'],
+  ['keydown', { key: 'Enter', repeat: true }, 'unknownSource'],
+] as const)(
+  'classifies a matching reply branch after %s %j',
+  (type, event, source) => {
+    const { MockXhr, messages, activations } = createHarness(Response.json({}))
+
+    class Button {
+      closest() {
+        return {
+          getAttribute: () => null,
+          textContent: 'Show probable spam',
+        }
+      }
+    }
+
+    stubGlobals({ Element: Button })
+    location.href = 'https://x.com/example/status/50'
+
+    function deliver(entries: unknown[], cursor?: string) {
+      const xhr = new MockXhr()
+      const url = new URL('https://x.com/i/api/graphql/hash/TweetDetail')
+
+      url.searchParams.set(
+        'variables',
+        JSON.stringify({ focalTweetId: '50', cursor }),
+      )
+      Object.assign(xhr, {
+        response: {
+          data: {
+            threaded_conversation_with_injections_v2: {
+              instructions: [{ entries }],
+            },
+          },
+        },
+      })
+      xhr.open('GET', url.href)
+      xhr.send()
+    }
+
+    deliver([
+      {
+        entry_id: 'cursor-more',
+        content: { cursor_type: 'ShowMoreThreads', value: 'branch' },
+      },
+    ])
+    activations.get(type)?.({ target: new Button(), isTrusted: true, ...event })
+    const result = { rest_id: '60', reply_to_results: { rest_id: '50' } }
+
+    deliver(
+      [
+        {
+          entry_id: 'tweet-60',
+          content: { itemContent: { tweet_results: { result } } },
+        },
+      ],
+      'branch',
+    )
+    const checks = messages.filter(
+      message => isRecord(message) && message['type'] === 'visibility-check',
+    )
+
+    expect(checks.at(-1)).toMatchObject({
+      check: { relevance: { previews: [{ id: '60', source }] } },
+    })
+  },
+)

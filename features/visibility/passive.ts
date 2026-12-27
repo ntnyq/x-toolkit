@@ -1,4 +1,9 @@
-import { findLocalTarget, LOCAL_WINDOW_MS, MAX_LOCAL_CHECKS } from './local'
+import {
+  findLocalTarget,
+  getInitialTarget,
+  LOCAL_WINDOW_MS,
+  MAX_LOCAL_CHECKS,
+} from './local'
 import { createCheckObserver } from './observe'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { Check } from './checks'
@@ -18,13 +23,17 @@ export function createPassiveObserver(manual?: Check) {
 
   return (
     href: string,
-    url: URL,
+    url: URL | 'relevance' | 'recency',
     payload: unknown,
     sequence: number,
     viewer?: Viewer,
-    spamClickSequence?: number,
+    expansionSequence?: number,
   ) => {
-    const target = manual ?? findLocalTarget(href, url, payload)
+    const target =
+      manual
+      ?? (typeof url === 'string'
+        ? getInitialTarget(href)
+        : findLocalTarget(href, url, payload))
 
     if (!target) {
       return
@@ -43,7 +52,7 @@ export function createPassiveObserver(manual?: Check) {
       payload,
       sequence,
       viewer,
-      spamClickSequence,
+      expansionSequence,
     )
 
     if (result) {

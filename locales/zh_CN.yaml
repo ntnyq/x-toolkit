@@ -443,7 +443,7 @@ checks:
   searchOpen: 样本已全部找到，搜索结果可能还有更多
   self: （本人视角）
   suggestion: 账号搜索建议
-  switch: 保留本页，在 X 切换账号后重新打开同一项检查，即可对照不同视角。本页仅在内存中保留最近 12 次检查。缺失或排序差异本身无法判定限流。
+  switch: 保留本页，在 X 切换账号后重新打开同一项检查，即可对照不同视角。本页显示最近 12 次检查。缺失或排序差异本身无法判定限流。
   thread: 对话 $1
   title: 搜索与回复可见性
   unknownViewer: 观察账号未知
@@ -560,19 +560,33 @@ common:
   showAll: 查看全部
   unknownSize: 大小未知
 diagnostics:
+  above: 比原帖标示多 $1 条
+  allSections: 全部折叠状态
+  below: 比原帖标示少 $1 条
+  bothFolded: 两个账号均折叠
+  bothMain: 两个账号均在主列表
   branch: 已展开独立分页分支
+  clearFilters: 清除筛选
+  combined: 两种排序合并去重后共 $1 条直接回复
   count: 直接回复 $1 / 原帖标示 $2
   covered: 完整排名
   different: 两种排序的直接回复 ID 集合不同。
   end: X 已标记分页结束
+  endWithCursor: X 已标记分页结束，仍保留游标
   exclusive: 此排序独有 $1 条
   filteredDifferent: 排除疑似垃圾回复折叠区后 · 共同 $1 条 · 仅相关性 $2 条 · 仅最新 $3 条
   filteredEmpty: 排除疑似垃圾回复折叠区后，已加载列表中没有剩余回复。
   filteredHint: 保留来源未知的回复。排名和完整性仍按原始列表判断。
   filteredSame: 排除疑似垃圾回复折叠区后，两种排序剩余的 $1 条回复一致。
+  foldChanged: 仅一个账号折叠
+  foldDifferences: 折叠状态不同 · $1 条
+  foldFilter: 折叠状态
   gap: 分页游标不连续
   limit: 已达采集上限
   mainList: 主列表
+  matches: 匹配 $1 / $2 条
+  maxGap: 最大排名差
+  minGap: 最小排名差
   mismatch: 数量不符
   missingParent: 首页缺少原帖
   module: 加载了独立回复模块
@@ -582,19 +596,30 @@ diagnostics:
   noNested: 未检测到折叠的楼中楼
   openReply: 查看回复
   otherCursor: 存在额外或无效的分页游标
+  otherRanks: 其他共同回复 · $1 条
+  overlap: 共同 $1 条 · 合并去重共 $2 条
   partial: 覆盖不完整
+  rankGap: 相差 $1 位
+  rankSummary: 排名不同 $1 条 · 折叠状态不同 $2 条
   recency: 最新
   relevance: 相关性
+  replySearch: 回复 ID 或 @用户名
   restricted: 会话受限
+  sameRank: 排名相同
   scrolled: 已滚动到底
   scrolledDifferent: 已滚动到底，但两种排序返回的回复不同
+  sharedRanks: 共同回复排名 · $1 条
   spamSection: 疑似垃圾回复折叠区
   title: 回复诊断
   unavailable: 暂无排序数据
+  union: 两种排序合计
   unknown: 无明确分页结束标记
   unknownAuthor: 作者未知
   unknownSource: 来源未知
   unreadable: 帖子或游标无法解析
+  unverifiedSources: 有 $1 条共同回复来源未知，未计入折叠差异。
+  viewerOnly: 仅 @$1 加载到 $2 条
+  viewers: 已加载的回复 ID · @$1 与 @$2
 download:
   again: 再次下载
   cancelMedia: 取消$1
@@ -1216,7 +1241,7 @@ visibility:
   invalid: 请选择有效的 Under the Hood 月报 JSON 文件，最大 2 MiB。
   legal: 法律或版权限制，适用地区见 X 原文。
   link: 疑似恶意链接，可能限制推荐。
-  local: 所有分析均在本机完成，仅保留你主动保存的报告摘要。
+  local: 所有分析均在本机完成，本地检测结果可在 15 分钟内恢复。
   no: 否
   note: 最多统计 100 条，排除转发。缺失字段显示为未知。分阶段访问依据 has_graduated_access 推测，仅凭页面标记无法判定限流。
   other: 此标签的具体含义见 X 原文。
@@ -1229,6 +1254,7 @@ visibility:
   remove: 删除摘要
   replace: 覆盖当月摘要
   report: 月度报告
+  restored: 当前显示上次本地检测结果。刷新 X 标签页后可重新采集。
   samples: 已加载的本人帖子 · $1 条
   save: 保存摘要
   saved: 已保存到本机。

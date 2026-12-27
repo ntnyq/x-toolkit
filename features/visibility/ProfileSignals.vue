@@ -3,11 +3,19 @@ import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
-import { SnapshotSchema } from './profile'
+import { getSampleKey, SnapshotSchema } from './profile'
+import {
+  createRecovery,
+  mergeScanRows,
+  readRecovery,
+  RECOVERY_PREFIX,
+} from './recovery'
+import { updateRecovery } from './recoveryStorage'
 import VisibilityChecks from './VisibilityChecks.vue'
+import type { Recovery } from './recovery'
 
 /**
- * Keep captured flags in memory until the page closes or refreshes.
+ * Current profile baseline, including a restored report when X is disconnected.
  */
 const snapshot = shallowRef<v.InferOutput<typeof SnapshotSchema>>()
 /**
@@ -16,9 +24,19 @@ const snapshot = shallowRef<v.InferOutput<typeof SnapshotSchema>>()
 const pending = shallowRef(false)
 
 /**
+ * Recovery is limited to a normal window with the original profile tab open.
+ */
+const recovery = shallowRef<Recovery>()
+
+/**
  * Only the source tab identifier travels in the fragment.
  */
 const source = location.hash.slice(1)
+/**
+ * Key shared with the background expiry alarm.
+ */
+const key = RECOVERY_PREFIX + source
+
 /**
  * Account flags displayed separately from sampled posts.
  */
@@ -39,7 +57,113 @@ function formatFlag(flag?: boolean) {
 }
 
 /**
- * Discard stale observations if the source navigated away or closed.
+ * Reject updates from a report opened for a different profile or sample.
+ *
+ * @param saved - Report read from extension storage.
+ * @param report - Active report in this window.
+ * @returns Whether both reports describe the same ordered baseline.
+ */
+function hasSameSample(saved: Recovery, report: Recovery) {
+  const a = saved.snapshot
+  const b = report.snapshot
+
+  return (
+    a.userId === b.userId
+    && a.author === b.author
+    && a.signals.protected === b.signals.protected
+    && getSampleKey(a.signals.samples) === getSampleKey(b.signals.samples)
+  )
+}
+
+/**
+ * Keep unread background pages available to the next manual or local read.
+ * Replacing the shallow ref avoids writing the storage event back as a UI edit.
+ *
+ * @param changes - Changed extension records.
+ * @param area - Storage area reporting this change.
+ */
+const onRecoveryChanged: Parameters<
+  typeof browser.storage.onChanged.addListener
+>[0] = (changes, area) => {
+  const report = recovery.value
+
+  if (area !== 'local' || !report || !changes[key]) {
+    return
+  }
+
+  const saved = readRecovery(changes[key].newValue, report.windowId)
+
+  if (saved && hasSameSample(saved, report)) {
+    recovery.value = saved
+  }
+}
+
+/**
+ * Update only the requested section so a stale report cannot erase unread replies. Browser storage failures
+ * leave live checks usable.
+ *
+ * @param changes - Manual or one-click results for this baseline.
+ * @param startedAt - Start of the scan, when saving local observations.
+ */
+async function saveRecovery(
+  changes: Partial<Pick<Recovery, 'runs' | 'rows'>>,
+  startedAt?: number,
+) {
+  if (!recovery.value) {
+    return
+  }
+
+  const report = { ...recovery.value, ...changes, at: Date.now() }
+
+  recovery.value = report
+
+  try {
+    await updateRecovery(report.windowId, {
+      key,
+      update(saved) {
+        if (!saved || !Object.keys(changes).length) {
+          return createRecovery(report)
+        }
+
+        if (!hasSameSample(saved, report)) {
+          return
+        }
+
+        // Opening another manual tab can emit older copies of existing runs.
+        const runs =
+          changes.runs?.map(run => {
+            const prior = saved.runs.find(
+              item => item.tabId === run.tabId && item.target === run.target,
+            )
+
+            return run.kind === 'thread' && prior?.check
+              ? { ...run, check: prior.check }
+              : run
+          }) ?? saved.runs
+
+        const rows =
+          changes.rows && startedAt !== undefined
+            ? mergeScanRows(saved.rows ?? [], changes.rows, startedAt)
+            : 'rows' in changes
+              ? changes.rows
+              : saved.rows
+
+        return createRecovery({
+          ...saved,
+          rows,
+          runs,
+          at: Math.max(saved.at, report.at),
+        })
+      },
+    })
+  } catch {
+    // Private windows and storage quota failures must not interrupt checks.
+  }
+}
+
+/**
+ * Prefer fresh profile data. Restore only on a disconnected tab or when
+ * the same profile is still waiting for its timeline.
  */
 async function refresh() {
   if (!/^\d+$/.test(source)) {
@@ -49,14 +173,73 @@ async function refresh() {
   pending.value = true
 
   try {
-    snapshot.value = v.parse(
-      SnapshotSchema,
-      await browser.tabs.sendMessage(Number(source), {
-        type: 'get-visibility',
-      }),
-    )
+    const id = Number(source)
+    const [tab, current] = await Promise.all([
+      browser.tabs.get(id),
+      browser.windows.getCurrent(),
+    ])
+    const allowed = !tab.incognito && tab.windowId === current.id
+    const saved = allowed
+      ? readRecovery(
+          await browser.storage.local
+            .get(key)
+            .then(data => data[key])
+            .catch(() => undefined),
+          tab.windowId,
+        )
+      : undefined
+    const data = await browser.tabs
+      .sendMessage(id, { type: 'get-visibility' })
+      .catch(() => undefined)
+    const live = v.safeParse(SnapshotSchema, data)
+    const previous = saved?.snapshot
+    const next = live.success
+      ? live.output
+      : data === undefined
+        ? previous
+        : undefined
+    const same =
+      previous
+      && next
+      && previous.userId === next.userId
+      && previous.author === next.author
+      && previous.signals.protected === next.signals.protected
+    const restore =
+      same && !next.signals.samples.length && previous.signals.samples.length
+
+    snapshot.value = restore ? previous : next
+
+    if (!snapshot.value || !allowed) {
+      recovery.value = undefined
+
+      if (allowed) {
+        await browser.storage.local.remove(key)
+      }
+
+      return
+    }
+
+    if (
+      same
+      && (restore
+        || getSampleKey(previous.signals.samples)
+          === getSampleKey(next.signals.samples))
+    ) {
+      recovery.value = saved
+
+      return
+    }
+
+    recovery.value = {
+      windowId: tab.windowId,
+      at: Date.now(),
+      snapshot: snapshot.value,
+      runs: [],
+    }
+    await saveRecovery({})
   } catch {
     snapshot.value = undefined
+    recovery.value = undefined
   } finally {
     pending.value = false
   }
@@ -81,7 +264,12 @@ function summarize(field: 'age' | 'sensitive') {
     : i18n.t('visibility.unknown')
 }
 
+onUnmounted(() => {
+  browser.storage.onChanged.removeListener(onRecoveryChanged)
+})
 onMounted(() => {
+  browser.storage.onChanged.addListener(onRecoveryChanged)
+
   return refresh()
 })
 </script>
@@ -140,8 +328,10 @@ onMounted(() => {
     </p>
   </section>
   <VisibilityChecks
+    @save="saveRecovery"
     v-if="snapshot"
-    :key="`${snapshot.userId}:${snapshot.author}`"
+    :key="`${snapshot.userId}:${snapshot.author}:${getSampleKey(snapshot.signals.samples)}`"
+    :recovery
     :snapshot
   />
 </template>

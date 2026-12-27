@@ -443,7 +443,7 @@ checks:
   searchOpen: 対象の投稿はすべて見つかりました。検索結果はさらに続く場合があります
   self: （本人）
   suggestion: アカウント候補
-  switch: このページを開いたまま X でアカウントを切り替え、同じ確認を繰り返して比較します。直近 12 件はメモリ内だけに保持します。結果の欠落や順位差だけでは表示制限を判定できません。
+  switch: このページを開いたまま X でアカウントを切り替え、同じ確認を繰り返して比較します。直近 12 件を表示します。結果の欠落や順位差だけでは表示制限を判定できません。
   thread: 会話 $1
   title: 検索と返信の表示状況
   unknownViewer: 閲覧アカウント不明
@@ -560,19 +560,33 @@ common:
   showAll: すべて表示
   unknownSize: サイズ不明
 diagnostics:
+  above: 投稿の表示より $1 件多い
+  allSections: すべての状態
+  below: 投稿の表示より $1 件少ない
+  bothFolded: 両方で折りたたみ
+  bothMain: 両方で通常の一覧
   branch: 別のページ分岐を展開
+  clearFilters: 絞り込みを解除
+  combined: 両方の並べ替えで確認した直接返信は重複を除いて $1 件
   count: 直接返信 $1 / 投稿の表示件数 $2
   covered: 全体の順位
   different: 並び順によって直接返信の ID が異なります。
   end: X が末尾を通知
+  endWithCursor: X が終了を示していますがカーソルが残っています
   exclusive: この順序のみ $1 件
   filteredDifferent: スパムの可能性がある返信欄を除外後 · 共通 $1 件 · 関連度順のみ $2 件 · 新着順のみ $3 件
   filteredEmpty: スパムの可能性がある返信欄を除くと、取得済みの返信は残りません。
   filteredHint: 出所不明の返信は残します。順位と網羅性は元の一覧で判定します。
   filteredSame: スパムの可能性がある返信欄を除外後、残りの $1 件は両方の一覧で一致します。
+  foldChanged: 片方のみ折りたたみ
+  foldDifferences: 折りたたみ状態が異なる返信 · $1 件
+  foldFilter: 折りたたみ状態
   gap: ページの連続性が途切れました
   limit: 取得上限に到達
   mainList: 通常の一覧
+  matches: 一致 $1 / $2 件
+  maxGap: 最大順位差
+  minGap: 最小順位差
   mismatch: 件数の不一致
   missingParent: 最初のページに元の投稿なし
   module: 個別の返信モジュールを取得
@@ -582,19 +596,30 @@ diagnostics:
   noNested: 折りたたまれた返信は未検出
   openReply: 返信を表示
   otherCursor: 追加または無効なカーソル
+  otherRanks: その他の共通返信 · $1 件
+  overlap: 共通 $1 件 · 重複を除いた合計 $2 件
   partial: 一部のみ取得
+  rankGap: 順位差 $1 位
+  rankSummary: 順位が異なる返信 $1 件 · 折りたたみ状態が異なる返信 $2 件
   recency: 新着順
   relevance: 関連度順
+  replySearch: 返信 ID または @ユーザー名
   restricted: 会話に制限あり
+  sameRank: 同順位
   scrolled: 末尾までスクロール済み
   scrolledDifferent: 両方とも末尾までスクロールしましたが、返信の内容が異なります
+  sharedRanks: 共通返信の順位 · $1 件
   spamSection: スパムの可能性がある返信欄
   title: 返信の診断
   unavailable: 並び順のデータなし
+  union: 両方の並べ替え
   unknown: 末尾の通知なし
   unknownAuthor: 投稿者不明
   unknownSource: 出所不明
   unreadable: 投稿またはカーソルを解析できません
+  unverifiedSources: 表示元が不明な共通返信 $1 件は折りたたみ状態の比較から除外しました。
+  viewerOnly: '@$1 のみ $2 件'
+  viewers: 読み込み済みの返信 ID · @$1 と @$2
 download:
   again: もう一度ダウンロード
   cancelMedia: $1 をキャンセル
@@ -1216,7 +1241,7 @@ visibility:
   invalid: 有効な Under the Hood 月次 JSON（最大 2 MiB）を選択してください。
   legal: 法令または著作権による制限です。対象地域は X の原文をご覧ください。
   link: 有害なリンクの疑いでおすすめが制限される場合があります。
-  local: 解析はこの端末内で行い、保存したレポートの概要だけを保持します。
+  local: 端末内で解析します。ローカル確認の結果は 15 分間復元できます。
   no: いいえ
   note: リポストを除く最大 100 件を集計します。欠落は不明と表示します。段階的アクセスは has_graduated_access からの推定で、これらの情報だけでは表示制限を判定できません。
   other: このラベルは X の説明をご覧ください。
@@ -1229,6 +1254,7 @@ visibility:
   remove: 概要を削除
   replace: 同月の概要を上書き
   report: 月次レポート
+  restored: 前回のローカル確認結果を表示しています。新しい結果を取得するには X のタブを再読み込みしてください。
   samples: 読み込んだ本人の投稿 · $1 件
   save: 概要を保存
   saved: この端末に保存しました。

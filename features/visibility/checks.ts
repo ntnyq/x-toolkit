@@ -18,7 +18,7 @@ export const MAX_RESULTS = 500
  */
 const DiagnosticsSchema = v.object({
   expected: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
-  pagination: v.picklist(['more', 'end', 'unknown']),
+  pagination: v.picklist(['more', 'end', 'endWithCursor', 'unknown']),
   nested: v.boolean(),
   scrolled: v.optional(v.boolean()),
   issues: v.pipe(
@@ -238,7 +238,7 @@ function summarizeReplySources(result: Results, exclusive: { id: string }[]) {
  * always use the unfiltered observations, even when filtered IDs match.
  *
  * @param check - Observations for a single viewer and parent.
- * @returns Original coverage, source counts and filtered overlap once both sorts exist.
+ * @returns Unique direct replies, comparable count difference, coverage and source breakdown.
  */
 export function getReplyComparison(check: Extract<Check, { kind: 'thread' }>) {
   const coverage = getReplyCoverage(check)
@@ -263,7 +263,18 @@ export function getReplyComparison(check: Extract<Check, { kind: 'thread' }>) {
     }
   }
 
+  // Count each direct reply once, including confirmed folds. A moving parent
+  // count gives the two snapshots different baselines, so omit the difference.
+  const loaded = new Set([...check.relevance.ids, ...check.recency.ids]).size
+  const expected = check.relevance.diagnostics?.expected
+  const difference =
+    expected !== undefined && expected === check.recency.diagnostics?.expected
+      ? expected - loaded
+      : undefined
+
   return {
+    loaded,
+    difference,
     coverage,
     counts: { relevance: relevant.counts, recency: recent.counts },
     filtered: {
@@ -350,6 +361,170 @@ export function getReplyStatus(
   }
 
   return 'checks.partial'
+}
+
+/**
+ * Compare loaded IDs in the same sort without interpreting rank changes as
+ * new replies. The combined row counts each ID once across all four lists.
+ *
+ * @param current - Newer observation for the selected conversation.
+ * @param older - Earlier observations in reverse chronological order.
+ * @returns The nearest other identified viewer with both sorts, if available.
+ */
+export function getViewerComparison(
+  current: Check,
+  older: (Check | undefined)[],
+) {
+  if (
+    current.kind !== 'thread'
+    || !current.viewer
+    || !current.relevance
+    || !current.recency
+  ) {
+    return
+  }
+
+  const previous = older.find(
+    check =>
+      check?.kind === 'thread'
+      && check.target === current.target
+      && check.viewer
+      && check.viewer.viewerId !== current.viewer?.viewerId
+      && check.relevance
+      && check.recency,
+  )
+
+  if (
+    previous?.kind !== 'thread'
+    || !previous.viewer
+    || !previous.relevance
+    || !previous.recency
+  ) {
+    return
+  }
+
+  const expected = current.relevance.diagnostics?.expected
+  const stable =
+    expected !== undefined
+    && [current.recency, previous.relevance, previous.recency].every(
+      result => result.diagnostics?.expected === expected,
+    )
+  const combined = compareReplyIds(
+    [...current.relevance.ids, ...current.recency.ids],
+    [...previous.relevance.ids, ...previous.recency.ids],
+  )
+
+  return {
+    current: current.viewer.handle,
+    previous: previous.viewer.handle,
+    relevance: compareReplyRanks(current.relevance, previous.relevance),
+    recency: compareReplyRanks(current.recency, previous.recency),
+    union: combined,
+    difference: stable ? expected - combined.loaded : undefined,
+  }
+}
+
+/**
+ * Index each reply at its first one-based position in the loaded list.
+ * A missing preview carries no evidence about the section containing the reply.
+ *
+ * @param result - One viewer's unfiltered results for a single sort.
+ * @returns Display positions and observed sections keyed by direct reply ID.
+ */
+function indexReplyRanks(result: Results) {
+  const sources = new Map(result.previews?.map(item => [item.id, item.source]))
+  const ranks = new Map<
+    string,
+    { rank: number; source: ReplyPreview['source'] }
+  >()
+
+  for (const [index, id] of result.ids.entries()) {
+    if (!ranks.has(id)) {
+      ranks.set(id, {
+        rank: index + 1,
+        source: sources.get(id) ?? 'unknownSource',
+      })
+    }
+  }
+
+  return ranks
+}
+
+/**
+ * Compare only shared direct replies. Unknown sources and missing IDs never
+ * establish a change between the main list and the probable spam section.
+ *
+ * @param current - Newer viewer's loaded list.
+ * @param previous - Reference viewer's list in the same sort.
+ * @returns Confirmed section differences first, then largest rank gaps.
+ */
+function compareReplyRanks(current: Results, previous: Results) {
+  const latest = new Map(current.previews?.map(item => [item.id, item]))
+  const earlier = new Map(previous.previews?.map(item => [item.id, item]))
+  const reference = indexReplyRanks(previous)
+  const replies = []
+  let rankChanges = 0
+  let foldChanges = 0
+  let unknownSources = 0
+
+  for (const [id, position] of indexReplyRanks(current)) {
+    const prior = reference.get(id)
+
+    if (!prior) {
+      continue
+    }
+
+    const gap = Math.abs(position.rank - prior.rank)
+    const unknown =
+      position.source === 'unknownSource' || prior.source === 'unknownSource'
+    const foldChanged = !unknown && position.source !== prior.source
+
+    rankChanges += Number(gap > 0)
+    foldChanges += Number(foldChanged)
+    unknownSources += Number(unknown)
+    replies.push({
+      id,
+      current: position,
+      previous: prior,
+      gap,
+      foldChanged,
+      author: latest.get(id)?.author ?? earlier.get(id)?.author,
+      excerpt: latest.get(id)?.excerpt ?? earlier.get(id)?.excerpt,
+    })
+  }
+
+  replies.sort(
+    (a, b) => Number(b.foldChanged) - Number(a.foldChanged) || b.gap - a.gap,
+  )
+
+  return {
+    ...compareReplyIds(current.ids, previous.ids),
+    replies,
+    rankChanges,
+    foldChanges,
+    unknownSources,
+  }
+}
+
+/**
+ * Preserve the original order of IDs exclusive to each viewer.
+ *
+ * @param current - Direct reply IDs from the newer observation.
+ * @param previous - Direct reply IDs from the reference observation.
+ * @returns Intersection and union sizes plus both directional differences.
+ */
+function compareReplyIds(current: string[], previous: string[]) {
+  const left = new Set(current)
+  const right = new Set(previous)
+  const onlyCurrent = [...left].filter(id => !right.has(id))
+  const onlyPrevious = [...right].filter(id => !left.has(id))
+
+  return {
+    shared: left.size - onlyCurrent.length,
+    loaded: right.size + onlyCurrent.length,
+    onlyCurrent,
+    onlyPrevious,
+  }
 }
 
 /**

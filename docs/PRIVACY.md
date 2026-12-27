@@ -8,11 +8,15 @@ Last updated / 最后更新：2026-12-27
 
 ### Account visibility
 
-Profile flags stay in memory. Reports are parsed locally without uploads. Saving keeps the alias, period, counts and label descriptions in extension storage until you select a saved summary and delete it. The original file and post IDs are excluded.
+Once you open a report, the extension saves matching reply pages and scroll progress in the same window before you read the results. After a reload, refresh the same X conversation tab to load more replies. For the same identified viewer, the other sort stays available. When the reported total is unchanged, the longer saved list remains visible while X reloads earlier pages. The new list replaces it when it catches up, reaches the end or shows a restriction.
+
+Reopen the report from the same profile tab in the same window after reloading the extension. In normal windows the extension temporarily saves profile flags, viewer and account names and IDs, sample and reply IDs, positions, list sources and diagnostics for up to 12 recent observations per mode. Recovery expires 15 minutes after the last update or when the profile tab closes. Reply excerpts and API data are excluded.
+
+Reports are parsed locally without uploads. Saving keeps the alias, period, counts and label descriptions in extension storage until you select a saved summary and delete it. The original file and post IDs are excluded.
 
 Each open X tab keeps up to 12 observations of search suggestions, Latest results and direct replies in memory. The default check reads matching data from the last 15 minutes in the current window without network requests. Clearing the results clears the display. Close the source tabs to discard the observations.
 
-Manual checks open normal X pages. X receives the searches and page requests. Viewer handles and IDs, post IDs and positions stay in memory. Clear results in the tool and close the check tabs to discard them.
+Manual checks open normal X pages. X receives the searches and page requests. Clear results in the tool and close the check tabs to discard them.
 
 X API checks are off by default. After confirmation, the extension sends your developer Bearer Token, handle and any sampled parent IDs directly to api.x.com over HTTPS. The token is used for one run and never saved. Closing the panel cancels the run and clears API results. The optional browser permission is shared with profile archives.
 
@@ -120,11 +124,15 @@ This policy may be updated when the extension's behavior changes. The revision d
 
 ### 账号可见性
 
-主页标记只保留在内存中。报告在本机解析，无需上传。主动保存后，扩展在本地保留别名、报告周期、统计数和标签说明，直至你选中已保存的摘要并删除。原始文件和帖子 ID 不会保存。
+打开报告后，扩展会自动保存同一窗口内匹配原帖的回复分页结果和滚动状态，无需先读取结果。重载后，刷新原会话标签页即可重新加载回复。确认是同一观察账号后，扩展会保留另一种排序的结果。原帖回复总数未变时，重新加载前几页期间保留已保存的较长列表。新列表达到原有条数、加载到底或遇到访问限制时，以新结果为准。
+
+重载扩展后，在同一窗口从原个人主页标签页重新打开报告。普通窗口会在本机暂存主页标记、观察账号和目标账号的用户名与 ID、样本和回复 ID、排名、列表来源及诊断信息，每种检测方式最多恢复最近 12 组记录。记录在最后更新 15 分钟后过期，关闭原个人主页标签页时删除。回复摘要和 API 数据不写入恢复记录。
+
+报告在本机解析，无需上传。主动保存后，扩展在本地保留别名、报告周期、统计数和标签说明，直至你选中已保存的摘要并删除。原始文件和帖子 ID 不会保存。
 
 每个 X 标签页在内存中保留最多 12 组搜索建议、最新搜索结果和直接回复记录。默认检测仅读取当前窗口近 15 分钟的匹配数据，不发起网络请求。清空结果会清除当前显示，关闭来源标签页可释放对应记录。
 
-手动补充检测会打开普通 X 页面，搜索和页面请求由 X 接收。工具仅在内存中保留观察账号的用户名和 ID、帖子 ID 和排序位置。清空检查结果并关闭检查标签页即可释放这些数据。
+手动补充检测会打开普通 X 页面，搜索和页面请求由 X 接收。清空检查结果并关闭检查标签页即可释放这些数据。
 
 官方 API 增强检测默认关闭。确认查询后，扩展通过 HTTPS 将你提供的开发者 Bearer Token、目标用户名和样本原帖 ID 直接发送至 api.x.com。令牌仅用于本次查询，不保存。关闭增强检测会中止查询并清空 API 结果。可选主机权限与主页归档共用。
 

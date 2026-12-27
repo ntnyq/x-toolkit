@@ -443,7 +443,7 @@ checks:
   searchOpen: All samples found. More search results may be available.
   self: (own account)
   suggestion: Account suggested
-  switch: Keep this page open. Switch accounts in X and repeat the same check to compare viewers. Only this session keeps the last 12 checks. Missing results or rank differences alone do not establish a restriction.
+  switch: Keep this page open. Switch accounts in X and repeat the same check to compare viewers. The report shows the last 12 checks. Missing results or rank differences alone do not establish a restriction.
   thread: Conversation $1
   title: Search and reply visibility
   unknownViewer: Viewer unknown
@@ -560,19 +560,33 @@ common:
   showAll: Show all
   unknownSize: Unknown size
 diagnostics:
+  above: $1 more than reported
+  allSections: All fold statuses
+  below: $1 fewer than reported
+  bothFolded: Folded for both
+  bothMain: Main list for both
   branch: Separate pagination branch opened
+  clearFilters: Clear filters
+  combined: Both sorts combined · $1 unique direct replies
   count: Direct replies $1 / reported $2
   covered: Full ranking
   different: Direct reply IDs differ between sorts.
   end: End confirmed by X
+  endWithCursor: X marked the end and retained a cursor
   exclusive: Only in this sort $1
   filteredDifferent: Excluding probable spam · $1 shared · $2 only by relevance · $3 only by latest
   filteredEmpty: No loaded replies remain after excluding probable spam.
   filteredHint: Unknown sources are retained. Ranking and coverage use the original lists.
   filteredSame: Excluding probable spam · All $1 remaining replies appear in both lists.
+  foldChanged: Folded for one viewer
+  foldDifferences: Fold differences · $1
+  foldFilter: Fold status
   gap: Pagination interrupted
   limit: Collection limit reached
   mainList: Main list
+  matches: Matches · $1 / $2
+  maxGap: Max rank gap
+  minGap: Min rank gap
   mismatch: Count mismatch
   missingParent: Parent missing on first page
   module: Separate reply module loaded
@@ -582,19 +596,30 @@ diagnostics:
   noNested: No collapsed subthreads observed
   openReply: View reply
   otherCursor: Additional or invalid cursor
+  otherRanks: Other shared replies · $1
+  overlap: $1 shared · $2 unique in total
   partial: Partial coverage
+  rankGap: Rank gap · $1
+  rankSummary: $1 ranked differently · $2 with different fold status
   recency: Latest
   relevance: Relevance
+  replySearch: Reply ID or @username
   restricted: Conversation restrictions
+  sameRank: Same rank
   scrolled: Scrolled to the bottom
   scrolledDifferent: Reached the bottom of both lists, but the replies differ
+  sharedRanks: Shared reply ranks · $1
   spamSection: Probable spam section
   title: Reply diagnostics
   unavailable: No sort data
+  union: Both sorts
   unknown: No explicit end marker
   unknownAuthor: Unknown author
   unknownSource: Source unknown
   unreadable: Unreadable post or cursor
+  unverifiedSources: Source unknown for $1 shared replies. These are excluded from fold differences.
+  viewerOnly: Only @$1 · $2
+  viewers: Loaded reply IDs · @$1 and @$2
 download:
   again: Download again
   cancelMedia: Cancel $1
@@ -1216,7 +1241,7 @@ visibility:
   invalid: Choose a valid Under the Hood monthly JSON file up to 2 MiB.
   legal: Legal or copyright restriction. Check the region in X’s description.
   link: Potentially harmful link. Recommendations may be limited.
-  local: All analysis stays on this device. Only summaries you save are kept.
+  local: Analysis stays on this device. Local checks can be restored for 15 minutes.
   no: No
   note: 'Up to 100 posts, excluding reposts. Missing fields are unknown. Graduated access is inferred from has_graduated_access. These signals alone do not establish a reach restriction.'
   other: See X’s description for this label.
@@ -1229,6 +1254,7 @@ visibility:
   remove: Delete summary
   replace: Replace this month
   report: Monthly report
+  restored: Showing a saved local check. Refresh X tabs to collect new results.
   samples: Authored posts loaded · $1
   save: Save summary
   saved: Saved on this device.

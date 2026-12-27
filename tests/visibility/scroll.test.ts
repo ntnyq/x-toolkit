@@ -16,7 +16,8 @@ function setup() {
     scrollingElement: root,
     querySelector: () => null,
   })
-  const tracker = createReplyScrollTracker()
+  const onBottom = vi.fn()
+  const tracker = createReplyScrollTracker(onBottom)
 
   function snapshot(
     updatedSort: 'relevance' | 'recency',
@@ -44,6 +45,7 @@ function setup() {
   }
 
   return {
+    onBottom,
     tracker,
     scroll,
     root,
@@ -110,4 +112,30 @@ test('discards stale bottom measurements on page growth, navigation, viewer chan
   tracker.update(other)
   scroll()
   expect(getReplyCoverage(other)?.scrolledDifferent).toBe(false)
+})
+
+test('waits for the visible list before recording a virtualized bottom', () => {
+  const { tracker, scroll, snapshot } = setup()
+  const check = snapshot('relevance')
+
+  tracker.update(check)
+  Object.assign(document, { hidden: true })
+  scroll()
+  expect(check.relevance.diagnostics).not.toHaveProperty('scrolled')
+  Object.assign(document, { hidden: false })
+  scroll()
+  expect(check.relevance.diagnostics).toHaveProperty('scrolled', true)
+})
+
+test('saves a settled bottom without waiting for another page or report read', () => {
+  const { tracker, snapshot, scroll, onBottom } = setup()
+  const check = snapshot('relevance')
+
+  tracker.update(check)
+  expect(onBottom).not.toHaveBeenCalled()
+  scroll()
+  scroll()
+  expect(onBottom).toHaveBeenCalledTimes(1)
+  expect(onBottom).toHaveBeenCalledWith(check)
+  expect(onBottom.mock.calls[0]?.[0].relevance.diagnostics.scrolled).toBe(true)
 })

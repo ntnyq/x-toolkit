@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { queryVisibility } from '~/features/visibility/api'
+import { getReplyComparison } from '~/features/visibility/checks'
 import {
   createLocalCache,
   findLocalTarget,
@@ -9,6 +10,13 @@ import {
 } from '~/features/visibility/local'
 import { createPassiveObserver } from '~/features/visibility/passive'
 import { getParents } from '~/features/visibility/profile'
+import {
+  captureReply,
+  createRecovery,
+  mergeScanRows,
+  readRecovery,
+  restoreSorts,
+} from '~/features/visibility/recovery'
 
 const author = 'Example'
 const viewer = { viewerId: '11', handle: 'reader' }
@@ -269,4 +277,201 @@ test('summarizes ranks observed in both partial sorts without requiring a termin
       },
     ],
   })
+})
+
+test('restores only matching recent reports without retaining reply text or API data', () => {
+  const previews = [
+    {
+      id: '120',
+      source: 'spamSection' as const,
+      author: 'Example',
+      excerpt: 'private excerpt',
+    },
+  ]
+  const check = { ...thread, recency: { ...thread.recency, previews } }
+  const entry = { tabId: 1, at: 50, check }
+  const data = {
+    snapshot,
+    windowId: 2,
+    at: 100,
+    runs: [{ ...entry, kind: thread.kind, target: thread.target }],
+    rows: [entry],
+    token,
+  }
+  const saved = createRecovery(data)
+
+  expect(saved).not.toHaveProperty('token')
+  expect(saved.rows?.[0]?.check).toMatchObject({
+    recency: { previews: [{ id: '120', source: 'spamSection' }] },
+  })
+  expect(JSON.stringify(saved)).not.toContain('private excerpt')
+  expect(previews[0]?.excerpt).toBe('private excerpt')
+  expect(readRecovery(saved, 2, 101)?.snapshot).toEqual(snapshot)
+  expect(readRecovery(saved, 3, 101)).toBeUndefined()
+  expect(readRecovery(saved, 2, 99)).toBeUndefined()
+  expect(readRecovery(saved, 2, 50 + LOCAL_WINDOW_MS)?.rows).toEqual([])
+  expect(readRecovery(saved, 2, 100 + LOCAL_WINDOW_MS)).toBeUndefined()
+  expect(readRecovery({ ...saved, runs: [{}] }, 2, 101)).toBeUndefined()
+})
+
+test('recovers unread pages and compares both sorts across a reload in the same tab', () => {
+  const run = { tabId: 7, kind: thread.kind, target: thread.target }
+  const report = createRecovery({ snapshot, windowId: 2, at: 1, runs: [run] })
+  const relevance = {
+    ids: ['120', '121'],
+    complete: false,
+    previews: [
+      { id: '121', source: 'spamSection' as const, excerpt: 'private' },
+    ],
+  }
+  const first = captureReply(report, {
+    tabId: 7,
+    at: 2,
+    check: { ...thread, relevance, recency: undefined },
+  })!
+  const loaded = readRecovery(first, 2, 3)!
+
+  expect(JSON.stringify(loaded)).not.toContain('private')
+  expect(loaded.runs[0]?.check).toEqual(loaded.rows?.[0]?.check)
+  const recent = { ...thread, relevance: undefined }
+  const saved = captureReply(loaded, { tabId: 7, at: 4, check: recent })!
+  const check = readRecovery(saved, 2, 5)?.rows?.[0]?.check
+
+  expect(saved.rows).toHaveLength(1)
+  expect(check).toEqual(saved.runs[0]?.check)
+  expect(check?.kind === 'thread' && getReplyComparison(check)).toMatchObject({
+    counts: { relevance: { spamSection: 1 } },
+    coverage: { relevance: 1, recency: 0 },
+  })
+  expect(
+    captureReply(loaded, { tabId: 8, at: 4, check: recent })?.rows?.[0]?.check,
+  ).toEqual(recent)
+  const switched = captureReply(loaded, {
+    tabId: 7,
+    at: 4,
+    check: { ...recent, viewer: { ...viewer, viewerId: '12' } },
+  })
+
+  expect(switched?.rows?.[0]?.check).toMatchObject({
+    viewer: { viewerId: '12' },
+  })
+  expect(switched?.rows?.[0]?.check).not.toHaveProperty('relevance.ids')
+  expect(switched?.runs).toEqual(loaded.runs)
+  expect(
+    captureReply(loaded, {
+      tabId: 7,
+      at: 4,
+      check: { ...thread, target: '99' },
+    }),
+  ).toBeUndefined()
+  expect(
+    captureReply(loaded, { tabId: 7, at: 4, check: search }),
+  ).toBeUndefined()
+})
+
+test('keeps two account observations in one conversation tab separate across switches and expiry', () => {
+  const first = { ...thread, relevance: { ids: ['120'], complete: false } }
+  const second = {
+    ...first,
+    viewer: { viewerId: '15', handle: 'second' },
+    recency: { ids: ['121'], complete: false },
+  }
+  const report = createRecovery({ snapshot, windowId: 2, at: 1, runs: [] })
+  const one = captureReply(report, { at: 2, tabId: 7, check: first })!
+  const two = captureReply(one, { at: 3, tabId: 7, check: second })!
+  const again = captureReply(two, {
+    at: 4,
+    tabId: 7,
+    check: { ...first, recency: undefined },
+  })!
+  const saved = readRecovery(again, 2, 5)!
+
+  expect(saved.rows).toHaveLength(2)
+  const rows = summarizeLocal(saved.rows!, samples)
+
+  expect(rows[0]?.replies[0]?.viewers).toMatchObject({
+    current: 'reader',
+    previous: 'second',
+    union: { shared: 1, loaded: 2, onlyPrevious: ['121'] },
+  })
+  expect(rows[1]?.replies[0]?.viewers).toBeUndefined()
+  expect(readRecovery(again, 2, LOCAL_WINDOW_MS + 3)?.rows).toHaveLength(1)
+})
+
+test.each(['relevance', 'recency'] as const)(
+  'keeps unread %s pages through reload until the new listing catches up',
+  sort => {
+    const diagnostics = {
+      pagination: 'more' as const,
+      expected: 5,
+      nested: false,
+      issues: [],
+    }
+    const saved = {
+      ids: ['120', '121', '122'],
+      complete: false,
+      diagnostics,
+      previews: [{ id: '122', source: 'spamSection' as const }],
+    }
+    const current = { ids: ['121', '120'], complete: false, diagnostics }
+    const previous = { ...thread, [sort]: saved }
+    const incoming = { ...thread, [sort]: current }
+    const report = createRecovery({
+      at: 1,
+      windowId: 2,
+      snapshot,
+      runs: [{ kind: 'thread', tabId: 8, target: '50' }],
+    })
+    const first = captureReply(report, { tabId: 8, at: 2, check: previous })!
+    const reconnected = captureReply(readRecovery(first, 2, 3)!, {
+      tabId: 8,
+      at: 4,
+      check: incoming,
+    })!
+
+    expect(reconnected.rows?.[0]?.check).toMatchObject({ [sort]: saved })
+    expect(reconnected.runs[0]?.check).toEqual(reconnected.rows?.[0]?.check)
+    expect(
+      captureReply(reconnected, { tabId: 8, at: 3, check: incoming }),
+    ).toBeUndefined()
+
+    for (const result of [
+      { ...current, ids: ['121', '120', '123'] },
+      { ...current, diagnostics: { ...diagnostics, expected: 4 } },
+      {
+        ...current,
+        diagnostics: { ...diagnostics, pagination: 'end' as const },
+      },
+      {
+        ...current,
+        diagnostics: { ...diagnostics, issues: ['restricted' as const] },
+      },
+      { ...current, diagnostics: { ...diagnostics, scrolled: true } },
+    ]) {
+      expect(
+        restoreSorts({ ...incoming, [sort]: result }, previous),
+      ).toMatchObject({ [sort]: result })
+    }
+
+    expect(
+      restoreSorts({ ...incoming, viewer: undefined }, previous),
+    ).toMatchObject({ [sort]: current })
+  },
+)
+
+test('a delayed local scan preserves matching and newly arrived thread pages without reviving older rows', () => {
+  const live = { tabId: 7, at: 12, check: thread }
+  const unread = {
+    ...live,
+    at: 14,
+    check: { ...thread, relevance: { ids: ['122'], complete: false } },
+  }
+  const other = { ...unread, tabId: 8, at: 15 }
+
+  expect(
+    mergeScanRows([other, unread, { ...live, tabId: 9, at: 1 }], [live], 10),
+  ).toEqual([other, unread])
+  expect(mergeScanRows([unread], [{ ...live, at: 16 }], 10)).toEqual([
+    { ...live, at: 16 },
+  ])
 })

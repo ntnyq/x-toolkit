@@ -19,6 +19,7 @@ import {
   extractProfileHandleFromUrl,
 } from '~/features/archive/utils/sources/pageCapture'
 import {
+  findGraphqlViewer,
   findResponseViewer,
   findViewer,
 } from '~/features/browsing-history/utils/viewer'
@@ -38,6 +39,7 @@ import {
   UNFOLLOW_FRAGMENT,
 } from '~/features/relationships/unfollow'
 import { getCheck } from '~/features/visibility/checks'
+import { getInitialTarget } from '~/features/visibility/local'
 import { createPassiveObserver } from '~/features/visibility/passive'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
@@ -47,6 +49,7 @@ import {
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
+import { observeEmbeddedPosts } from './content/embeddedPosts'
 import type { TimelineIdentity } from '~/features/browsing/duplicates'
 import type { ReaderPost } from '~/features/reader/posts'
 import type { Viewer } from '~/schemas/browsing-history/model'
@@ -102,32 +105,92 @@ export default defineContentScript({
       | { target: string; sequence: number; time: number }
       | undefined
 
-    window.addEventListener(
-      'click',
-      event => {
-        if (!event.isTrusted || !(event.target instanceof Element)) {
-          return
-        }
+    /**
+     * Some X layouts expand on keydown and remove the button before click.
+     * Record only trusted activations. The matching cursor confirms the branch.
+     *
+     * @param event - Pointer click or keyboard activation on the expansion button.
+     */
+    function onReplyExpansion(event: MouseEvent | KeyboardEvent) {
+      if (
+        'key' in event
+        && (event.repeat
+          || event.isComposing
+          || event.altKey
+          || event.ctrlKey
+          || event.metaKey
+          || event.shiftKey
+          || (event.key !== 'Enter' && event.key !== ' '))
+      ) {
+        return
+      }
 
-        const target = extractPostIdFromUrl(location.href)
-        const button =
-          target && event.target.closest('main button, main [role="button"]')
-        const label =
-          button
-          && (button.getAttribute('aria-label') || button.textContent)?.trim()
+      if (!event.isTrusted || !(event.target instanceof Element)) {
+        return
+      }
 
-        if (
-          target
-          && label
-          && /^(?:Show probable spam|显示可能的垃圾信息|显示疑似垃圾回复|顯示可能的垃圾訊息|顯示疑似垃圾回覆|スパムの可能性がある返信を表示|스팸일 가능성이 있는 답글 보기)$/i.test(
-            label,
+      const target = extractPostIdFromUrl(location.href)
+      const button =
+        target && event.target.closest('main button, main [role="button"]')
+      const label =
+        button
+        && (button.getAttribute('aria-label') || button.textContent)?.trim()
+
+      if (
+        target
+        && label
+        && /^(?:Show probable spam|显示可能的垃圾信息|显示疑似垃圾回复|顯示可能的垃圾訊息|顯示疑似垃圾回覆|スパムの可能性がある返信を表示|스팸일 가능성이 있는 답글 보기)$/i.test(
+          label,
+        )
+      ) {
+        expansion = { target, sequence: requestSequence, time: Date.now() }
+      }
+    }
+
+    window.addEventListener('click', onReplyExpansion, true)
+    window.addEventListener('keydown', onReplyExpansion, true)
+    // Relay streams the first page before fetching cursor pages. Keep the
+    // cursor chain in the main world, just like subsequent TweetDetail pages.
+    const href = location.href
+
+    if (getInitialTarget(href)?.kind === 'thread') {
+      const mode = new URL(href).searchParams.get('sort_replies')
+      const controller = new AbortController()
+
+      observeEmbeddedPosts({
+        signal: controller.signal,
+        onProfile(payload) {
+          initialViewer ??= findGraphqlViewer(payload)
+
+          if (mode && mode !== 'recency' && mode !== 'relevance') {
+            return
+          }
+
+          const check = observeCheck(
+            href,
+            mode === 'recency' ? 'recency' : 'relevance',
+            payload,
+            0,
+            responseViewer
+              ?? initialViewer
+              ?? findViewer(Reflect.get(window, '__INITIAL_STATE__')),
           )
-        ) {
-          expansion = { target, sequence: requestSequence, time: Date.now() }
-        }
-      },
-      true,
-    )
+
+          if (check) {
+            controller.abort()
+            window.postMessage(
+              {
+                channel: MEDIA_CAPTURE_CHANNEL,
+                type: 'visibility-check',
+                check,
+              },
+              location.origin,
+            )
+          }
+        },
+      })
+    }
+
     let viewerSequence = 0
     let switchedAt = 0
     let viewerRequested = false
@@ -153,7 +216,7 @@ export default defineContentScript({
     // Keep only the public identity and stop observing as soon as it is available.
     if (document.readyState === 'loading') {
       const observer = new MutationObserver(() => {
-        initialViewer = findViewer(Reflect.get(window, '__INITIAL_STATE__'))
+        initialViewer ??= findViewer(Reflect.get(window, '__INITIAL_STATE__'))
 
         if (initialViewer || responseViewer) {
           observer.disconnect()

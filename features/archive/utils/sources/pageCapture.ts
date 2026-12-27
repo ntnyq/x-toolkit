@@ -161,6 +161,7 @@ export function extractProfileAndPosts(payload: unknown, route: string) {
     ?? readField(payload, 'data', 'user_result_by_screen_name', 'result')
   const timeline =
     readField(user, 'profile_user_originals_timeline', 'timeline')
+    ?? readField(user, 'profile_user_replies_timeline', 'timeline')
     ?? readField(user, 'timeline_response', 'timeline')
     ?? readField(user, 'timeline_v2', 'timeline')
     ?? readField(user, 'timeline', 'timeline')

@@ -31,11 +31,13 @@ const RE_EMBEDDED_RESULT =
  * @param script - Text of an inline script containing streamed results.
  * @param onProfile - Receives decoded data for profile extraction.
  * @param onTweet - Receives public posts during the media traversal.
+ * @param includeMedia - Skip media traversal for timeline-only observers.
  */
 export function extractEmbeddedPosts(
   script: string,
   onProfile?: (payload: unknown) => void,
   onTweet?: (tweet: Record<string, unknown>) => void,
+  includeMedia = true,
 ): MediaPost[] {
   if (
     script.length > 2_000_000
@@ -65,6 +67,11 @@ export function extractEmbeddedPosts(
 
     if (isRecord(data)) {
       onProfile?.({ data })
+
+      if (!includeMedia) {
+        continue
+      }
+
       posts.push(
         ...extractMediaPosts(
           PUBLIC_RESULT_KEYS.map(key => data[key]),
@@ -94,7 +101,7 @@ export function observeEmbeddedPosts({
   onTweet,
 }: {
   signal: AbortSignal
-  onPost: (post: MediaPost) => void
+  onPost?: (post: MediaPost) => void
   onProfile?: (payload: unknown) => void
   onTweet?: (tweet: Record<string, unknown>) => void
 }) {
@@ -139,8 +146,9 @@ export function observeEmbeddedPosts({
         script.textContent,
         onProfile,
         onTweet,
+        !!onPost,
       )) {
-        onPost(post)
+        onPost?.(post)
       }
     }
   })

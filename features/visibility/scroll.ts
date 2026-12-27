@@ -5,9 +5,10 @@ import type { Check } from './checks'
  * Observe the visible bottom independently from X's pagination evidence.
  * Only the isolated content script can record a scroll for the active tab.
  *
+ * @param onBottom - Save a settled scroll even when no further response arrives.
  * @returns Per-document callbacks for validated responses, scrolling and teardown.
  */
-export function createReplyScrollTracker() {
+export function createReplyScrollTracker(onBottom?: (check: Check) => void) {
   let active: Extract<Check, { kind: 'thread' }> | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -42,6 +43,7 @@ export function createReplyScrollTracker() {
       if (
         !info
         || !root
+        || document.hidden
         || href !== location.href
         || extractPostIdFromUrl(href) !== check.target
         || root.scrollTop <= 0
@@ -52,6 +54,7 @@ export function createReplyScrollTracker() {
       }
 
       info.scrolled = true
+      onBottom?.(check)
     }, 600)
   }
 

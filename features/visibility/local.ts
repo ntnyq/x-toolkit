@@ -7,6 +7,7 @@ import {
   getCheck,
   getReplyPositions,
   getReplyStatus,
+  getViewerComparison,
 } from './checks'
 import type { Check } from './checks'
 import type { Signals } from './profile'
@@ -181,6 +182,7 @@ export function createLocalCache() {
      *
      * @param check - Validated, reduced page response.
      * @param at - Observation time in milliseconds.
+     * @returns Observation with any matching initial page attached.
      */
     save(check: Check, at = Date.now()) {
       const key = `${check.kind}/${check.target}`
@@ -204,6 +206,8 @@ export function createLocalCache() {
       if (first && entries.size > MAX_LOCAL_CHECKS) {
         entries.delete(first)
       }
+
+      return check
     },
     /**
      * @param request - Requested account and parent IDs.
@@ -258,7 +262,9 @@ export function summarizeLocal(
 ) {
   const groups = new Map<string, LocalObservation[]>()
 
-  for (const entry of [...observations].sort((a, b) => b.at - a.at)) {
+  const ordered = [...observations].sort((a, b) => b.at - a.at)
+
+  for (const entry of ordered) {
     const key = entry.check.viewer?.viewerId ?? `tab-${entry.tabId}`
     const group = groups.get(key) ?? []
 
@@ -281,11 +287,12 @@ export function summarizeLocal(
         return []
       }
 
-      const check = group.find(
+      const entry = group.find(
         item => item.check.kind === 'thread' && item.check.target === parent,
-      )?.check
+      )
+      const check = entry?.check
 
-      if (check?.kind !== 'thread') {
+      if (!entry || check?.kind !== 'thread') {
         return []
       }
 
@@ -301,6 +308,10 @@ export function summarizeLocal(
           id,
           status,
           positions,
+          viewers: getViewerComparison(
+            check,
+            ordered.slice(ordered.indexOf(entry) + 1).map(row => row.check),
+          ),
           check,
           visible: status !== 'checks.partial' && status !== 'checks.absent',
           comparable:

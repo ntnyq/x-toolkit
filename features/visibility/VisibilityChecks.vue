@@ -11,38 +11,17 @@ import {
   getReplyPositions,
   getReplyStatus,
   getSearchNote,
+  getViewerComparison,
 } from './checks'
+import { LocalResponseSchema } from './local'
 import LocalCheck from './LocalCheck.vue'
 import { getParents, getSampleKey } from './profile'
+import { REPLY_PREVIEWS } from './rankFilters'
+import { restoreSorts } from './recovery'
 import ReplyDiagnostics from './ReplyDiagnostics.vue'
-import type { Check, Results } from './checks'
+import type { ReplyPreview, Results } from './checks'
 import type { SnapshotSchema } from './profile'
-
-/**
- * Each row owns one explicitly opened tab. Keep independent viewer observations.
- */
-interface Run {
-  /**
-   * Browser-assigned tab ID.
-   */
-  tabId: number
-  /**
-   * Lowercase handle for search, parent ID for a conversation.
-   */
-  target: string
-  /**
-   * Which X page to verify before displaying data.
-   */
-  kind: Check['kind']
-  /**
-   * Last valid evidence, retained after the X tab closes.
-   */
-  check?: Check
-  /**
-   * Whether the last read could reach the tab.
-   */
-  closed?: boolean
-}
+import type { Recovery } from './recovery'
 
 /**
  * Samples captured on the profile that launched this check.
@@ -52,12 +31,30 @@ const props = defineProps<{
    * Target handle and its bounded post sample.
    */
   snapshot: v.InferOutput<typeof SnapshotSchema>
+  /**
+   * Restored local evidence for the same ordered profile sample.
+   */
+  recovery?: Recovery
 }>()
 
 /**
- * A small in-memory history supports account switching without saving searches.
+ * Notify the report when local checks change.
  */
-const runs = ref<Run[]>([])
+const emit = defineEmits<{
+  save: [changes: Partial<Pick<Recovery, 'runs' | 'rows'>>, startedAt?: number]
+}>()
+
+/**
+ * Retain public text only for IDs still present in this report. Recovery
+ * records carry section labels but intentionally omit authors and excerpts.
+ */
+const previews = shallowReactive(new Map<string, ReplyPreview>())
+
+/**
+ * Manual history retains the last successful read for disconnected tabs.
+ */
+const runs = ref<Recovery['runs']>(props.recovery?.runs ?? [])
+
 /**
  * Feedback if the browser rejects tab creation.
  */
@@ -128,6 +125,12 @@ const observations = computed(() =>
 
     return {
       comparison,
+      viewers:
+        check
+        && getViewerComparison(
+          check,
+          runs.value.slice(index + 1).map(item => item.check),
+        ),
       run,
       check,
       label,
@@ -141,6 +144,16 @@ const observations = computed(() =>
     }
   }),
 )
+
+/**
+ * Forward the scan start time so the storage update can retain newer pages.
+ *
+ * @param rows - Observations returned by the scan, or undefined to clear.
+ * @param startedAt - Local timestamp before the first tab lookup.
+ */
+function saveScan(rows: Recovery['rows'], startedAt: number) {
+  emit('save', { rows }, startedAt)
+}
 
 /**
  * Show positions only among loaded direct replies.
@@ -197,6 +210,23 @@ async function openCheck(parent?: string) {
  */
 async function refreshChecks() {
   for (const run of runs.value) {
+    // A full X navigation can drop the opt-in fragment or leave only one
+    // sort in the new document. Keep the original tab's saved viewer.
+    const saved = props.recovery?.runs.find(
+      item =>
+        item.tabId === run.tabId
+        && item.kind === run.kind
+        && item.target === run.target,
+    )?.check
+
+    if (
+      saved?.kind === 'thread'
+      && (!run.check?.viewer
+        || run.check.viewer.viewerId === saved.viewer?.viewerId)
+    ) {
+      run.check = saved
+    }
+
     try {
       const result = v.safeParse(
         CheckSchema,
@@ -221,7 +251,7 @@ async function refreshChecks() {
           continue
         }
 
-        run.check = result.output
+        run.check = restoreSorts(result.output, run.check)
       }
     } catch {
       run.closed = true
@@ -229,12 +259,101 @@ async function refreshChecks() {
   }
 }
 
+watch(
+  () => props.recovery?.rows,
+  async (rows, previous, onCleanup) => {
+    const retained = new Set<string>()
+
+    for (const { check } of rows ?? []) {
+      if (check.kind === 'thread') {
+        for (const result of [check.relevance, check.recency]) {
+          for (const id of result?.ids ?? []) {
+            retained.add(id)
+          }
+        }
+      }
+    }
+
+    for (const id of previews.keys()) {
+      if (!retained.has(id)) {
+        previews.delete(id)
+      }
+    }
+
+    const row = rows?.[0]
+
+    if (
+      !row
+      || row.check.kind !== 'thread'
+      || !row.check.viewer
+      || (row.at === previous?.[0]?.at && row.tabId === previous[0].tabId)
+    ) {
+      return
+    }
+
+    // Read the live page before navigation replaces its in-memory observation.
+    const { target, viewer } = row.check
+    let cancelled = false
+
+    onCleanup(() => {
+      cancelled = true
+    })
+
+    try {
+      const data = await browser.tabs.sendMessage(
+        row.tabId,
+        {
+          type: 'read-local-visibility',
+          author: props.snapshot.author,
+          parents: [target],
+        },
+        { frameId: 0 },
+      )
+
+      if (cancelled) {
+        return
+      }
+
+      for (const { check } of v.parse(LocalResponseSchema, data)) {
+        if (
+          check.kind !== 'thread'
+          || check.target !== target
+          || check.viewer?.viewerId !== viewer.viewerId
+        ) {
+          continue
+        }
+
+        for (const result of [check.relevance, check.recency]) {
+          for (const item of result?.previews ?? []) {
+            if (retained.has(item.id) && (item.author || item.excerpt)) {
+              previews.set(item.id, item)
+            }
+          }
+        }
+      }
+    } catch {
+      // Closed and disconnected tabs still have searchable IDs.
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  runs,
+  () => {
+    return emit('save', { runs: runs.value })
+  },
+  { deep: true },
+)
+
 onMounted(() => {
   return window.addEventListener('focus', refreshChecks)
 })
 onUnmounted(() => {
   return window.removeEventListener('focus', refreshChecks)
 })
+
+provide(REPLY_PREVIEWS, previews)
 </script>
 
 <template>
@@ -259,7 +378,9 @@ onUnmounted(() => {
     </p>
     <template v-else>
       <LocalCheck
+        @save="saveScan"
         :key="`LocalCheck-${sampleKey}`"
+        :rows="recovery?.rows"
         :snapshot
       />
       <details class="space-y-3 border-t border-border pt-4">
@@ -314,6 +435,7 @@ onUnmounted(() => {
             replies,
             suggestion,
             comparison,
+            viewers,
           } in observations"
           :key="run.tabId"
           class="rounded-lg bg-muted/50 p-4 space-y-2 wrap-anywhere"
@@ -387,6 +509,7 @@ onUnmounted(() => {
           <ReplyDiagnostics
             v-if="check?.kind === 'thread'"
             :check
+            :viewers
           />
           <div
             v-for="item in replies"

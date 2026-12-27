@@ -443,7 +443,7 @@ checks:
   searchOpen: 已找到全部樣本，可能還有更多搜尋結果
   self: （本人視角）
   suggestion: 帳號搜尋建議
-  switch: 保留本頁，在 X 切換帳號後重新開啟同一項檢查，即可對照不同視角。本頁僅在記憶體中保留最近 12 次檢查。缺少結果或排序差異本身無法判定限流。
+  switch: 保留本頁，在 X 切換帳號後重新開啟同一項檢查，即可對照不同視角。本頁顯示最近 12 次檢查。缺少結果或排序差異本身無法判定限流。
   thread: 對話 $1
   title: 搜尋與回覆可見性
   unknownViewer: 檢視帳號未知
@@ -560,19 +560,33 @@ common:
   showAll: 查看全部
   unknownSize: 大小未知
 diagnostics:
+  above: 比原貼文標示多 $1 則
+  allSections: 所有摺疊狀態
+  below: 比原貼文標示少 $1 則
+  bothFolded: 兩個帳號皆摺疊
+  bothMain: 兩個帳號皆在主清單
   branch: 已展開獨立分頁分支
+  clearFilters: 清除篩選
+  combined: 兩種排序合併去重後共 $1 則直接回覆
   count: 直接回覆 $1 / 原貼文標示 $2
   covered: 完整排名
   different: 兩種排序的直接回覆 ID 集合不同。
   end: X 已標記分頁結束
+  endWithCursor: X 已標記分頁結束，仍保留游標
   exclusive: 此排序獨有 $1 則
   filteredDifferent: 排除疑似垃圾回覆摺疊區後 · 共同 $1 則 · 僅相關性 $2 則 · 僅最新 $3 則
   filteredEmpty: 排除疑似垃圾回覆摺疊區後，已載入的清單中沒有剩餘回覆。
   filteredHint: 保留來源未知的回覆。排名與完整性仍依原始清單判斷。
   filteredSame: 排除疑似垃圾回覆摺疊區後，兩種排序剩餘的 $1 則回覆一致。
+  foldChanged: 僅一個帳號摺疊
+  foldDifferences: 摺疊狀態不同 · $1 則
+  foldFilter: 摺疊狀態
   gap: 分頁游標不連續
   limit: 已達收集上限
   mainList: 主列表
+  matches: 符合 $1 / $2 則
+  maxGap: 最大排名差
+  minGap: 最小排名差
   mismatch: 數量不符
   missingParent: 首頁缺少原貼文
   module: 載入獨立回覆模組
@@ -582,19 +596,30 @@ diagnostics:
   noNested: 未偵測到摺疊的巢狀回覆
   openReply: 查看回覆
   otherCursor: 存在額外或無效的分頁游標
+  otherRanks: 其他共同回覆 · $1 則
+  overlap: 共同 $1 則 · 合併去重共 $2 則
   partial: 涵蓋不完整
+  rankGap: 相差 $1 名
+  rankSummary: 排名不同 $1 則 · 摺疊狀態不同 $2 則
   recency: 最新
   relevance: 相關性
+  replySearch: 回覆 ID 或 @使用者名稱
   restricted: 對話受限
+  sameRank: 排名相同
   scrolled: 已捲動到底
   scrolledDifferent: 已捲動到底，但兩種排序傳回的回覆不同
+  sharedRanks: 共同回覆排名 · $1 則
   spamSection: 疑似垃圾回覆摺疊區
   title: 回覆診斷
   unavailable: 暫無排序資料
+  union: 兩種排序合計
   unknown: 無明確分頁結束標記
   unknownAuthor: 作者未知
   unknownSource: 來源未知
   unreadable: 貼文或游標無法解析
+  unverifiedSources: 有 $1 則共同回覆來源未知，未計入摺疊差異。
+  viewerOnly: 僅 @$1 載入 $2 則
+  viewers: 已載入的回覆 ID · @$1 與 @$2
 download:
   again: 再次下載
   cancelMedia: 取消$1
@@ -1216,7 +1241,7 @@ visibility:
   invalid: 請選擇有效的 Under the Hood 月報 JSON 檔案，最大 2 MiB。
   legal: 法律或著作權限制，適用地區見 X 原文。
   link: 疑似惡意連結，可能限制推薦。
-  local: 所有分析均在本機完成，僅保留你主動儲存的報告摘要。
+  local: 所有分析均在本機完成，本機檢查結果可在 15 分鐘內復原。
   no: 否
   note: 最多統計 100 則，排除轉發。缺少欄位時顯示未知。分階段存取依 has_graduated_access 推測，僅憑頁面標記無法判定限流。
   other: 此標籤的具體含義見 X 原文。
@@ -1229,6 +1254,7 @@ visibility:
   remove: 刪除摘要
   replace: 覆蓋當月摘要
   report: 月度報告
+  restored: 目前顯示上次本機檢查結果。重新載入 X 分頁後可再次收集。
   samples: 已載入的自行發布貼文 · $1 則
   save: 儲存摘要
   saved: 已儲存到本機。
