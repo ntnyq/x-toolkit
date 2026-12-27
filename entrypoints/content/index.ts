@@ -94,6 +94,7 @@ export default defineContentScript({
           articles,
           settings.preferences.value,
           !!settings.reviewUntil.value,
+          settings.observing.value,
         ),
       tweet => {
         cache.capture(tweet)

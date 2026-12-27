@@ -156,12 +156,14 @@ export function createInterfaceCleanup(
    * @param articles - Shared article snapshot before visibility filtering.
    * @param flags - Immutable preferences from the storage subscription.
    * @param reviewing - Temporarily outline matches without changing saved settings.
+   * @param observing - Leave detected ads visible while collecting diagnostics.
    * @returns Articles still eligible for history and download controls.
    */
   function scan(
     articles: Element[],
     flags: CleanupPreferences,
     reviewing = false,
+    observing = false,
   ) {
     if (!flags.enabled) {
       if (previous) {
@@ -219,7 +221,7 @@ export function createInterfaceCleanup(
       }
     }
 
-    review.reconcile(ads, next, reviewing)
+    review.reconcile(ads, next, reviewing, observing)
 
     for (const row of marked) {
       if (!next.has(row)) {

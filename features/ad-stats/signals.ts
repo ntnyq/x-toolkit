@@ -3,6 +3,7 @@ import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { isRecord } from '~/utils/isRecord'
 import { readField } from '~/utils/video/entities'
 import { countStructure, inspectPlacement, StructureSchema } from './structure'
+import type { readRequestFlags } from './diagnostics'
 
 /**
  * Keep the source field for diagnostics without forwarding its contents.
@@ -74,11 +75,13 @@ function getSource(entry: unknown, content: unknown) {
  * quoted tweets, account recommendations, media or unrelated API responses.
  * @param path - Validated GraphQL operation path.
  * @param payload - Response already parsed by the media capture script.
+ * @param flags - Optional boolean request states for this timeline.
  * @returns A bounded report or undefined outside supported timelines.
  */
 export function readAdTimeline(
   path: string,
   payload: unknown,
+  flags?: ReturnType<typeof readRequestFlags>,
 ): AdTimeline | undefined {
   const op = path.split('/').pop()
   const data = readField(payload, 'data')
@@ -115,7 +118,7 @@ export function readAdTimeline(
     type: 'ad-timeline',
     feed,
     parsed: false,
-    structure: {},
+    structure: { ...flags },
 
     items: [],
   }

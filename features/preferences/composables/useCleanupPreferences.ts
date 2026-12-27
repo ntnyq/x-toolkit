@@ -1,6 +1,10 @@
 import { onScopeDispose, shallowRef } from 'vue'
 import { browser } from '#imports'
-import { AD_REVIEW_KEY, AD_REVIEW_MS } from '~/features/ad-stats/model'
+import {
+  AD_OBSERVE_KEY,
+  AD_REVIEW_KEY,
+  AD_REVIEW_MS,
+} from '~/features/ad-stats/model'
 import { stopExtensionListener } from '~/utils/extension/context'
 
 /**
@@ -73,8 +77,9 @@ export function readCleanupPreferences(values: Record<string, unknown>) {
 export function useCleanupPreferences() {
   const keys = CLEANUP_FIELDS.map(key => `cleanup.${key}`)
 
-  keys.push(AD_REVIEW_KEY)
+  keys.push(AD_REVIEW_KEY, AD_OBSERVE_KEY)
   const values: Record<string, unknown> = {}
+  const observing = shallowRef(false)
   const reviewUntil = shallowRef(0)
   let timer: ReturnType<typeof setTimeout> | undefined
   const preferences = shallowRef(readCleanupPreferences(values))
@@ -88,6 +93,7 @@ export function useCleanupPreferences() {
    */
   function sync() {
     clearTimeout(timer)
+    observing.value = values[AD_OBSERVE_KEY] === true
     const expiry = values[AD_REVIEW_KEY]
     const remaining = typeof expiry === 'number' ? expiry - Date.now() : 0
 
@@ -196,6 +202,7 @@ export function useCleanupPreferences() {
   return {
     preferences,
     reviewUntil,
+    observing,
     isPaused,
     isReady,
     hasError,

@@ -1,6 +1,8 @@
 import * as v from 'valibot'
+import { addType, isTypeName } from './diagnostics'
 import { API_SOURCES } from './signals'
 import { STRUCTURE_KEYS, StructureSchema } from './structure'
+import type { TypeCounts } from './diagnostics'
 
 /**
  * Only actual hides contribute to the existing placement totals.
@@ -35,6 +37,11 @@ export const AD_STATS_KEY = 'cleanup.adCounts'
 export const AD_REVIEW_KEY = 'cleanup.reviewUntil'
 
 /**
+ * Persist the opt-in observation mode separately from the review timer.
+ */
+export const AD_OBSERVE_KEY = 'cleanup.observeAds'
+
+/**
  * Five minutes in milliseconds. Review never modifies the hiding preferences.
  */
 export const AD_REVIEW_MS = 5 * 60 * 1000
@@ -53,6 +60,8 @@ export const AD_COUNTERS = [
   'responses',
   'unparsed',
   'matched',
+  'observed',
+  'observedDom',
 ] as const
 
 /**
@@ -65,7 +74,7 @@ export type AdCounter = (typeof AD_COUNTERS)[number]
  */
 export type AdCounts = Partial<
   Record<AdCounter | (typeof STRUCTURE_KEYS)[number], number>
->
+> & { types?: TypeCounts }
 
 /**
  * Reject unrelated fields, including identifiers or post data.
@@ -88,6 +97,29 @@ export function readAdCounts(value: unknown): AdCounts {
   const counts: AdCounts = {}
 
   if (value && typeof value === 'object') {
+    const types: unknown = Reflect.get(value, 'types')
+
+    if (Array.isArray(types)) {
+      for (const item of types.slice(0, 32)) {
+        if (!item || typeof item !== 'object') {
+          continue
+        }
+
+        const name: unknown = Reflect.get(item, 'name')
+        const count: unknown = Reflect.get(item, 'count')
+
+        if (
+          typeof name === 'string'
+          && isTypeName(name)
+          && typeof count === 'number'
+          && Number.isSafeInteger(count)
+          && count > 0
+        ) {
+          addType((counts.types ??= []), name, count)
+        }
+      }
+    }
+
     for (const key of [...AD_COUNTERS, ...STRUCTURE_KEYS]) {
       const count: unknown = Reflect.get(value, key)
 

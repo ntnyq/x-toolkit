@@ -1,6 +1,8 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
+import { addType, readRequestFlags } from '~/features/ad-stats/diagnostics'
 import { AdTimelineSchema, readAdTimeline } from '~/features/ad-stats/signals'
+import type { TypeCounts } from '~/features/ad-stats/diagnostics'
 
 function entry(id: string, extra: object = {}) {
   return {
@@ -144,7 +146,9 @@ test('classifies timeline entries and candidate fields without changing ad decis
     moduleEntries: 1,
     cursorEntries: 1,
     otherEntries: 1,
+    types: [{ name: 'TimelineSponsoredCard', count: 1 }],
     unknownEntries: 1,
+    nestedAd: 1,
     unknownSponsor: 1,
     unknownAd: 1,
     unknownPromotion: 1,
@@ -186,4 +190,102 @@ test('distinguishes missing instructions, empty responses and cursor-only result
       },
     })?.structure,
   ).toEqual({ searchResponses: 1, cursorEntries: 1 })
+})
+
+test('separates delivery permission and eligibility without storing variables', () => {
+  const url = '/i/api/graphql/hash/HomeTimeline'
+  const vars = {
+    includePromotedContent: true,
+    withQuickPromoteEligibilityTweetFields: false,
+    rawQuery: 'private',
+  }
+
+  expect(
+    readRequestFlags(
+      `${url}?variables=${encodeURIComponent(JSON.stringify(vars))}`,
+    ),
+  ).toEqual({ promotedOn: 1, eligibilityOff: 1 })
+  expect(
+    readRequestFlags(
+      url,
+      JSON.stringify({ variables: { includePromotedContent: false } }),
+    ),
+  ).toEqual({ promotedOff: 1 })
+  expect(readRequestFlags(`${url}?variables=%7B%7D`)).toEqual({
+    promotedAbsent: 1,
+  })
+  expect(readRequestFlags(`${url}?variables=broken`)).toEqual({
+    promotedUnknown: 1,
+  })
+  expect(
+    readRequestFlags(
+      url,
+      JSON.stringify({
+        variables: { withQuickPromoteEligibilityTweetFields: true },
+      }),
+    ),
+  ).toEqual({ promotedAbsent: 1, eligibilityOn: 1 })
+})
+
+test('groups six other entries by safe type names, never by placement IDs', () => {
+  const entries = [
+    'TimelineUser',
+    'TimelineUser',
+    'TimelineUser',
+    'TimelinePrompt',
+    'TimelinePrompt',
+    'private-123',
+  ].map(itemType => ({
+    entryId: 'private-42',
+    content: { itemContent: { itemType } },
+  }))
+  const report = readAdTimeline('/HomeTimeline', {
+    data: { home: { home_timeline_urt: { instructions: [{ entries }] } } },
+  })!
+
+  expect(report.structure.otherEntries).toBe(6)
+  expect(report.structure.types).toEqual([
+    { name: 'TimelineUser', count: 3 },
+    { name: 'TimelinePrompt', count: 2 },
+    { name: 'Other', count: 1 },
+  ])
+  expect(
+    v.is(AdTimelineSchema, {
+      ...report,
+      structure: { types: [{ name: 'tweet-123', count: 1 }] },
+    }),
+  ).toBe(false)
+  const types: TypeCounts = []
+
+  for (let i = 0; i < 40; i++) {
+    addType(types, `TimelineUser${'A'.repeat(i)}`)
+  }
+
+  expect(types).toHaveLength(32)
+  expect(types.at(-1)).toEqual({ name: 'Other', count: 9 })
+})
+
+test('nested markers remain diagnostic and exclude authors, quotes and media', () => {
+  const entries = [
+    entry('88', {
+      details: { promotedState: true, adSlot: { sponsoredBy: true } },
+      media: { adSlot: true },
+      user_results: { adSlot: true },
+    }),
+  ]
+  const report = readAdTimeline(
+    '/HomeTimeline',
+    { data: { home: { home_timeline_urt: { instructions: [{ entries }] } } } },
+    { promotedOn: 1 },
+  )!
+
+  expect(report.structure).toEqual({
+    postEntries: 1,
+    homeResponses: 1,
+    promotedOn: 1,
+    nestedAd: 1,
+    nestedSponsor: 1,
+    nestedPromotion: 1,
+  })
+  expect(report.items).toEqual([{ id: '88', source: null }])
 })

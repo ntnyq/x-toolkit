@@ -1,5 +1,5 @@
 import { getAdPostId } from './promoted'
-import type { AdMatch } from '~/features/ad-stats/model'
+import type { AdCounter, AdMatch } from '~/features/ad-stats/model'
 
 /**
  * Separate review highlighting from the marker that hides ordinary cleanup rows.
@@ -10,7 +10,9 @@ export const REVIEW_ATTRIBUTE = 'data-x-toolkit-ad-review'
  * @param report - Sends counts only, never page identities.
  * @returns Reconciliation scoped to the lifetime of this X document.
  */
-export function createAdReview(report?: (matches: AdMatch[]) => void) {
+export function createAdReview(report?: (matches: AdCounter[]) => void) {
+  const observed = new Set<string>()
+  const observedRows = new WeakMap<Element, AdMatch>()
   const seen = new Set<string>()
   const anonymous = new WeakMap<Element, AdMatch>()
   const highlighted = new Set<Element>()
@@ -30,13 +32,17 @@ export function createAdReview(report?: (matches: AdMatch[]) => void) {
    * @param ads - Classified ad rows for the current scan.
    * @param hidden - Other cleanup rules take precedence over review.
    * @param reviewing - Outline ad matches instead of hiding them.
+   * @param observing - Count visible matches in a separate deduplication set.
    */
   function reconcile(
     ads: Map<Element, AdMatch>,
     hidden: Set<Element>,
     reviewing: boolean,
+    observing = false,
   ) {
-    const matches: AdMatch[] = []
+    const matches: AdCounter[] = []
+    const ids = observing ? observed : seen
+    const rows = observing ? observedRows : anonymous
 
     for (const row of highlighted) {
       if (!reviewing || !ads.has(row)) {
@@ -66,7 +72,10 @@ export function createAdReview(report?: (matches: AdMatch[]) => void) {
         continue
       }
 
-      hidden.add(row)
+      if (!observing) {
+        hidden.add(row)
+      }
+
       const article = row.querySelector('article')
       const path =
         article?.parentElement?.dataset['href']
@@ -77,25 +86,33 @@ export function createAdReview(report?: (matches: AdMatch[]) => void) {
       const id = getAdPostId(row) ?? path?.match(/\/status\/(\d+)/)?.[1]
 
       if (id) {
-        if (seen.has(id)) {
+        if (ids.has(id)) {
           continue
         }
 
-        seen.add(id)
+        ids.add(id)
 
         // Bound memory on long-running tabs while covering backscroll.
-        if (seen.size > 5000) {
-          seen.delete(seen.values().next().value!)
+        if (ids.size > 5000) {
+          ids.delete(ids.values().next().value!)
         }
       } else {
-        if (anonymous.get(row) === match) {
+        if (rows.get(row) === match) {
           continue
         }
 
-        anonymous.set(row, match)
+        rows.set(row, match)
       }
 
-      matches.push(match)
+      if (observing) {
+        matches.push('observed')
+
+        if (!match.endsWith(':api')) {
+          matches.push('observedDom')
+        }
+      } else {
+        matches.push(match)
+      }
     }
 
     // Keep each message within the background schema's batch limit.

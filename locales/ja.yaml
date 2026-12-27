@@ -15,6 +15,8 @@ adStats:
   details: 広告の種類と判定根拠
   diagnostics: 広告の診断
   domHits: DOM で検出
+  eligibilityOff: 利用資格の情報を無効化
+  eligibilityOn: 利用資格の情報を要求
   empty: まだ広告を非表示にしていません。
   emptyEntries: 空の項目リスト
   explanation: 上のカードは非表示にした件数です。両方で検出される場合があります。未一致には先読みした広告も含まれます。一時表示中は集計を停止します。
@@ -30,9 +32,20 @@ adStats:
   missingInstructions: タイムライン指示なし
   missingPostIds: 有効な ID のない投稿
   moduleEntries: モジュール
+  nestedAd: 入れ子の広告欄
+  nestedPromotion: 入れ子のプロモーション欄
+  nestedSponsor: 入れ子のスポンサー欄
+  observe: 観察モード
+  observeHint: すべての X タブで対象の広告を表示したまま別に集計します。オフにすると再び非表示になります。
+  observed: 観察中の検出
   otherEntries: その他の項目
+  paramHint: includePromotedContent は広告の取得可否、withQuickPromoteEligibilityTweetFields はプロモーションの利用資格情報の要求を示します。どちらも広告件数に含めません。
   postEntries: 投稿項目
+  promotedAbsent: 広告パラメータなし
   promotedIds: promoted-tweet 識別子
+  promotedOff: 広告の取得を無効化
+  promotedOn: 広告の取得を許可
+  promotedUnknown: パラメータ解析不可
   promotionFields: promotion 欄
   replies: 返信
   replyResponses: 投稿詳細の応答
@@ -49,6 +62,8 @@ adStats:
   title: 非表示にした広告
   total: 累計
   trend: トレンド
+  typeNames: その他の項目の種類
+  unclassified: 未分類
   unknownAd: 広告関連欄
   unknownEntries: 広告の可能性がある新しい項目形式
   unknownPromotion: その他のプロモーション関連欄

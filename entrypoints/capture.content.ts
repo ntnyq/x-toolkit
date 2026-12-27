@@ -8,6 +8,7 @@ import {
   MIN_CAPTURE_REPLY_INTERVAL_MS,
   X_MATCHES,
 } from '~/constants/video'
+import { readRequestFlags } from '~/features/ad-stats/diagnostics'
 import { readAdTimeline } from '~/features/ad-stats/signals'
 import {
   extractProfileAndPosts,
@@ -164,11 +165,13 @@ export default defineContentScript({
      * @param url - URL of the observed X request.
      * @param payload - Parsed JSON response body from an eligible fetch or XHR request.
      * @param route - Profile handle at request time, used to discard stale profile results.
+     * @param flags - Boolean timeline request states without raw request data.
      */
     function publishCapturedMedia(
       url: string,
       payload: unknown,
       route?: string,
+      flags?: ReturnType<typeof readRequestFlags>,
     ) {
       const path = new URL(url, location.href).pathname
       const viewer = findResponseViewer(path, payload)
@@ -210,7 +213,7 @@ export default defineContentScript({
 
       broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
 
-      const adTimeline = captureAds && readAdTimeline(path, payload)
+      const adTimeline = captureAds && readAdTimeline(path, payload, flags)
 
       if (adTimeline) {
         window.postMessage(adTimeline, location.origin)
@@ -301,6 +304,22 @@ export default defineContentScript({
       }
     }
 
+    /**
+     * @param url - Validated request URL.
+     * @param body - Original body without consuming request streams.
+     * @returns Only statuses for supported operations when ad diagnostics are active.
+     */
+    function requestFlags(url: string, body: unknown) {
+      if (
+        captureAds
+        && /\/(?:HomeTimeline|HomeLatestTimeline|SearchTimeline|TweetDetail)$/.test(
+          new URL(url, location.href).pathname,
+        )
+      ) {
+        return readRequestFlags(url, body)
+      }
+    }
+
     const originalFetch = window.fetch
 
     /**
@@ -317,6 +336,8 @@ export default defineContentScript({
 
       if (isCaptureUrl(url)) {
         const route = extractProfileHandleFromUrl(location.href)
+
+        const flags = requestFlags(url, args[1]?.body)
 
         promise
           .then(async response => {
@@ -337,6 +358,7 @@ export default defineContentScript({
               responseUrl,
               await response.clone().json(),
               route,
+              flags,
             )
           })
           .catch(() => {
@@ -413,6 +435,7 @@ export default defineContentScript({
        * Releases observers after completion, failure, reopening, or a failed send.
        */
       const url = request.url
+      const flags = requestFlags(url, args[0])
       const route = extractProfileHandleFromUrl(location.href)
       const cleanup = () => {
         this.removeEventListener('load', onLoad)
@@ -445,7 +468,7 @@ export default defineContentScript({
           }
 
           if (this.responseType === 'json') {
-            publishCapturedMedia(responseUrl, this.response, route)
+            publishCapturedMedia(responseUrl, this.response, route, flags)
           } else if (
             (!this.responseType || this.responseType === 'text')
             && shouldParseJson(
@@ -456,7 +479,7 @@ export default defineContentScript({
             const result = safeParse(this.responseText)
 
             if (result.success) {
-              publishCapturedMedia(responseUrl, result.value, route)
+              publishCapturedMedia(responseUrl, result.value, route, flags)
             }
           }
         } catch {

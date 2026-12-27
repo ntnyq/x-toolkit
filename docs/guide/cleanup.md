@@ -21,9 +21,11 @@ Expand **Placement and detection** to compare this browser session with all-time
 
 Counters and the review deadline stay on this device. Counts are grouped by placement and detection method. Session counts reset when the browser session ends. All-time counts remain until cleared. Post IDs used for deduplication stay in page memory. Reloading the page can count an ad again. No ad content or account names are stored in these statistics.
 
-Compare API and page detections in Ad diagnostics. When a post filter is on, X Toolkit matches promotion markers in existing X responses to outer post IDs in the same feed. This adds no requests. IDs stay in page memory. Only counters are saved. A response with no parsed posts may be empty or use a different layout. Unmatched ads include preloaded posts. Each hidden post counts once per page even when both methods detect it.
+Compare API and page detections in Ad diagnostics. When a post filter is on, X Toolkit matches promotion markers in existing X responses to outer post IDs in the same feed. This adds no requests. IDs stay in page memory. Diagnostics store validated type names and counts on this device. They read two boolean request flags without saving URLs, search terms or request bodies. A response with no parsed posts may be empty or use a different layout. Unmatched ads include preloaded posts. Each hidden post counts once per page even when both methods detect it.
 
-Open **API structure** to compare responses by feed, post and module counts, missing IDs and possible new markers. Repeated entries and empty fields count each time. Candidate fields alone never hide posts. Only category counts are stored.
+Open **API structure** to compare responses by feed, post and module counts, missing IDs and possible new markers. Repeated entries and empty fields count each time. Candidate fields alone never hide posts.
+
+Observation mode keeps selected ads visible across X tabs and counts them separately until you turn it off. Other cleanup rules stay active. API structure shows other entry types, nested fields and whether a request allows promoted content. Missing parameters and disabled parameters appear separately. Eligibility checks do not indicate delivery.
 
 ### Left navigation and More menu
 

@@ -36,6 +36,7 @@ import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 const {
   preferences,
   reviewUntil,
+  observing,
   isPaused,
   isReady,
   hasError,
@@ -214,6 +215,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
     <AdStatistics
       v-if="group?.id === 'promotions'"
       :review-until
+      :observing
       :enabled="preferences.enabled && group.keys.some(key => preferences[key])"
     />
     <CleanupPreview

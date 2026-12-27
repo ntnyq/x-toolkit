@@ -191,13 +191,27 @@ changes:
   - id: ad-api-structure
     type: changelog.improvement
     messages:
-      en: Check response counts by feed, entry types and potential new ad fields in API structure. Potential markers alone never hide posts.
-      zh_CN: 在「接口结构诊断」中查看各时间线的响应数、条目类型和疑似新增的广告字段。仅出现疑似标记时，帖子仍会显示。
-      zh_TW: 在「API 結構診斷」中查看各時間軸的回應數、項目類型和疑似新增的廣告欄位。僅出現疑似標記時，貼文仍會顯示。
-      ja: 「API 構造の診断」でタイムライン別の応答数、項目の種類、新しい広告フィールドの候補を確認できます。候補だけで投稿を非表示にすることはありません。
-      ko: API 구조 진단에서 타임라인별 응답 수, 항목 유형과 새 광고 필드 후보를 확인할 수 있습니다. 후보 표시만으로는 게시물을 숨기지 않습니다.
+      en: Compare responses by feed, inspect entry types and nested ad fields, and check whether X requests allow promoted content. Potential markers alone never hide posts.
+      zh_CN: 在「接口结构诊断」中查看各时间线的响应数、其他条目的类型名和嵌套广告字段，核对请求是否允许返回推广内容。仅出现疑似标记时，帖子仍会显示。
+      zh_TW: 在「API 結構診斷」中查看各時間軸的回應數、其他項目的類型名稱和巢狀廣告欄位，確認請求是否允許傳回推廣內容。僅出現疑似標記時，貼文仍會顯示。
+      ja: 「API 構造の診断」でタイムライン別の応答数、その他の項目の型名、入れ子の広告欄、広告の取得可否を確認できます。候補だけで投稿を非表示にすることはありません。
+      ko: API 구조 진단에서 타임라인별 응답 수, 기타 항목의 유형 이름, 중첩 광고 필드와 홍보 콘텐츠 허용 여부를 확인할 수 있습니다. 후보 표시만으로는 게시물을 숨기지 않습니다.
     paths:
+      - features/ad-stats/diagnostics.ts
       - features/ad-stats/structure.ts
       - features/ad-stats/signals.ts
       - features/ad-stats/AdStatistics.vue
+    commits: []
+  - id: ad-observation-mode
+    type: changelog.feature
+    messages:
+      en: Use observation mode to keep matching ads visible across X tabs and count them separately. Turn it off to resume hiding.
+      zh_CN: 开启「观察模式」后，所有 X 标签页都会保留命中的广告并单独计数。关闭后恢复隐藏。
+      zh_TW: 開啟「觀察模式」後，所有 X 分頁都會保留命中的廣告並單獨計數。關閉後恢復隱藏。
+      ja: 「観察モード」ではすべての X タブで対象の広告を表示したまま別に集計します。オフにすると再び非表示になります。
+      ko: 관찰 모드를 켜면 모든 X 탭에서 감지된 광고를 표시한 채 별도로 집계합니다. 끄면 다시 숨깁니다.
+    paths:
+      - features/ad-stats/AdStatistics.vue
+      - entrypoints/content/cleanup/adReview.ts
+      - features/preferences/composables/useCleanupPreferences.ts
     commits: []

@@ -1,6 +1,12 @@
 import * as v from 'valibot'
 import { isRecord } from '~/utils/isRecord'
 import { readField } from '~/utils/video/entities'
+import {
+  addType,
+  isTypeName,
+  REQUEST_KEYS,
+  TypeCountsSchema,
+} from './diagnostics'
 
 /**
  * Fixed buckets prevent arbitrary response keys and entry IDs from reaching storage.
@@ -24,19 +30,24 @@ export const STRUCTURE_KEYS = [
   'unknownSponsor',
   'unknownAd',
   'unknownEntries',
+  'nestedPromotion',
+  'nestedSponsor',
+  'nestedAd',
+  ...REQUEST_KEYS,
 ] as const
 
 /**
  * Validate counters at both the page bridge and the background message boundary.
  */
-export const StructureSchema = v.strictObject(
-  v.entriesFromList(
+export const StructureSchema = v.strictObject({
+  types: v.optional(TypeCountsSchema),
+  ...v.entriesFromList(
     STRUCTURE_KEYS,
     v.optional(
       v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(65535)),
     ),
   ),
-)
+})
 
 /**
  * Sparse totals for one timeline response, separate from hiding decisions.
@@ -141,9 +152,19 @@ export function inspectPlacement(
     countStructure(counts, 'cursorEntries')
   } else {
     countStructure(counts, 'otherEntries')
+    const label = [itemType, readField(item, '__typename'), type].find(
+      (value): value is string =>
+        typeof value === 'string' && isTypeName(value),
+    )
+
+    addType((counts.types ??= []), label ?? 'Other')
   }
 
-  for (const node of new Set([entry, wrapper, item])) {
+  const roots = new Set([entry, wrapper, item])
+
+  inspectNested(counts, roots)
+
+  for (const node of roots) {
     if (!isRecord(node)) {
       continue
     }
@@ -161,5 +182,87 @@ export function inspectPlacement(
         }
       }
     }
+  }
+}
+
+/**
+ * Skip unrelated entities and module children, which are separate placements.
+ */
+const SKIP_NESTED = new Set([
+  'items',
+  'moduleItems',
+  'user_results',
+  'quoted_status_result',
+  'retweeted_status_result',
+  'core',
+  'legacy',
+  'entities',
+  'extended_entities',
+  'media',
+  'card',
+  'note_tweet',
+  'author',
+  'user',
+  'quoted_status',
+  'retweeted_status',
+  'views',
+])
+
+/**
+ * Scan a bounded number of nested keys for diagnostics only. Direct placement
+ * fields are handled separately and shared wrappers must not be counted twice.
+ * @param counts - Aggregate counters for the current response.
+ * @param roots - Direct placement containers already scanned by the detector.
+ */
+function inspectNested(counts: StructureCounts, roots: Set<unknown>) {
+  const seen = new Set(roots)
+  let remaining = 128
+
+  /**
+   * @param node - A placement-owned metadata container.
+   * @param depth - Depth relative to the nearest direct placement field.
+   */
+  function visit(node: unknown, depth: number) {
+    if (
+      depth > 4
+      || remaining <= 0
+      || (!isRecord(node) && !Array.isArray(node))
+    ) {
+      return
+    }
+
+    for (const [key, value] of Object.entries(node)) {
+      if (remaining-- <= 0) {
+        return
+      }
+
+      if (SKIP_NESTED.has(key)) {
+        continue
+      }
+
+      if (depth > 0) {
+        const bucket = getCandidate(key)
+
+        if (bucket) {
+          countStructure(
+            counts,
+            bucket === 'unknownAd'
+              ? 'nestedAd'
+              : bucket === 'unknownSponsor'
+                ? 'nestedSponsor'
+                : 'nestedPromotion',
+          )
+        }
+      }
+
+      if (value && typeof value === 'object' && !seen.has(value)) {
+        seen.add(value)
+        visit(value, depth + 1)
+      }
+    }
+  }
+
+  for (const root of roots) {
+    visit(root, 0)
   }
 }

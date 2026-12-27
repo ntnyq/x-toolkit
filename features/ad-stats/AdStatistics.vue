@@ -5,8 +5,10 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import { Switch } from '~/components/ui/switch'
 import {
   AD_MATCHES,
+  AD_OBSERVE_KEY,
   AD_REVIEW_KEY,
   AD_REVIEW_MS,
   AD_STATS_KEY,
@@ -34,6 +36,10 @@ interface Props {
    * Whether at least one ad filter is currently active.
    */
   enabled: boolean
+  /**
+   * Count selected placements while leaving them visible across tabs.
+   */
+  observing: boolean
   /**
    * Shared review deadline in epoch milliseconds, or zero when inactive.
    */
@@ -73,6 +79,34 @@ const diagnostics = computed(() => ({
 }))
 
 /**
+ * Keep rows stable across session resets and independent storage updates.
+ */
+const typeRows = computed(() =>
+  [
+    ...new Set(
+      [...(session.value.types ?? []), ...(total.value.types ?? [])].map(
+        item => item.name,
+      ),
+    ),
+  ]
+    .sort()
+    .map(name => ({
+      name,
+      session:
+        session.value.types?.find(item => item.name === name)?.count ?? 0,
+      total: total.value.types?.find(item => item.name === name)?.count ?? 0,
+    })),
+)
+
+/**
+ * Keep the exit switch available after a user pauses cleanup.
+ */
+const observationDisabled = computed(
+  () =>
+    busy.value || !!props.reviewUntil || (!props.enabled && !props.observing),
+)
+
+/**
  * Use identical ordering for summary cards and detailed counters.
  */
 const columns = ['session', 'total'] as const
@@ -87,6 +121,7 @@ const metrics = [
   'matched',
   'unmatched',
   'domHits',
+  'observed',
   ...API_SOURCES,
 ] as const
 
@@ -104,7 +139,7 @@ function summarize(counts: AdCounts) {
   const apiHits = API_SOURCES.reduce((sum, key) => sum + (counts[key] ?? 0), 0)
   const domHits = AD_MATCHES.reduce(
     (sum, key) => (key.endsWith(':api') ? sum : sum + (counts[key] ?? 0)),
-    0,
+    counts.observedDom ?? 0,
   )
 
   return {
@@ -167,9 +202,9 @@ onScopeDispose(() => browser.storage.onChanged.removeListener(changed))
 refresh()
 
 /**
- * @param action - Clear both counter sets or toggle the shared review deadline.
+ * @param action - Clear counts, switch observation mode or toggle temporary review.
  */
-async function update(action: 'clear' | 'review') {
+async function update(action: 'clear' | 'review' | 'observe') {
   busy.value = true
   failed.value = false
 
@@ -178,6 +213,8 @@ async function update(action: 'clear' | 'review') {
       failed.value =
         (await browser.runtime.sendMessage({ type: 'clear-ad-stats' })) !== true
       await refresh()
+    } else if (action === 'observe') {
+      await browser.storage.local.set({ [AD_OBSERVE_KEY]: !props.observing })
     } else if (props.reviewUntil) {
       await browser.storage.local.remove(AD_REVIEW_KEY)
     } else {
@@ -293,8 +330,38 @@ async function update(action: 'clear' | 'review') {
               {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
             </td>
           </tr>
+          <tr v-if="typeRows.length">
+            <th
+              colspan="3"
+              class="pt-3"
+            >
+              {{ i18n.t('adStats.typeNames') }}
+            </th>
+          </tr>
+          <tr
+            v-for="item in typeRows"
+            :key="item.name"
+          >
+            <td class="py-1 wrap-anywhere">
+              {{
+                item.name === 'Other'
+                  ? i18n.t('adStats.unclassified')
+                  : item.name
+              }}
+            </td>
+            <td
+              v-for="column in columns"
+              :key="column"
+              class="text-right"
+            >
+              {{ item[column].toLocaleString() }}
+            </td>
+          </tr>
         </tbody>
       </table>
+      <p class="mt-2 wrap-anywhere text-xs text-muted-foreground">
+        {{ i18n.t('adStats.paramHint') }}
+      </p>
       <p class="mt-2 text-xs text-muted-foreground">
         {{ i18n.t('adStats.structureHint') }}
       </p>
@@ -335,7 +402,24 @@ async function update(action: 'clear' | 'review') {
     >
       {{ i18n.t('adStats.empty') }}
     </p>
-    <div class="flex flex-wrap items-center gap-3 border-t pt-3">
+    <div class="flex items-center gap-3 border-t pt-3">
+      <div class="flex-1">
+        <p class="font-medium">{{ i18n.t('adStats.observe') }}</p>
+        <p class="text-xs text-muted-foreground">
+          {{ i18n.t('adStats.observeHint') }}
+        </p>
+      </div>
+      <Switch
+        @update:model-value="update('observe')"
+        :aria-label="i18n.t('adStats.observe')"
+        :model-value="observing"
+        :disabled="observationDisabled"
+      />
+    </div>
+    <div
+      v-if="!observing || reviewUntil"
+      class="flex flex-wrap items-center gap-3 border-t pt-3"
+    >
       <Button
         @click="update('review')"
         :disabled="busy || (!enabled && !reviewUntil)"

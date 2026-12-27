@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { addType } from '~/features/ad-stats/diagnostics'
 import {
   AD_STATS_KEY,
   AdReportSchema,
@@ -36,6 +37,10 @@ async function writeCounts(matches: AdCounter[], structure?: StructureCounts) {
       }
 
       if (structure) {
+        for (const { name, count } of structure.types ?? []) {
+          addType((counts.types ??= []), name, count)
+        }
+
         for (const key of STRUCTURE_KEYS) {
           const value = structure[key]
 

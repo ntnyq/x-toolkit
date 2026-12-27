@@ -15,6 +15,8 @@ adStats:
   details: 广告类型与识别依据
   diagnostics: 广告诊断
   domHits: 页面标记命中
+  eligibilityOff: 关闭推广资格信息
+  eligibilityOn: 请求推广资格信息
   empty: 暂无隐藏记录。
   emptyEntries: 空条目列表
   explanation: 上方卡片统计实际隐藏次数。两种识别方式可能同时命中。尚未匹配的广告包括预加载内容。临时显示期间暂停计数。
@@ -30,9 +32,20 @@ adStats:
   missingInstructions: 缺少时间线指令
   missingPostIds: 缺少有效 ID 的帖子
   moduleEntries: 模块条目
+  nestedAd: 嵌套广告字段
+  nestedPromotion: 嵌套推广字段
+  nestedSponsor: 嵌套赞助字段
+  observe: 观察模式
+  observeHint: 在所有 X 标签页中保留选中的广告并单独统计命中次数。关闭后恢复隐藏。
+  observed: 观察模式命中
   otherEntries: 其他条目
+  paramHint: includePromotedContent 表示是否允许返回推广内容。withQuickPromoteEligibilityTweetFields 控制是否请求推广资格信息。两者均不计为广告命中。
   postEntries: 帖子条目
+  promotedAbsent: 未提供推广参数
   promotedIds: promoted-tweet 标识
+  promotedOff: 关闭推广内容
+  promotedOn: 允许返回推广内容
+  promotedUnknown: 无法解析推广参数
   promotionFields: promotion 字段
   replies: 回复区推广帖
   replyResponses: 帖子详情响应
@@ -49,6 +62,8 @@ adStats:
   title: 广告隐藏统计
   total: 累计隐藏
   trend: 推广趋势
+  typeNames: 其他条目类型
+  unclassified: 未分类
   unknownAd: 广告相关字段
   unknownEntries: 疑似推广的新条目类型
   unknownPromotion: 其他推广相关字段

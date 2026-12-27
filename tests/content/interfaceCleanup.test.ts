@@ -85,6 +85,7 @@ test('cleanup starts disabled, keeps concurrent tab changes and resets only its 
   expect(storage.local.remove).toHaveBeenCalledWith([
     ...Object.keys(defaults).map(key => `cleanup.${key}`),
     'cleanup.reviewUntil',
+    'cleanup.observeAds',
   ])
   changed({ 'cleanup.footer': {} }, 'local')
   expect(settings.preferences.value).toEqual(defaults)
@@ -789,5 +790,26 @@ test('API evidence follows outer post IDs, respects review and restores organic 
   expect(cleanup.index.match('following', '3', false)).toBe(false)
   location.pathname = '/search'
   expect(cleanup.index.match('home', '3', false)).toBe(false)
+  cleanup.clear()
+})
+
+test('observation leaves ads visible and deduplicates separately from hiding', () => {
+  const doc = setup(cell(tweet('<span>Ad</span>')))
+  const report = vi.fn()
+  const cleanup = createInterfaceCleanup(undefined, report)
+  const scan = (observing: boolean) =>
+    cleanup.scan([...doc.querySelectorAll('article')], flags, false, observing)
+
+  expect(scan(true)).toHaveLength(1)
+  scan(true)
+  expect(report.mock.calls.flat(2)).toEqual(['observed', 'observedDom'])
+  expect(doc.querySelector('[data-x-toolkit-ad-review]')).toBeNull()
+  expect(scan(false)).toHaveLength(0)
+  expect(scan(true)).toHaveLength(1)
+  expect(report.mock.calls.flat(2)).toEqual([
+    'observed',
+    'observedDom',
+    'home:header',
+  ])
   cleanup.clear()
 })
