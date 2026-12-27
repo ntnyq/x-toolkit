@@ -17,6 +17,8 @@ The toolbar popup, settings, and welcome page follow the system color scheme.
 
 ## Settings sidebar
 
+On wide screens, choose **Reorder sidebar** below the settings links to show all handles. Choose **Done** to hide them again.
+
 On wide screens, hover over a settings link and drag the handle on its right. You can also press Tab to focus a handle and use ↑ or ↓ to move the item. The current page stays open. The order is saved locally and also applies to the drop-down menu on narrow screens.
 
 Choose **Settings → Appearance → Settings sidebar → Restore default order** to reset just the menu order.

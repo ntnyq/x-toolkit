@@ -218,19 +218,16 @@ export async function capture(locale: Locale, videoDir?: string) {
     await pause()
     await enable()
     await page.getByText('1.5×', { exact: true }).first().click()
-    // Chinese labels wrap to fewer lines above the shortcut list.
-    const chinese = locale.startsWith('zh')
-
-    await snapshot('player', chinese ? 700 : 720)
+    await snapshot('player')
     await page.emulateMedia({ colorScheme: 'light' })
     await open('options.html#reading')
     await enable()
-    await snapshot('reading', 563)
+    await snapshot('reading')
     await open('options.html#interface-cleanup')
     const cleanup = page.locator('#cleanup-heading button:visible').first()
 
     await cleanup.waitFor()
-    await snapshot('cleanup', chinese ? 728 : 748)
+    await snapshot('cleanup')
 
     if (videoDir) {
       await cleanup.click()

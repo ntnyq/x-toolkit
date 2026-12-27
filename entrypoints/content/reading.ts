@@ -9,6 +9,7 @@ import {
 import { isVisible } from '~/features/browsing-history/utils/visibility'
 import { getReadingSource } from '~/features/browsing/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
+import { stopExtensionListener } from '~/utils/extension/context'
 import {
   closePostMenu,
   findMenuArticle,
@@ -436,7 +437,11 @@ export function observeReading(
   }
 
   browser.storage.onChanged.addListener(changed)
-  ctx.onInvalidated(() => browser.storage.onChanged.removeListener(changed))
+  ctx.onInvalidated(() =>
+    stopExtensionListener(() =>
+      browser.storage.onChanged.removeListener(changed),
+    ),
+  )
   watch(
     () => {
       const p = preferences.value

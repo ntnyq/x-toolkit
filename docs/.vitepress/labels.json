@@ -49,7 +49,9 @@
     "select": "Select",
     "navigate": "Navigate",
     "close": "Close",
-    "description": "X Toolkit is a free, open-source browser extension for X (Twitter). Download photos, videos, GIFs and live replays, customize playback and the X layout, opt in to local browsing history and archive profiles."
+    "description": "X Toolkit is a free, open-source browser extension for X (Twitter). Download photos, videos, GIFs and live replays, customize playback and the X layout, opt in to local browsing history and archive profiles.",
+    "relationships": "Follow relationships",
+    "visibility": "Account visibility"
   },
   "zh": {
     "title": "X 工具箱",
@@ -101,7 +103,9 @@
     "select": "选择",
     "navigate": "切换",
     "close": "关闭",
-    "description": "X 工具箱是一款免费开源的浏览器扩展，可在 X（Twitter）上批量下载原图、视频、动图和直播回放，调整播放和界面设置，按需开启本地浏览历史，归档用户主页。"
+    "description": "X 工具箱是一款免费开源的浏览器扩展，可在 X（Twitter）上批量下载原图、视频、动图和直播回放，调整播放和界面设置，按需开启本地浏览历史，归档用户主页。",
+    "relationships": "关注关系",
+    "visibility": "账号可见性"
   },
   "zh-TW": {
     "title": "X 工具箱",
@@ -153,7 +157,9 @@
     "select": "選取",
     "navigate": "切換",
     "close": "關閉",
-    "description": "X 工具箱是免費且開放原始碼的瀏覽器擴充功能，可在 X（Twitter）批次下載原圖、影片、GIF 和直播回放，自訂播放方式與介面，選擇是否在本機記錄瀏覽紀錄，並封存個人檔案。"
+    "description": "X 工具箱是免費且開放原始碼的瀏覽器擴充功能，可在 X（Twitter）批次下載原圖、影片、GIF 和直播回放，自訂播放方式與介面，選擇是否在本機記錄瀏覽紀錄，並封存個人檔案。",
+    "relationships": "追蹤關係",
+    "visibility": "帳號可見性"
   },
   "ja": {
     "title": "X ツールキット",
@@ -205,7 +211,9 @@
     "select": "選択",
     "navigate": "移動",
     "close": "閉じる",
-    "description": "X ツールキットは、X（Twitter）向けの無料のオープンソース拡張機能です。原寸画像や動画、GIF、ライブ配信のアーカイブを一括保存でき、再生方法や画面のカスタマイズ、端末での閲覧履歴の記録、プロフィールの保存にも対応しています。"
+    "description": "X ツールキットは、X（Twitter）向けの無料のオープンソース拡張機能です。原寸画像や動画、GIF、ライブ配信のアーカイブを一括保存でき、再生方法や画面のカスタマイズ、端末での閲覧履歴の記録、プロフィールの保存にも対応しています。",
+    "relationships": "フォロー関係",
+    "visibility": "アカウントの表示状況"
   },
   "ko": {
     "title": "X 도구 모음",
@@ -257,6 +265,8 @@
     "select": "선택",
     "navigate": "이동",
     "close": "닫기",
-    "description": "X 도구 모음은 X(Twitter)용 무료 오픈 소스 브라우저 확장 프로그램입니다. 원본 이미지, 동영상, GIF, 라이브 다시보기를 일괄 다운로드하고 재생 방식과 화면을 설정할 수 있습니다. 필요에 따라 기기에 방문 기록을 남기거나 프로필을 보관할 수도 있습니다."
+    "description": "X 도구 모음은 X(Twitter)용 무료 오픈 소스 브라우저 확장 프로그램입니다. 원본 이미지, 동영상, GIF, 라이브 다시보기를 일괄 다운로드하고 재생 방식과 화면을 설정할 수 있습니다. 필요에 따라 기기에 방문 기록을 남기거나 프로필을 보관할 수도 있습니다.",
+    "relationships": "팔로우 관계",
+    "visibility": "계정 노출 상태"
   }
 }

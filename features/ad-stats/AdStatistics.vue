@@ -349,189 +349,6 @@ async function update(action: 'clear' | 'review' | 'observe') {
         }}</strong>
       </div>
     </div>
-    <details>
-      <summary class="cursor-pointer font-medium">
-        {{ i18n.t('adStats.diagnostics') }}
-      </summary>
-      <table class="mt-2 w-full text-left text-xs tabular-nums">
-        <thead>
-          <tr>
-            <th>{{ i18n.t('adStats.diagnostics') }}</th>
-            <th
-              v-for="column in columns"
-              :key="column"
-              class="text-right"
-            >
-              {{ i18n.t(`adStats.${column}`) }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="metric in metrics"
-            :key="metric"
-          >
-            <td class="py-1 wrap-anywhere">
-              {{ metricLabel(metric) }}
-            </td>
-            <td
-              v-for="column in columns"
-              :key="column"
-              class="text-right"
-            >
-              {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="mt-2 text-xs text-muted-foreground">
-        {{ i18n.t('adStats.explanation') }}
-      </p>
-    </details>
-    <details>
-      <summary class="cursor-pointer font-medium">
-        {{ i18n.t('adStats.structure') }}
-      </summary>
-      <Select v-model="selected">
-        <SelectTrigger
-          :aria-label="i18n.t('adStats.operation')"
-          class="mt-2 w-full"
-          ><SelectValue
-        /></SelectTrigger>
-        <SelectContent
-          ><SelectItem value="all">{{
-            i18n.t('adStats.allOperations')
-          }}</SelectItem>
-          <SelectItem
-            v-for="key in OPERATIONS"
-            :key
-            :value="key"
-            >{{ operationNames[key] }}</SelectItem
-          ></SelectContent
-        >
-      </Select>
-      <table class="mt-2 w-full text-left text-xs tabular-nums">
-        <thead>
-          <tr>
-            <th>{{ i18n.t('adStats.structure') }}</th>
-            <th
-              v-for="column in columns"
-              :key="column"
-              class="text-right"
-            >
-              {{ i18n.t(`adStats.${column}`) }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="metric in visibleKeys"
-            :key="metric"
-          >
-            <td class="py-1 wrap-anywhere">
-              {{ i18n.t(`adStats.${metric}`) }}
-            </td>
-            <td
-              v-for="column in columns"
-              :key="column"
-              class="text-right"
-            >
-              {{ (breakdown[column][metric] ?? 0).toLocaleString() }}
-            </td>
-          </tr>
-          <tr v-if="fieldRows.length">
-            <th
-              colspan="3"
-              class="pt-3"
-            >
-              {{ i18n.t('adStats.fieldPaths') }}
-            </th>
-          </tr>
-          <tr
-            v-for="row in fieldRows"
-            :key="row.label"
-          >
-            <td class="py-1 font-mono wrap-anywhere">{{ row.label }}</td>
-            <td
-              v-for="column in columns"
-              :key="column"
-              class="text-right"
-            >
-              {{ row[column].toLocaleString() }}
-            </td>
-          </tr>
-          <tr v-if="typeRows.length">
-            <th
-              colspan="3"
-              class="pt-3"
-            >
-              {{ i18n.t('adStats.typeNames') }}
-            </th>
-          </tr>
-          <tr
-            v-for="item in typeRows"
-            :key="item.name"
-          >
-            <td class="py-1 wrap-anywhere">
-              {{
-                item.name === 'Other'
-                  ? i18n.t('adStats.unclassified')
-                  : item.name
-              }}
-            </td>
-            <td
-              v-for="column in columns"
-              :key="column"
-              class="text-right"
-            >
-              {{ item[column].toLocaleString() }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="mt-2 wrap-anywhere text-xs text-muted-foreground">
-        {{ i18n.t('adStats.paramHint') }}
-      </p>
-      <p class="mt-2 text-xs text-muted-foreground">
-        {{ i18n.t('adStats.structureHint') }}
-      </p>
-    </details>
-    <details v-if="rows.length">
-      <summary class="cursor-pointer font-medium">
-        {{ i18n.t('adStats.details') }}
-      </summary>
-      <table class="mt-2 w-full text-left text-xs tabular-nums">
-        <thead>
-          <tr class="text-muted-foreground">
-            <th>{{ i18n.t('adStats.details') }}</th>
-            <th class="text-right">{{ i18n.t('adStats.session') }}</th>
-            <th class="text-right">{{ i18n.t('adStats.total') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="row in rows"
-            :key="row.key"
-            class="border-t"
-          >
-            <td class="py-2">
-              {{ i18n.t(`adStats.${row.placement}`)
-              }}<span class="block text-muted-foreground">{{
-                i18n.t(`adStats.${row.reason}`)
-              }}</span>
-            </td>
-            <td class="text-right">{{ row.session }}</td>
-            <td class="text-right">{{ row.total }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </details>
-    <p
-      v-else
-      class="text-xs text-muted-foreground"
-    >
-      {{ i18n.t('adStats.empty') }}
-    </p>
     <div class="flex items-center gap-3 border-t pt-3">
       <div class="flex-1">
         <p class="font-medium">{{ i18n.t('adStats.observe') }}</p>
@@ -546,33 +363,224 @@ async function update(action: 'clear' | 'review' | 'observe') {
         :disabled="observationDisabled"
       />
     </div>
-    <div
-      v-if="!observing || reviewUntil"
-      class="flex flex-wrap items-center gap-3 border-t pt-3"
+    <details
+      :open="!!reviewUntil"
+      class="border-t pt-3 space-y-3"
     >
-      <Button
-        @click="update('review')"
-        :disabled="busy || (!enabled && !reviewUntil)"
-        :variant="reviewUntil ? 'default' : 'outline'"
+      <summary class="cursor-pointer font-medium">
+        {{ i18n.t('adStats.review') }}
+      </summary>
+      <div
+        v-if="!observing || reviewUntil"
+        class="flex flex-wrap items-center gap-3 border-t pt-3"
       >
-        <component
-          :is="reviewUntil ? EyeOff : Eye"
-          aria-hidden="true"
-        />{{ i18n.t(reviewUntil ? 'adStats.stop' : 'adStats.start') }}
-      </Button>
+        <Button
+          @click="update('review')"
+          :disabled="busy || (!enabled && !reviewUntil)"
+          :variant="reviewUntil ? 'default' : 'outline'"
+        >
+          <component
+            :is="reviewUntil ? EyeOff : Eye"
+            aria-hidden="true"
+          />{{ i18n.t(reviewUntil ? 'adStats.stop' : 'adStats.start') }}
+        </Button>
+        <p
+          class="min-w-40 flex-1 text-xs text-muted-foreground"
+          role="status"
+        >
+          {{
+            reviewUntil
+              ? i18n.t('adStats.until', [
+                  new Date(reviewUntil).toLocaleTimeString(),
+                ])
+              : i18n.t('adStats.hint')
+          }}
+        </p>
+      </div>
+      <details v-if="rows.length">
+        <summary class="cursor-pointer font-medium">
+          {{ i18n.t('adStats.details') }}
+        </summary>
+        <table class="mt-2 w-full text-left text-xs tabular-nums">
+          <thead>
+            <tr class="text-muted-foreground">
+              <th>{{ i18n.t('adStats.details') }}</th>
+              <th class="text-right">{{ i18n.t('adStats.session') }}</th>
+              <th class="text-right">{{ i18n.t('adStats.total') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in rows"
+              :key="row.key"
+              class="border-t"
+            >
+              <td class="py-2">
+                {{ i18n.t(`adStats.${row.placement}`)
+                }}<span class="block text-muted-foreground">{{
+                  i18n.t(`adStats.${row.reason}`)
+                }}</span>
+              </td>
+              <td class="text-right">{{ row.session }}</td>
+              <td class="text-right">{{ row.total }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
       <p
-        class="min-w-40 flex-1 text-xs text-muted-foreground"
-        role="status"
+        v-else
+        class="text-xs text-muted-foreground"
       >
-        {{
-          reviewUntil
-            ? i18n.t('adStats.until', [
-                new Date(reviewUntil).toLocaleTimeString(),
-              ])
-            : i18n.t('adStats.hint')
-        }}
+        {{ i18n.t('adStats.empty') }}
       </p>
-    </div>
+      <details>
+        <summary class="cursor-pointer font-medium">
+          {{ i18n.t('adStats.diagnostics') }}
+        </summary>
+        <table class="mt-2 w-full text-left text-xs tabular-nums">
+          <thead>
+            <tr>
+              <th>{{ i18n.t('adStats.diagnostics') }}</th>
+              <th
+                v-for="column in columns"
+                :key="column"
+                class="text-right"
+              >
+                {{ i18n.t(`adStats.${column}`) }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="metric in metrics"
+              :key="metric"
+            >
+              <td class="py-1 wrap-anywhere">
+                {{ metricLabel(metric) }}
+              </td>
+              <td
+                v-for="column in columns"
+                :key="column"
+                class="text-right"
+              >
+                {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="mt-2 text-xs text-muted-foreground">
+          {{ i18n.t('adStats.explanation') }}
+        </p>
+      </details>
+      <details>
+        <summary class="cursor-pointer font-medium">
+          {{ i18n.t('adStats.structure') }}
+        </summary>
+        <Select v-model="selected">
+          <SelectTrigger
+            :aria-label="i18n.t('adStats.operation')"
+            class="mt-2 w-full"
+            ><SelectValue
+          /></SelectTrigger>
+          <SelectContent
+            ><SelectItem value="all">{{
+              i18n.t('adStats.allOperations')
+            }}</SelectItem>
+            <SelectItem
+              v-for="key in OPERATIONS"
+              :key
+              :value="key"
+              >{{ operationNames[key] }}</SelectItem
+            ></SelectContent
+          >
+        </Select>
+        <table class="mt-2 w-full text-left text-xs tabular-nums">
+          <thead>
+            <tr>
+              <th>{{ i18n.t('adStats.structure') }}</th>
+              <th
+                v-for="column in columns"
+                :key="column"
+                class="text-right"
+              >
+                {{ i18n.t(`adStats.${column}`) }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="metric in visibleKeys"
+              :key="metric"
+            >
+              <td class="py-1 wrap-anywhere">
+                {{ i18n.t(`adStats.${metric}`) }}
+              </td>
+              <td
+                v-for="column in columns"
+                :key="column"
+                class="text-right"
+              >
+                {{ (breakdown[column][metric] ?? 0).toLocaleString() }}
+              </td>
+            </tr>
+            <tr v-if="fieldRows.length">
+              <th
+                colspan="3"
+                class="pt-3"
+              >
+                {{ i18n.t('adStats.fieldPaths') }}
+              </th>
+            </tr>
+            <tr
+              v-for="row in fieldRows"
+              :key="row.label"
+            >
+              <td class="py-1 font-mono wrap-anywhere">{{ row.label }}</td>
+              <td
+                v-for="column in columns"
+                :key="column"
+                class="text-right"
+              >
+                {{ row[column].toLocaleString() }}
+              </td>
+            </tr>
+            <tr v-if="typeRows.length">
+              <th
+                colspan="3"
+                class="pt-3"
+              >
+                {{ i18n.t('adStats.typeNames') }}
+              </th>
+            </tr>
+            <tr
+              v-for="item in typeRows"
+              :key="item.name"
+            >
+              <td class="py-1 wrap-anywhere">
+                {{
+                  item.name === 'Other'
+                    ? i18n.t('adStats.unclassified')
+                    : item.name
+                }}
+              </td>
+              <td
+                v-for="column in columns"
+                :key="column"
+                class="text-right"
+              >
+                {{ item[column].toLocaleString() }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="mt-2 wrap-anywhere text-xs text-muted-foreground">
+          {{ i18n.t('adStats.paramHint') }}
+        </p>
+        <p class="mt-2 text-xs text-muted-foreground">
+          {{ i18n.t('adStats.structureHint') }}
+        </p>
+      </details>
+    </details>
     <p
       v-if="failed"
       role="alert"

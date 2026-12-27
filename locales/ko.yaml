@@ -54,6 +54,7 @@ adStats:
   replies: 답글
   replyResponses: 게시물 상세 응답
   responses: 타임라인 응답
+  review: 임시 표시 및 진단
   search: 검색 결과
   searchResponses: 검색 응답
   session: 이번 세션
@@ -93,7 +94,7 @@ archive:
   cancelHint: 취소하면 재개할 수 없습니다. 저장한 파일은 유지됩니다.
   cancelled: 취소됨
   check: 파일 확인
-  choose: 'X ZIP 파일 또는 압축을 푼 폴더를 선택하세요. 계정, 게시물과 관련 미디어만 읽습니다. 저장이 끝날 때까지 이 페이지를 열어 두세요.'
+  choose: X ZIP 파일이나 압축을 푼 폴더에서 계정 정보, 게시물과 관련 미디어만 읽습니다. 저장이 끝날 때까지 탭을 열어 두세요.
   clear: 필터 지우기
   close: 닫기
   closed: 해당 X 프로필에서 게시물을 불러온 뒤 보관함을 다시 여세요.
@@ -130,6 +131,7 @@ archive:
   help: 사용 방법
   history: 내 보관함
   import: 목록 열기(읽기 전용)
+  importFromDevice: 이 기기에서 가져오기
   importLocal: 가져오기 시작
   increment: 증분 보관 만들기
   incremental: 마지막 보관 이후
@@ -412,6 +414,41 @@ changelog:
       timelineDownloadButtons: 새로운 X 타임라인에서 다운로드 버튼이 사라지거나 잘못된 위치에 표시되는 문제와 일부 동영상이 로드된 후에도 버튼에 ‘미디어 검색’이 계속 표시되는 문제를 수정했습니다.
   title: 업데이트 내역
   view: 업데이트 내역 보기
+checks:
+  absent: 두 목록 모두에 없습니다. 삭제 또는 숨김 여부를 확인하세요.
+  clear: 검사 결과 지우기
+  closed: 탭을 사용할 수 없어 이전 결과를 유지합니다.
+  compare: '@$1 대비 불러온 결과 차이 · $2건'
+  details: 표본 게시물 보기
+  end: 끝까지 확인
+  foundLatest: 최신순에서 확인됨. 관련성순 데이터가 부족합니다.
+  hits: 표본 $2개 중 $1개 확인
+  initial: 초기 페이지에서 확인됨. 정렬 방식은 알 수 없습니다.
+  latestOnly: 최신순에서만 확인됨. 순위 차이가 있을 수 있습니다.
+  loadedPosition: 불러온 답글 기준 · 관련성순 $1 · 최신순 $2
+  lower: 관련성순에서 더 낮은 위치
+  missing: 불러온 결과에 없음
+  noReplies: 답글 표본이 없습니다. 프로필의 답글 탭을 불러온 뒤 프로필 표시를 새로고침하세요.
+  noSearch: 최신 검색 결과 또는 프로필 표본이 부족합니다.
+  openSearch: 최신 검색 결과 열기
+  partial: 데이터 부족
+  position: 관련성순 $1 · 최신순 $2
+  private: 비공개 계정은 공개 노출을 확인할 수 없습니다.
+  read: 결과 읽기
+  reply: 답글 표시 및 순서
+  replyGuide: 원문을 열고 관련성순과 최신순으로 각각 끝까지 스크롤한 뒤 돌아오세요. 불러온 직접 답글의 순위를 비교합니다.
+  search: 검색 제안 및 게시물
+  searchGuide: 최신 결과를 불러온 뒤 X 검색창에 $1 입력 후 검색하지 말고 제안이 나타나면 돌아오세요. 게시물 최대 20개를 대조합니다.
+  searchMore: 최신 탭에서 아래로 스크롤해 나머지 표본을 확인하세요
+  searchOpen: 모든 표본을 찾았습니다. 검색 결과가 더 있을 수 있습니다
+  self: (본인)
+  suggestion: 계정 검색 제안
+  switch: 이 페이지를 열어 둔 채 X 계정을 바꾸고 같은 검사를 다시 열어 비교하세요. 최근 12건만 메모리에 보관합니다. 누락이나 순위 차이만으로 노출 제한을 판단할 수 없습니다.
+  thread: 대화 $1
+  title: 검색 및 답글 노출
+  unknownViewer: 확인 계정 미상
+  visible: 확인됨
+  wait: 유효한 응답이 없습니다. X 페이지를 불러온 후 다시 읽으세요.
 cleanup:
   actions: 게시물 작업
   active: 선택한 항목은 즉시 숨겨집니다.
@@ -522,6 +559,42 @@ common:
   settings: 설정
   showAll: 모두 보기
   unknownSize: 크기 알 수 없음
+diagnostics:
+  branch: 별도 페이지 분기 열림
+  count: 직접 답글 $1 / 원문 표시 $2
+  covered: 전체 순위
+  different: 정렬별 직접 답글 ID가 다릅니다.
+  end: X에서 마지막 페이지 확인
+  exclusive: 이 정렬에만 $1개
+  filteredDifferent: 스팸 의심 답글 섹션 제외 후 · 공통 $1개 · 관련성순에만 $2개 · 최신순에만 $3개
+  filteredEmpty: 스팸 의심 답글 섹션을 제외하면 불러온 답글이 남지 않습니다.
+  filteredHint: 출처가 불분명한 답글은 유지합니다. 순위와 완전성은 원본 목록으로 판단합니다.
+  filteredSame: 스팸 의심 답글 섹션 제외 후 남은 $1개가 두 목록에서 일치합니다.
+  gap: 페이지 연결 끊김
+  limit: 수집 한도 도달
+  mainList: 기본 목록
+  mismatch: 개수 불일치
+  missingParent: 첫 페이지에 원문 없음
+  module: 별도 답글 모듈 로드
+  more: 다음 페이지 커서 있음
+  nested: 접힌 하위 답글 감지
+  noExcerpt: 본문 없음
+  noNested: 접힌 하위 답글 미감지
+  openReply: 답글 보기
+  otherCursor: 추가 또는 잘못된 커서
+  partial: 부분 수집
+  recency: 최신순
+  relevance: 관련성순
+  restricted: 대화 제한
+  scrolled: 끝까지 스크롤함
+  scrolledDifferent: 두 목록 모두 끝까지 스크롤했지만 정렬별 답글이 다릅니다
+  spamSection: 스팸 의심 답글 섹션
+  title: 답글 진단
+  unavailable: 정렬 데이터 없음
+  unknown: 종료 표시 없음
+  unknownAuthor: 작성자 알 수 없음
+  unknownSource: 출처 알 수 없음
+  unreadable: 게시물 또는 커서 해석 실패
 download:
   again: 다시 다운로드
   cancelMedia: $1 취소
@@ -625,6 +698,12 @@ filename:
   tooLong: 템플릿은 160자 이하여야 합니다.
   unsafe: "경로, 제어 문자 및 다음 기호는 사용할 수 없습니다: \\ / : * ? \" < > |"
   variables: 변수 삽입
+followBack:
+  formerlyMutual: 맞팔로우 후 언팔로우
+  hint: 전체 동기화 기록을 기준으로 합니다. 이전에 서로 팔로우한 계정은 별도로 표시하며 나머지는 두 번 연속 맞팔로우가 없을 때 분류합니다.
+  neverObserved: 기록 기간 내내 맞팔로우 없음
+  title: 맞팔로우 기록
+  unknown: 알 수 없음
 gif:
   downloadGif: GIF 다운로드
   downloadMp4: MP4 다운로드
@@ -674,6 +753,28 @@ history:
   searchPlaceholder: 다운로드 검색…
   tab: 다운로드 기록
   video: 동영상
+hybrid:
+  apiSearch: X API · 최근 게시물
+  busy: 검사 중…
+  compared: 비교한 답글 · $1개
+  confirm: X API 조회 확인
+  cost: 'X에서 요금이 부과될 수 있습니다. 최대 $1회, 회당 20개까지 최근 7일의 게시물과 표본 답글을 검색합니다. 토큰은 api.x.com에만 전송하며 저장하지 않습니다. 웹 검색 제안과 순위는 제외됩니다.'
+  denied: api.x.com 접근 권한이 없습니다.
+  direct: 직접 답글
+  disable: API 검사 끄기 및 지우기
+  empty: 일치하는 표본이 없습니다. 관련 X 탭을 열어 두거나 아래에서 수동 검사를 진행하세요.
+  enable: X API 검사 활성화
+  error: X API 요청에 실패했거나 응답이 올바르지 않습니다.
+  fee: 선택 사항입니다. X API 사용 시 요금이 부과될 수 있습니다.
+  insufficient: 표본 부족
+  local: 현재 창에 열린 X 탭에서 최근 15분 동안 불러온 데이터를 사용합니다. 네트워크 요청은 보내지 않습니다.
+  manual: 수동 추가 검사
+  more: 추가 결과가 있습니다. 첫 페이지만 조회했습니다.
+  order: 답글 순서
+  posts: 최신 검색 결과
+  rate: X API 요청 한도에 도달했습니다. 나중에 다시 시도하세요.
+  returned: 응답 $1개 · 프로필 표본과 일치 $2개
+  scan: 기기에서 한 번에 검사
 image:
   download: 원본 이미지 저장
   failed: 이미지를 불러올 수 없습니다. 게시물을 새로고침한 후 다시 시도하세요.
@@ -712,6 +813,7 @@ keywords:
   remove: 삭제
   replace: '현재 규칙, 허용 목록 및 일치 설정을 바꿀까요?'
   restore: 일치하는 답글 접기($1)
+  rules: 답글 키워드 규칙
   sensitive: 대소문자 구분
   show: 일치하는 답글 모두 표시($1)
   spaces: 연속 공백 합치기
@@ -764,6 +866,7 @@ player:
   readFailed: 플레이어 설정을 읽지 못했습니다.
   rememberVolume: 음량 및 음소거 상태 기억
   seek: 5초 뒤로 또는 앞으로
+  shortcutReference: 단축키 목록
   showToolsButton: 플레이어 도구 버튼 표시
   title: 동영상 플레이어
   tools: 플레이어 도구
@@ -852,6 +955,60 @@ reading:
   title: 탐색 및 읽기
   unmark: 읽지 않음으로 표시
   videos: 동영상 $1개
+relationships:
+  activity: 활동 기록
+  add: 허용 목록에 추가
+  added: 새로 팔로우함
+  all: 전체
+  allowed: 허용 목록
+  badges: 팔로우 관계 배지 표시
+  changes: 변경 기록
+  clear: 계정 데이터 지우기
+  confirmClear: 이 계정의 동기화 결과, 허용 목록, 변경 기록 및 언팔로우 기록을 삭제할까요?
+  counts: 팔로워 수 표시
+  display: X 표시 설정
+  empty: 조건에 맞는 사용자가 없습니다. 전체를 선택하면 목록이 복원됩니다.
+  export: 내보내기
+  exportFailed: 내보내기에 실패했습니다. 다시 시도하세요.
+  exportMatches: 검색 결과 전체를 $1 형식으로 내보내기
+  failed: 동기화가 완료되지 않아 이전 결과를 유지했습니다. 로그인 상태와 팔로잉 수를 확인하고 다시 시도하세요.
+  filter: 팔로우 관계로 필터링
+  filterHint: 팔로잉, 팔로워, 인증된 팔로워 목록과 사용자 검색 결과를 나와의 팔로우 관계로 필터링합니다.
+  followedBack: 상대가 맞팔함
+  followers: 팔로워 수
+  following: 전체 팔로잉
+  handle: 사용자 아이디
+  hint: 프로필 사진 오른쪽 아래에 표시합니다.
+  historyHint: 직전 전체 동기화와 비교하여 감지 시각순으로 최근 변경 1,000건을 보관합니다.
+  incoming: 나를 팔로우함
+  list: 팔로잉
+  loaded: 현재 페이지에 있는 사용자만 집계합니다.
+  loadedOnly: 불러온 계정만 집계
+  manage: 팔로잉 관리
+  more: 더 보기
+  mutual: 맞팔로우
+  noChanges: 변경 기록이 없습니다. 첫 동기화에서는 기준 목록만 저장합니다.
+  noMatches: 일치하는 계정 없음
+  order: 팔로우 순서
+  outgoing: 나를 팔로우하지 않음
+  remove: 허용 목록에서 삭제
+  removed: 팔로잉 목록에서 제외됨
+  reverse: 순서 반전
+  search: 이름 또는 사용자 아이디 검색
+  selectMatches: 검색 결과 전체 선택 ($1)
+  selected: $1명 선택
+  showFilter: 사용자 목록 필터 표시
+  sort: 정렬 기준
+  space: 공간이 부족하면 팔로워 수를 자동으로 숨깁니다.
+  stop: 동기화 취소
+  stoppedFollowing: 상대가 팔로우 취소함
+  summary: 팔로잉 $1명 · 맞팔 $2명 · 맞팔하지 않음 $3명 · 관계 미확인 $4명
+  sync: 전체 동기화
+  syncHint: X에 로그인하고 설정을 열어 둔 채 새 탭을 활성 상태로 유지하세요. 허용 목록의 계정은 맞팔하지 않는 계정 목록에서만 숨겨집니다.
+  title: 팔로우 관계
+  total: 팔로워 $1명
+  unknown: 관계 미확인
+  verified: 인증됨
 replay:
   actualQuality: '다운로드 화질: $1'
   assembling: MP4로 패키징하는 중…
@@ -930,6 +1087,7 @@ theme:
   blue: X 블루
   custom: 사용자 지정 RGB 색상
   description: '패널은 X, 확장 페이지는 시스템 테마를 따릅니다.'
+  finishOrder: 완료
   green: 그린
   grok: Grok · 기본
   indigo: 인디고
@@ -945,6 +1103,7 @@ theme:
   purple: 퍼플
   readFailed: 테마를 읽을 수 없습니다. 다시 선택하고 저장할 수 있습니다.
   red: 레드
+  reorder: 사이드바 순서 변경
   resetOrder: 기본 순서로 복원
   rgbHelp: 'rgb(29, 155, 240) 또는 29, 155, 240 형식으로 입력하세요. 각 값은 0~255의 정수입니다.'
   rose: 로즈
@@ -952,6 +1111,22 @@ theme:
   sectionOrder: 설정 사이드바
   teal: 틸
   title: 모양
+unfollow:
+  action: 일괄 언팔로우
+  confirm: '@$1 계정으로 X에서 다음 $2명을 한 명씩 언팔로우합니다. 목록을 확인하세요. 중지해도 완료된 작업은 취소되지 않습니다.'
+  failed: 실패
+  first: 처음 $1명만 선택
+  history: 언팔로우 기록
+  limit: 한 번에 최대 $1명까지 언팔로우
+  limited: 요청 제한
+  progress: 처리 $1 / $2 · 성공 $3 · 실패 또는 미확인 $4 · 건너뜀 $5
+  refresh: 먼저 전체 목록을 다시 동기화하세요.
+  skipped: 건너뜀
+  stop: 중지
+  stopped: 작업을 중지했습니다. 기록을 확인하고 목록을 다시 동기화하세요.
+  submit: 언팔로우 확인
+  success: 언팔로우 완료
+  unconfirmed: 결과 미확인
 video:
   downloadHls: HLS 동영상 다운로드
   hlsShort: 소스를 사용할 수 없음
@@ -1017,5 +1192,54 @@ videoTitle:
   test: 기기에서 인식 테스트
   text: 게시물 본문
   title: 숏드라마 자동 파일명
+visibility:
+  abuse: 정책 위반 가능성으로 노출이 제한될 수 있습니다.
+  adult: 성인 콘텐츠 가능성으로 추천 및 연령별 접근이 제한될 수 있습니다.
+  age: 연령 제한
+  alias: 로컬 계정 별칭
+  amplify: 팔로워가 아닌 사용자에게 추천이 제한될 수 있습니다.
+  checks: 프로필 및 검사
+  clear: 이번 달에 표시된 라벨이 없습니다.
+  compare: 괄호 안은 $1(게시물 $2개) 대비 변화량입니다.
+  compromised: 계정 무단 접근이 의심됩니다.
+  confirm: 이 기기에서 이 월간 요약을 삭제할까요?
+  coverage: 확인된 $2개 중 $1개 표시
+  days: 계정 · $1일
+  deleted: 요약을 삭제했습니다.
+  details: X 원문 및 영향 설명
+  empty: X 프로필에서 게시물이 로드된 후 이 도구를 여세요. 데이터가 없으면 프로필을 새로고침하세요.
+  failed: 로컬 저장소를 사용할 수 없거나 공간이 부족합니다.
+  graduated: 단계적 접근 허용
+  guide: X에서 내려받은 JSON 파일을 선택하세요(최대 2 MiB). 같은 별칭으로 월별로 비교할 수 있습니다.
+  history: 저장한 보고서
+  impersonation: 사칭이 의심됩니다.
+  invalid: 올바른 Under the Hood 월간 JSON 파일을 선택하세요(최대 2 MiB).
+  legal: 법률 또는 저작권 제한입니다. 해당 지역은 X 원문을 확인하세요.
+  link: 유해 링크 의심으로 추천이 제한될 수 있습니다.
+  local: 모든 분석은 이 기기에서 이루어지며 직접 저장한 보고서 요약만 보관합니다.
+  no: 아니요
+  note: 재게시를 제외하고 최대 100개를 집계합니다. 누락된 값은 알 수 없음으로 표시합니다. 단계적 접근은 has_graduated_access에서 추정하며 이 정보만으로 노출 제한을 판단할 수 없습니다.
+  other: 이 라벨은 X 원문을 확인하세요.
+  postSensitive: 민감한 콘텐츠
+  posts: 게시물 · $1개
+  profile: 프로필 표시
+  protected: 게시물 비공개
+  readonly: 계정이 읽기 전용입니다.
+  refresh: 새로고침
+  remove: 요약 삭제
+  replace: 같은 달 덮어쓰기
+  report: 월간 보고서
+  samples: 불러온 작성 게시물 · $1개
+  save: 요약 저장
+  saved: 이 기기에 저장했습니다.
+  sensitive: 계정 민감 표시
+  spam: 스팸으로 게시물이 숨겨질 수 있습니다.
+  spamRisk: 스팸 의심으로 추천이 제한될 수 있습니다.
+  title: 계정 노출 상태
+  total: 보고서 게시물 $1개
+  unknown: 알 수 없음
+  violence: 폭력적 콘텐츠로 경고 또는 추천 제한이 적용될 수 있습니다.
+  warning: 프로필 경고
+  yes: 예
 welcome:
   intro: X 도구 모음이 설치되었습니다. 열려 있는 X 페이지를 새로고침하면 시작할 수 있습니다.

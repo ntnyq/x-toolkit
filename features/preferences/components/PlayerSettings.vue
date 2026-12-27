@@ -2,7 +2,14 @@
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '~/components/ui/collapsible'
+import { Kbd } from '~/components/ui/kbd'
 import { Switch } from '~/components/ui/switch'
+import UiIcon from '~/components/UiIcon.vue'
 import { PLAYER_RATES } from '~/schemas/preference/player'
 import { usePlayerPreferences } from '../composables/usePlayerPreferences'
 import ActivityRecords from './ActivityRecords.vue'
@@ -44,8 +51,10 @@ const modeOptions = ['off', 'auto', 'ask'] as const
 </script>
 
 <template>
-  <section class="grid gap-5">
-    <h2 class="text-xl font-semibold">{{ i18n.t('player.title') }}</h2>
+  <section class="grid min-w-0 gap-4">
+    <h2 class="text-xl sm:text-2xl font-semibold">
+      {{ i18n.t('player.title') }}
+    </h2>
     <p
       v-if="hasError"
       role="alert"
@@ -53,11 +62,11 @@ const modeOptions = ['off', 'auto', 'ask'] as const
     >
       {{ i18n.t(isReady ? 'settings.saveFailed' : 'player.readFailed') }}
     </p>
-    <Card class="gap-0 divide-y px-5 py-0">
+    <Card class="gap-0 divide-y px-4 py-0 shadow-none">
       <label
         v-for="key in switches"
         :key
-        class="flex items-center justify-between gap-3 py-4 text-sm font-medium"
+        class="flex items-center justify-between gap-3 py-3.5 text-sm font-medium"
       >
         <span>{{ i18n.t(`player.${key}`) }}</span>
         <Switch
@@ -95,22 +104,51 @@ const modeOptions = ['off', 'auto', 'ask'] as const
             >{{ i18n.t(`reading.${mode}`) }}</Button
           >
         </div>
-        <p class="text-muted-foreground">
+        <p class="text-[13px] text-muted-foreground">
           {{ i18n.t('reading.progressHint') }}
         </p>
       </div>
     </Card>
     <ActivityRecords progress />
-    <p class="text-sm text-muted-foreground">{{ i18n.t('player.focus') }}</p>
-    <dl class="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-3 text-sm">
-      <template
-        v-for="[keys, label] in shortcuts"
-        :key="label"
-        ><dt>
-          <kbd class="rounded-sm border bg-muted px-2 py-1">{{ keys }}</kbd>
-        </dt>
-        <dd>{{ i18n.t(`player.${label}`) }}</dd></template
-      >
-    </dl>
+    <Collapsible class="rounded-xl border bg-card text-card-foreground">
+      <CollapsibleTrigger as-child>
+        <Button
+          variant="ghost"
+          class="group h-auto w-full gap-3 rounded-xl px-4 py-3 text-left whitespace-normal"
+        >
+          <UiIcon
+            name="keyboard"
+            class="size-4 text-muted-foreground"
+          />
+          <span class="min-w-0 flex-1">{{
+            i18n.t('player.shortcutReference')
+          }}</span>
+          <UiIcon
+            name="chevronDown"
+            class="size-4 text-muted-foreground motion-safe:transition-transform group-data-[state=open]:rotate-180"
+          />
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent class="px-4 pb-4">
+        <p class="border-t py-3 text-[13px] text-muted-foreground">
+          {{ i18n.t('player.focus') }}
+        </p>
+        <dl
+          class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 text-sm"
+        >
+          <template
+            v-for="[keys, label] in shortcuts"
+            :key="label"
+          >
+            <dt>
+              <Kbd class="h-6 w-full border px-2 text-foreground">{{
+                keys
+              }}</Kbd>
+            </dt>
+            <dd class="wrap-anywhere">{{ i18n.t(`player.${label}`) }}</dd>
+          </template>
+        </dl>
+      </CollapsibleContent>
+    </Collapsible>
   </section>
 </template>

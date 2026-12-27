@@ -7,6 +7,9 @@ import { defineContentScript } from '../helpers/wxt'
 
 const historyObserver = vi.hoisted(() => vi.fn())
 
+vi.mock('../../features/relationships/sync', () => ({
+  observeRelationships: () => vi.fn(),
+}))
 vi.mock('../../entrypoints/content/browsingHistory', () => ({
   observeBrowsingHistory: historyObserver,
 }))
@@ -208,27 +211,29 @@ async function createContent(
       }
     },
   }))
-  using _imports = vi.doMock('#imports', () => ({
-    defineContentScript,
-    browser: {
-      storage: {
-        local: { get: async () => ({}) },
-        onChanged: { addListener() {}, removeListener() {} },
+  const browser = {
+    storage: {
+      local: { get: async () => ({}) },
+      onChanged: { addListener() {}, removeListener() {} },
+    },
+    runtime: {
+      get id() {
+        return extensionId
       },
-      runtime: {
-        get id() {
-          return extensionId
-        },
-        onMessage: {
-          addListener() {},
-          removeListener() {
-            if (!extensionId) {
-              throw new Error('Extension context invalidated.')
-            }
-          },
+      onMessage: {
+        addListener() {},
+        removeListener() {
+          if (!extensionId) {
+            throw new Error('Extension context invalidated.')
+          }
         },
       },
     },
+  }
+
+  using _imports = vi.doMock('#imports', () => ({
+    defineContentScript,
+    browser,
   }))
   using _preferences = vi.doMock(
     '../../features/preferences/utils/downloadPreferences',
@@ -358,7 +363,11 @@ async function createContent(
       actions = {}
       scan()
     },
-    stop(extensionReloaded = false) {
+    stop(extensionReloaded = false, detachApis = false) {
+      if (detachApis) {
+        Object.assign(browser, { storage: undefined, runtime: undefined })
+      }
+
       if (extensionReloaded) {
         extensionId = undefined
       }
@@ -406,6 +415,14 @@ test('reloading the extension detaches its old panel even after the runtime goes
   const content = await createContent()
 
   expect(() => content.stop(true)).not.toThrow()
+  expect(content.created[0]?.removed).toBe(true)
+  expect(content.attached.size).toBe(0)
+})
+
+test('removes the panel when Chrome has already detached runtime and storage', async () => {
+  const content = await createContent()
+
+  expect(() => content.stop(true, true)).not.toThrow()
   expect(content.created[0]?.removed).toBe(true)
   expect(content.attached.size).toBe(0)
 })

@@ -24,12 +24,27 @@ import {
 } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/duplicates'
 import { readReaderPost } from '~/features/reader/posts'
+import {
+  parseFollowingPage,
+  readFollowingTotal,
+  SYNC_FRAGMENT,
+} from '~/features/relationships/following'
+import {
+  parseRelationships,
+  RELATIONSHIP_PATH,
+} from '~/features/relationships/model'
+import {
+  getUnfollowEvidence,
+  UNFOLLOW_FRAGMENT,
+} from '~/features/relationships/unfollow'
+import { getCheck } from '~/features/visibility/checks'
+import { createPassiveObserver } from '~/features/visibility/passive'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
   extractBroadcastMediaKey,
 } from '~/utils/replay/broadcast'
-import { isXUrl } from '~/utils/video/identity'
+import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
 import type { TimelineIdentity } from '~/features/browsing/duplicates'
@@ -63,6 +78,8 @@ export default defineContentScript({
    * Native fetch promises and XHR receivers are preserved while capture remains best-effort.
    */
   main() {
+    const target = getCheck(location.href)
+    const observeCheck = createPassiveObserver(target)
     const postById = new Map<string, MediaPost>()
     const broadcastCapture = createBroadcastCapture(replay => {
       window.postMessage(
@@ -76,7 +93,43 @@ export default defineContentScript({
     let readerEnabled = false
     let duplicatesEnabled = false
     let repliesEnabled = false
+    let relationshipsEnabled = true
     let responseViewer: Viewer | undefined
+    // Request sequence breaks ties when multiple viewer requests start in one millisecond.
+    let requestSequence = 0
+    // Keep only the thread and request boundary of a user-initiated expansion.
+    let expansion:
+      | { target: string; sequence: number; time: number }
+      | undefined
+
+    window.addEventListener(
+      'click',
+      event => {
+        if (!event.isTrusted || !(event.target instanceof Element)) {
+          return
+        }
+
+        const target = extractPostIdFromUrl(location.href)
+        const button =
+          target && event.target.closest('main button, main [role="button"]')
+        const label =
+          button
+          && (button.getAttribute('aria-label') || button.textContent)?.trim()
+
+        if (
+          target
+          && label
+          && /^(?:Show probable spam|显示可能的垃圾信息|显示疑似垃圾回复|顯示可能的垃圾訊息|顯示疑似垃圾回覆|スパムの可能性がある返信を表示|스팸일 가능성이 있는 답글 보기)$/i.test(
+            label,
+          )
+        ) {
+          expansion = { target, sequence: requestSequence, time: Date.now() }
+        }
+      },
+      true,
+    )
+    let viewerSequence = 0
+    let switchedAt = 0
     let viewerRequested = false
 
     /**
@@ -134,9 +187,11 @@ export default defineContentScript({
           isXUrl(url.href)
           && (/^\/(?:i\/api|1\.1|2)\//.test(path)
             || (url.hostname === 'api.x.com'
-              && /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetDetail|HomeTimeline|HomeLatestTimeline|ListLatestTweetsTimeline|ListTimeline|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks|TweetResultByRestId|tweetMediaViewerQuery|UserByScreenName|UserOriginalsTimeline|Viewer)$/.test(
-                path,
-              )))
+              && (path === '/1.1/search/typeahead.json'
+                || RELATIONSHIP_PATH.test(path)
+                || /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetDetail|HomeTimeline|HomeLatestTimeline|ListLatestTweetsTimeline|ListTimeline|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks|TweetResultByRestId|tweetMediaViewerQuery|UserByScreenName|UserOriginalsTimeline|UserRepliesTimeline|Viewer)$/.test(
+                  path,
+                ))))
           && !/direct[_-]?messages|\/dm(?:\/|$)|\/graphql\/[^/]+\/dm/i.test(
             path,
           )
@@ -168,12 +223,18 @@ export default defineContentScript({
      *
      * @param url - URL of the observed X request.
      * @param payload - Parsed JSON response body from an eligible fetch or XHR request.
+     * @param sequence - Monotonic request order for this document.
+     * @param at - Request start time in milliseconds.
+     * @param viewerId - Account known when the request started.
      * @param route - Profile handle at request time, used to discard stale profile results.
      * @param flags - Boolean timeline request states without raw request data.
      */
     function publishCapturedMedia(
       url: string,
       payload: unknown,
+      sequence: number,
+      at: number,
+      viewerId?: string,
       route?: string,
       flags?: ReturnType<typeof readRequestFlags>,
     ) {
@@ -181,6 +242,17 @@ export default defineContentScript({
       const viewer = findResponseViewer(path, payload)
 
       if (viewer) {
+        if (sequence < viewerSequence) {
+          return
+        }
+
+        viewerSequence = sequence
+        const previous = (responseViewer ?? initialViewer)?.viewerId
+
+        if (previous && previous !== viewer.viewerId) {
+          switchedAt = sequence
+        }
+
         responseViewer = viewer
 
         if (viewerRequested) {
@@ -191,9 +263,96 @@ export default defineContentScript({
       }
 
       if (
+        location.hash?.startsWith(UNFOLLOW_FRAGMENT)
+        && sequence >= switchedAt
+      ) {
+        const evidence = getUnfollowEvidence(path, payload, at)
+
+        if (evidence) {
+          window.postMessage(
+            {
+              channel: MEDIA_CAPTURE_CHANNEL,
+              type: 'unfollow-evidence',
+              evidence,
+            },
+            location.origin,
+          )
+        }
+      }
+
+      if (location.hash === SYNC_FRAGMENT && sequence >= switchedAt) {
+        const evidence = path.endsWith('/Following')
+          ? parseFollowingPage(new URL(url, location.href), payload)
+          : /\/(?:UserByScreenName|UserByRestId)$/.test(path)
+            ? readFollowingTotal(payload)
+            : undefined
+
+        if (evidence) {
+          window.postMessage(
+            {
+              channel: MEDIA_CAPTURE_CHANNEL,
+              type: 'following-sync',
+              evidence,
+            },
+            location.origin,
+          )
+        }
+      }
+
+      // Reuse existing responses only. Never issue a search or change the active sort.
+      if (
+        sequence >= switchedAt
+        && /\/(?:TweetDetail|SearchTimeline|search\/typeahead\.json)$/.test(
+          path,
+        )
+      ) {
+        const account =
+          responseViewer
+          ?? initialViewer
+          ?? findViewer(Reflect.get(window, '__INITIAL_STATE__'))
+        const check = observeCheck(
+          location.href,
+          new URL(url, location.href),
+          payload,
+          sequence,
+          account,
+          // Expire unmatched clicks after 30 seconds, including failed requests.
+          expansion
+            && expansion.target === extractPostIdFromUrl(location.href)
+            && Date.now() - expansion.time < 30_000
+            ? expansion.sequence
+            : undefined,
+        )
+
+        if (check) {
+          window.postMessage(
+            { channel: MEDIA_CAPTURE_CHANNEL, type: 'visibility-check', check },
+            location.origin,
+          )
+        }
+      }
+
+      const items =
+        relationshipsEnabled && sequence >= switchedAt
+          ? parseRelationships(path, payload, at)
+          : []
+
+      for (let i = 0; i < items.length; i += 100) {
+        window.postMessage(
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: 'relationships',
+            viewerId,
+            items: items.slice(i, i + 100),
+          },
+          location.origin,
+        )
+      }
+
+      if (
         route
         && route === extractProfileHandleFromUrl(location.href)
-        && /\/(?:UserByScreenName|UserOriginalsTimeline|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
+        && /\/(?:UserByScreenName|UserOriginalsTimeline|UserRepliesTimeline|UserTweets|UserTweetsAndReplies|UserMedia)$/.test(
           path,
         )
       ) {
@@ -207,6 +366,7 @@ export default defineContentScript({
                 type: 'profile',
                 route,
                 profile: result.profile,
+                signals: i === 0 ? result.signals : undefined,
                 posts: result.posts.slice(i, i + 100),
               },
               location.origin,
@@ -329,6 +489,31 @@ export default defineContentScript({
     const originalFetch = window.fetch
 
     /**
+     * Stop the batch on rate limits or rejected native writes.
+     * @param url - Observed API request.
+     * @param status - HTTP response code.
+     */
+    function reportUnfollowError(url: string, status: number) {
+      if (
+        location.hash?.startsWith(UNFOLLOW_FRAGMENT)
+        && status >= 400
+        && (status === 429
+          || new URL(url, location.href).pathname.endsWith(
+            '/friendships/destroy.json',
+          ))
+      ) {
+        window.postMessage(
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: 'unfollow-evidence',
+            evidence: { kind: status === 429 ? 'limited' : 'failed' },
+          },
+          location.origin,
+        )
+      }
+    }
+
+    /**
      * Observes eligible JSON responses without replacing the native fetch promise.
      *
      * @param args - Request input and options forwarded unchanged to native fetch.
@@ -341,6 +526,9 @@ export default defineContentScript({
       const url = input instanceof Request ? input.url : String(input)
 
       if (isCaptureUrl(url)) {
+        const sequence = ++requestSequence
+        const at = Date.now()
+        const viewerId = (responseViewer ?? initialViewer)?.viewerId
         const route = extractProfileHandleFromUrl(location.href)
 
         const flags = requestFlags(url, args[1]?.body)
@@ -348,6 +536,8 @@ export default defineContentScript({
         promise
           .then(async response => {
             const responseUrl = response.url || url
+
+            reportUnfollowError(url, response.status)
 
             if (
               !response.ok
@@ -363,6 +553,9 @@ export default defineContentScript({
             publishCapturedMedia(
               responseUrl,
               await response.clone().json(),
+              sequence,
+              at,
+              viewerId,
               route,
               flags,
             )
@@ -441,6 +634,9 @@ export default defineContentScript({
        * Releases observers after completion, failure, reopening, or a failed send.
        */
       const url = request.url
+      const sequence = ++requestSequence
+      const at = Date.now()
+      const viewerId = (responseViewer ?? initialViewer)?.viewerId
       const flags = requestFlags(url, args[0])
       const route = extractProfileHandleFromUrl(location.href)
       const cleanup = () => {
@@ -465,6 +661,8 @@ export default defineContentScript({
         try {
           const responseUrl = this.responseURL || url
 
+          reportUnfollowError(url, this.status)
+
           if (
             this.status < 200
             || this.status >= 300
@@ -474,7 +672,15 @@ export default defineContentScript({
           }
 
           if (this.responseType === 'json') {
-            publishCapturedMedia(responseUrl, this.response, route, flags)
+            publishCapturedMedia(
+              responseUrl,
+              this.response,
+              sequence,
+              at,
+              viewerId,
+              route,
+              flags,
+            )
           } else if (
             (!this.responseType || this.responseType === 'text')
             && shouldParseJson(
@@ -485,7 +691,15 @@ export default defineContentScript({
             const result = safeParse(this.responseText)
 
             if (result.success) {
-              publishCapturedMedia(responseUrl, result.value, route, flags)
+              publishCapturedMedia(
+                responseUrl,
+                result.value,
+                sequence,
+                at,
+                viewerId,
+                route,
+                flags,
+              )
             }
           }
         } catch {
@@ -522,6 +736,21 @@ export default defineContentScript({
         } else if (adClients.size < 16) {
           adClients.add(client)
         }
+
+        return
+      }
+
+      if (
+        v.is(
+          v.object({
+            channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+            type: v.literal('relationships-enabled'),
+            enabled: v.boolean(),
+          }),
+          event.data,
+        )
+      ) {
+        relationshipsEnabled = event.data.enabled
 
         return
       }

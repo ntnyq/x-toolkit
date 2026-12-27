@@ -154,7 +154,10 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
       id="cleanup-heading"
       class="flex flex-wrap items-center justify-between gap-3"
     >
-      <div class="flex items-center gap-2">
+      <div
+        :class="{ 'max-sm:hidden': !group }"
+        class="flex items-center gap-2"
+      >
         <HintTooltip
           v-if="group"
           :text="i18n.t('cleanup.title')"
@@ -166,7 +169,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
             size="icon-sm"
             ><UiIcon name="back" /></Button
         ></HintTooltip>
-        <h2 class="text-xl font-semibold">
+        <h2 class="text-xl sm:text-2xl font-semibold">
           {{ i18n.t(group ? `cleanup.${group.id}` : 'cleanup.title') }}
         </h2>
       </div>
@@ -212,17 +215,6 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
     >
       {{ i18n.t(isReady ? 'settings.saveFailed' : 'cleanup.readFailed') }}
     </p>
-    <AdStatistics
-      v-if="group?.id === 'promotions'"
-      :review-until
-      :observing
-      :enabled="preferences.enabled && group.keys.some(key => preferences[key])"
-    />
-    <CleanupPreview
-      :group="group?.id"
-      :preferences
-      :suggest
-    />
     <template v-if="group">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="font-semibold">{{ i18n.t('cleanup.items') }}</h3>
@@ -274,14 +266,16 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
     </template>
     <template v-else>
       <h3 class="mt-1 font-semibold">{{ i18n.t('cleanup.customize') }}</h3>
-      <Card class="gap-0 divide-y overflow-hidden py-0">
+      <Card
+        class="grid grid-cols-1 gap-px bg-border overflow-hidden py-0 min-[940px]:grid-cols-2 shadow-none"
+      >
         <Button
           @click="openGroup(item)"
           v-for="item in CLEANUP_GROUPS"
           :key="item.id"
           :id="`cleanup-${item.id}`"
           variant="ghost"
-          class="h-auto w-full justify-start gap-3 rounded-none px-4 py-3 text-left whitespace-normal focus-visible:ring-inset"
+          class="h-auto w-full min-[940px]:last:odd:col-span-2 bg-card justify-start gap-3 rounded-none px-4 py-3 text-left whitespace-normal focus-visible:ring-inset"
         >
           <component
             :is="item.icon"
@@ -307,6 +301,17 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
         </Button>
       </Card>
     </template>
+    <AdStatistics
+      v-if="group?.id === 'promotions'"
+      :review-until
+      :observing
+      :enabled="preferences.enabled && group.keys.some(key => preferences[key])"
+    />
+    <CleanupPreview
+      :group="group?.id"
+      :preferences
+      :suggest
+    />
     <AlertDialog v-if="!group && (selected.length || isPaused)">
       <HintTooltip :text="i18n.t('cleanup.resetHint')">
         <AlertDialogTrigger as-child

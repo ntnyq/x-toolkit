@@ -1,12 +1,14 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MAX_CACHED_POSTS } from '~/constants/video'
+import { mergeSignals } from '~/features/visibility/profile'
 import { Binding, CapturedProfile } from '~/schemas/archive/messages'
 import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from './pageCapture'
 import type { ContentScriptContext } from '#imports'
+import type { Signals } from '~/features/visibility/profile'
 import type { ArchivePost, ArchiveProfile } from '~/schemas/archive/model'
 
 /**
@@ -17,6 +19,7 @@ import type { ArchivePost, ArchiveProfile } from '~/schemas/archive/model'
  */
 export function observeProfile(ctx: ContentScriptContext) {
   const cached = new Map<string, ArchivePost>()
+  let signals: Signals = { samples: [] }
   let profile: ArchiveProfile | undefined
   let binding: v.InferOutput<typeof Binding> | undefined
   let pending = Promise.resolve()
@@ -81,10 +84,15 @@ export function observeProfile(ctx: ContentScriptContext) {
     }
 
     cached.clear()
+    signals = { samples: [] }
     profile = undefined
   }
 
-  function accept(result: ReturnType<typeof extractProfileAndPosts>) {
+  function accept(
+    result:
+      | ReturnType<typeof extractProfileAndPosts>
+      | v.InferOutput<typeof CapturedProfile>,
+  ) {
     if (
       !result
       || result.profile.author.toLowerCase()
@@ -98,6 +106,11 @@ export function observeProfile(ctx: ContentScriptContext) {
     }
 
     profile = result.profile
+
+    if (result.signals) {
+      signals = mergeSignals(signals, result.signals)
+    }
+
     const posts = result.posts.filter(
       post => post.userId === result.profile.userId,
     )
@@ -147,6 +160,16 @@ export function observeProfile(ctx: ContentScriptContext) {
       }
     },
     getCurrentProfile,
+    /**
+     * @returns Flags only while the captured identity matches the visible route.
+     */
+    getVisibility() {
+      const current = getCurrentProfile()
+
+      return current
+        ? { author: current.author, userId: current.userId, signals }
+        : null
+    },
     bindProfileScan(value: unknown) {
       const parsed = v.safeParse(Binding, value)
 

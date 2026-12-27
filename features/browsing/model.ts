@@ -10,6 +10,9 @@ import { DEFAULT_KEYWORD_FILTER, KeywordFilterSchema } from './keywords'
  * Opt-in display and exposure rules shared by settings and timeline tabs.
  */
 export const ReadingSchema = v.object({
+  relationshipBadges: v.fallback(v.boolean(), true),
+  relationshipFilter: v.fallback(v.boolean(), true),
+  followerCounts: v.fallback(v.boolean(), true),
   reader: v.fallback(v.boolean(), false),
   layout: v.fallback(ReaderSettingsSchema, v.parse(ReaderSettingsSchema, {})),
   replies: v.fallback(v.boolean(), false),

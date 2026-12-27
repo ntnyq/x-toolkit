@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useResizeObserver } from '@vueuse/core'
+import { useRafFn, useResizeObserver } from '@vueuse/core'
 import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -50,11 +50,19 @@ const slots = defineSlots<{
 }>()
 
 /**
+ * Defer the expand button until the next frame because it changes the observed width.
+ */
+const { resume: scheduleMeasurement } = useRafFn(measureText, {
+  immediate: false,
+  once: true,
+})
+
+/**
  * Collapsed post text measured after rendering and resizing.
  */
 const textRef = useTemplateRef('textRef')
 
-useResizeObserver(textRef, measureText)
+useResizeObserver(textRef, scheduleMeasurement)
 
 /**
  * Whether the full post text is visible.

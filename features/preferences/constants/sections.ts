@@ -4,7 +4,8 @@
 export const PREFERENCE_SECTIONS = [
   { icon: 'download', id: 'downloads', label: 'settings.downloads' },
   { icon: 'video', id: 'player', label: 'player.title' },
-  { icon: 'history', id: 'reading', label: 'reading.title' },
+  { icon: 'users', id: 'relationships', label: 'relationships.title' },
+  { icon: 'book', id: 'reading', label: 'reading.title' },
   { icon: 'history', id: 'browsing-history', label: 'browsingHistory.title' },
   { icon: 'settings', id: 'interface-cleanup', label: 'cleanup.title' },
   { icon: 'palette', id: 'appearance', label: 'theme.title' },

@@ -14,14 +14,32 @@ import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/duplicates'
 import { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
 import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
+import { observeFollowing } from '~/features/relationships/followingBridge'
+import { observeRelationships } from '~/features/relationships/sync'
+import { UnfollowRequestSchema } from '~/features/relationships/unfollow'
+import { observeUnfollow } from '~/features/relationships/unfollowBridge'
+import {
+  CheckSchema,
+  getCheck,
+  MAX_RESULTS,
+} from '~/features/visibility/checks'
+import {
+  createLocalCache,
+  getInitialTarget,
+  LocalRequestSchema,
+} from '~/features/visibility/local'
+import { readTimeline } from '~/features/visibility/observe'
+import { createReplyScrollTracker } from '~/features/visibility/scroll'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
+import { readField } from '~/utils/video/entities'
 import App from './App.vue'
 import { observeArticleControls } from './articleControls'
 import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
 import { observeDuplicates, observeTimelineIdentities } from './duplicates'
+import { PUBLIC_RESULT_KEYS } from './embeddedPosts'
 import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
 import { createReaderCache, observeReader } from './reader'
@@ -49,9 +67,73 @@ export default defineContentScript({
   async main(ctx) {
     const language = watchLanguage()
 
-    ctx.onInvalidated(() => stopExtensionListener(language.stop))
+    ctx.onInvalidated(language.stop)
 
+    const following = observeFollowing(ctx)
+    const unfollow = observeUnfollow(ctx)
     const archive = observeProfile(ctx)
+    let viewer: ReturnType<typeof observeBrowsingHistory> | undefined
+    const target = getCheck(globalThis.location?.href)
+    const initialTarget = getInitialTarget(globalThis.location?.href)
+    let capturedInitial = false
+    const localChecks = createLocalCache()
+    const replyScroll = createReplyScrollTracker()
+
+    ctx.addEventListener(window, 'scroll', replyScroll.onScroll, {
+      passive: true,
+    })
+    ctx.onInvalidated(replyScroll.cancel)
+    let observation: v.InferOutput<typeof CheckSchema> | undefined
+
+    ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
+      if (
+        event.origin !== location.origin
+        || event.source !== window
+        || readField(event.data, 'type') !== 'visibility-check'
+      ) {
+        return
+      }
+
+      const parsed = v.safeParse(
+        v.object({
+          channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+          type: v.literal('visibility-check'),
+          check: CheckSchema,
+        }),
+        event.data,
+      )
+
+      if (!parsed.success) {
+        return
+      }
+
+      const next = parsed.output.check
+
+      if (
+        target
+        && (next.kind !== target.kind || next.target !== target.target)
+      ) {
+        return
+      }
+
+      if (
+        next.kind === 'thread'
+        && observation?.kind === 'thread'
+        && observation.target === next.target
+        && observation.initial
+        && observation.viewer?.viewerId === next.viewer?.viewerId
+      ) {
+        next.initial = observation.initial
+      }
+
+      replyScroll.update(next)
+      localChecks.save(next)
+
+      if (target) {
+        observation = next
+      }
+    })
+
     // Streamed results can disappear before the history observer mounts.
     // Retain only the public identity and share the existing script parser.
     let embeddedViewer: Viewer | undefined
@@ -68,6 +150,9 @@ export default defineContentScript({
       cleanup.clear()
     })
     const readingSettings = scope.run(useReadingPreferences)!
+    const captureRelationships = scope.run(() =>
+      observeRelationships(ctx, readingSettings),
+    )!
     const cache = scope.run(() => createReaderCache(ctx, readingSettings))!
     const { identities, add } = observeTimelineIdentities(ctx, refreshTimeline)
 
@@ -88,6 +173,35 @@ export default defineContentScript({
       ctx,
       payload => {
         embeddedViewer ??= findGraphqlViewer(payload)
+
+        if (
+          initialTarget?.kind === 'thread'
+          && !capturedInitial
+          && !observation
+        ) {
+          const page = readTimeline(payload, initialTarget)
+
+          if (page?.parent) {
+            capturedInitial = true
+            const initial = {
+              ...initialTarget,
+              viewer: embeddedViewer,
+              initial: { ids: page.ids.slice(0, MAX_RESULTS), complete: false },
+            }
+
+            localChecks.save(initial)
+
+            if (target) {
+              observation = initial
+            }
+          }
+        }
+
+        captureRelationships(
+          PUBLIC_RESULT_KEYS.map(key => readField(payload, 'data', key)),
+          embeddedViewer,
+        )
+        following?.capture(payload)
         archive.handleEmbeddedProfile(payload)
       },
       articles =>
@@ -262,6 +376,76 @@ export default defineContentScript({
       typeof browser.runtime.onMessage.addListener
     >[0] = (message: unknown, sender, respond) => {
       if (sender.id !== browser.runtime.id) {
+        return
+      }
+
+      if (
+        unfollow
+        && sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
+        && v.is(UnfollowRequestSchema, message)
+      ) {
+        respond(unfollow(message, viewer?.()))
+
+        return
+      }
+
+      if (
+        following
+        && sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
+        && v.is(
+          v.strictObject({
+            type: v.picklist(['read-following', 'check-following']),
+            path: v.string(),
+          }),
+          message,
+        )
+      ) {
+        respond(
+          message.type === 'check-following'
+            ? following.isCurrent(message.path)
+            : following.read(message.path, viewer?.()),
+        )
+
+        return
+      }
+
+      if (
+        v.is(LocalRequestSchema, message)
+        && sender.url?.split('#')[0]
+          === browser.runtime.getURL('/visibility.html')
+      ) {
+        respond(localChecks.read(message, viewer?.()?.viewerId))
+
+        return
+      }
+
+      if (
+        target
+        && v.is(
+          v.strictObject({ type: v.literal('read-visibility-check') }),
+          message,
+        )
+        && sender.url?.split('#')[0]
+          === browser.runtime.getURL('/visibility.html')
+      ) {
+        const active = viewer?.()
+        const mismatch =
+          active
+          && observation?.viewer
+          && active.viewerId !== observation.viewer.viewerId
+
+        respond(mismatch ? null : (observation ?? null))
+
+        return
+      }
+
+      if (
+        v.is(v.strictObject({ type: v.literal('get-visibility') }), message)
+        && sender.url?.split('#')[0]
+          === browser.runtime.getURL('/visibility.html')
+      ) {
+        respond(archive.getVisibility())
+
         return
       }
 
@@ -447,12 +631,7 @@ export default defineContentScript({
       )
     })
 
-    const viewer = observeBrowsingHistory(
-      ctx,
-      pageMedia,
-      open,
-      () => embeddedViewer,
-    )
+    viewer = observeBrowsingHistory(ctx, pageMedia, open, () => embeddedViewer)
 
     reader.value = scope.run(() =>
       observeReader(

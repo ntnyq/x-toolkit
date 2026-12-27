@@ -107,12 +107,13 @@ function createHarness(response: Response, readyState = 'complete') {
     /**
      * Collects replay listeners for explicit delivery by the test.
      *
-     * @param _type - Event name accepted but unused by this message-only stub.
+     * @param type - Only message callbacks receive replay events.
      * @param listener - Callback registered by the capture entrypoint.
-     * @returns The number of registered replay listeners.
      */
-    addEventListener(_type: string, listener: (event: unknown) => void) {
-      return listeners.push(listener)
+    addEventListener(type: string, listener: (event: unknown) => void) {
+      if (type === 'message') {
+        listeners.push(listener)
+      }
     },
   }
 
@@ -120,7 +121,7 @@ function createHarness(response: Response, readyState = 'complete') {
     document: Object.assign(new EventTarget(), { readyState }),
     window,
     XMLHttpRequest: MockXhr,
-    location: { href: 'https://x.com/home', origin: 'https://x.com' },
+    location: new URL('https://x.com/home'),
   })
   expect.assert(capture.world === 'MAIN')
   capture.main()
@@ -801,6 +802,152 @@ test('publishes reply metadata and reader bodies only for enabled consumers', ()
   expect(read()).toEqual(['reader-posts', 'timeline-identities', 'post'])
 })
 
+test('captures successful native follow operations only and ignores echoed direction', async () => {
+  const account = { id_str: '123', screen_name: 'alice', following: false }
+  const { window, messages, MockXhr } = createHarness(Response.json(account))
+
+  await window.fetch('/i/api/1.1/friendships/create.json')
+  await vi.waitFor(() =>
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        type: 'relationships',
+        items: [expect.objectContaining({ id: '123', following: true })],
+      }),
+    ),
+  )
+  const xhr = new MockXhr()
+
+  xhr.open('POST', '/i/api/1.1/friendships/destroy.json')
+  Object.assign(xhr, { response: account, status: 403 })
+  xhr.send()
+  expect(
+    messages.filter(item => isRecord(item) && item['type'] === 'relationships'),
+  ).toHaveLength(1)
+})
+
+test('drops delayed viewer and timeline responses across an account switch and return', () => {
+  const { window, messages, listeners, MockXhr } = createHarness(
+    Response.json({}),
+  )
+
+  listeners[0]?.({
+    source: window,
+    origin: location.origin,
+    data: { channel: constants.MEDIA_CAPTURE_CHANNEL, type: 'request-viewer' },
+  })
+
+  function start(query: string, response: unknown) {
+    const xhr = new MockXhr()
+
+    Object.assign(xhr, { autoComplete: false, response })
+    xhr.open('GET', `https://api.x.com/graphql/hash/${query}`)
+    xhr.send()
+
+    return () => xhr.dispatchEvent(new Event('load'))
+  }
+
+  const viewer = (id: string) =>
+    start('Viewer', {
+      data: {
+        viewer: {
+          user_results: {
+            result: { rest_id: id, core: { screen_name: `user${id}` } },
+          },
+        },
+      },
+    })
+
+  viewer('1')()
+  const delayed = viewer('1')
+  const timeline = start('HomeTimeline', {
+    rest_id: '333',
+    core: { screen_name: 'alice' },
+    relationship_counts: { followers: 20 },
+  })
+
+  viewer('2')()
+  messages.length = 0
+  delayed()
+  expect(messages).toEqual([])
+  viewer('1')()
+  messages.length = 0
+  timeline()
+  expect(messages).toEqual([])
+})
+
+test('only reports the exact profile count in a dedicated following sync tab', () => {
+  const { MockXhr, messages } = createHarness(Response.json({}))
+  const xhr = new MockXhr()
+  const result = {
+    rest_id: '123',
+    core: { screen_name: 'Example' },
+    relationship_counts: { following: 60 },
+  }
+
+  Object.assign(xhr, { response: { data: { user: { result } } } })
+  const url = 'https://api.x.com/graphql/hash/UserByScreenName'
+  const message = expect.objectContaining({
+    type: 'following-sync',
+    evidence: { kind: 'profile', id: '123', total: 60 },
+  })
+
+  location.href = 'https://x.com/Example'
+  xhr.open('GET', url)
+  xhr.send()
+  expect(messages).not.toContainEqual(message)
+
+  location.hash = '#xtk-following'
+  xhr.open('GET', url)
+  xhr.send()
+  expect(messages).toContainEqual(message)
+})
+
+test.each([
+  'https://x.com/i/api/graphql/hash/UserRepliesTimeline',
+  'https://api.x.com/graphql/hash/UserRepliesTimeline',
+  'https://x.com/i/api/graphql/hash/UserTweetsAndReplies',
+])('captures only the profile reply and its direct parent from %s', url => {
+  const { MockXhr, messages } = createHarness(Response.json({}))
+  const xhr = new MockXhr()
+  const owner = { rest_id: '123', core: { screen_name: 'Example' } }
+  const parent = {
+    rest_id: '101',
+    core: {
+      user_results: {
+        result: { rest_id: '456', core: { screen_name: 'Other' } },
+      },
+    },
+    legacy: { full_text: 'Parent' },
+  }
+  const reply = {
+    rest_id: '102',
+    core: { user_results: { result: owner } },
+    legacy: { full_text: 'Reply', in_reply_to_status_id_str: '101' },
+  }
+  const items = [parent, reply].map(result => ({
+    item: { itemContent: { tweet_results: { result } } },
+  }))
+  const entries = [{ entryId: 'profile-conversation-102', content: { items } }]
+  const result = {
+    ...owner,
+    timeline: { timeline: { instructions: [{ entries }] } },
+  }
+
+  Object.assign(xhr, { response: { data: { user: { result } } } })
+  location.href = 'https://x.com/Example/with_replies'
+  xhr.open('GET', url)
+  xhr.send()
+  expect(messages).toContainEqual(
+    expect.objectContaining({
+      type: 'profile',
+      route: 'example',
+      signals: expect.objectContaining({
+        samples: [expect.objectContaining({ id: '102', parent: '101' })],
+      }),
+    }),
+  )
+})
+
 test('two main-world hooks share one publisher and isolate subscriptions from legacy clients', async () => {
   const response = Response.json({
     data: { home: { home_timeline_urt: { instructions: [] } } },
@@ -840,4 +987,23 @@ test('two main-world hooks share one publisher and isolate subscriptions from le
   send(first, false)
   await h.window.fetch(url)
   await vi.waitFor(() => expect(reports()).toEqual([first, second, second]))
+})
+
+test('reports HTTP rate limits only to dedicated unfollow documents', () => {
+  const { MockXhr, messages } = createHarness(Response.json({}))
+  const xhr = new MockXhr()
+  const url = 'https://x.com/i/api/1.1/friendships/destroy.json'
+  const message = expect.objectContaining({
+    type: 'unfollow-evidence',
+    evidence: { kind: 'limited' },
+  })
+
+  xhr.status = 429
+  xhr.open('POST', url)
+  xhr.send()
+  expect(messages).not.toContainEqual(message)
+  location.hash = '#xtk-unfollow-test'
+  xhr.open('POST', url)
+  xhr.send()
+  expect(messages).toContainEqual(message)
 })

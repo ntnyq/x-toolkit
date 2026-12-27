@@ -15,6 +15,9 @@ afterEach(() => vi.useRealTimers())
 
 test('defaults to opt-in reading on home and lists with an uninterrupted 1.5s dwell', () => {
   expect(v.parse(ReadingSchema, { days: 1, display: 'hide' })).toEqual({
+    relationshipBadges: true,
+    relationshipFilter: true,
+    followerCounts: true,
     reader: false,
     layout: {
       theme: 'auto',

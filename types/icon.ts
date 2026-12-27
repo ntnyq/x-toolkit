@@ -4,6 +4,7 @@
 export type IconName =
   | 'alert'
   | 'back'
+  | 'book'
   | 'check'
   | 'chevronDown'
   | 'clock'
@@ -27,5 +28,6 @@ export type IconName =
   | 'search'
   | 'settings'
   | 'trash'
+  | 'users'
   | 'video'
   | 'videoOff'

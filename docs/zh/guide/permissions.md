@@ -13,7 +13,7 @@
 | `offscreen`（仅 Chrome）                        | 为后台保存的图片创建临时 Blob 地址                             |
 | `alarms`                                        | 定期清理过期的浏览历史、已读记录、去重摘要、阅读位置和播放进度 |
 | `activeTab`                                     | 在打开弹窗或使用快捷键时识别当前标签页                         |
-| `https://api.x.com/*`（可选）                   | 仅在主动选择官方接口时查询时间线和历史帖子                     |
+| `https://api.x.com/*`（可选）                   | 按需查询时间线、历史帖子或近 7 天的帖子及回复                  |
 | `https://pbs.twimg.com/*`（可选）               | 获取图片和视频封面并保存到本地                                 |
 | `https://video.twimg.com/*`（可选）             | 获取 X 媒体 CDN 上的播放列表和分片                             |
 | `https://prod-fastly-p.video.pscp.tv/*`（可选） | 获取 Periscope 回放 CDN 上的播放列表和分片                     |

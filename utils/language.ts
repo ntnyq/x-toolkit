@@ -1,5 +1,6 @@
 import { computed, readonly, shallowRef } from 'vue'
 import { browser } from '#imports'
+import { stopExtensionListener } from '~/utils/extension/context'
 import { LANGUAGE_NAMES } from '../constants/languages'
 import type { Locale } from '../constants/languages'
 
@@ -147,7 +148,9 @@ export function watchLanguage() {
     stop() {
       isActive = false
       window.removeEventListener('languagechange', updateBrowserLocale)
-      browser.storage.onChanged.removeListener(onStorageChanged)
+      stopExtensionListener(() =>
+        browser.storage.onChanged.removeListener(onStorageChanged),
+      )
     },
   }
 }

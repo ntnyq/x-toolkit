@@ -95,7 +95,7 @@ const apiOptions = getArchiveChoices(['timeline', 'search'] as const)
     <FileArchive />
     <div>
       <b>{{
-        local ? `@${local.profile.author}` : i18n.t('archive.package')
+        local ? `@${local.profile.author}` : i18n.t('archive.importFromDevice')
       }}</b>
       <p>{{ i18n.t('archive.choose') }}</p>
       <p v-if="local">

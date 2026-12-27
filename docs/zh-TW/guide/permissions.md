@@ -13,7 +13,7 @@
 | `offscreen`（僅 Chrome）                        | 為背景儲存的圖片建立臨時 Blob 地址                             |
 | `alarms`                                        | 定期清理過期的瀏覽紀錄、已讀記錄、去重摘要、閱讀位置和播放進度 |
 | `activeTab`                                     | 在開啟彈窗或使用快速鍵時識別目前分頁                           |
-| `https://api.x.com/*`（可選）                   | 僅在主動選擇官方介面時查詢時間軸和歷史貼文                     |
+| `https://api.x.com/*`（可選）                   | 依需要查詢時間軸、歷史貼文或近 7 天的貼文與回覆                |
 | `https://pbs.twimg.com/*`（可選）               | 取得圖片和影片封面並儲存到本地                                 |
 | `https://video.twimg.com/*`（可選）             | 取得 X 媒體 CDN 上的播放列表和分片                             |
 | `https://prod-fastly-p.video.pscp.tv/*`（可選） | 取得 Periscope 回放 CDN 上的播放列表和分片                     |

@@ -1,0 +1,161 @@
+import * as v from 'valibot'
+import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import { readField } from '~/utils/video/entities'
+import { isPostId } from '~/utils/video/identity'
+
+/**
+ * A missing flag is distinct from an explicit negative response.
+ */
+const FlagSchema = v.optional(v.boolean())
+
+/**
+ * Bound the page bridge to 100 original posts without retaining their contents.
+ */
+export const SignalsSchema = v.object({
+  protected: FlagSchema,
+  sensitive: FlagSchema,
+  warning: FlagSchema,
+  graduated: FlagSchema,
+  samples: v.pipe(
+    v.array(
+      v.object({
+        id: PostIdSchema,
+        parent: v.optional(PostIdSchema),
+        sensitive: FlagSchema,
+        age: FlagSchema,
+      }),
+    ),
+    v.maxLength(100),
+  ),
+})
+
+/**
+ * Snapshot sent only to the extension's visibility page.
+ */
+export const SnapshotSchema = v.object({
+  author: AuthorSchema,
+  userId: PostIdSchema,
+  signals: SignalsSchema,
+})
+
+/**
+ * In-memory account and post observations for one profile.
+ */
+export type Signals = v.InferOutput<typeof SignalsSchema>
+
+/**
+ * Read explicit booleans without coercing absent or malformed fields.
+ *
+ * @param value - Captured field.
+ * @returns A known flag or undefined.
+ */
+function readFlag(value: unknown) {
+  return typeof value === 'boolean' ? value : undefined
+}
+
+/**
+ * Extract only account flags from a matched X user result.
+ *
+ * @param user - Profile result or author embedded in the timeline.
+ * @returns Present flags for merging across separate responses.
+ */
+export function readAccountFlags(user: unknown) {
+  const legacy = readField(user, 'legacy')
+  const warning =
+    readField(legacy, 'profile_interstitial_type')
+    ?? readField(user, 'profile_interstitial_type')
+  const flags = {
+    protected: readFlag(
+      readField(user, 'privacy', 'protected')
+        ?? readField(legacy, 'protected')
+        ?? readField(user, 'protected'),
+    ),
+    sensitive: readFlag(
+      readField(legacy, 'possibly_sensitive')
+        ?? readField(user, 'possibly_sensitive'),
+    ),
+    graduated: readFlag(
+      readField(user, 'has_graduated_access')
+        ?? readField(legacy, 'has_graduated_access'),
+    ),
+    warning:
+      typeof warning === 'string'
+        ? !['', 'none'].includes(warning.toLowerCase())
+        : undefined,
+  }
+
+  return Object.fromEntries(
+    Object.entries(flags).filter(([, flag]) => flag !== undefined),
+  )
+}
+
+/**
+ * Preserve age gates attached to a visibility wrapper outside the tweet.
+ *
+ * @param id - Validated post ID.
+ * @param raw - Original result before unwrapping.
+ * @returns Flags for one authored post.
+ */
+export function readSample(id: string, raw: unknown) {
+  const tweet = readField(raw, 'tweet') ?? raw
+  const parent =
+    readField(tweet, 'legacy', 'in_reply_to_status_id_str')
+    ?? readField(tweet, 'in_reply_to_status_id_str')
+  const reason = readField(raw, 'tweetInterstitial', 'reason', '__typename')
+
+  return {
+    id,
+    parent: isPostId(parent) ? parent : undefined,
+    sensitive: readFlag(
+      readField(tweet, 'legacy', 'possibly_sensitive')
+        ?? readField(tweet, 'possibly_sensitive'),
+    ),
+    age:
+      typeof reason === 'string'
+      && /age(?:based|restricted|gated|verification)|underage/i.test(reason)
+        ? true
+        : readFlag(readField(tweet, 'age_restricted')),
+  }
+}
+
+/**
+ * Keep a bounded, deduplicated sample across profile tabs and pagination.
+ *
+ * @param current - Already observed signals for this user.
+ * @param incoming - Validated response for the same user.
+ * @returns Combined flags and the first 100 distinct authored posts.
+ */
+export function mergeSignals(current: Signals, incoming: Signals): Signals {
+  const samples = new Map(current.samples.map(sample => [sample.id, sample]))
+
+  for (const sample of incoming.samples) {
+    const previous = samples.get(sample.id)
+
+    if (previous || samples.size < 100) {
+      samples.set(sample.id, {
+        id: sample.id,
+        parent: sample.parent ?? previous?.parent,
+        sensitive: sample.sensitive ?? previous?.sensitive,
+        age: sample.age ?? previous?.age,
+      })
+    }
+  }
+
+  return {
+    ...current,
+    ...incoming,
+    samples: [...samples.values()],
+  }
+}
+
+/**
+ * Share the same five parent conversations across all three modes.
+ *
+ * @param samples - Validated profile posts in capture order.
+ * @returns Unique parent IDs in first-seen order.
+ */
+export function getParents(samples: Signals['samples']) {
+  return [
+    ...new Set(samples.flatMap(item => (item.parent ? [item.parent] : []))),
+  ].slice(0, 5)
+}

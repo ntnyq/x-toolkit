@@ -161,13 +161,7 @@ function confirmChange() {
 
 <template>
   <Card class="grid min-w-0 gap-4 px-5 text-sm">
-    <label class="flex items-center justify-between gap-3 font-medium"
-      >{{ i18n.t('keywords.title')
-      }}<Switch
-        @update:model-value="settings.save('replies', $event)"
-        :model-value="settings.preferences.value.replies"
-    /></label>
-    <p class="text-muted-foreground">{{ i18n.t('keywords.hint') }}</p>
+    <h3 class="font-semibold">{{ i18n.t('keywords.rules') }}</h3>
     <div class="grid gap-3 sm:grid-cols-2">
       <label
         v-for="flag in flags"

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { GripVertical } from '@lucide/vue'
+import { ArrowDownUp, Check, GripVertical } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
@@ -17,6 +17,11 @@ defineProps<{
  * Shared with the narrow selector and appearance settings.
  */
 const { orderedSections, isBusy, saveSectionOrder } = useSectionOrder()
+
+/**
+ * Pin all handles while sorting without changing the saved navigation order.
+ */
+const isReordering = shallowRef(false)
 
 /**
  * Only drags initiated by a local handle can change the order.
@@ -115,6 +120,7 @@ async function moveByKey(event: KeyboardEvent, item: Section) {
 
 <template>
   <nav
+    @keydown.esc="isReordering = false"
     @dragover="updateGap"
     @dragleave.self="gap = undefined"
     @drop="dropSection"
@@ -158,11 +164,42 @@ async function moveByKey(event: KeyboardEvent, item: Section) {
           ])
         "
         :title="i18n.t('theme.orderHint')"
+        :class="{
+          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100':
+            !isReordering,
+        }"
         variant="ghost"
         size="icon-sm"
-        class="mr-1 hidden cursor-grab opacity-0 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing md:inline-flex"
+        class="mr-1 hidden cursor-grab active:cursor-grabbing md:inline-flex"
         ><GripVertical
       /></Button>
     </div>
   </nav>
+  <div class="hidden md:grid gap-2 mt-3 pt-3 border-t">
+    <Button
+      @click="isReordering = !isReordering"
+      @keydown.esc="isReordering = false"
+      :aria-expanded="isReordering"
+      :variant="isReordering ? 'secondary' : 'ghost'"
+      :class="{ 'text-muted-foreground': !isReordering }"
+      class="justify-start gap-3 h-auto px-3 py-2.5 text-left whitespace-normal text-sm"
+    >
+      <Check
+        v-if="isReordering"
+        aria-hidden="true"
+      />
+      <ArrowDownUp
+        v-else
+        aria-hidden="true"
+      />
+      {{ i18n.t(isReordering ? 'theme.finishOrder' : 'theme.reorder') }}
+    </Button>
+    <p
+      v-if="isReordering"
+      class="px-3 text-xs text-muted-foreground"
+      role="status"
+    >
+      {{ i18n.t('theme.orderHint') }}
+    </p>
+  </div>
 </template>

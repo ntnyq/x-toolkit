@@ -6,6 +6,16 @@ Last updated / 最后更新：2026-12-27
 
 ## English
 
+### Account visibility
+
+Profile flags stay in memory. Reports are parsed locally without uploads. Saving keeps the alias, period, counts and label descriptions in extension storage until you select a saved summary and delete it. The original file and post IDs are excluded.
+
+Each open X tab keeps up to 12 observations of search suggestions, Latest results and direct replies in memory. The default check reads matching data from the last 15 minutes in the current window without network requests. Clearing the results clears the display. Close the source tabs to discard the observations.
+
+Manual checks open normal X pages. X receives the searches and page requests. Viewer handles and IDs, post IDs and positions stay in memory. Clear results in the tool and close the check tabs to discard them.
+
+X API checks are off by default. After confirmation, the extension sends your developer Bearer Token, handle and any sampled parent IDs directly to api.x.com over HTTPS. The token is used for one run and never saved. Closing the panel cancels the run and clears API results. The optional browser permission is shared with profile archives.
+
 ### What the extension does
 
 X Toolkit is an independent browser extension maintained by ntnyq. It helps you save images, videos, GIFs, and supported live replays from X / Twitter. It does not bypass login or access restrictions.
@@ -27,6 +37,14 @@ Queue records for HLS videos, images and GIFs include media and post identifiers
 Image and GIF sources are kept in extension session storage. Image sources are removed after a successful save or when their record is removed. Failed and cancelled images can be retried during the session. GIF sources are removed when the conversion tab closes. Local records store the saved image size and a SHA-256 digest of the original image URL or GIF identifier for duplicate reminders. Earlier versions kept up to 250 entries per format with the image URL or GIF identifier, native download ID and local Blob URL. The extension checks these entries for compatibility and removes matching entries after a successful save.
 
 The extension queries the browser for the state, filename, and byte counts of its recorded download IDs. It verifies the download's extension ID and original URL before using the result. Settings and records are not synchronized through the extension's storage.sync API.
+
+### Follow relationships
+
+When any option is on, the extension reads existing X responses and caches account and target IDs, target handles, follow directions, follower counts and timestamps locally. The cache holds up to 1,500 records across accounts. Records expire after 24 hours and are pruned on writes, at startup and daily. Private windows use tab memory only.
+
+Manual sync stores IDs, handles, names, avatar URLs, verification flags, follower counts, relationships, follow-back history, sync times, allowlist entries and up to 1,000 recent changes per account in local IndexedDB. Clear account data removes these records. Private windows do not support sync. Displaying avatars requests images from X. Exported files are managed separately.
+
+Confirmed batches use X’s own unfollow controls. Local IndexedDB keeps the last 1,000 attempts per account, including target ID, handle, time, attempt ID and result. Clearing account data also deletes these records.
 
 ### Reader mode
 
@@ -100,6 +118,16 @@ This policy may be updated when the extension's behavior changes. The revision d
 
 ## 简体中文
 
+### 账号可见性
+
+主页标记只保留在内存中。报告在本机解析，无需上传。主动保存后，扩展在本地保留别名、报告周期、统计数和标签说明，直至你选中已保存的摘要并删除。原始文件和帖子 ID 不会保存。
+
+每个 X 标签页在内存中保留最多 12 组搜索建议、最新搜索结果和直接回复记录。默认检测仅读取当前窗口近 15 分钟的匹配数据，不发起网络请求。清空结果会清除当前显示，关闭来源标签页可释放对应记录。
+
+手动补充检测会打开普通 X 页面，搜索和页面请求由 X 接收。工具仅在内存中保留观察账号的用户名和 ID、帖子 ID 和排序位置。清空检查结果并关闭检查标签页即可释放这些数据。
+
+官方 API 增强检测默认关闭。确认查询后，扩展通过 HTTPS 将你提供的开发者 Bearer Token、目标用户名和样本原帖 ID 直接发送至 api.x.com。令牌仅用于本次查询，不保存。关闭增强检测会中止查询并清空 API 结果。可选主机权限与主页归档共用。
+
 ### 扩展用途
 
 X 工具箱是由 ntnyq 维护的独立浏览器扩展，用于保存你有权访问的 X / Twitter 图片、视频、动图和受支持的直播回放，不绕过登录或访问限制。
@@ -125,6 +153,14 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 ### 阅读模式
 
 阅读模式默认关闭。正文、作者信息、排版和回复关系仅缓存在标签页内存中。阅读器显示来自 X 的媒体和头像，点击「复制全文」时才将文字写入剪贴板。阅读偏好保存在本机。开启「记住阅读位置」后，本机 IndexedDB 保存账号 ID、入口和分支帖子 ID、滚动比例及更新时间，每个账号最多 2,000 条，保留 90 天。可在「浏览与阅读」清除。隐私窗口和无法确认账号的页面仅临时记忆阅读位置。
+
+### 关注关系
+
+任一开关开启时，扩展从 X 已加载的响应中读取数据，在本地按账号缓存登录账号和目标用户的 ID、目标用户名、关注方向、粉丝数及时间戳。所有账号合计最多缓存 1,500 条，24 小时后过期，写入时、浏览器启动时和每天清理过期记录。隐私窗口仅使用标签页内存。
+
+手动同步会按账号在本地 IndexedDB 保存用户 ID、用户名、昵称、头像网址、认证标记、粉丝数、关注状态、回关历史、同步时间、白名单和最近 1,000 条变化记录。选择「清除此账号的数据」可删除这些记录。隐私窗口不提供同步功能。显示头像时会向 X 请求图片。已导出的文件需单独管理。
+
+确认后，扩展通过 X 原生按钮取关。本地 IndexedDB 按账号保留最近 1,000 条取关记录，包括目标用户 ID、用户名、时间、操作 ID 和结果。清除账号数据时一并删除。
 
 ### 评论区关键词过滤
 
@@ -194,6 +230,16 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 ## 繁體中文
 
+### 帳號可見性
+
+個人檔案標記僅保留在記憶體。報告在本機解析，無需上傳。主動儲存後，擴充功能會在本機保留別名、報告期間、統計數和標籤說明，直到你選取已儲存的摘要並刪除。原始檔案和貼文 ID 不會儲存。
+
+每個 X 分頁在記憶體中保留最多 12 組搜尋建議、最新搜尋結果和直接回覆紀錄。預設檢查僅讀取目前視窗近 15 分鐘內符合的資料，不發送網路請求。清除結果會清除目前顯示，關閉來源分頁可釋放對應紀錄。
+
+手動補充檢查會開啟一般 X 頁面，搜尋和頁面請求由 X 接收。工具僅在記憶體中保留檢視帳號的名稱和 ID、貼文 ID 和排序位置。清除結果並關閉檢查分頁即可釋放這些資料。
+
+官方 API 加強檢查預設關閉。確認查詢後，擴充功能透過 HTTPS 將你提供的開發者 Bearer Token、目標使用者名稱和樣本原貼文 ID 直接傳送至 api.x.com。權杖僅用於本次查詢，不儲存。關閉加強檢查會停止查詢並清除 API 結果。選用的主機權限與個人檔案封存共用。
+
 ### 擴充功能用途
 
 X 工具箱是由 ntnyq 維護的獨立瀏覽器擴充功能，用於儲存你有權存取的 X / Twitter 圖片、影片、動態圖片和受支援的直播回放，不繞過登入或存取限制。
@@ -223,6 +269,14 @@ HLS 影片、圖片和 GIF 的佇列記錄包含媒體和貼文識別碼、格�
 ### 留言關鍵字過濾
 
 擴充功能從 X 已載入的貼文詳情響應讀取回復關係、公開使用者名稱、顯示名稱和簡介，在分頁記憶體中快取。過濾預設關閉。關鍵詞規則和白名單儲存在擴充功能本機儲存中，手動匯出的 JSON 檔案包含這些設定。匹配在本機完成。
+
+### 追蹤關係
+
+任一選項開啟時，擴充功能從 X 已載入的回應讀取資料，在本機依帳號快取登入帳號和目標使用者的 ID、目標使用者名稱、追蹤方向、跟隨者人數與時間戳記。所有帳號合計最多 1,500 筆，24 小時後過期，寫入時、瀏覽器啟動時和每天清理過期記錄。私密視窗僅使用分頁記憶體。
+
+手動同步會依帳號在本機 IndexedDB 儲存使用者 ID、使用者名稱、暱稱、頭像網址、認證標記、跟隨者人數、追蹤狀態、回追歷史、同步時間、白名單與最近 1,000 筆變更記錄。選擇「清除此帳號的資料」可刪除這些記錄。私密視窗無法同步。顯示頭像時會向 X 請求圖片。匯出的檔案需另行管理。
+
+確認後，擴充功能透過 X 原生按鈕取消追蹤。本機 IndexedDB 依帳號保留最近 1,000 筆取消追蹤記錄，包含使用者 ID、使用者名稱、時間、操作 ID 及結果。清除帳號資料時一併刪除。
 
 ### 廣告隱藏統計
 
@@ -288,6 +342,16 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 ## 日本語
 
+### アカウントの表示状況
+
+プロフィールのフラグはメモリ内のみで扱います。レポートは端末内で解析し、アップロードしません。保存すると別名、期間、集計値とラベルの説明を端末内に保持します。保存した概要を選んで削除できます。元ファイルと投稿 ID は保存しません。
+
+各 X タブは検索候補、最新の検索結果、直接の返信を最大 12 組までメモリ内に保持します。既定の確認では現在のウィンドウから直近 15 分間の対象データを通信なしで読み取ります。消去すると表示が消え、元のタブを閉じるとデータが破棄されます。
+
+手動確認には通常の X ページを開き、検索とページのリクエストは X に送られます。閲覧アカウント名と ID、投稿 ID と順位はメモリ内だけに保持します。結果を消去して確認用のタブを閉じるとデータは破棄されます。
+
+X API の確認は既定でオフです。確認後に開発者の Bearer Token、対象のユーザー名と元の投稿 ID を HTTPS で api.x.com に直接送ります。トークンは一度の処理だけに使い、保存しません。無効化すると照会を停止して結果を消去します。任意のホスト権限はアーカイブ機能と共用です。
+
 ### 拡張機能の目的
 
 X ツールキットは ntnyq が管理する独立したブラウザー拡張機能です。閲覧権限のある X / Twitter の画像、動画、GIF、対応するライブ配信のアーカイブを保存します。ログインやアクセス制限を回避しません。
@@ -325,6 +389,14 @@ X が読み込んだ詳細データの返信関係、公開ユーザー名、表
 ### タイムラインの重複
 
 既定ではオフです。現在のタイムラインにはタブのメモリー、セッションにはアカウント別のセッションストレージを使います。24 時間、7 日、30 日ではアカウント ID、項目識別子と照合内容のダイジェスト、リポスト区分と時刻を IndexedDB に保存します。期限切れは比較せず起動時と毎日削除します。本文を保存せず、ダイジェストを送信しません。
+
+### フォロー関係
+
+いずれかがオンの場合、X が読み込んだ応答からログイン中のアカウントと対象の ID、対象のユーザー名、フォローの方向、フォロワー数、時刻を端末内にアカウント別に保存します。全アカウントで最大 1,500 件、有効期間は 24 時間です。書き込み時、起動時、毎日の処理で期限切れデータを削除します。プライベートウィンドウではタブのメモリのみを使用します。
+
+手動同期では ID、ユーザー名、表示名、アイコン URL、認証状態、フォロワー数、フォロー状態、フォローバック履歴、同期時刻、許可リスト、最新 1,000 件の変更履歴をアカウント別に端末の IndexedDB に保存します。「このアカウントのデータを消去」で削除できます。プライベートウィンドウでは同期できません。アイコン表示時は X に画像を要求します。出力ファイルは別途管理してください。
+
+確認後、X のボタンでフォローを解除します。端末の IndexedDB にアカウントごとに最新 1,000 件の解除履歴（対象 ID、ユーザー名、時刻、操作 ID、結果）を保存し、アカウントデータの消去時に削除します。
 
 ### 既読と再生位置
 
@@ -378,6 +450,16 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 
 <!-- #region privacy-ko -->
 
+### 계정 노출 상태
+
+프로필 표시는 메모리에만 유지합니다. 보고서는 업로드 없이 기기에서 분석합니다. 직접 저장하면 별칭, 기간, 집계 수와 라벨 설명이 기기에 보관됩니다. 저장한 요약을 선택해 삭제할 수 있습니다. 원본 파일과 게시물 ID는 저장하지 않습니다.
+
+각 X 탭은 검색 제안, 최신 검색 결과와 직접 답글 기록을 최대 12건까지 메모리에 보관합니다. 기본 검사는 네트워크 요청 없이 현재 창의 최근 15분 데이터만 읽습니다. 결과 지우기는 화면을 비우며 원본 탭을 닫으면 기록이 삭제됩니다.
+
+수동 검사는 일반 X 페이지를 열며 검색과 페이지 요청은 X로 전송됩니다. 확인 계정의 사용자명과 ID, 게시물 ID와 순위는 메모리에만 보관합니다. 결과를 지우고 검사 탭을 닫으면 데이터가 삭제됩니다.
+
+X API 검사는 기본적으로 꺼져 있습니다. 확인하면 개발자 Bearer Token, 대상 사용자명과 표본 원문 ID를 HTTPS로 api.x.com에 직접 보냅니다. 토큰은 한 번만 사용하고 저장하지 않습니다. 검사를 끄면 조회가 중단되고 API 결과가 지워집니다. 선택적 호스트 권한은 프로필 보관 기능과 공유합니다.
+
 ### 확장 프로그램의 목적
 
 X 도구 모음은 ntnyq가 관리하는 독립 브라우저 확장 프로그램입니다. 접근 권한이 있는 X / Twitter 이미지, 동영상, GIF, 지원되는 라이브 다시보기를 저장합니다. 로그인이나 접근 제한을 우회하지 않습니다.
@@ -419,6 +501,14 @@ X가 로드한 상세 데이터의 답글 관계, 공개 사용자 이름, 표�
 ### 읽음 기록 및 재생 위치
 
 두 기능은 방문 기록과 독립적이며 기본적으로 꺼져 있습니다. 계정별로 IndexedDB에 저장합니다. 최초 사용 시 기록 중인 방문 기록에서 보관 기간 안의 읽은 게시물을 가져옵니다. 읽음 기록은 계정 및 게시물 ID와 시각을 최대 50,000건, 7일·30일(기본)·90일간 저장합니다. 재생 위치는 계정, 게시물 및 미디어 식별자, 위치, 길이와 갱신 시각을 최대 2,000건, 90일간 저장합니다. ‘탐색 및 읽기’와 ‘동영상 플레이어’에서 각각 삭제합니다. 꺼도 시작 시와 매일 만료 항목을 삭제합니다.
+
+### 팔로우 관계
+
+하나 이상의 옵션이 켜져 있으면 X가 이미 로드한 응답에서 로그인 계정과 대상의 ID, 대상 사용자 아이디, 팔로우 방향, 팔로워 수와 시각을 읽어 계정별로 기기에 저장합니다. 전체 계정에서 최대 1,500건을 저장하며 24시간 후 만료됩니다. 저장 시, 시작 시, 매일 만료 항목을 삭제합니다. 비공개 창에서는 탭 메모리만 사용합니다.
+
+수동 동기화 시 ID, 사용자 아이디, 이름, 프로필 사진 URL, 인증 상태, 팔로워 수, 팔로우 상태, 맞팔로우 기록, 동기화 시각, 허용 목록과 최근 변경 1,000건을 계정별로 로컬 IndexedDB에 저장합니다. 계정 데이터 지우기로 삭제할 수 있습니다. 비공개 창에서는 동기화할 수 없습니다. 프로필 사진은 X에서 불러옵니다. 내보낸 파일은 별도로 관리하세요.
+
+확인 후 X 버튼으로 언팔로우합니다. 계정별 최근 1,000건의 언팔로우 기록(대상 ID, 사용자 이름, 시각, 작업 ID, 결과)을 로컬 IndexedDB에 보관하며 계정 데이터를 지우면 함께 삭제합니다.
 
 ### 선택적 X 방문 기록
 

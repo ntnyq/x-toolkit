@@ -5,6 +5,7 @@ import {
   StoredArchivePostSchema,
 } from '~/schemas/archive/model'
 import { BlobSaveCancelledError } from '~/utils/download/blobSaveErrors'
+import { formatCsvRow } from '~/utils/download/csv'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { sendArchiveRequest } from './client'
 import {
@@ -71,25 +72,7 @@ export const ArchiveManifestSchema = v.pipe(
   }),
 )
 
-/**
- * Quotes one CSV record and prefixes formula-like values for spreadsheet readers.
- *
- * @param values - Columns in output order, with nullish values written as empty cells.
- * @returns A comma-separated row terminated by CRLF.
- */
-export function formatCsvRow(values: unknown[]) {
-  return `${values
-    .map(value => {
-      const text = String(value ?? '')
-
-      return `"${/^\s*[=+@-]/.test(text) ? "'" : ''}${text.replaceAll(
-        '"',
-        '""',
-      )}"`
-    })
-    .join(',')}\r\n`
-}
-
+export { formatCsvRow }
 export { buildOfflinePostHtml } from './offline'
 
 /**

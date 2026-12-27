@@ -54,6 +54,7 @@ adStats:
   replies: Replies
   replyResponses: Conversation responses
   responses: Timeline responses
+  review: Review and diagnostics
   search: Search results
   searchResponses: Search responses
   session: This session
@@ -93,7 +94,7 @@ archive:
   cancelHint: Cancel this task? Saved files will be kept. You cannot resume this task.
   cancelled: Cancelled
   check: Verify files
-  choose: Choose your X ZIP or extracted archive folder. Only posts and linked media are read. Keep this page open while importing and saving.
+  choose: Use your X ZIP or extracted folder. Only account details, posts and linked media are read. Keep this tab open until saved.
   clear: Clear filters
   close: Close
   closed: 'Open the matching X profile, wait for posts to load, then reopen the archive from there.'
@@ -130,6 +131,7 @@ archive:
   help: How to archive
   history: My archives
   import: Open manifest (read-only)
+  importFromDevice: Import from this device
   importLocal: Start import
   increment: New incremental archive
   incremental: Since last archive
@@ -412,6 +414,41 @@ changelog:
       timelineDownloadButtons: Fixed missing or misplaced download buttons on the redesigned X timeline and videos that stayed on “Find media” after loading.
   title: Changelog
   view: View changelog
+checks:
+  absent: Missing from both lists. Check for deletion or hidden replies.
+  clear: Clear checks
+  closed: Tab unavailable. Showing the last observation if available.
+  compare: Differences from @$1 in loaded results · $2
+  details: View sample posts
+  end: End reached
+  foundLatest: Found in Latest. Relevance data is incomplete.
+  hits: $1 of $2 sample posts found
+  initial: Found in initial page data. Sort unknown.
+  latestOnly: Found only in Latest. Possible ranking difference.
+  loadedPosition: Loaded replies only · Relevance $1 · Latest $2
+  lower: Lower position by relevance
+  missing: Not found in loaded results
+  noReplies: No reply samples. Load the Replies tab on the profile and refresh the profile signals.
+  noSearch: Waiting for Latest results or profile samples.
+  openSearch: Open Latest search
+  partial: Incomplete data
+  position: Relevance $1 · Latest $2
+  private: Public checks are unavailable for protected accounts.
+  read: Read results
+  reply: Reply visibility and order
+  replyGuide: 'Open a parent post. Load replies by relevance, then by latest. Scroll to the end of each list. Return here to compare positions among loaded direct replies.'
+  search: Search suggestions and posts
+  searchGuide: 'Load the Latest results, then type $1 in the X search box without submitting. Wait for suggestions and return here. Up to 20 profile posts are compared.'
+  searchMore: Scroll in Latest to check for more matches
+  searchOpen: All samples found. More search results may be available.
+  self: (own account)
+  suggestion: Account suggested
+  switch: Keep this page open. Switch accounts in X and repeat the same check to compare viewers. Only this session keeps the last 12 checks. Missing results or rank differences alone do not establish a restriction.
+  thread: Conversation $1
+  title: Search and reply visibility
+  unknownViewer: Viewer unknown
+  visible: Found
+  wait: No usable response yet. Load the X page and read again.
 cleanup:
   actions: Post actions
   active: Selected items are hidden immediately.
@@ -522,6 +559,42 @@ common:
   settings: Settings
   showAll: Show all
   unknownSize: Unknown size
+diagnostics:
+  branch: Separate pagination branch opened
+  count: Direct replies $1 / reported $2
+  covered: Full ranking
+  different: Direct reply IDs differ between sorts.
+  end: End confirmed by X
+  exclusive: Only in this sort $1
+  filteredDifferent: Excluding probable spam · $1 shared · $2 only by relevance · $3 only by latest
+  filteredEmpty: No loaded replies remain after excluding probable spam.
+  filteredHint: Unknown sources are retained. Ranking and coverage use the original lists.
+  filteredSame: Excluding probable spam · All $1 remaining replies appear in both lists.
+  gap: Pagination interrupted
+  limit: Collection limit reached
+  mainList: Main list
+  mismatch: Count mismatch
+  missingParent: Parent missing on first page
+  module: Separate reply module loaded
+  more: Next page cursor present
+  nested: Collapsed subthreads observed
+  noExcerpt: No text available
+  noNested: No collapsed subthreads observed
+  openReply: View reply
+  otherCursor: Additional or invalid cursor
+  partial: Partial coverage
+  recency: Latest
+  relevance: Relevance
+  restricted: Conversation restrictions
+  scrolled: Scrolled to the bottom
+  scrolledDifferent: Reached the bottom of both lists, but the replies differ
+  spamSection: Probable spam section
+  title: Reply diagnostics
+  unavailable: No sort data
+  unknown: No explicit end marker
+  unknownAuthor: Unknown author
+  unknownSource: Source unknown
+  unreadable: Unreadable post or cursor
 download:
   again: Download again
   cancelMedia: Cancel $1
@@ -625,6 +698,12 @@ filename:
   tooLong: The template must be 160 characters or fewer.
   unsafe: "Paths, control characters and these symbols are not allowed: \\ / : * ? \" < > |"
   variables: Insert a variable
+followBack:
+  formerlyMutual: Previously mutual
+  hint: Based on full syncs. Two consecutive non-following results are required unless a previous mutual follow is recorded.
+  neverObserved: Never followed back during tracking
+  title: Follow-back history
+  unknown: Unknown
 gif:
   downloadGif: Download GIF
   downloadMp4: Download MP4
@@ -674,6 +753,28 @@ history:
   searchPlaceholder: Search downloads…
   tab: Downloads
   video: Videos
+hybrid:
+  apiSearch: X API · Recent posts
+  busy: Checking…
+  compared: Replies compared · $1
+  confirm: Confirm API query
+  cost: X may charge for up to $1 requests of 20 results each. Search the last 7 days for posts and sampled replies. Your token goes only to api.x.com and is never saved. Website suggestions and ranking are excluded.
+  denied: Access to api.x.com was not granted.
+  direct: Direct replies
+  disable: Disable and clear API checks
+  empty: No matching samples. Keep relevant X tabs open or use manual checks below.
+  enable: Enable X API checks
+  error: X API request failed or returned invalid data.
+  fee: Optional. X API requests may incur charges.
+  insufficient: Insufficient data
+  local: Use data loaded in open X tabs in this window within the last 15 minutes. No new requests are sent.
+  manual: Manual checks
+  more: More results exist. Only the first page was requested.
+  order: Reply order
+  posts: Latest search
+  rate: X API rate limit reached. Try again later.
+  returned: Returned $1 · Matched $2 profile samples
+  scan: Run local check
 image:
   download: Download original
   failed: Could not load the image. Refresh the post and try again.
@@ -712,6 +813,7 @@ keywords:
   remove: Remove
   replace: 'Replace current rules, allowed accounts and matching options?'
   restore: Collapse matching replies ($1)
+  rules: Reply keyword rules
   sensitive: Case sensitive
   show: Show all matching replies ($1)
   spaces: Merge consecutive spaces
@@ -764,6 +866,7 @@ player:
   readFailed: Could not load player settings.
   rememberVolume: Remember volume and mute
   seek: Seek back or forward 5 seconds
+  shortcutReference: Keyboard shortcut reference
   showToolsButton: Show player tools button
   title: Video player
   tools: Player tools
@@ -842,7 +945,7 @@ reading:
   off: Off
   posts: $1 read posts
   profile: Profiles
-  progressHint: For videos of at least 30 seconds, playback positions are saved locally per X account for 90 days. Autoplay previews are ignored.
+  progressHint: Videos must be at least 30 seconds long. Positions stay on this device for 90 days per X account. Autoplay previews are excluded.
   restart: Start over
   resume: Resume playback
   resumed: Resumed at $1
@@ -852,6 +955,60 @@ reading:
   title: Browsing and reading
   unmark: Mark as unread
   videos: $1 videos
+relationships:
+  activity: Activity
+  add: Add to allowlist
+  added: Started following
+  all: All
+  allowed: Allowlist
+  badges: Show relationship badges
+  changes: Changes
+  clear: Clear account data
+  confirmClear: Delete this account’s synced list, allowlist, change history and unfollow history?
+  counts: Show follower counts
+  display: Display on X
+  empty: No matching accounts on this page. Select All to see every row.
+  export: Export
+  exportFailed: Export failed. Try again.
+  exportMatches: Export all matches as $1
+  failed: Sync incomplete. Previous results kept. Check your sign-in and following count, then retry.
+  filter: Filter by follow relationship
+  filterHint: Filter Following, Followers, Verified Followers and People search results by your relationship with each account.
+  followedBack: Followed you back
+  followers: Followers
+  following: All following
+  handle: Handle
+  hint: Show a badge at the bottom right of each avatar.
+  historyHint: Compares consecutive full syncs and keeps the latest 1,000 changes by detection time.
+  incoming: Follows you
+  list: Following
+  loaded: Counts cover only the rows currently on the page.
+  loadedOnly: Loaded users only
+  manage: Manage following
+  more: Load more
+  mutual: Mutual follows
+  noChanges: No changes yet. The first sync establishes a baseline.
+  noMatches: No matching accounts
+  order: Following order
+  outgoing: Not following you back
+  remove: Remove from allowlist
+  removed: Left following list
+  reverse: Reverse order
+  search: Search names or handles
+  selectMatches: Select all matches ($1)
+  selected: $1 selected
+  showFilter: Show user list filters
+  sort: Sort by
+  space: Hide counts automatically when space is limited.
+  stop: Cancel sync
+  stoppedFollowing: Stopped following you
+  summary: Following $1 · Mutual $2 · Not following you back $3 · Unknown $4
+  sync: Sync full list
+  syncHint: Sign in to X. Keep Settings open and the new tab in front. Allowlisted accounts are hidden only from the non-follower list.
+  title: Follow relationships
+  total: $1 followers
+  unknown: Unknown
+  verified: Verified
 replay:
   actualQuality: 'Download quality: $1'
   assembling: Packaging MP4…
@@ -930,6 +1087,7 @@ theme:
   blue: X blue
   custom: Custom RGB color
   description: Panels follow X; extension pages follow your system appearance.
+  finishOrder: Done
   green: Green
   grok: Grok · Default
   indigo: Indigo
@@ -945,6 +1103,7 @@ theme:
   purple: Purple
   readFailed: Could not read the theme. You can choose and save it again.
   red: Red
+  reorder: Reorder sidebar
   resetOrder: Restore default order
   rgbHelp: 'Use rgb(29, 155, 240) or 29, 155, 240. Each channel must be an integer from 0 to 255.'
   rose: Rose
@@ -952,6 +1111,22 @@ theme:
   sectionOrder: Settings sidebar
   teal: Teal
   title: Appearance
+unfollow:
+  action: Batch unfollow
+  confirm: '@$1 will unfollow $2 accounts on X, one at a time. Review the list. Stopping will not undo completed actions.'
+  failed: Failed
+  first: Select first $1
+  history: Unfollow history
+  limit: Unfollow up to $1 per batch
+  limited: Rate limited
+  progress: $1 / $2 · Succeeded $3 · Failed or uncertain $4 · Skipped $5
+  refresh: Sync the list again before continuing.
+  skipped: Skipped
+  stop: Stop
+  stopped: Batch stopped. Check the history and sync again before continuing.
+  submit: Confirm unfollow
+  success: Unfollowed
+  unconfirmed: Unconfirmed
 video:
   downloadHls: Download HLS video
   hlsShort: Source unavailable
@@ -1017,5 +1192,54 @@ videoTitle:
   test: Test recognition locally
   text: Post text
   title: Smart naming for short dramas
+visibility:
+  abuse: Potential policy violation affecting distribution.
+  adult: Possible adult content. Recommendations and age-based access may be limited.
+  age: Age restriction
+  alias: Local account alias
+  amplify: Recommendations to non-followers may be limited.
+  checks: Profile & checks
+  clear: No labels listed for this month.
+  compare: Changes compared with $1 ($2 posts) appear in parentheses.
+  compromised: X suspects unauthorized account access.
+  confirm: Delete this local monthly summary?
+  coverage: $1 flagged out of $2 known
+  days: Account · $1 days
+  deleted: Summary deleted.
+  details: Original description and effect from X
+  empty: 'Open this tool from an X profile after posts load. If data is missing, reload the profile and try again.'
+  failed: Local storage unavailable or full.
+  graduated: Graduated access granted
+  guide: 'Download your JSON from X, then select it here (up to 2 MiB). Use the same local alias to compare months.'
+  history: Saved reports
+  impersonation: Possible impersonation.
+  invalid: Choose a valid Under the Hood monthly JSON file up to 2 MiB.
+  legal: Legal or copyright restriction. Check the region in X’s description.
+  link: Potentially harmful link. Recommendations may be limited.
+  local: All analysis stays on this device. Only summaries you save are kept.
+  no: No
+  note: 'Up to 100 posts, excluding reposts. Missing fields are unknown. Graduated access is inferred from has_graduated_access. These signals alone do not establish a reach restriction.'
+  other: See X’s description for this label.
+  postSensitive: Sensitive content
+  posts: Posts · $1
+  profile: Profile signals
+  protected: Protected posts
+  readonly: Account in read-only mode.
+  refresh: Refresh
+  remove: Delete summary
+  replace: Replace this month
+  report: Monthly report
+  samples: Authored posts loaded · $1
+  save: Save summary
+  saved: Saved on this device.
+  sensitive: Sensitive account
+  spam: Spam. X may hide the post.
+  spamRisk: Possible spam. Recommendations may be limited.
+  title: Account visibility
+  total: $1 posts in report
+  unknown: Unknown
+  violence: Violent content may trigger warnings or recommendation limits.
+  warning: Profile warning
+  yes: Yes
 welcome:
   intro: X Toolkit is installed. Reload any open X pages to get started.

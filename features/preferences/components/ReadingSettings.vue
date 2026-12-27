@@ -42,11 +42,22 @@ const secondsOptions = [1, 1.5, 3, 5] as const
  * Supported days selections in display order.
  */
 const daysOptions = [7, 30, 90] as const
+/**
+ * Independent toggles share the same validated preference store.
+ */
+const READING_FEATURES = [
+  ['enabled', 'reading.enabled', 'reading.hint'],
+  ['duplicates', 'duplicates.enabled', 'duplicates.hint'],
+  ['replies', 'keywords.title', 'keywords.hint'],
+  ['reader', 'reader.title', 'reader.hint'],
+] as const
 </script>
 
 <template>
-  <section class="grid gap-5">
-    <h2 class="text-xl font-semibold">{{ i18n.t('reading.title') }}</h2>
+  <section class="grid min-w-0 gap-4">
+    <h2 class="sr-only sm:not-sr-only sm:text-2xl sm:font-semibold">
+      {{ i18n.t('reading.title') }}
+    </h2>
     <p
       v-if="hasError"
       role="alert"
@@ -54,19 +65,33 @@ const daysOptions = [7, 30, 90] as const
     >
       {{ i18n.t('settings.saveFailed') }}
     </p>
-    <Card class="gap-0 divide-y px-5 py-0 text-sm">
-      <label class="flex items-center justify-between gap-3 py-4 font-medium"
-        >{{ i18n.t('reading.enabled')
-        }}<Switch
-          @update:model-value="save('enabled', $event)"
-          :model-value="preferences.enabled"
-          :disabled="!isReady"
-      /></label>
-      <p class="py-4 text-muted-foreground">{{ i18n.t('reading.hint') }}</p>
-      <fieldset
-        :disabled="!preferences.enabled"
-        class="grid min-w-0 gap-4 py-4"
+    <Card class="gap-0 divide-y px-4 py-0 text-sm shadow-none">
+      <label
+        v-for="[key, title, hint] in READING_FEATURES"
+        :key
+        class="flex items-center justify-between gap-4 py-3"
       >
+        <span class="grid gap-1"
+          ><span class="font-medium">{{ i18n.t(title) }}</span
+          ><span class="text-[13px] text-muted-foreground">{{
+            i18n.t(hint)
+          }}</span></span
+        >
+        <Switch
+          @update:model-value="save(key, $event)"
+          :aria-label="i18n.t(title)"
+          :disabled="!isReady"
+          :model-value="preferences[key]"
+        /> </label
+    ></Card>
+    <Card
+      v-if="preferences.enabled"
+      class="gap-0 px-4 py-0 text-sm shadow-none"
+    >
+      <fieldset class="grid min-w-0 gap-4 py-4">
+        <legend class="pt-4 font-medium">
+          {{ i18n.t('reading.enabled') }}
+        </legend>
         <div class="flex flex-wrap gap-2">
           <Button
             @click="save('display', mode)"
@@ -116,20 +141,14 @@ const daysOptions = [7, 30, 90] as const
         </div>
       </fieldset>
     </Card>
-    <Card class="gap-0 divide-y px-5 py-0 text-sm">
-      <label class="flex items-center justify-between gap-3 py-4 font-medium">
-        {{ i18n.t('duplicates.enabled') }}
-        <Switch
-          @update:model-value="save('duplicates', $event)"
-          :model-value="preferences.duplicates"
-          :disabled="!isReady"
-        />
-      </label>
-      <p class="py-4 text-muted-foreground">{{ i18n.t('duplicates.hint') }}</p>
-      <fieldset
-        :disabled="!preferences.duplicates"
-        class="grid min-w-0 gap-4 py-4"
-      >
+    <Card
+      v-if="preferences.duplicates"
+      class="gap-0 px-4 py-0 text-sm shadow-none"
+    >
+      <fieldset class="grid min-w-0 gap-4 py-4">
+        <legend class="pt-4 font-medium">
+          {{ i18n.t('duplicates.enabled') }}
+        </legend>
         <div class="grid gap-4 sm:grid-cols-2">
           <label
             v-for="rule in DUPLICATE_RULES"
@@ -167,23 +186,16 @@ const daysOptions = [7, 30, 90] as const
       v-if="isReady"
       :days="preferences.days"
     />
-    <Card class="gap-4 px-5 py-4 text-sm">
-      <label class="flex items-center justify-between gap-3 font-medium"
-        >{{ i18n.t('reader.title')
-        }}<Switch
-          @update:model-value="save('reader', $event)"
-          :disabled="!isReady"
-          :model-value="preferences.reader"
-      /></label>
-      <p class="text-muted-foreground">{{ i18n.t('reader.hint') }}</p>
-      <ReaderSettings
-        v-if="preferences.reader"
-        :settings
-      />
-      <ActivityRecords
-        v-if="isReady"
-        positions
-      />
+    <Card
+      v-if="preferences.reader"
+      class="gap-4 p-4 text-sm shadow-none"
+    >
+      <h3 class="font-medium">{{ i18n.t('reader.title') }}</h3>
+      <ReaderSettings :settings />
     </Card>
+    <ActivityRecords
+      v-if="isReady"
+      positions
+    />
   </section>
 </template>

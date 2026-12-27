@@ -24,6 +24,7 @@ import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue
 import ReadingSettings from '~/features/preferences/components/ReadingSettings.vue'
 import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
 import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
+import RelationshipSettings from '~/features/relationships/RelationshipSettings.vue'
 import ExtensionAbout from './ExtensionAbout.vue'
 import SectionNav from './SectionNav.vue'
 
@@ -97,10 +98,10 @@ function changeSection(value: unknown) {
       ></HintTooltip>
     </SurfaceHeader>
     <div
-      class="mx-auto grid max-w-232.5 gap-7 px-4 py-7 sm:px-5 md:grid-cols-[208px_minmax(0,1fr)] md:gap-12 md:py-12"
+      class="mx-auto grid max-w-255 gap-4 sm:gap-7 p-4 sm:py-7 sm:px-5 md:grid-cols-[208px_minmax(0,1fr)] md:gap-12 md:py-12"
     >
       <aside>
-        <h2 class="mb-5 px-2 text-2xl font-semibold">
+        <h2 class="hidden sm:block mb-5 px-2 text-2xl font-semibold">
           {{ t('common.settings') }}
         </h2>
         <SectionNav :active="section" />
@@ -110,7 +111,7 @@ function changeSection(value: unknown) {
         >
           <SelectTrigger
             :aria-label="t('common.settings')"
-            class="h-11 sm:hidden"
+            class="h-11 font-semibold sm:hidden"
           >
             <SelectValue />
           </SelectTrigger>
@@ -125,10 +126,16 @@ function changeSection(value: unknown) {
           </SelectContent>
         </Select>
       </aside>
-      <div class="min-w-0">
+      <div
+        :class="{
+          'max-sm:[&_h2.text-xl]:sr-only': section.id !== 'interface-cleanup',
+        }"
+        class="min-w-0"
+      >
         <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
         <PlayerSettings v-if="section.id === 'player'" />
+        <RelationshipSettings v-if="section.id === 'relationships'" />
         <ReadingSettings v-if="section.id === 'reading'" />
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <CleanupSettings v-if="section.id === 'interface-cleanup'" />

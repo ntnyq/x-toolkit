@@ -41,10 +41,12 @@ After installing or updating, **reload any open X pages**.
 - 📥 **Batch downloads** — Select up to 100 items across posts and run up to six transfers at once.
 - 🔎 **Download history** — Search by author, filename or post ID and get a reminder before saving a duplicate.
 - 🗂️ **Profile archives** — Filter posts by date and media type, then browse the exported index offline.
+- 👁️ **[Account visibility](https://x-toolkit-docs.ntnyq.dev/guide/visibility)** — Run local visibility checks, supplement them manually or through the optional X API, and compare monthly reports.
+- 👥 **[Follow relationships](https://x-toolkit-docs.ntnyq.dev/guide/relationships)** — Check follow relationships and follower counts on posts, quoted posts, user lists and hover cards. Filter user lists by follow relationship. Sync your full following list, filter and sort it, manage the allowlist in bulk, review relationship changes and export CSV or JSON. Review and unfollow up to 10 non-followers at a time. Filter non-followers by follow-back history.
 - 📖 **[Browsing and reading](https://x-toolkit-docs.ntnyq.dev/guide/reading)** — Read long posts and threads in a full-screen reader, mark read posts, collapse duplicates on Home and Lists, and filter replies by keyword on post detail pages.
 - 🎛️ **[Video player](https://x-toolkit-docs.ntnyq.dev/guide/player)** — Resume videos, set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.
 - 🧹 **[Interface cleanup](https://x-toolkit-docs.ntnyq.dev/guide/cleanup)** — Preview the layout and hide labeled ads, recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices. Review hidden ads for five minutes and check local counts by placement and detection method. Compare API and page detections, then inspect timeline entries and potential ad fields. Use observation mode to count matching ads while keeping them visible. Filter API diagnostics by timeline and inspect nested field paths.
-- 🎨 **Preferences** — Customize filenames, colors and the download button position. [Drag to reorder the settings sidebar](https://x-toolkit-docs.ntnyq.dev/themes#settings-sidebar).
+- 🎨 **Preferences** — Customize filenames, colors and the download button position. [Reorder the settings sidebar by dragging or using the arrow keys](https://x-toolkit-docs.ntnyq.dev/themes#settings-sidebar).
 
 ## 📸 Screenshots
 
@@ -55,7 +57,7 @@ Press `Alt + O` to select original images from several posts and download them t
 <details>
 <summary>View more screenshots</summary>
 
-Set the default playback speed in dark mode and choose whether to resume automatically or ask first.
+Set the default playback speed, choose how to resume videos, or expand the keyboard shortcut reference.
 
 <a href="./screenshots/web/en/player.webp"><img src="./screenshots/web/en/player.webp" alt="Playback speed and resume options in dark mode" loading="lazy" /></a>
 

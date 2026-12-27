@@ -2,6 +2,8 @@
 
 Open **Settings → Interface cleanup**. By default, X Toolkit leaves all items visible. The simulated preview lets you compare the recommended layout with **Original** before changing X.
 
+The preview follows the categories. Under Promoted content, expand **Review and diagnostics** below the counters to show ads temporarily or inspect detection details.
+
 ![Preview of the recommended layout](/screenshots/en/cleanup.webp)
 
 ## Choose what to hide

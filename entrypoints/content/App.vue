@@ -14,6 +14,7 @@ import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import ReaderDialog from '~/features/reader/ReaderDialog.vue'
+import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
@@ -202,6 +203,7 @@ watch(
         class="animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none xtk-panel-shadow max-h-[inherit] w-full flex flex-col overflow-hidden overscroll-contain border border-border rounded-2xl bg-background"
       >
         <SurfaceHeader :title="i18n.t('extension.name')">
+          <VisibilityButton v-if="profile" />
           <BrowsingHistoryButton />
           <ArchiveButton
             v-if="profile"

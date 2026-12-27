@@ -54,6 +54,7 @@ adStats:
   replies: 回复区推广帖
   replyResponses: 帖子详情响应
   responses: 时间线响应
+  review: 临时显示与诊断
   search: 搜索推广帖
   searchResponses: 搜索响应
   session: 本次浏览
@@ -93,7 +94,7 @@ archive:
   cancelHint: 取消后无法继续此任务，已保存的文件会保留。
   cancelled: 已取消
   check: 核对文件
-  choose: 选择 X 的 ZIP 文件或解压目录。仅读取账号、帖子和关联媒体，导入和保存时请保持本页打开。
+  choose: 选用 X 的 ZIP 文件或解压目录。仅读取账号、帖子和关联媒体。保存完成前请勿关闭本页。
   clear: 清除筛选
   close: 关闭
   closed: 请打开对应的 X 主页，等帖子加载后从该页重新进入归档。
@@ -130,6 +131,7 @@ archive:
   help: 操作说明
   history: 归档记录
   import: 打开归档清单
+  importFromDevice: 从本机导入
   importLocal: 开始导入
   increment: 新建增量归档
   incremental: 自上次归档以来
@@ -412,6 +414,41 @@ changelog:
       timelineDownloadButtons: 修复新版 X 时间线中下载按钮缺失或位置错误，以及部分视频加载后按钮仍显示“检测媒体”的问题。
   title: 更新日志
   view: 查看更新日志
+checks:
+  absent: 两种排序均未找到，请核对回复是否已删除或隐藏。
+  clear: 清空检查结果
+  closed: 标签页不可用，仅保留上次读取的结果。
+  compare: 与 @$1 对比，已加载结果中有 $2 项差异
+  details: 查看样本帖子
+  end: 已读取到底部
+  foundLatest: 最新排序中可见，相关性排序数据不完整。
+  hits: 样本 $2 条，找到 $1 条
+  initial: 首屏数据中已找到，排序方式未知。
+  latestOnly: 仅在最新排序中找到，可能存在排序差异。
+  loadedPosition: 仅已加载回复 · 相关性 $1 · 最新 $2
+  lower: 按相关性排序时位置更低
+  missing: 已加载结果中未找到
+  noReplies: 暂无回复样本。请在个人主页打开“回复”并加载内容，再刷新主页标记。
+  noSearch: 缺少最新搜索结果或主页样本。
+  openSearch: 打开最新搜索结果
+  partial: 数据不完整
+  position: 相关性 $1 · 最新 $2
+  private: 受保护账号不适用公开可见性检查。
+  read: 读取结果
+  reply: 回复展示与排序
+  replyGuide: 打开原帖，依次按相关性和最新时间查看回复，每次滚动到底部。返回此页，对比已加载的直接回复中的位置。
+  search: 搜索建议和帖子
+  searchGuide: 加载“最新”结果后，在 X 搜索框输入 $1，等待建议出现，无需提交。返回此页核对最多 20 条主页帖子。
+  searchMore: 可在“最新”页向下滚动，继续查找其余样本
+  searchOpen: 样本已全部找到，搜索结果可能还有更多
+  self: （本人视角）
+  suggestion: 账号搜索建议
+  switch: 保留本页，在 X 切换账号后重新打开同一项检查，即可对照不同视角。本页仅在内存中保留最近 12 次检查。缺失或排序差异本身无法判定限流。
+  thread: 对话 $1
+  title: 搜索与回复可见性
+  unknownViewer: 观察账号未知
+  visible: 已找到
+  wait: 暂未收到有效数据。请加载 X 页面后重新读取。
 cleanup:
   actions: 帖子操作
   active: 选中的内容会立即隐藏。
@@ -522,6 +559,42 @@ common:
   settings: 设置
   showAll: 查看全部
   unknownSize: 大小未知
+diagnostics:
+  branch: 已展开独立分页分支
+  count: 直接回复 $1 / 原帖标示 $2
+  covered: 完整排名
+  different: 两种排序的直接回复 ID 集合不同。
+  end: X 已标记分页结束
+  exclusive: 此排序独有 $1 条
+  filteredDifferent: 排除疑似垃圾回复折叠区后 · 共同 $1 条 · 仅相关性 $2 条 · 仅最新 $3 条
+  filteredEmpty: 排除疑似垃圾回复折叠区后，已加载列表中没有剩余回复。
+  filteredHint: 保留来源未知的回复。排名和完整性仍按原始列表判断。
+  filteredSame: 排除疑似垃圾回复折叠区后，两种排序剩余的 $1 条回复一致。
+  gap: 分页游标不连续
+  limit: 已达采集上限
+  mainList: 主列表
+  mismatch: 数量不符
+  missingParent: 首页缺少原帖
+  module: 加载了独立回复模块
+  more: 仍有下一页游标
+  nested: 检测到折叠的楼中楼
+  noExcerpt: 暂无文本
+  noNested: 未检测到折叠的楼中楼
+  openReply: 查看回复
+  otherCursor: 存在额外或无效的分页游标
+  partial: 覆盖不完整
+  recency: 最新
+  relevance: 相关性
+  restricted: 会话受限
+  scrolled: 已滚动到底
+  scrolledDifferent: 已滚动到底，但两种排序返回的回复不同
+  spamSection: 疑似垃圾回复折叠区
+  title: 回复诊断
+  unavailable: 暂无排序数据
+  unknown: 无明确分页结束标记
+  unknownAuthor: 作者未知
+  unknownSource: 来源未知
+  unreadable: 帖子或游标无法解析
 download:
   again: 再次下载
   cancelMedia: 取消$1
@@ -625,6 +698,12 @@ filename:
   tooLong: 模板不能超过 160 个字符。
   unsafe: "模板不能包含路径、控制字符或 \\ / : * ? \" < > |。"
   variables: 点击插入变量
+followBack:
+  formerlyMutual: 曾互关，后取关
+  hint: 按完整同步记录判断。曾互关的用户单独标记，其余用户连续两次未回关才标为一直未回关。
+  neverObserved: 记录期内一直未回关
+  title: 回关历史
+  unknown: 未知
 gif:
   downloadGif: 下载 GIF
   downloadMp4: 下载 MP4
@@ -674,6 +753,28 @@ history:
   searchPlaceholder: 搜索下载记录…
   tab: 下载记录
   video: 视频
+hybrid:
+  apiSearch: X API · 近期帖子
+  busy: 正在检测…
+  compared: 已对比 $1 条回复
+  confirm: 确认查询 X API
+  cost: X 可能按量收费。本次最多 $1 次请求，每次最多 20 条，查询近 7 天的帖子及样本回复。令牌仅发送给 api.x.com，不保存。此方式不检测网页搜索建议和排序。
+  denied: 未获得 api.x.com 访问权限。
+  direct: 直接回复
+  disable: 关闭并清空 API 检测
+  empty: 没有匹配的样本。请保留相关 X 标签页，或使用下方的手动补充检测。
+  enable: 启用官方 API 增强检测
+  error: X API 请求失败或返回数据无效。
+  fee: 可选。X API 请求可能产生费用。
+  insufficient: 样本不足
+  local: 汇总当前窗口中已打开的 X 标签页近 15 分钟加载的数据，不发起网络请求。
+  manual: 手动补充检测
+  more: 还有更多结果，本次仅查询第一页。
+  order: 回复排序
+  posts: 最新搜索结果
+  rate: 已达到 X API 请求频率上限，请稍后重试。
+  returned: 返回 $1 条，匹配 $2 条主页样本
+  scan: 本地一键检测
 image:
   download: 下载原图
   failed: 图片获取失败，请刷新帖子后重试。
@@ -712,6 +813,7 @@ keywords:
   remove: 移除
   replace: 替换当前规则、白名单和匹配选项？
   restore: 折叠匹配回复（$1）
+  rules: 回复关键词规则
   sensitive: 区分大小写
   show: 显示全部匹配回复（$1）
   spaces: 合并连续空白
@@ -764,6 +866,7 @@ player:
   readFailed: 读取播放器设置失败。
   rememberVolume: 记住音量和静音状态
   seek: 后退或前进 5 秒
+  shortcutReference: 快捷键一览
   showToolsButton: 显示播放器工具按钮
   title: 视频播放器
   tools: 播放器工具
@@ -842,7 +945,7 @@ reading:
   off: 关闭
   posts: $1 条已读帖子
   profile: 用户主页
-  progressHint: 时长至少 30 秒的视频可续播。进度按 X 账号在本机保留 90 天，自动播放预览不记录。
+  progressHint: 支持续播 30 秒及以上的视频。进度按 X 账号在本机保留 90 天，自动播放预览除外。
   restart: 从头播放
   resume: 视频断点续播
   resumed: 已从 $1 继续播放
@@ -852,6 +955,60 @@ reading:
   title: 浏览与阅读
   unmark: 标记为未读
   videos: $1 个视频
+relationships:
+  activity: 操作记录
+  add: 加入白名单
+  added: 新增关注
+  all: 全部
+  allowed: 白名单
+  badges: 显示关注关系标记
+  changes: 变化记录
+  clear: 清除此账号的数据
+  confirmClear: 删除此账号的同步结果、白名单、变化记录和取关记录？
+  counts: 显示粉丝数
+  display: X 显示设置
+  empty: 当前页面没有匹配的用户，选择「全部」可恢复列表。
+  export: 导出
+  exportFailed: 导出失败，请重试。
+  exportMatches: 导出全部匹配项为 $1
+  failed: 同步未完成，已保留原名单。请检查登录状态和关注数后重试。
+  filter: 按关注关系筛选
+  filterHint: 在关注、粉丝、已认证粉丝列表和用户搜索结果中，按你与对方的关注关系筛选。
+  followedBack: 对方回关
+  followers: 粉丝数
+  following: 全部关注
+  handle: 用户名
+  hint: 在用户头像右下角显示关注关系。
+  historyHint: 比较相邻两次完整同步，按检测时间保留最近 1,000 条变化。
+  incoming: 关注了我
+  list: 关注名单
+  loaded: 人数仅统计当前页面中的用户。
+  loadedOnly: 仅统计已加载用户
+  manage: 关注名单管理
+  more: 加载更多
+  mutual: 互相关注
+  noChanges: 暂无变化记录。首次同步只保存当前名单。
+  noMatches: 没有匹配的用户
+  order: 关注顺序
+  outgoing: 未回关
+  remove: 移出白名单
+  removed: 已移出关注列表
+  reverse: 反转排序
+  search: 搜索昵称或用户名
+  selectMatches: 全选匹配项（$1）
+  selected: 已选 $1 人
+  showFilter: 显示用户列表筛选栏
+  sort: 排序方式
+  space: 空间不足时自动隐藏粉丝数。
+  stop: 取消同步
+  stoppedFollowing: 对方取消回关
+  summary: 已关注 $1 人 · 互相关注 $2 人 · 未回关 $3 人 · 关系未知 $4 人
+  sync: 完整同步
+  syncHint: 请登录 X 并保留设置页，让新打开的标签页保持在前台。白名单仅从未回关名单中排除。
+  title: 关注关系
+  total: $1 位粉丝
+  unknown: 关系未知
+  verified: 已认证
 replay:
   actualQuality: 下载画质：$1
   assembling: 正在封装 MP4…
@@ -930,6 +1087,7 @@ theme:
   blue: X 蓝
   custom: 自定义 RGB 颜色
   description: 明暗跟随 X 页面或系统。
+  finishOrder: 完成排序
   green: 翠绿
   grok: Grok · 默认
   indigo: 靛蓝
@@ -945,6 +1103,7 @@ theme:
   purple: 紫色
   readFailed: 无法读取主题，可重新选择并保存。
   red: 红色
+  reorder: 调整侧栏顺序
   resetOrder: 恢复默认顺序
   rgbHelp: '支持 rgb(29, 155, 240) 或 29, 155, 240，每个通道为 0–255 的整数。'
   rose: 玫红
@@ -952,6 +1111,22 @@ theme:
   sectionOrder: 设置侧栏
   teal: 青绿
   title: 外观
+unfollow:
+  action: 批量取关
+  confirm: 将使用 @$1 在 X 上逐个取关以下 $2 人。请核对名单，停止操作不会撤销已完成的取关。
+  failed: 失败
+  first: 只选前 $1 人
+  history: 取关记录
+  limit: 每批最多取关 $1 人
+  limited: 请求受限
+  progress: 已处理 $1 / $2 · 成功 $3 · 失败或未确认 $4 · 跳过 $5
+  refresh: 请先重新完整同步名单。
+  skipped: 已跳过
+  stop: 停止
+  stopped: 批量取关已停止。请查看记录并重新同步名单。
+  submit: 确认取关
+  success: 取关成功
+  unconfirmed: 结果未确认
 video:
   downloadHls: 下载 HLS 视频
   hlsShort: 来源不可用
@@ -1017,5 +1192,54 @@ videoTitle:
   test: 本地识别测试
   text: 帖子正文
   title: 短剧智能命名
+visibility:
+  abuse: 可能违反平台规则，影响内容分发。
+  adult: 可能含成人内容，推荐范围和可查看年龄可能受限。
+  age: 年龄限制
+  alias: 本地账号别名
+  amplify: 向非关注者推荐的范围可能受限。
+  checks: 即时检测
+  clear: 本月报告未列出标签。
+  compare: 括号内为相对 $1（$2 条帖子）的变化量。
+  compromised: X 怀疑账号被盗用。
+  confirm: 删除本机上的这份月报摘要？
+  coverage: 已知 $2 条，其中 $1 条有标记
+  days: 账号 · $1 天
+  deleted: 已删除摘要。
+  details: X 原文及影响说明
+  empty: 请在 X 个人主页加载帖子后打开此工具。缺少数据时，请重新加载主页再试。
+  failed: 本地存储不可用或空间不足。
+  graduated: 已通过分阶段访问检查
+  guide: 从 X 下载 JSON 后在此选择文件（最大 2 MiB）。使用相同的本地别名对比不同月份。
+  history: 已保存的报告
+  impersonation: 疑似冒充他人。
+  invalid: 请选择有效的 Under the Hood 月报 JSON 文件，最大 2 MiB。
+  legal: 法律或版权限制，适用地区见 X 原文。
+  link: 疑似恶意链接，可能限制推荐。
+  local: 所有分析均在本机完成，仅保留你主动保存的报告摘要。
+  no: 否
+  note: 最多统计 100 条，排除转发。缺失字段显示为未知。分阶段访问依据 has_graduated_access 推测，仅凭页面标记无法判定限流。
+  other: 此标签的具体含义见 X 原文。
+  postSensitive: 敏感内容
+  posts: 帖子 · $1 条
+  profile: 主页标记
+  protected: 帖子受保护
+  readonly: 账号处于只读模式。
+  refresh: 刷新
+  remove: 删除摘要
+  replace: 覆盖当月摘要
+  report: 月度报告
+  samples: 已加载的本人帖子 · $1 条
+  save: 保存摘要
+  saved: 已保存到本机。
+  sensitive: 账号敏感标记
+  spam: 垃圾信息，X 可能隐藏帖子。
+  spamRisk: 疑似垃圾信息，可能影响推荐。
+  title: 账号可见性
+  total: 报告包含 $1 条帖子
+  unknown: 未知
+  violence: 暴力内容可能触发警告或限制推荐。
+  warning: 主页警告
+  yes: 是
 welcome:
   intro: X 工具箱已安装。刷新已打开的 X 页面，即可开始。

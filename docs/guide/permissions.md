@@ -13,7 +13,7 @@ Read the [privacy policy](../privacy-policy.md) for details.
 | `offscreen` (Chrome only)                          | Create temporary Blob URLs for background image saves                                      |
 | `alarms`                                           | Clean up expired visits, read marks, duplicate fingerprints, reader and playback positions |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut                                |
-| `https://api.x.com/*` (optional)                   | Query timelines or search history when explicitly selected                                 |
+| `https://api.x.com/*` (optional)                   | Query timelines, search archives or check recent visibility when selected                  |
 | `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                                             |
 | `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN                                     |
 | `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN                            |

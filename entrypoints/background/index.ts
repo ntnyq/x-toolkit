@@ -17,6 +17,8 @@ import {
   concurrencySetting,
   readDownloadPreferences,
 } from '~/features/preferences/utils/downloadPreferences'
+import { UpdateSchema } from '~/features/relationships/model'
+import { saveRelationships } from '~/features/relationships/storage'
 import { readVideoTitlePreferences } from '~/features/video-title/preferences'
 import {
   ClearDownloadsRequestSchema,
@@ -145,6 +147,7 @@ export default defineBackground(() => {
       expireVisits(),
       expireActivity(),
       expireDuplicates(),
+      saveRelationships(),
     ]).catch(error => log.warn('Could not expire visits', error))
   }
 
@@ -416,6 +419,64 @@ export default defineBackground(() => {
 
       if (type === 'record-hidden-ads' || type === 'clear-ad-stats') {
         handleAdStats(message, sender).then(sendResponse)
+
+        return true
+      }
+
+      if (type === 'open-visibility') {
+        const popup = sender.url === popupUrl
+
+        if (
+          sender.id !== browser.runtime.id
+          || (!popup && (!sender.tab || !isXUrl(sender.url)))
+          || !v.is(
+            v.strictObject({ type: v.literal('open-visibility') }),
+            message,
+          )
+        ) {
+          return
+        }
+
+        // Only pass a browser-issued tab ID. Profile data stays in the source tab.
+        const source = popup
+          ? browser.tabs
+              .query({ active: true, currentWindow: true })
+              .then(([tab]) => (isXUrl(tab?.url) ? tab?.id : undefined))
+          : Promise.resolve(sender.tab?.id)
+
+        source
+          .then(id =>
+            browser.tabs.create({
+              url:
+                browser.runtime.getURL('/visibility.html')
+                + (id === undefined ? '' : `#${id}`),
+            }),
+          )
+          .then(() => sendResponse(true))
+          .catch(() => sendResponse(false))
+
+        return true
+      }
+
+      if (type === 'update-relationships') {
+        if (
+          sender.id !== browser.runtime.id
+          || !sender.tab
+          || sender.tab.incognito
+          || !isXUrl(sender.url)
+        ) {
+          return
+        }
+
+        const update = v.safeParse(UpdateSchema, message)
+
+        if (!update.success) {
+          return
+        }
+
+        saveRelationships(update.output)
+          .then(() => sendResponse(true))
+          .catch(() => sendResponse(false))
 
         return true
       }

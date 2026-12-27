@@ -12,6 +12,8 @@ With enhancements enabled, X Toolkit remembers your volume and mute settings and
 
 ## Use keyboard shortcuts {#shortcuts}
 
+Expand **Keyboard shortcut reference** at the bottom of the video player settings to see all nine shortcuts, even when player enhancements are off.
+
 Click the video or press `Tab` to focus it. You can switch **Keyboard shortcuts** and **Show player tools button** on or off independently in settings.
 
 | Key       | Action                                                             |
@@ -24,6 +26,7 @@ Click the video or press `Tab` to focus it. You can switch **Keyboard shortcuts*
 | P         | Toggle picture in picture in supported browsers                    |
 | S         | Save the current frame as a PNG                                    |
 | D         | Download the current video when X Toolkit can match it to the post |
+| Esc       | Close player tools                                                 |
 
 Pause on the frame you want before pressing `S`. If the frame has yet to load, play the video briefly and try again. Content protection or cross-origin restrictions can prevent screenshots.
 

@@ -54,6 +54,7 @@ adStats:
   replies: 回覆區推廣貼文
   replyResponses: 貼文詳細資料回應
   responses: 時間軸回應
+  review: 暫時顯示與診斷
   search: 搜尋推廣貼文
   searchResponses: 搜尋回應
   session: 本次瀏覽
@@ -93,7 +94,7 @@ archive:
   cancelHint: 取消後無法繼續此工作，已儲存的檔案會保留。
   cancelled: 已取消
   check: 核對檔案
-  choose: 選擇 X 的 ZIP 檔或解壓縮目錄。僅讀取帳戶、貼文和關聯媒體，匯入和儲存時請保持本頁開啟。
+  choose: 選擇 X 的 ZIP 檔或解壓縮資料夾。僅讀取帳號、貼文與相關媒體。儲存完成前請勿關閉本頁。
   clear: 清除篩選
   close: 關閉
   closed: 請開啟對應的 X 個人頁面，待貼文載入後從該頁重新進入封存。
@@ -130,6 +131,7 @@ archive:
   help: 操作說明
   history: 我的封存
   import: 開啟清單（唯讀）
+  importFromDevice: 從本機匯入
   importLocal: 開始匯入
   increment: 新增增量封存
   incremental: 自上次封存以來
@@ -412,6 +414,41 @@ changelog:
       timelineDownloadButtons: 修正新版 X 時間軸中下載按鈕消失或位置錯誤，以及部分影片載入後按鈕仍顯示「偵測媒體」的問題。
   title: 更新日誌
   view: 查看更新日誌
+checks:
+  absent: 兩種排序均未找到，請核對回覆是否已刪除或隱藏。
+  clear: 清除檢查結果
+  closed: 分頁無法使用，僅保留上次讀取的結果。
+  compare: 與 @$1 比較，已載入結果中有 $2 項差異
+  details: 查看樣本貼文
+  end: 已讀取到底部
+  foundLatest: 最新排序中可見，相關性排序資料不完整。
+  hits: 樣本 $2 則，找到 $1 則
+  initial: 初始頁面資料中已找到，排序方式未知。
+  latestOnly: 僅在最新排序中找到，可能存在排序差異。
+  loadedPosition: 僅已載入的回覆 · 相關性 $1 · 最新 $2
+  lower: 依相關性排序時位置較低
+  missing: 已載入結果中未找到
+  noReplies: 沒有回覆樣本。請在個人檔案開啟「回覆」並載入內容，再重新整理標記。
+  noSearch: 缺少最新搜尋結果或個人檔案樣本。
+  openSearch: 開啟最新搜尋結果
+  partial: 資料不完整
+  position: 相關性 $1 · 最新 $2
+  private: 受保護帳號不適用公開可見性檢查。
+  read: 讀取結果
+  reply: 回覆顯示與排序
+  replyGuide: 開啟原貼文，依序依相關性和最新時間查看回覆，每次捲動到底部。返回此頁比較已載入的直接回覆中的位置。
+  search: 搜尋建議和貼文
+  searchGuide: 載入「最新」結果後，在 X 搜尋框輸入 $1，等候建議出現，無需送出。返回此頁核對最多 20 則貼文。
+  searchMore: 可在「最新」頁面向下捲動，繼續尋找其他樣本
+  searchOpen: 已找到全部樣本，可能還有更多搜尋結果
+  self: （本人視角）
+  suggestion: 帳號搜尋建議
+  switch: 保留本頁，在 X 切換帳號後重新開啟同一項檢查，即可對照不同視角。本頁僅在記憶體中保留最近 12 次檢查。缺少結果或排序差異本身無法判定限流。
+  thread: 對話 $1
+  title: 搜尋與回覆可見性
+  unknownViewer: 檢視帳號未知
+  visible: 已找到
+  wait: 尚未收到有效資料。請載入 X 頁面後重新讀取。
 cleanup:
   actions: 貼文操作
   active: 選取的內容會立即隱藏。
@@ -522,6 +559,42 @@ common:
   settings: 設定
   showAll: 查看全部
   unknownSize: 大小未知
+diagnostics:
+  branch: 已展開獨立分頁分支
+  count: 直接回覆 $1 / 原貼文標示 $2
+  covered: 完整排名
+  different: 兩種排序的直接回覆 ID 集合不同。
+  end: X 已標記分頁結束
+  exclusive: 此排序獨有 $1 則
+  filteredDifferent: 排除疑似垃圾回覆摺疊區後 · 共同 $1 則 · 僅相關性 $2 則 · 僅最新 $3 則
+  filteredEmpty: 排除疑似垃圾回覆摺疊區後，已載入的清單中沒有剩餘回覆。
+  filteredHint: 保留來源未知的回覆。排名與完整性仍依原始清單判斷。
+  filteredSame: 排除疑似垃圾回覆摺疊區後，兩種排序剩餘的 $1 則回覆一致。
+  gap: 分頁游標不連續
+  limit: 已達收集上限
+  mainList: 主列表
+  mismatch: 數量不符
+  missingParent: 首頁缺少原貼文
+  module: 載入獨立回覆模組
+  more: 仍有下一頁游標
+  nested: 偵測到摺疊的巢狀回覆
+  noExcerpt: 暫無文字
+  noNested: 未偵測到摺疊的巢狀回覆
+  openReply: 查看回覆
+  otherCursor: 存在額外或無效的分頁游標
+  partial: 涵蓋不完整
+  recency: 最新
+  relevance: 相關性
+  restricted: 對話受限
+  scrolled: 已捲動到底
+  scrolledDifferent: 已捲動到底，但兩種排序傳回的回覆不同
+  spamSection: 疑似垃圾回覆摺疊區
+  title: 回覆診斷
+  unavailable: 暫無排序資料
+  unknown: 無明確分頁結束標記
+  unknownAuthor: 作者未知
+  unknownSource: 來源未知
+  unreadable: 貼文或游標無法解析
 download:
   again: 再次下載
   cancelMedia: 取消$1
@@ -625,6 +698,12 @@ filename:
   tooLong: 範本不能超過 160 個字元。
   unsafe: "範本不能包含路徑、控制字元或 \\ / : * ? \" < > |。"
   variables: 點選以插入變數
+followBack:
+  formerlyMutual: 曾互追，後取消追蹤
+  hint: 依完整同步記錄判斷。曾互追的使用者會單獨標示，其餘使用者需連續兩次未回追才會標為一直未回追。
+  neverObserved: 記錄期間一直未回追
+  title: 回追歷史
+  unknown: 未知
 gif:
   downloadGif: 下載 GIF
   downloadMp4: 下載 MP4
@@ -674,6 +753,28 @@ history:
   searchPlaceholder: 搜尋下載記錄…
   tab: 下載記錄
   video: 影片
+hybrid:
+  apiSearch: X API · 近期貼文
+  busy: 正在檢查…
+  compared: 已比對 $1 則回覆
+  confirm: 確認查詢 X API
+  cost: X 可能按量計費。本次最多 $1 次請求，每次最多 20 則，查詢近 7 天的貼文及樣本回覆。權杖僅傳送至 api.x.com，不儲存。此方式不檢查網頁搜尋建議和排序。
+  denied: 未取得 api.x.com 存取權限。
+  direct: 直接回覆
+  disable: 關閉並清除 API 檢查
+  empty: 沒有符合的樣本。請保留相關 X 分頁，或使用下方的手動補充檢查。
+  enable: 啟用官方 API 加強檢查
+  error: X API 請求失敗或傳回資料無效。
+  fee: 選用。X API 請求可能產生費用。
+  insufficient: 樣本不足
+  local: 彙整目前視窗中已開啟的 X 分頁近 15 分鐘載入的資料，不發送網路請求。
+  manual: 手動補充檢查
+  more: 還有更多結果，本次僅查詢第一頁。
+  order: 回覆排序
+  posts: 最新搜尋結果
+  rate: 已達 X API 請求頻率上限，請稍後重試。
+  returned: 傳回 $1 則，符合 $2 則個人檔案樣本
+  scan: 本機一鍵檢查
 image:
   download: 下載原圖
   failed: 無法取得圖片，請重新整理貼文後再試。
@@ -712,6 +813,7 @@ keywords:
   remove: 移除
   replace: 取代目前的規則、允許的帳號和比對選項？
   restore: 摺疊符合的回覆（$1）
+  rules: 回覆關鍵字規則
   sensitive: 區分大小寫
   show: 顯示全部符合的回覆（$1）
   spaces: 合併連續空白
@@ -764,6 +866,7 @@ player:
   readFailed: 讀取播放器設定失敗。
   rememberVolume: 記住音量和靜音狀態
   seek: 倒轉或快轉 5 秒
+  shortcutReference: 快速鍵一覽
   showToolsButton: 顯示播放器工具按鈕
   title: 影片播放器
   tools: 播放器工具
@@ -842,7 +945,7 @@ reading:
   off: 關閉
   posts: $1 則已讀貼文
   profile: 個人檔案
-  progressHint: 片長至少 30 秒的影片可續播。進度依 X 帳號在本機保留 90 天，自動播放預覽不記錄。
+  progressHint: 片長至少 30 秒的影片可續播。進度依 X 帳號在本機保留 90 天，自動播放預覽除外。
   restart: 從頭播放
   resume: 影片接續播放
   resumed: 已從 $1 繼續播放
@@ -852,6 +955,60 @@ reading:
   title: 瀏覽與閱讀
   unmark: 標記為未讀
   videos: $1 部影片
+relationships:
+  activity: 活動紀錄
+  add: 加入白名單
+  added: 新增追蹤
+  all: 全部
+  allowed: 白名單
+  badges: 顯示追蹤關係標記
+  changes: 變更記錄
+  clear: 清除此帳號的資料
+  confirmClear: 刪除此帳號的同步結果、白名單、變更記錄及取消追蹤記錄？
+  counts: 顯示跟隨者人數
+  display: X 顯示設定
+  empty: 目前頁面沒有符合條件的使用者，選擇「全部」可還原清單。
+  export: 匯出
+  exportFailed: 匯出失敗，請重試。
+  exportMatches: 將所有符合項目匯出為 $1
+  failed: 同步未完成，已保留原名單。請檢查登入狀態和追蹤人數後重試。
+  filter: 依追蹤關係篩選
+  filterHint: 在追蹤中、跟隨者、已認證跟隨者清單和使用者搜尋結果中，依你與對方的追蹤關係篩選。
+  followedBack: 對方回追
+  followers: 跟隨者人數
+  following: 全部追蹤
+  handle: 使用者名稱
+  hint: 在使用者頭像右下角顯示追蹤關係。
+  historyHint: 比較相鄰兩次完整同步，依偵測時間保留最近 1,000 筆變更。
+  incoming: 正在追蹤我
+  list: 追蹤名單
+  loaded: 人數僅統計目前頁面中的使用者。
+  loadedOnly: 僅統計已載入的使用者
+  manage: 追蹤名單管理
+  more: 載入更多
+  mutual: 互相追蹤
+  noChanges: 尚無變更記錄。首次同步只儲存目前名單。
+  noMatches: 沒有符合的使用者
+  order: 追蹤順序
+  outgoing: 未回追
+  remove: 移出白名單
+  removed: 已從追蹤名單移除
+  reverse: 反向排序
+  search: 搜尋暱稱或使用者名稱
+  selectMatches: 全選符合項目（$1）
+  selected: 已選 $1 人
+  showFilter: 顯示使用者清單篩選列
+  sort: 排序方式
+  space: 空間不足時自動隱藏人數。
+  stop: 取消同步
+  stoppedFollowing: 對方取消回追
+  summary: 已追蹤 $1 人 · 互相追蹤 $2 人 · 未回追 $3 人 · 關係未知 $4 人
+  sync: 完整同步
+  syncHint: 請登入 X 並保留設定頁，讓新分頁保持在前景。白名單僅從未回追名單中排除。
+  title: 追蹤關係
+  total: $1 位跟隨者
+  unknown: 關係未知
+  verified: 已認證
 replay:
   actualQuality: 下載畫質：$1
   assembling: 正在封裝 MP4…
@@ -930,6 +1087,7 @@ theme:
   blue: X 藍
   custom: 自訂 RGB 顏色
   description: 明暗跟隨 X 頁面或系統。
+  finishOrder: 完成排序
   green: 翠綠
   grok: Grok · 預設
   indigo: 靛藍
@@ -945,6 +1103,7 @@ theme:
   purple: 紫色
   readFailed: 無法讀取主題，可重新選擇並儲存。
   red: 紅色
+  reorder: 調整側欄順序
   resetOrder: 還原預設順序
   rgbHelp: '支援 rgb(29, 155, 240) 或 29, 155, 240，每個通道為 0–255 的整數。'
   rose: 玫紅
@@ -952,6 +1111,22 @@ theme:
   sectionOrder: 設定側欄
   teal: 青綠
   title: 外觀
+unfollow:
+  action: 批次取消追蹤
+  confirm: 將使用 @$1 在 X 上逐一取消追蹤以下 $2 人。請核對名單，停止操作不會復原已完成的變更。
+  failed: 失敗
+  first: 只選前 $1 人
+  history: 取消追蹤記錄
+  limit: 每批最多取消追蹤 $1 人
+  limited: 請求受限
+  progress: 已處理 $1 / $2 · 成功 $3 · 失敗或未確認 $4 · 略過 $5
+  refresh: 請先重新完整同步名單。
+  skipped: 已略過
+  stop: 停止
+  stopped: 批次取消追蹤已停止。請查看記錄並重新同步名單。
+  submit: 確認取消追蹤
+  success: 已取消追蹤
+  unconfirmed: 結果未確認
 video:
   downloadHls: 下載 HLS 影片
   hlsShort: 來源無法使用
@@ -1017,5 +1192,54 @@ videoTitle:
   test: 本機辨識測試
   text: 貼文內容
   title: 短劇智慧命名
+visibility:
+  abuse: 可能違反平台規則，影響內容散布。
+  adult: 可能含成人內容，推薦範圍和可查看年齡可能受限。
+  age: 年齡限制
+  alias: 本機帳號別名
+  amplify: 向非追蹤者推薦的範圍可能受限。
+  checks: 即時檢測
+  clear: 本月報告未列出標籤。
+  compare: 括號內為相對 $1（$2 則貼文）的變化量。
+  compromised: X 懷疑帳號遭盜用。
+  confirm: 刪除本機上的這份月報摘要？
+  coverage: 已知 $2 則，其中 $1 則有標記
+  days: 帳號 · $1 天
+  deleted: 已刪除摘要。
+  details: X 原文及影響說明
+  empty: 請在 X 個人檔案載入貼文後開啟此工具。若缺少資料，請重新載入個人檔案再試。
+  failed: 本機儲存空間不足或無法使用。
+  graduated: 已通過分階段存取檢查
+  guide: 從 X 下載 JSON 後在此選擇檔案（最大 2 MiB）。使用相同的本機別名比較不同月份。
+  history: 已儲存的報告
+  impersonation: 疑似冒充他人。
+  invalid: 請選擇有效的 Under the Hood 月報 JSON 檔案，最大 2 MiB。
+  legal: 法律或著作權限制，適用地區見 X 原文。
+  link: 疑似惡意連結，可能限制推薦。
+  local: 所有分析均在本機完成，僅保留你主動儲存的報告摘要。
+  no: 否
+  note: 最多統計 100 則，排除轉發。缺少欄位時顯示未知。分階段存取依 has_graduated_access 推測，僅憑頁面標記無法判定限流。
+  other: 此標籤的具體含義見 X 原文。
+  postSensitive: 敏感內容
+  posts: 貼文 · $1 則
+  profile: 個人檔案標記
+  protected: 貼文受保護
+  readonly: 帳號處於唯讀模式。
+  refresh: 重新整理
+  remove: 刪除摘要
+  replace: 覆蓋當月摘要
+  report: 月度報告
+  samples: 已載入的自行發布貼文 · $1 則
+  save: 儲存摘要
+  saved: 已儲存到本機。
+  sensitive: 帳號敏感標記
+  spam: 垃圾訊息，X 可能隱藏貼文。
+  spamRisk: 疑似垃圾訊息，可能影響推薦。
+  title: 帳號可見性
+  total: 報告包含 $1 則貼文
+  unknown: 未知
+  violence: 暴力內容可能觸發警告或限制推薦。
+  warning: 個人檔案警告
+  yes: 是
 welcome:
   intro: X 工具箱已安裝。重新整理已開啟的 X 頁面，即可開始。

@@ -93,3 +93,24 @@ test.each(['query', 'sendMessage'])(
     expect(state.requestError.value).toBe('')
   },
 )
+
+test.each([
+  ['https://x.com/Alice', 'alice'],
+  ['https://x.com/Alice/with_replies', 'alice'],
+  ['https://twitter.com/Alice/media', 'alice'],
+  ['https://x.com/home', undefined],
+  ['https://x.com/search?q=alice', undefined],
+  ['https://x.com/alice/status/123', undefined],
+  ['https://example.org/alice', undefined],
+] as const)('resolves popup profile actions for %s', async (url, profile) => {
+  tabs.query.mockResolvedValue([{ id: 1, url }])
+  tabs.sendMessage.mockResolvedValue({ posts: [], captureReady: true })
+  const { mount, scope, state } = createPopup()
+
+  try {
+    await mount()
+    expect(state.profile.value).toBe(profile)
+  } finally {
+    scope.stop()
+  }
+})

@@ -14,7 +14,9 @@ import {
   PanelRightClose,
   Play,
   Plus,
+  ScanEye,
   Sun,
+  Users,
 } from '@lucide/vue'
 import { useDark, useMounted } from '@vueuse/core'
 import { computed } from 'vue'
@@ -125,6 +127,8 @@ const tools = [
     icon: History,
     link: 'guide/getting-started#browsing-history',
   },
+  { key: 'visibility', icon: ScanEye, link: 'guide/visibility' },
+  { key: 'relationships', icon: Users, link: 'guide/relationships' },
   { key: 'reading', icon: BookOpen, link: 'guide/reading' },
   { key: 'archives', icon: Archive, link: 'guide/archives' },
   { key: 'player', icon: Play, link: 'guide/player' },

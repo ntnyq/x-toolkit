@@ -54,6 +54,7 @@ adStats:
   replies: 返信
   replyResponses: 投稿詳細の応答
   responses: タイムラインの応答
+  review: 一時表示と診断
   search: 検索結果
   searchResponses: 検索の応答
   session: 今回のセッション
@@ -93,7 +94,7 @@ archive:
   cancelHint: キャンセルすると再開できません。保存済みファイルは残ります。
   cancelled: キャンセル済み
   check: ファイルを確認
-  choose: X の ZIP または展開したフォルダーを選択します。アカウント、投稿と関連メディアのみを読み込みます。保存完了までページを閉じないでください。
+  choose: X の ZIP または展開先から、アカウント情報、投稿、関連メディアのみを読み込みます。保存完了までタブを閉じないでください。
   clear: 絞り込みを解除
   close: 閉じる
   closed: 対象の X プロフィールで投稿の読み込みを待ち、再度保存画面を開いてください。
@@ -130,6 +131,7 @@ archive:
   help: 使い方
   history: 保存履歴
   import: 一覧を開く（読み取り専用）
+  importFromDevice: この端末から読み込む
   importLocal: インポート開始
   increment: 差分アーカイブを作成
   incremental: 前回の保存以降
@@ -412,6 +414,41 @@ changelog:
       timelineDownloadButtons: 新しい X のタイムラインでダウンロードボタンが表示されない、または位置がずれる問題と、一部の動画の読み込み後もボタンが「メディアを検出」のままになる問題を修正しました。
   title: 更新履歴
   view: 更新履歴を見る
+checks:
+  absent: 両方の一覧にありません。削除や非表示を確認してください。
+  clear: 確認結果を消去
+  closed: タブが利用できないため、前回の結果を保持します。
+  compare: '@$1 と比較した読み込み済みの結果の差異 · $2 件'
+  details: 対象の投稿を表示
+  end: 末尾まで取得
+  foundLatest: 最新順で確認。関連度順はデータ不足です。
+  hits: 対象 $2 件中 $1 件を確認
+  initial: 初期データで確認しました。並び順は不明です。
+  latestOnly: 最新順でのみ確認。順位に差がある可能性があります。
+  loadedPosition: 読み込み済みの返信のみ · 関連度 $1 · 最新 $2
+  lower: 関連度順で下位に表示
+  missing: 読み込み済みの結果にありません
+  noReplies: 返信の例がありません。プロフィールの「返信」を読み込み、プロフィールのフラグを更新してください。
+  noSearch: 最新の検索結果または投稿が不足しています。
+  openSearch: 最新の検索結果を開く
+  partial: データ不足
+  position: 関連度順 $1 · 最新順 $2
+  private: 非公開アカウントは対象外です。
+  read: 結果を読み込む
+  reply: 返信の表示と順序
+  replyGuide: 元の投稿を開き、関連度順、最新順でそれぞれ最後までスクロールして戻ります。読み込んだ直接の返信内の位置を比較します。
+  search: 検索候補と投稿
+  searchGuide: 「最新」を読み込んでから X の検索欄に $1 と入力し、検索せず候補を待ってここに戻ります。最大 20 件の投稿を照合します。
+  searchMore: 「最新」を下にスクロールして残りの投稿を確認してください
+  searchOpen: 対象の投稿はすべて見つかりました。検索結果はさらに続く場合があります
+  self: （本人）
+  suggestion: アカウント候補
+  switch: このページを開いたまま X でアカウントを切り替え、同じ確認を繰り返して比較します。直近 12 件はメモリ内だけに保持します。結果の欠落や順位差だけでは表示制限を判定できません。
+  thread: 会話 $1
+  title: 検索と返信の表示状況
+  unknownViewer: 閲覧アカウント不明
+  visible: 確認済み
+  wait: 有効なデータがありません。X のページを読み込んでから再度お試しください。
 cleanup:
   actions: ポストの操作
   active: 選択した項目はすぐに非表示になります。
@@ -522,6 +559,42 @@ common:
   settings: 設定
   showAll: すべて表示
   unknownSize: サイズ不明
+diagnostics:
+  branch: 別のページ分岐を展開
+  count: 直接返信 $1 / 投稿の表示件数 $2
+  covered: 全体の順位
+  different: 並び順によって直接返信の ID が異なります。
+  end: X が末尾を通知
+  exclusive: この順序のみ $1 件
+  filteredDifferent: スパムの可能性がある返信欄を除外後 · 共通 $1 件 · 関連度順のみ $2 件 · 新着順のみ $3 件
+  filteredEmpty: スパムの可能性がある返信欄を除くと、取得済みの返信は残りません。
+  filteredHint: 出所不明の返信は残します。順位と網羅性は元の一覧で判定します。
+  filteredSame: スパムの可能性がある返信欄を除外後、残りの $1 件は両方の一覧で一致します。
+  gap: ページの連続性が途切れました
+  limit: 取得上限に到達
+  mainList: 通常の一覧
+  mismatch: 件数の不一致
+  missingParent: 最初のページに元の投稿なし
+  module: 個別の返信モジュールを取得
+  more: 次ページのカーソルあり
+  nested: 折りたたまれた返信あり
+  noExcerpt: 本文なし
+  noNested: 折りたたまれた返信は未検出
+  openReply: 返信を表示
+  otherCursor: 追加または無効なカーソル
+  partial: 一部のみ取得
+  recency: 新着順
+  relevance: 関連度順
+  restricted: 会話に制限あり
+  scrolled: 末尾までスクロール済み
+  scrolledDifferent: 両方とも末尾までスクロールしましたが、返信の内容が異なります
+  spamSection: スパムの可能性がある返信欄
+  title: 返信の診断
+  unavailable: 並び順のデータなし
+  unknown: 末尾の通知なし
+  unknownAuthor: 投稿者不明
+  unknownSource: 出所不明
+  unreadable: 投稿またはカーソルを解析できません
 download:
   again: もう一度ダウンロード
   cancelMedia: $1 をキャンセル
@@ -625,6 +698,12 @@ filename:
   tooLong: テンプレートは 160 文字以内で入力してください。
   unsafe: "パス、制御文字、次の記号は使用できません：\\ / : * ? \" < > |"
   variables: 変数を挿入
+followBack:
+  formerlyMutual: 相互フォロー後に解除
+  hint: 完全同期の記録に基づきます。以前相互フォローだった場合を除き、2 回連続でフォローバックがない場合に判定します。
+  neverObserved: 記録期間中はフォローバックなし
+  title: フォローバック履歴
+  unknown: 不明
 gif:
   downloadGif: GIF をダウンロード
   downloadMp4: MP4 をダウンロード
@@ -674,6 +753,28 @@ history:
   searchPlaceholder: 履歴を検索…
   tab: 履歴
   video: 動画
+hybrid:
+  apiSearch: X API · 最近の投稿
+  busy: 確認中…
+  compared: 比較した返信 · $1 件
+  confirm: X API の照会を実行
+  cost: X で料金が発生する場合があります。最大 $1 回、各 20 件まで、過去 7 日間の投稿と対象の返信を検索します。トークンは api.x.com にのみ送信し、保存しません。ウェブの検索候補や順位は対象外です。
+  denied: api.x.com へのアクセスが許可されていません。
+  direct: 直接の返信
+  disable: API の確認を停止して消去
+  empty: 一致するデータがありません。対象の X タブを開いたままにするか、下の手動確認を使ってください。
+  enable: X API での確認を有効化
+  error: X API の照会に失敗したか、応答が無効です。
+  fee: 任意。X API の利用には料金が発生する場合があります。
+  insufficient: データ不足
+  local: このウィンドウで開いている X タブの直近 15 分間のデータを使います。新たな通信は行いません。
+  manual: 手動で追加確認
+  more: 続きがあります。最初のページのみ取得しました。
+  order: 返信の順序
+  posts: 最新の検索結果
+  rate: X API の利用制限に達しました。時間をおいてお試しください。
+  returned: 取得 $1 件 · プロフィールと一致 $2 件
+  scan: 端末内で一括確認
 image:
   download: 原寸画像を保存
   failed: 画像を取得できません。ポストを再読み込みして再試行してください。
@@ -712,6 +813,7 @@ keywords:
   remove: 削除
   replace: 現在のルール、許可リスト、照合設定を置き換えますか？
   restore: 一致する返信を折りたたむ（$1）
+  rules: 返信のキーワードルール
   sensitive: 大文字と小文字を区別
   show: 一致する返信をすべて表示（$1）
   spaces: 連続する空白をまとめる
@@ -764,6 +866,7 @@ player:
   readFailed: プレーヤー設定を読み込めませんでした。
   rememberVolume: 音量とミュートを記憶する
   seek: 5 秒戻る・進む
+  shortcutReference: ショートカット一覧
   showToolsButton: ツールボタンを表示
   title: 動画プレーヤー
   tools: プレーヤーツール
@@ -842,7 +945,7 @@ reading:
   off: オフ
   posts: 既読 $1 件
   profile: プロフィール
-  progressHint: 30 秒以上の動画の再生位置を X アカウントごとに端末に 90 日間保存します。自動再生のプレビューは対象外です。
+  progressHint: 30 秒以上の動画が対象です。再生位置は X アカウント別に端末に 90 日間保存し、自動再生のプレビューは除きます。
   restart: 最初から再生
   resume: 続きから再生
   resumed: $1 から再開しました
@@ -852,6 +955,60 @@ reading:
   title: 閲覧と既読
   unmark: 未読にする
   videos: 動画 $1 件
+relationships:
+  activity: 履歴
+  add: 許可リストに追加
+  added: フォロー開始
+  all: すべて
+  allowed: 許可リスト
+  badges: フォロー関係のバッジを表示
+  changes: 変更履歴
+  clear: このアカウントのデータを消去
+  confirmClear: このアカウントの同期結果、許可リスト、変更履歴、フォロー解除履歴を削除しますか？
+  counts: フォロワー数を表示
+  display: X での表示
+  empty: 該当するユーザーがいません。「すべて」で一覧に戻れます。
+  export: エクスポート
+  exportFailed: 出力できませんでした。再試行してください。
+  exportMatches: 検索結果をすべて $1 で出力
+  failed: 同期が完了しなかったため前回の結果を保持しました。ログイン状態とフォロー数を確認して再試行してください。
+  filter: フォロー関係で絞り込む
+  filterHint: フォロー中、フォロワー、認証済みフォロワーの一覧とユーザー検索結果を、自分とのフォロー関係で絞り込めます。
+  followedBack: フォローバックされました
+  followers: フォロワー数
+  following: フォロー中
+  handle: ユーザー名
+  hint: プロフィール画像の右下に表示します。
+  historyHint: 前回の全件同期と比較し、検出時刻順に最新 1,000 件の変更を保存します。
+  incoming: フォローされています
+  list: フォロー中
+  loaded: 人数は現在のページにあるユーザーのみの集計です。
+  loadedOnly: 読み込み済みのみ
+  manage: フォロー管理
+  more: さらに表示
+  mutual: 相互フォロー
+  noChanges: 変更はありません。初回同期では一覧だけを保存します。
+  noMatches: 該当するアカウントはありません
+  order: フォロー順
+  outgoing: フォローバックなし
+  remove: 許可リストから削除
+  removed: フォロー一覧から削除
+  reverse: 順序を反転
+  search: 名前またはユーザー名で検索
+  selectMatches: 検索結果をすべて選択（$1）
+  selected: $1 件選択中
+  showFilter: ユーザー一覧のフィルターを表示
+  sort: 並べ替え
+  space: スペースが足りない場合は自動的に非表示になります。
+  stop: 同期を中止
+  stoppedFollowing: フォローを解除されました
+  summary: フォロー中 $1 件・相互フォロー $2 件・フォローバックなし $3 件・関係不明 $4 件
+  sync: 全件同期
+  syncHint: X にログインし、設定を開いたまま新しいタブを前面に置いてください。許可リストはフォローバックのない一覧のみから除外されます。
+  title: フォロー関係
+  total: フォロワー $1 人
+  unknown: 関係不明
+  verified: 認証済み
 replay:
   actualQuality: ダウンロード画質：$1
   assembling: MP4 に変換中…
@@ -930,6 +1087,7 @@ theme:
   blue: X ブルー
   custom: カスタム RGB カラー
   description: パネルは X、拡張ページはシステムの外観に合わせます。
+  finishOrder: 完了
   green: グリーン
   grok: Grok · 標準
   indigo: インディゴ
@@ -945,6 +1103,7 @@ theme:
   purple: パープル
   readFailed: テーマを読み込めませんでした。選び直して保存できます。
   red: レッド
+  reorder: サイドバーを並べ替え
   resetOrder: 既定の順序に戻す
   rgbHelp: 'rgb(29, 155, 240) または 29, 155, 240 を入力。各値は 0〜255 の整数です。'
   rose: ローズ
@@ -952,6 +1111,22 @@ theme:
   sectionOrder: 設定のサイドバー
   teal: ティール
   title: 外観
+unfollow:
+  action: 一括フォロー解除
+  confirm: '@$1 で以下の $2 人のフォローを X 上で順番に解除します。対象を確認してください。停止しても完了した操作は元に戻りません。'
+  failed: 失敗
+  first: 先頭の $1 件のみ選択
+  history: フォロー解除履歴
+  limit: 一度にフォロー解除できるのは $1 件までです
+  limited: リクエスト制限
+  progress: 処理済み $1 / $2 · 成功 $3 · 失敗または未確認 $4 · スキップ $5
+  refresh: 先に一覧を再同期してください。
+  skipped: スキップ
+  stop: 停止
+  stopped: 処理を停止しました。履歴を確認し、一覧を再同期してください。
+  submit: フォロー解除を確定
+  success: 解除済み
+  unconfirmed: 結果未確認
 video:
   downloadHls: HLS 動画をダウンロード
   hlsShort: 取得元が見つかりません
@@ -1017,5 +1192,54 @@ videoTitle:
   test: 端末内で認識をテスト
   text: 投稿本文
   title: ショートドラマの自動命名
+visibility:
+  abuse: 規約違反の疑いにより表示範囲に影響する場合があります。
+  adult: 成人向けの可能性があり、年齢やおすすめの対象が制限される場合があります。
+  age: 年齢制限
+  alias: ローカルのアカウント別名
+  amplify: フォロワー以外へのおすすめが制限される場合があります。
+  checks: プロフィールと確認
+  clear: 今月のラベルはありません。
+  compare: 括弧内は $1（$2 件）からの増減です。
+  compromised: アカウントの不正利用が疑われています。
+  confirm: この端末からこの月の概要を削除しますか？
+  coverage: 判定可能な $2 件中 $1 件
+  days: アカウント · $1 日
+  deleted: 概要を削除しました。
+  details: X の説明と影響の原文
+  empty: X のプロフィールで投稿を読み込んでから開いてください。データがない場合はプロフィールを再読み込みしてください。
+  failed: ローカルストレージが利用できないか、空き容量が不足しています。
+  graduated: 段階的アクセス許可
+  guide: X からダウンロードした JSON（最大 2 MiB）を選択します。同じ別名で月ごとに比較できます。
+  history: 保存したレポート
+  impersonation: なりすましの疑いがあります。
+  invalid: 有効な Under the Hood 月次 JSON（最大 2 MiB）を選択してください。
+  legal: 法令または著作権による制限です。対象地域は X の原文をご覧ください。
+  link: 有害なリンクの疑いでおすすめが制限される場合があります。
+  local: 解析はこの端末内で行い、保存したレポートの概要だけを保持します。
+  no: いいえ
+  note: リポストを除く最大 100 件を集計します。欠落は不明と表示します。段階的アクセスは has_graduated_access からの推定で、これらの情報だけでは表示制限を判定できません。
+  other: このラベルは X の説明をご覧ください。
+  postSensitive: センシティブな内容
+  posts: 投稿 · $1 件
+  profile: プロフィールのフラグ
+  protected: ポストを非公開
+  readonly: アカウントは読み取り専用です。
+  refresh: 更新
+  remove: 概要を削除
+  replace: 同月の概要を上書き
+  report: 月次レポート
+  samples: 読み込んだ本人の投稿 · $1 件
+  save: 概要を保存
+  saved: この端末に保存しました。
+  sensitive: センシティブなアカウント
+  spam: スパムとして投稿が非表示になる場合があります。
+  spamRisk: スパムの疑いによりおすすめが制限される場合があります。
+  title: アカウントの表示状況
+  total: 対象の投稿 $1 件
+  unknown: 不明
+  violence: 暴力的な内容には警告やおすすめの制限が適用される場合があります。
+  warning: プロフィールの警告
+  yes: はい
 welcome:
   intro: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。

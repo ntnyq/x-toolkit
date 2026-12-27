@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { effectScope, shallowRef } from 'vue'
+import { browser } from '#imports'
 import { observeReading } from '~/entrypoints/content/reading'
 import { getReadingSource } from '~/features/browsing/model'
 import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
@@ -124,5 +125,10 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
   scan()
   expect(node.dataset).toEqual({})
   scope.stop()
-  invalidate()
+  vi.mocked(browser.storage.onChanged.removeListener).mockImplementationOnce(
+    () => {
+      throw new Error('Extension context invalidated.')
+    },
+  )
+  expect(invalidate).not.toThrow()
 })

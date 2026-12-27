@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { readAccountFlags, readSample } from '~/features/visibility/profile'
 import {
   ArchivePostSchema,
   ArchiveProfileSchema,
@@ -167,6 +168,11 @@ export function extractProfileAndPosts(payload: unknown, route: string) {
   const instructions = readField(timeline, 'instructions')
   const posts: ArchivePost[] = []
 
+  const observations = new Map<
+    string,
+    { author: unknown; sample: ReturnType<typeof readSample> }
+  >()
+
   function take(content: unknown) {
     if (
       readField(content, 'promotedMetadata')
@@ -184,13 +190,20 @@ export function extractProfileAndPosts(payload: unknown, route: string) {
       return
     }
 
-    const post = parseTweet(
+    const raw =
       readField(item, 'tweet_results', 'result')
-        ?? readField(item, 'tweet_result', 'result'),
-    )
+      ?? readField(item, 'tweet_result', 'result')
+    const post = parseTweet(raw)
 
     if (post && post.author.toLowerCase() === route) {
       posts.push(post)
+
+      if (post.kind !== 'repost' && observations.size < 100) {
+        observations.set(post.id, {
+          author: readField(unwrap(raw), 'core', 'user_results', 'result'),
+          sample: readSample(post.id, raw),
+        })
+      }
     }
   }
 
@@ -250,8 +263,18 @@ export function extractProfileAndPosts(payload: unknown, route: string) {
     return
   }
 
+  const owned = posts.filter(post => post.userId === profile.output.userId)
+  const results = owned
+    .flatMap(post => observations.get(post.id) ?? [])
+    .slice(0, 100)
+
   return {
     profile: profile.output,
-    posts: posts.filter(post => post.userId === profile.output.userId),
+    signals: {
+      ...readAccountFlags(results[0]?.author),
+      ...readAccountFlags(user),
+      samples: results.map(result => result.sample),
+    },
+    posts: owned,
   }
 }

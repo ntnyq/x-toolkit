@@ -1,5 +1,6 @@
 import {
   ArrowLeftIcon,
+  BookOpenIcon,
   CheckIcon,
   ChevronDownIcon,
   CircleHelpIcon,
@@ -24,6 +25,7 @@ import {
   Settings2Icon,
   Trash2Icon,
   TriangleAlertIcon,
+  UsersIcon,
   VideoOffIcon,
   XIcon,
 } from '@lucide/vue'
@@ -35,6 +37,7 @@ import type { IconName } from '../types/icon'
 export const ICONS = {
   alert: TriangleAlertIcon,
   back: ArrowLeftIcon,
+  book: BookOpenIcon,
   check: CheckIcon,
   chevronDown: ChevronDownIcon,
   clock: ClockIcon,
@@ -64,6 +67,7 @@ export const ICONS = {
   search: SearchIcon,
   settings: Settings2Icon,
   trash: Trash2Icon,
+  users: UsersIcon,
   video: FilmIcon,
   videoOff: VideoOffIcon,
 } satisfies Record<IconName, typeof DownloadIcon>

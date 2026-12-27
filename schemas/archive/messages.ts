@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { SignalsSchema } from '~/features/visibility/profile'
 import { ImageUrlSchema } from '~/schemas/shared/media'
 import {
   ArchiveMediaFormatSchema,
@@ -34,6 +35,7 @@ export const Binding = v.object({
 export const CapturedProfile = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
   type: v.literal('profile'),
+  signals: v.optional(SignalsSchema),
   route: v.string(),
   profile: ArchiveProfileSchema,
   posts: v.pipe(v.array(ArchivePostSchema), v.maxLength(100)),

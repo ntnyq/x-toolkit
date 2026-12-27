@@ -2,6 +2,8 @@
 
 Turn on **Mark read posts** in **Settings → Browsing and reading**. This feature is off by default. It starts with Home and Lists. You can also select Search, Profiles, Bookmarks and Post details individually.
 
+Use the four switches at the top to enable features independently. Read markers, duplicate filtering and reader mode show their settings when enabled. You can edit reply keyword rules at any time.
+
 If you enable the reader or a filter after X loads the page, reload the page to make previously loaded post details available.
 
 ![Read markers, dwell time and page selection](/screenshots/en/reading.webp)

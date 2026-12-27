@@ -26,6 +26,7 @@ test('storage changes override an in-flight snapshot with normalized values and 
   }
 
   using _imports = vi.doMock('#imports', () => ({
+    browser: { storage },
     storage,
   }))
   stubGlobals({ shallowRef, readonly, onScopeDispose })

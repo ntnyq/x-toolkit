@@ -6,7 +6,7 @@ import type { MediaPost } from '~/types/video'
 /**
  * Public GraphQL result fields observed in X's initial and streamed page data.
  */
-const PUBLIC_RESULT_KEYS = [
+export const PUBLIC_RESULT_KEYS = [
   'tweet_result_by_rest_id',
   'threaded_conversation_with_injections_v2',
   'user_result_by_screen_name',
