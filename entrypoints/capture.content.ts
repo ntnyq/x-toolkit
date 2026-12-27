@@ -24,6 +24,7 @@ import {
   findViewer,
 } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/duplicates'
+import { readPostAuthor } from '~/features/notes/authors'
 import { readReaderPost } from '~/features/reader/posts'
 import {
   parseFollowingPage,
@@ -51,6 +52,7 @@ import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
 import { observeEmbeddedPosts } from './content/embeddedPosts'
 import type { TimelineIdentity } from '~/features/browsing/duplicates'
+import type { PostAuthor } from '~/features/notes/authors'
 import type { ReaderPost } from '~/features/reader/posts'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
@@ -448,6 +450,7 @@ export default defineContentScript({
         }
       }
 
+      const authors: PostAuthor[] = []
       const readerPosts: ReaderPost[] = []
       const identities: TimelineIdentity[] = []
       const timeline =
@@ -457,17 +460,22 @@ export default defineContentScript({
       const detail = path.endsWith('/TweetDetail')
       const captureIdentities =
         timeline && (detail ? repliesEnabled : duplicatesEnabled)
-      const readerSource =
-        readerEnabled
-        && (timeline
-          || /\/(?:TweetResultByRestId|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks)$/.test(
-            path,
-          ))
+      const publicPosts =
+        timeline
+        || /\/(?:TweetResultByRestId|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks)$/.test(
+          path,
+        )
       const posts = extractMediaPosts(
         payload,
-        captureIdentities || readerSource
+        publicPosts
           ? tweet => {
-              if (readerSource) {
+              const author = readPostAuthor(tweet)
+
+              if (author) {
+                authors.push(author)
+              }
+
+              if (readerEnabled) {
                 const post = readReaderPost(tweet)
 
                 if (post) {
@@ -487,6 +495,18 @@ export default defineContentScript({
             }
           : undefined,
       )
+
+      // Match the batch limit validated by the isolated post author receiver.
+      for (let i = 0; i < authors.length; i += 100) {
+        window.postMessage(
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: 'post-authors',
+            items: authors.slice(i, i + 100),
+          },
+          location.origin,
+        )
+      }
 
       // Long notes can exceed the preview limit by orders of magnitude.
       // Use smaller batches than the metadata-only timeline bridge.

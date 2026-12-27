@@ -34,6 +34,7 @@ Click the clock icon to find a post by author or date and reopen it on X. You ca
 
 - [Choose video quality, save covers or download a batch](./downloads.md).
 - [Archive posts from a profile](./archives.md) and browse them offline.
+- [Private notes](./notes.md) — Record who people are, why you follow them and their groups.
 - [Read long posts and threads, mark read posts, filter timeline duplicates and filter replies by keyword](./reading.md).
 - [Post links](./reading.md#share-links).
 - [See player shortcuts](./player.md#shortcuts).

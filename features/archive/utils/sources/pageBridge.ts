@@ -145,8 +145,13 @@ export function observeProfile(ctx: ContentScriptContext) {
       accept(parsed.output)
     }
   })
-  ctx.addEventListener(window, 'wxt:locationchange', () => {
-    if (!getCurrentProfile()) {
+  ctx.addEventListener(window, 'wxt:locationchange', event => {
+    // Drop the previous identity before a profile shortcut can reuse a stale ID.
+    if (
+      !profile
+      || profile.author.toLowerCase()
+        !== extractProfileHandleFromUrl(event.newUrl.href)
+    ) {
       detach()
     }
   })

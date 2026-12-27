@@ -333,8 +333,12 @@ async function createContent(
 
       return panelProps
     },
-    navigate() {
-      events.dispatchEvent(new Event('wxt:locationchange'))
+    navigate(path = '/home') {
+      events.dispatchEvent(
+        Object.assign(new Event('wxt:locationchange'), {
+          newUrl: new URL(path, location.href),
+        }),
+      )
     },
     attached,
     scan,
@@ -697,3 +701,17 @@ test.for([false, true])(
     expect(content.attached.size).toBe(1)
   },
 )
+
+test('profile shortcuts follow each navigation destination before location updates', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  content.navigate('/Alice')
+  expect(content.panel()['profile']).toBe('alice')
+  content.navigate('/Bob/media')
+  expect(content.panel()['profile']).toBe('bob')
+  content.navigate('/home')
+  expect(content.panel()['profile']).toBeUndefined()
+})

@@ -17,6 +17,7 @@ import {
   InfoIcon,
   KeyboardIcon,
   ListFilterIcon,
+  NotebookPenIcon,
   PaletteIcon,
   PauseIcon,
   PlayIcon,
@@ -60,6 +61,7 @@ export const ICONS = {
    */
   list: ListFilterIcon,
   more: EllipsisIcon,
+  note: NotebookPenIcon,
   palette: PaletteIcon,
   pause: PauseIcon,
   play: PlayIcon,

@@ -845,6 +845,30 @@ keywords:
   text: 回复正文
   title: 评论区关键词过滤
   word: 完整单词
+notes:
+  account: X 账号
+  all: 全部分组
+  confirm: 确定删除 @$1 的整条备注及其分组信息吗？
+  conflict: 其他标签页已更改这条备注。请复制草稿后重新打开。
+  delete: 删除
+  empty: 暂无私人备注
+  groups: 自定义分组
+  groupsHint: 多个分组用逗号分隔
+  identity: 账号身份
+  identityHint: 例如，开源项目维护者
+  limits: 最多 $1 个分组，每组名称最多 $2 个字符。
+  open: '@$1 的私人备注'
+  owner: 仅保存在本机 @$1 的备注中。至少填写一项。
+  privacy: 备注仅保存在当前浏览器配置文件中。能使用此配置文件的人都可以查看。
+  readError: 无法读取备注。
+  reason: 关注原因
+  reasonHint: 为什么关注这个账号？
+  save: 保存
+  search: 搜索用户名、身份、关注原因或分组
+  start: 在时间线、个人主页或用户悬停卡片中，点击账号旁的笔记本图标即可查看和编辑私人备注。也可以从已同步的关注名单添加备注。
+  title: 私人备注
+  unavailable: 未识别到登录账号或目标用户。请在普通窗口登录并刷新该用户的主页后重试。
+  writeError: 备注更新失败，请重试。
 page:
   connectionUnavailable: 暂未连接页面
   detect: 检测媒体

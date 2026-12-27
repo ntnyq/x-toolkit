@@ -845,6 +845,30 @@ keywords:
   text: Reply text
   title: Filter replies by keyword
   word: Whole word
+notes:
+  account: X account
+  all: All groups
+  confirm: Delete the entire note for @$1, including its groups?
+  conflict: Another tab changed this note. Copy your draft and reopen the note.
+  delete: Delete
+  empty: No private notes yet
+  groups: Groups
+  groupsHint: Separate groups with commas
+  identity: Account identity
+  identityHint: e.g. Open source maintainer
+  limits: Up to $1 groups, $2 characters per group.
+  open: Private note for @$1
+  owner: Saved locally for @$1. Fill in any field.
+  privacy: Notes stay in this browser profile. Anyone with access to it can read them.
+  readError: Could not load notes.
+  reason: Reason for following
+  reasonHint: What made you follow this account?
+  save: Save
+  search: Search handles, identities, reasons or groups
+  start: On the timeline, a profile or a hover card, select the notebook next to the account to view or edit a private note. You can also add notes from your synced following list.
+  title: Private notes
+  unavailable: Could not verify both accounts. Sign in and reload the profile in a regular window, then try again.
+  writeError: Could not update the note. Try again.
 page:
   connectionUnavailable: Page unavailable
   detect: Find media

@@ -43,6 +43,7 @@
 - 🗂️ **主页归档** — 按日期和媒体类型筛选帖子，导出索引后离线浏览。
 - 👁️ **[账号可见性](https://x-toolkit-docs.ntnyq.dev/zh/guide/visibility)** — 在本机一键检测搜索与回复可见性，支持手动补充、可选的官方 API 查询和月报对比。
 - 👥 **[关注关系](https://x-toolkit-docs.ntnyq.dev/zh/guide/relationships)** — 在帖子、引用帖、用户列表和悬停资料卡中查看关注关系和粉丝数。支持按关注关系筛选用户列表。完整同步关注名单后，可筛选和排序名单，批量管理白名单，查看关系变化，并导出 CSV 或 JSON。可核对名单后批量取关未回关用户，每次最多 10 人。未回关名单支持按回关历史筛选。
+- 📝 **[私人备注](https://x-toolkit-docs.ntnyq.dev/zh/guide/notes)** — 在时间线、个人主页和用户悬停卡片中查看和编辑账号身份、关注原因和自定义分组。
 - 🔗 **[分享帖子链接](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#share-links)** — 从帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown、FXTwitter 或 VXTwitter 链接。
 - 📖 **[浏览与阅读](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading)** — 全屏阅读长帖和串帖，标记已读帖子，在首页和列表折叠重复内容，在帖子详情页按关键词过滤回复。
 - 🎛️ **[视频播放器](https://x-toolkit-docs.ntnyq.dev/zh/guide/player)** — 从上次观看位置续播，设置默认倍速，记住音量和静音状态。用快捷键切换画中画、截图或下载当前视频。

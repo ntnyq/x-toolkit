@@ -1594,3 +1594,18 @@ test('rejects reply progress outside the matching normal X top frame', async () 
   ).toBeUndefined()
   expect(browser.storage.local.set).not.toHaveBeenCalled()
 })
+
+test('opens only a fixed profile note route without forwarding private data', async () => {
+  const background = await createBackground()
+  const message = { type: 'open-profile-note', author: 'Alice' }
+  const sender = { id: 'test', url: 'https://x.com/Alice', tab: { id: 7 } }
+
+  expect(await background.send(message, sender)).toEqual({ ok: true })
+  await background.send({ ...message, author: '../home' }, sender)
+  await background.send({ ...message, reason: 'private' }, sender)
+  await background.send(message, { ...sender, id: 'other' })
+  await background.send(message, { ...sender, tab: { id: 7, incognito: true } })
+  expect(background.openedUrls).toEqual([
+    'chrome-extension://test/options.html#notes/7/Alice',
+  ])
+})

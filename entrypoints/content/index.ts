@@ -12,6 +12,7 @@ import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/duplicates'
+import { NoteFrameRequestSchema } from '~/features/notes/frame'
 import { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
 import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
 import { observeFollowing } from '~/features/relationships/followingBridge'
@@ -40,6 +41,7 @@ import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
 import { observeDuplicates, observeTimelineIdentities } from './duplicates'
 import { PUBLIC_RESULT_KEYS } from './embeddedPosts'
+import { createPageNotes } from './notes'
 import { createPageMedia } from './pageMedia'
 import { observePlayerControls } from './playerControls'
 import { createReaderCache, observeReader } from './reader'
@@ -74,6 +76,9 @@ export default defineContentScript({
     const unfollow = observeUnfollow(ctx)
     const archive = observeProfile(ctx)
     let viewer: ReturnType<typeof observeBrowsingHistory> | undefined
+    const notes = browser.extension?.inIncognitoContext
+      ? undefined
+      : createPageNotes(ctx, () => viewer?.(), archive.getCurrentProfile)
     const target = getCheck(globalThis.location?.href)
     const initialTarget = getInitialTarget(globalThis.location?.href)
     let capturedInitial = false
@@ -236,6 +241,7 @@ export default defineContentScript({
           settings.observing.value,
         ),
       tweet => {
+        notes?.captureTweet(tweet)
         cache.capture(tweet)
 
         if (
@@ -403,6 +409,12 @@ export default defineContentScript({
         return
       }
 
+      if (!sender.tab && v.is(NoteFrameRequestSchema, message)) {
+        respond(notes?.handleFrame(message) ?? null)
+
+        return
+      }
+
       if (
         unfollow
         && sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
@@ -469,6 +481,18 @@ export default defineContentScript({
           === browser.runtime.getURL('/visibility.html')
       ) {
         respond(archive.getVisibility())
+
+        return
+      }
+
+      if (
+        sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
+        && v.is(v.strictObject({ type: v.literal('get-note-target') }), message)
+      ) {
+        const account = viewer?.()
+        const profile = archive.getCurrentProfile()
+
+        respond(account && profile ? { ...account, ...profile } : null)
 
         return
       }
@@ -676,6 +700,7 @@ export default defineContentScript({
     )
 
     if (viewer) {
+      scope.run(() => notes?.mount(pageMedia))
       scope.run(() =>
         observeDuplicates(
           ctx,
@@ -711,7 +736,7 @@ export default defineContentScript({
       return
     }
 
-    ctx.addEventListener(window, 'wxt:locationchange', () => {
+    ctx.addEventListener(window, 'wxt:locationchange', event => {
       if (
         settings.preferences.value.enabled
         || readingSettings.preferences.value.reader
@@ -719,7 +744,8 @@ export default defineContentScript({
         pageMedia.scan()
       }
 
-      route.value = extractProfileHandleFromUrl(globalThis.location?.href)
+      // Navigation API events precede the address bar update on same-document visits.
+      route.value = extractProfileHandleFromUrl(event.newUrl.href)
       selection.value = undefined
     })
   },

@@ -8,6 +8,7 @@ import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
+import NoteButton from '~/features/notes/NoteButton.vue'
 import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
 import { useCurrentTabMedia } from './useCurrentTabMedia'
 
@@ -33,6 +34,10 @@ provideOverlayTarget(overlayRef)
     class="max-h-150 w-full max-w-[100vw] flex flex-col overflow-hidden bg-background text-foreground font-sans"
   >
     <SurfaceHeader :title="i18n.t('extension.name')">
+      <NoteButton
+        v-if="profile"
+        :profile
+      />
       <VisibilityButton v-if="profile" />
       <BrowsingHistoryButton />
       <ArchiveButton :profile />

@@ -471,3 +471,20 @@ changes:
       - features/media-selection/components/MediaPostCard.vue
       - features/browsing-history/components/HistoryItem.vue
     commits: []
+  - id: private-profile-notes
+    type: changelog.feature
+    messages:
+      en: View and edit private notes from the timeline, profiles, user hover cards and your synced following list. Record who someone is and why you follow them, then search your notes or filter by custom group. Notes stay on this device, separate for each X account.
+      zh_CN: 可在时间线、个人主页、用户悬停卡片和已同步的关注名单中查看和编辑私人备注，记录账号身份和关注原因，按关键词搜索或按自定义分组筛选。备注在本机按 X 账号分开保存。
+      zh_TW: 可在時間軸、個人檔案、使用者懸浮卡片和已同步的追蹤名單中查看和編輯私人備註，記錄帳號身分和追蹤原因，依關鍵字搜尋或依自訂群組篩選。備註在本機依 X 帳號分開儲存。
+      ja: タイムライン、プロフィール、ホバーカード、同期済みのフォローリストで個人メモを確認・編集できます。相手の肩書きやフォローした理由を記録し、キーワードで検索したりグループで絞り込んだりできます。メモは X アカウントごとにこの端末に保存されます。
+      ko: 타임라인, 프로필, 사용자 카드와 동기화된 팔로잉 목록에서 개인 메모를 확인하고 수정하세요. 계정 소개와 팔로우한 이유를 기록하고 키워드로 검색하거나 직접 만든 그룹별로 필터링할 수 있습니다. 메모는 이 기기에 X 계정별로 저장됩니다.
+    paths:
+      - entrypoints/content/notes.ts
+      - entrypoints/note/main.ts
+      - features/notes/NoteButton.vue
+      - features/notes/NoteEditor.vue
+      - features/notes/NoteSettings.vue
+      - features/notes/storage.ts
+      - features/relationships/FollowingDirectory.vue
+    commits: []

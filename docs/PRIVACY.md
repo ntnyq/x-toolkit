@@ -6,6 +6,10 @@ Last updated / 最后更新：2026-12-27
 
 ## English
 
+### Private notes
+
+The extension stores both account IDs and handles, your notes, groups, revision IDs and update times in local IndexedDB until you delete the notes or uninstall the extension. Numeric IDs keep notes separate across accounts and username changes. Only the extension editor displays your notes. The extension never sends them to X, includes them in following exports or syncs them through the browser. Clearing a following list preserves notes. Anyone using this browser profile can read them.
+
 ### Post links
 
 X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.
@@ -125,6 +129,10 @@ Direct download requests accept HTTPS MP4 URLs on video.twimg.com. HLS tasks res
 This policy may be updated when the extension's behavior changes. The revision date appears above. For questions about privacy or data handling, contact the developer through the Support section of this extension's Chrome Web Store listing. Do not post passwords, authentication tokens, or private post contents in public support messages.
 
 ## 简体中文
+
+### 私人备注
+
+扩展将双方的账号 ID 和用户名、备注、分组、版本标识及更新时间保存在本机 IndexedDB 中，直至删除备注或卸载扩展。备注按双方的数字 ID 关联，更改用户名后仍归属原账号。备注正文仅在扩展的独立界面中显示，不会发送给 X、写入关注名单导出文件或通过浏览器同步。清除关注名单会保留备注。能使用同一浏览器配置文件的人都可以查看备注。
 
 ### 分享帖子链接
 
@@ -246,6 +254,10 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 ## 繁體中文
 
+### 私人備註
+
+擴充功能將雙方的帳號 ID 和使用者名稱、備註、群組、版本識別碼與更新時間儲存在本機 IndexedDB，直到刪除備註或解除安裝。備註依雙方的數字 ID 區分，變更使用者名稱後仍屬於原帳號。備註內容只在擴充功能的獨立介面中顯示，不會傳送給 X、匯出至追蹤名單或透過瀏覽器同步。清除追蹤名單會保留備註。使用同一瀏覽器設定檔的人都可查看。
+
 ### 分享貼文連結
 
 擴充功能在本機產生連結，只將所選格式寫入剪貼簿。複製時不會連線至 FXTwitter 或 VXTwitter。開啟第三方連結或將連結貼到會自動產生預覽的應用程式時，該服務可能收到貼文網址。
@@ -362,6 +374,10 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 ## 日本語
 
+### 個人メモ
+
+双方の ID とユーザー名、メモ、グループ、リビジョン ID、更新日時はメモの削除または拡張機能のアンインストールまで端末の IndexedDB に保存されます。数字の ID で区別するため、ユーザー名を変えても同じアカウントに紐づきます。メモの内容は拡張機能の専用画面だけに表示され、X への送信、フォローリストの出力、ブラウザー同期の対象外です。リストを消去してもメモは残ります。同じブラウザープロファイルの利用者が閲覧できます。
+
 ### 投稿リンクの共有
 
 リンクは端末内で作成し、選んだ形式だけをクリップボードに書き込みます。コピー時に FXTwitter や VXTwitter への通信は発生しません。外部リンクを開くか、自動プレビュー機能のあるアプリに貼り付けると、投稿の URL がそのサービスに送信される場合があります。
@@ -471,6 +487,10 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 機能の変更に伴い本方針を更新する場合があります。改訂日は冒頭に記載します。お問い合わせは Chrome ウェブストアのサポートからお願いします。公開の場にパスワード、認証トークン、非公開ポストの内容を書き込まないでください。
 
 ## 한국어
+
+### 개인 메모
+
+확장 프로그램은 두 계정의 ID와 사용자 이름, 메모, 그룹, 버전 ID와 수정 시간을 메모를 삭제하거나 확장 프로그램을 제거할 때까지 로컬 IndexedDB에 저장합니다. 숫자 ID로 구분하므로 사용자 이름이 바뀌어도 메모는 원래 계정에 유지됩니다. 메모 내용은 확장 프로그램의 전용 화면에만 표시되며 X 전송, 팔로잉 목록 내보내기, 브라우저 동기화에서 제외됩니다. 팔로잉 목록을 지워도 메모는 유지됩니다. 같은 브라우저 프로필을 사용하는 사람은 누구나 볼 수 있습니다.
 
 <!-- #region privacy-ko -->
 

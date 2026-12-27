@@ -12,6 +12,7 @@ import {
 import { computed, ref, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
+import IconButton from '~/components/shared/IconButton.vue'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -29,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import NoteEditor from '~/features/notes/NoteEditor.vue'
 import { BlobSaveCancelledError } from '~/utils/download/blobSaveErrors'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { activeLocale } from '~/utils/language'
@@ -42,6 +44,7 @@ import {
 } from './directory'
 import { BADGES } from './renderer'
 import { UNFOLLOW_LIMIT } from './unfollow'
+import type { NoteTarget } from '~/features/notes/model'
 import type { DirectorySort, DirectoryView } from './directory'
 import type { FollowingSnapshot, getFollowingSummary } from './followingStore'
 
@@ -80,6 +83,11 @@ const emit = defineEmits<{
    */
   review: [ids: string[]]
 }>()
+
+/**
+ * Capture the viewer and member separately from exported and selectable rows.
+ */
+const noteTarget = shallowRef<NoteTarget>()
 
 /**
  * Preserve the original landing view for existing users.
@@ -592,6 +600,19 @@ watch([view, query, historyFilter, () => props.account.at], () => {
             {{ i18n.t('relationships.followers') }}</span
           ></span
         >
+        <IconButton
+          @click="
+            noteTarget = {
+              viewerId: account.viewerId,
+              handle: account.handle,
+              userId: item.id,
+              author: item.handle,
+            }
+          "
+          v-if="!isHistoryView"
+          :label="i18n.t('notes.open', [item.handle])"
+          icon="note"
+        />
         <time
           v-if="isHistoryView"
           :datetime="item.date"
@@ -636,5 +657,10 @@ watch([view, query, historyFilter, () => props.account.at], () => {
       variant="outline"
       >{{ i18n.t('relationships.more') }}</Button
     >
+    <NoteEditor
+      @close="noteTarget = undefined"
+      v-if="noteTarget"
+      :target="noteTarget"
+    />
   </div>
 </template>

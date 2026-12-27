@@ -349,7 +349,14 @@ export function createPageMedia(
    */
   function observeBody(timeline = false) {
     observeTimeline = timeline
-    const attributeFilter = ['src', 'href', 'data-href', 'poster']
+    // Viewer and author IDs may change in place even with row filtering disabled.
+    const attributeFilter = [
+      'src',
+      'href',
+      'data-href',
+      'poster',
+      'data-user-id',
+    ]
 
     if (timeline) {
       attributeFilter.push('data-testid', 'aria-selected', 'data-entry-id')

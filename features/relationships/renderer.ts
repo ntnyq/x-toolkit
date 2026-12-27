@@ -114,8 +114,13 @@ function fitCount(
 /**
  * The redesigned hover card uses a portal with no legacy test ID.
  */
-const CARDS =
-  '[data-testid="UserCell"],[data-testid="HoverCard"],[data-testid="UserHoverCard"],[data-base-ui-portal] [data-base-ui-focusable][data-side]'
+export const HOVER_CARDS =
+  '[data-testid="HoverCard"],[data-testid="UserHoverCard"],[data-base-ui-portal] [data-base-ui-focusable][data-side]'
+
+/**
+ * Account rows and cards share the same link and follow controls.
+ */
+const CARDS = `[data-testid="UserCell"],${HOVER_CARDS}`
 
 /**
  * Nested quotes and hover cards own their metadata independently of the outer post.
@@ -169,7 +174,7 @@ export function readFollowButton(button: Element) {
  * @param root - Post, quote, account cell, hover card or profile avatar.
  * @returns Author and native insertion points.
  */
-function findTargets(root: Element) {
+export function findRelationshipTargets(root: Element) {
   if (!(root instanceof HTMLElement)) {
     return
   }
@@ -400,7 +405,7 @@ export function createRelationshipRenderer() {
     users: Map<string, Relationship>,
     settings: { relationshipBadges: boolean; followerCounts: boolean },
   ) {
-    const targets = findTargets(root)
+    const targets = findRelationshipTargets(root)
 
     index(root, targets?.handle)
     const user = targets && users.get(targets.handle)

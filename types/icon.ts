@@ -21,6 +21,7 @@ export type IconName =
   | 'keyboard'
   | 'list'
   | 'more'
+  | 'note'
   | 'palette'
   | 'pause'
   | 'play'

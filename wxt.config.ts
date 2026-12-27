@@ -6,7 +6,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import vueComponents from 'unplugin-vue-components/vite'
 import { defineConfig } from 'wxt'
-import { REPLAY_HOST_PERMISSIONS } from './constants/video'
+import { REPLAY_HOST_PERMISSIONS, X_MATCHES } from './constants/video'
 import { buildLicenseAssets } from './scripts/licenses'
 import { localeCatalog } from './scripts/localeCatalog'
 import { resolveProjectPath } from './scripts/utils'
@@ -80,6 +80,9 @@ export default defineConfig({
         'activeTab',
         'downloads',
         ...(browser === 'chrome' ? ['offscreen' as const] : []),
+      ],
+      web_accessible_resources: [
+        { matches: X_MATCHES, resources: ['note.html'] },
       ],
     }
   },

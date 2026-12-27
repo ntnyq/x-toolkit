@@ -12,6 +12,7 @@ import {
   ListChecks,
   MonitorPlay,
   Moon,
+  NotebookPen,
   PanelRightClose,
   Play,
   Plus,
@@ -139,6 +140,12 @@ const tools = [
     accent: 'text-teal-700 dark:text-teal-300',
     icon: ScanEye,
     link: 'guide/visibility',
+  },
+  {
+    key: 'notes',
+    accent: 'text-violet-700 dark:text-violet-300',
+    icon: NotebookPen,
+    link: 'guide/notes',
   },
   {
     key: 'relationships',

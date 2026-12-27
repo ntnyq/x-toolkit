@@ -14,6 +14,8 @@ import {
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
+import { parseNoteSource } from '~/features/notes/model'
+import NoteSettings from '~/features/notes/NoteSettings.vue'
 import {
   DownloadSettings,
   ThemeSettings,
@@ -40,6 +42,15 @@ useEventListener(window, 'hashchange', syncSection)
 const overlayRef = useTemplateRef('overlayRef')
 
 /**
+ * Consume the initial shortcut once so refresh and back navigation keep the directory.
+ */
+const noteSource = shallowRef(parseNoteSource(location.hash))
+
+if (noteSource.value) {
+  history.replaceState(history.state, '', '#notes')
+}
+
+/**
  * Current settings fragment, including browser back and forward navigation.
  */
 const hash = shallowRef(location.hash)
@@ -63,6 +74,7 @@ const { t } = i18n
  * Restores the start of each newly selected settings category.
  */
 function syncSection() {
+  noteSource.value = undefined
   hash.value = location.hash
   window.scrollTo(0, 0)
 }
@@ -136,6 +148,10 @@ function changeSection(value: unknown) {
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
         <PlayerSettings v-if="section.id === 'player'" />
         <RelationshipSettings v-if="section.id === 'relationships'" />
+        <NoteSettings
+          v-if="section.id === 'notes'"
+          :source="noteSource"
+        />
         <ReadingSettings v-if="section.id === 'reading'" />
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <CleanupSettings v-if="section.id === 'interface-cleanup'" />

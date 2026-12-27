@@ -106,6 +106,10 @@
       "text": "Save original photos, videos, GIFs and live replays from posts.",
       "title": "Media downloads"
     },
+    "notes": {
+      "text": "View and edit notes on timelines, profiles and hover cards.",
+      "title": "Private notes"
+    },
     "player": {
       "text": "Resume videos where you left off and take screenshots with a key.",
       "title": "Video player"

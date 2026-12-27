@@ -40,6 +40,8 @@ In Settings → Follow relationships, select **Sync full list** again after upgr
 
 Search by name or handle. Sort by X’s following list order, follower count or handle. The arrow reverses the order. Missing follower counts stay last. Select individual accounts or all matches across pages to add or remove allowlist entries. Changing the search or view clears the selection. This never changes who you follow on X.
 
+[Private notes](./notes.md) — Record who people are, why you follow them and their groups.
+
 ### Follow-back history
 
 In **Not following you back**, filter by **Previously mutual**, **Never followed back during tracking** or **Unknown**. A past mutual follow takes priority. Otherwise two consecutive full syncs must show no follow-back. A single observation or missing evidence is unknown. Changes between scans may go unnoticed. Leaving the list and reappearing starts a new history. Switching filters clears selections. CSV and JSON include the category in `followBackHistory`.

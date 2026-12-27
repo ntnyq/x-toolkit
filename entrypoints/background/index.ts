@@ -13,6 +13,7 @@ import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
+import { NoteFrameRequestSchema } from '~/features/notes/frame'
 import {
   concurrencySetting,
   readDownloadPreferences,
@@ -50,6 +51,7 @@ import {
   OpenHlsVideoRequestSchema,
 } from '~/schemas/replay/request'
 import { HlsVideoIdentitySchema, HlsVideoSchema } from '~/schemas/replay/video'
+import { AuthorSchema } from '~/schemas/shared/identity'
 import { ForceSchema } from '~/schemas/shared/message'
 import { RecordSchema } from '~/schemas/shared/object'
 import { isAllowedSender } from '~/utils/extension/sender'
@@ -84,6 +86,10 @@ const log = logger.withTag('background')
  * lookups have their own sender checks before this dispatch table.
  */
 const popupAndContentSchemas = {
+  'open-profile-note': v.strictObject({
+    type: v.literal('open-profile-note'),
+    author: AuthorSchema,
+  }),
   'open-settings': v.object({
     type: v.literal('open-settings'),
     section: v.optional(v.literal('player')),
@@ -439,6 +445,27 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
+
+      // Route the editor only to the isolated script in its own regular tab.
+      if (type === 'claim-note-frame' || type === 'close-note-frame') {
+        if (
+          sender.id !== browser.runtime.id
+          || sender.tab?.id === undefined
+          || sender.tab.incognito
+          || !sender.frameId
+          || sender.url?.split('#')[0] !== browser.runtime.getURL('/note.html')
+          || !v.is(NoteFrameRequestSchema, message)
+        ) {
+          return
+        }
+
+        browser.tabs
+          .sendMessage(sender.tab.id, message, { frameId: 0 })
+          .then(sendResponse)
+          .catch(() => sendResponse(null))
+
+        return true
+      }
 
       if (type === 'save-reading') {
         saveReadingPreference(message, sender)
@@ -866,6 +893,24 @@ export default defineBackground(() => {
             : await readCapturedVideo(tabId, request)
 
           return video ? inspectHlsChoices(video.playlist) : []
+        }
+
+        if (request.type === 'open-profile-note') {
+          const tabId = await getSourceTabId()
+
+          if (isUndefined(tabId) || sender.tab?.incognito) {
+            return {
+              ok: false,
+            }
+          }
+
+          await browser.tabs.create({
+            url: `${browser.runtime.getURL('/options.html')}#notes/${tabId}/${request.author}`,
+          })
+
+          return {
+            ok: true,
+          }
         }
 
         if (request.type === 'open-settings') {
