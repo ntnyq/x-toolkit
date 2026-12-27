@@ -7,15 +7,23 @@ about:
   website: 插件网站
 adStats:
   account: 付费推荐账号
+  api: 接口
+  apiHits: 接口命中
+  both: 接口与页面
   clear: 清空统计
   details: 广告类型与识别依据
+  diagnostics: 广告诊断
+  domHits: 页面标记命中
   empty: 暂无隐藏记录。
+  explanation: 上方卡片统计实际隐藏次数。两种识别方式可能同时命中。尚未匹配的广告包括预加载内容。临时显示期间暂停计数。
   header: 帖头广告文字与追踪容器
   hint: 所有 X 标签页将用橙框标出命中的广告。临时显示期间暂停计数。
   home: 首页推广帖
   indicator: 专用广告标记
   link: 菜单旁的广告披露链接
+  matched: 已匹配页面帖子
   replies: 回复区推广帖
+  responses: 时间线响应
   search: 搜索推广帖
   session: 本次浏览
   sidebar: 侧栏广告
@@ -25,6 +33,8 @@ adStats:
   title: 广告隐藏统计
   total: 累计隐藏
   trend: 推广趋势
+  unmatched: 尚未匹配
+  unparsed: 未解析到帖子
   until: 橙框标出命中的广告，$1 自动恢复隐藏。
 archive:
   account: 归档 @$1 的主页

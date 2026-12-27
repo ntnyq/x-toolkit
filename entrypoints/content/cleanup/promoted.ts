@@ -48,6 +48,52 @@ function hasDisclosureLink(post: Element) {
 }
 
 /**
+ * Read only the outer post permalink. A quoted post can be a paid placement
+ * elsewhere without making the quoting post an advertisement.
+ * @param row - One candidate timeline cell.
+ * @returns The unambiguous top-level ID, if present.
+ */
+export function getAdPostId(row: Element) {
+  const articles = row.querySelectorAll('article')
+  const post = articles[0]
+
+  if (
+    !post
+    || articles.length !== 1
+    || row.querySelector('[role="dialog"],[data-slot="embedded-tweet-frame"]')
+  ) {
+    return
+  }
+
+  if (row.matches('li')) {
+    return /^\/\w+\/status\/(\d{1,25})$/.exec(
+      post.parentElement?.dataset['href'] ?? '',
+    )?.[1]
+  }
+
+  if (!post.matches('[data-testid="tweet"]')) {
+    return
+  }
+
+  const time = post.querySelector(
+    '[data-testid="User-Name"] a[href*="/status/"] time',
+  )
+
+  if (
+    !time
+    || time.closest(
+      '[data-testid="quoteTweet"],[role="link"],[data-testid="tweetText"],[data-testid="card.wrapper"]',
+    )
+  ) {
+    return
+  }
+
+  return /^\/(?:\w+|i\/web)\/status\/(\d{1,25})(?:[?#].*)?$/.exec(
+    time.closest('a')?.getAttribute('href') ?? '',
+  )?.[1]
+}
+
+/**
  * Restrict the ad label to the post header. An ordinary post can contain
  * tracking wrappers around its media, links and other embedded content.
  * @param row - One virtualized timeline cell.
@@ -70,18 +116,9 @@ export function getAdEvidence(
   }
 
   if (statusId) {
-    // Replies have their own timestamp link. Keep unidentifiable and focal posts.
-    const time = post.querySelector(
-      '[data-testid="User-Name"] a[href*="/status/"] time',
-    )
-    const href = time?.closest('a')?.getAttribute('href') ?? ''
-    const id = /^\/\w+\/status\/(\d+)$/.exec(href)?.[1]
+    const id = getAdPostId(row)
 
-    if (
-      !id
-      || id === statusId
-      || time?.closest('[data-testid="quoteTweet"],[role="link"]')
-    ) {
+    if (!id || id === statusId) {
       return false
     }
   }

@@ -6,6 +6,7 @@ import {
   createInterfaceCleanup,
 } from '~/entrypoints/content/cleanup'
 import { getAdEvidence } from '~/entrypoints/content/cleanup/promoted'
+import { readAdTimeline } from '~/features/ad-stats/signals'
 import {
   CLEANUP_FIELDS,
   readCleanupPreferences,
@@ -733,4 +734,59 @@ test('a shared review deadline expires even when the settings page closes', asyn
     scope.stop()
     vi.useRealTimers()
   }
+})
+
+test('API evidence follows outer post IDs, respects review and restores organic placements', () => {
+  const post = (id: string, label = '') =>
+    cell(
+      tweet(label).replace(
+        '<span>Ad</span>',
+        () => `<a href="/author/status/${id}"><time></time></a>`,
+      ),
+    )
+  const doc = setup(post('1') + post('2') + post('3', '<span>Ad</span>'))
+  const report = vi.fn()
+  const cleanup = createInterfaceCleanup(undefined, report)
+  const scan = (review = false) =>
+    cleanup.scan([...doc.querySelectorAll('article')], flags, review)
+  const timeline = readAdTimeline('/HomeTimeline', {})!
+
+  timeline.parsed = true
+  timeline.items = ['1', '3', '4'].map(id => ({
+    id,
+    source: 'promotion',
+  }))
+  cleanup.index.record(timeline, defaults, false)
+  expect(report).not.toHaveBeenCalled()
+  cleanup.index.record(timeline, flags, true)
+  scan(true)
+  expect(report).not.toHaveBeenCalled()
+  expect(doc.querySelectorAll('[data-x-toolkit-ad-review]')).toHaveLength(2)
+  cleanup.index.record(timeline, flags, false)
+  expect(scan()).toHaveLength(1)
+  scan()
+  expect(report.mock.calls.flat(2)).toEqual([
+    'responses',
+    'promotion',
+    'promotion',
+    'promotion',
+    'matched',
+    'matched',
+    'home:api',
+    'home:both',
+  ])
+  cleanup.index.resetCounts()
+  report.mockClear()
+  scan()
+  expect(report).not.toHaveBeenCalled()
+  cleanup.index.record(
+    { ...timeline, items: [{ id: '1', source: null }] },
+    flags,
+    false,
+  )
+  expect(scan()).toHaveLength(2)
+  expect(cleanup.index.match('following', '3', false)).toBe(false)
+  location.pathname = '/search'
+  expect(cleanup.index.match('home', '3', false)).toBe(false)
+  cleanup.clear()
 })

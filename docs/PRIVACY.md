@@ -38,6 +38,8 @@ The extension reads reply relationships, public handles, names and bios from det
 
 ### Hidden ad statistics
 
+When a post filter is on, X Toolkit matches promotion markers in existing X responses to outer post IDs in the same feed. This adds no requests. IDs stay in page memory. Only counters are saved.
+
 Counters and the review deadline stay on this device. Counts are grouped by placement and detection method. Session counts reset when the browser session ends. All-time counts remain until cleared. Post IDs used for deduplication stay in page memory. Reloading the page can count an ad again. No ad content or account names are stored in these statistics.
 
 ### Timeline duplicates
@@ -129,6 +131,8 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 扩展从 X 已加载的帖子详情响应读取回复关系、公开用户名、显示名称和简介，在标签页内存中缓存。过滤默认关闭。关键词规则和白名单保存在扩展本地存储中，手动导出的 JSON 文件包含这些设置。匹配在本机完成。
 
 ### 广告隐藏统计
+
+开启推广帖过滤后，工具箱会将 X 已加载的接口响应中的推广标记与同一时间线的外层帖子 ID 匹配。此过程无需额外请求。帖子 ID 仅用于页面内存中的匹配和去重，本地只保存汇总计数。
 
 本机保存按广告类型和识别依据汇总的计数，以及临时显示的截止时间。本次浏览计数在浏览器会话结束时清零，累计计数保留至手动清空。去重用的帖子 ID 只在页面内存中使用，刷新后同一广告可能再次计数。统计不保存广告内容或账号名称。
 
@@ -222,6 +226,8 @@ HLS 影片、圖片和 GIF 的佇列記錄包含媒體和貼文識別碼、格�
 
 ### 廣告隱藏統計
 
+啟用推廣貼文篩選後，工具箱會比對 X 已載入的 API 回應中的推廣標記與同一時間軸的外層貼文 ID。無須額外請求。貼文 ID 只留在頁面記憶體中，僅將彙總計數儲存在本機。
+
 本機儲存依廣告類型與辨識依據彙總的次數，以及暫時顯示的截止時間。瀏覽器工作階段結束時清除本次計數，累計次數保留至手動清除。用於排除重複項目的貼文 ID 僅留在頁面記憶體中，重新載入後可能再次計數。統計不儲存廣告內容或帳號名稱。
 
 ### 時間軸重複內容過濾
@@ -312,6 +318,8 @@ X が読み込んだ詳細データの返信関係、公開ユーザー名、表
 
 ### 非表示にした広告の統計
 
+広告投稿のフィルターを有効にすると、X が取得した応答内の広告情報と、同じタイムラインの外側の投稿 ID を照合します。追加の通信はありません。投稿 ID はページのメモリ内だけで使用し、件数のみを保存します。
+
 広告の種類と判定根拠ごとの件数と表示期限を端末に保存します。セッション終了時に今回の件数を消去し、累計は手動で消去するまで保持します。重複判定用のポスト ID はページのメモリだけで扱い、再読み込み後は再度集計される場合があります。統計に広告の内容やアカウント名は保存しません。
 
 ### タイムラインの重複
@@ -399,6 +407,8 @@ HLS, 이미지, GIF 대기열에는 미디어 및 게시물 식별자, 형식, �
 X가 로드한 상세 데이터의 답글 관계, 공개 사용자 이름, 표시 이름과 소개를 탭 메모리에 보관합니다. 기본값은 꺼짐입니다. 규칙과 허용 목록은 기기에 저장하며 직접 내보내는 JSON에도 포함됩니다. 비교는 기기에서 수행합니다.
 
 ### 숨긴 광고 통계
+
+광고 게시물 필터를 켜면 X가 이미 받은 응답의 광고 표시와 같은 타임라인의 바깥쪽 게시물 ID를 대조합니다. 추가 요청은 없습니다. ID는 페이지 메모리에서만 사용하고 집계 수치만 저장합니다.
 
 광고 유형 및 판별 근거별 횟수와 임시 표시 종료 시각을 기기에 저장합니다. 브라우저 세션이 끝나면 세션 횟수를 지우고 누적 횟수는 직접 삭제할 때까지 보관합니다. 중복 확인용 게시물 ID는 페이지 메모리에서만 사용하며 새로고침하면 같은 광고가 다시 집계될 수 있습니다. 통계에는 광고 내용이나 계정 이름을 저장하지 않습니다.
 

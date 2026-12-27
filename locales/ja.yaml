@@ -7,15 +7,23 @@ about:
   website: 公式サイト
 adStats:
   account: おすすめアカウント
+  api: API
+  apiHits: API で検出
+  both: API と DOM
   clear: 統計を消去
   details: 広告の種類と判定根拠
+  diagnostics: 広告の診断
+  domHits: DOM で検出
   empty: まだ広告を非表示にしていません。
+  explanation: 上のカードは非表示にした件数です。両方で検出される場合があります。未一致には先読みした広告も含まれます。一時表示中は集計を停止します。
   header: ヘッダーの広告表示と追跡要素
   hint: すべての X タブで広告をオレンジ色の枠で示します。確認中は集計を停止します。
   home: ホーム
   indicator: 広告マーカー
   link: メニュー横の広告開示リンク
+  matched: 投稿と一致
   replies: 返信
+  responses: タイムラインの応答
   search: 検索結果
   session: 今回のセッション
   sidebar: サイドバー
@@ -25,6 +33,8 @@ adStats:
   title: 非表示にした広告
   total: 累計
   trend: トレンド
+  unmatched: 未一致
+  unparsed: 投稿を取得できなかった応答
   until: オレンジ色の枠が広告です。$1 に非表示を再開します。
 archive:
   account: '@$1 のプロフィールを保存'

@@ -7,15 +7,23 @@ about:
   website: Website
 adStats:
   account: Suggested accounts
+  api: API
+  apiHits: API detections
+  both: API + DOM
   clear: Clear counts
   details: Placement and detection
+  diagnostics: Ad diagnostics
+  domHits: DOM detections
   empty: No ads counted yet.
+  explanation: The cards count hidden ads. Signals may overlap. Unmatched includes preloaded ads. Review pauses counting.
   header: Header label and tracking wrapper
   hint: Review matches in all X tabs. Orange outlines mark ads. Counts pause during review.
   home: Home
   indicator: Ad marker
   link: Disclosure link beside the menu
+  matched: Matched to posts
   replies: Replies
+  responses: Timeline responses
   search: Search results
   session: This session
   sidebar: Sidebar
@@ -25,6 +33,8 @@ adStats:
   title: Hidden ads
   total: All time
   trend: Trends
+  unmatched: Unmatched
+  unparsed: No posts parsed
   until: Review ends at $1. Matches have an orange outline.
 archive:
   account: Archive @$1

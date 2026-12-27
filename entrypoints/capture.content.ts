@@ -8,6 +8,7 @@ import {
   MIN_CAPTURE_REPLY_INTERVAL_MS,
   X_MATCHES,
 } from '~/constants/video'
+import { readAdTimeline } from '~/features/ad-stats/signals'
 import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
@@ -66,6 +67,7 @@ export default defineContentScript({
     })
     const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
     let initialViewer: Viewer | undefined
+    let captureAds = false
     let readerEnabled = false
     let duplicatesEnabled = false
     let repliesEnabled = false
@@ -207,6 +209,12 @@ export default defineContentScript({
       }
 
       broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
+
+      const adTimeline = captureAds && readAdTimeline(path, payload)
+
+      if (adTimeline) {
+        window.postMessage(adTimeline, location.origin)
+      }
 
       const readerPosts: ReaderPost[] = []
       const identities: TimelineIdentity[] = []
@@ -473,6 +481,21 @@ export default defineContentScript({
 
     window.addEventListener('message', (event: MessageEvent<unknown>) => {
       if (event.source !== window || event.origin !== location.origin) {
+        return
+      }
+
+      if (
+        v.is(
+          v.strictObject({
+            channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+            type: v.literal('ads-enabled'),
+            enabled: v.boolean(),
+          }),
+          event.data,
+        )
+      ) {
+        captureAds = event.data.enabled
+
         return
       }
 

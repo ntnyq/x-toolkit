@@ -175,3 +175,16 @@ changes:
       - entrypoints/background/adStats.ts
       - entrypoints/content/cleanup/adReview.ts
     commits: []
+  - id: promoted-post-diagnostics
+    type: changelog.improvement
+    messages:
+      en: Detect promoted posts using both X responses and page labels. Compare detections, unmatched ads and hidden posts in Ad diagnostics.
+      zh_CN: 结合 X 接口响应和页面标记识别推广帖。可在「广告诊断」中对比两种方式的命中次数、尚未匹配的广告数和实际隐藏次数。
+      zh_TW: 結合 X 的 API 回應和頁面標記辨識推廣貼文。可在「廣告診斷」中比較兩種方式的命中次數、尚未比對的廣告數和實際隱藏次數。
+      ja: X の応答とページ上の表示を組み合わせて広告投稿を判定します。「広告の診断」で各方式の検出件数、投稿と一致しなかった広告数、非表示にした件数を比較できます。
+      ko: X 응답과 페이지 표시를 함께 사용해 광고 게시물을 감지합니다. 광고 진단에서 방식별 감지 건수, 게시물과 일치하지 않은 광고 수, 실제로 숨긴 횟수를 비교할 수 있습니다.
+    paths:
+      - features/ad-stats/signals.ts
+      - entrypoints/content/cleanup/adIndex.ts
+      - features/ad-stats/AdStatistics.vue
+    commits: []

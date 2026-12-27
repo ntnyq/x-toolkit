@@ -7,15 +7,23 @@ about:
   website: 擴充功能網站
 adStats:
   account: 付費推薦帳號
+  api: API
+  apiHits: API 命中
+  both: API 與頁面
   clear: 清空統計
   details: 廣告類型與辨識依據
+  diagnostics: 廣告診斷
+  domHits: 頁面標記命中
   empty: 尚無隱藏紀錄。
+  explanation: 上方卡片統計實際隱藏次數。兩種識別方式可能同時命中。尚未比對的廣告包含預先載入的內容。暫時顯示期間暫停計數。
   header: 貼文頂端的廣告文字與追蹤容器
   hint: 所有 X 分頁會以橙框標示辨識出的廣告。暫時顯示期間停止計數。
   home: 首頁推廣貼文
   indicator: 專用廣告標記
   link: 選單旁的廣告揭露連結
+  matched: 已比對頁面貼文
   replies: 回覆區推廣貼文
+  responses: 時間軸回應
   search: 搜尋推廣貼文
   session: 本次瀏覽
   sidebar: 側欄廣告
@@ -25,6 +33,8 @@ adStats:
   title: 廣告隱藏統計
   total: 累計隱藏
   trend: 推廣趨勢
+  unmatched: 尚未比對
+  unparsed: 未解析到貼文
   until: 橙框標示辨識出的廣告，$1 自動恢復隱藏。
 archive:
   account: 封存 @$1 的個人檔案

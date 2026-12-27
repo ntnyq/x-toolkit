@@ -1,6 +1,11 @@
 import { isLiveRecommendation } from './broadcasts'
-import { collectPromotedSuggestions, getAdEvidence } from './promoted'
+import {
+  collectPromotedSuggestions,
+  getAdEvidence,
+  getAdPostId,
+} from './promoted'
 import type { AdMatch } from '~/features/ad-stats/model'
+import type { createAdIndex } from './adIndex'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -42,9 +47,16 @@ function isHomeTimeline() {
 /**
  * @param flags - Selected feed filters.
  * @param path - Current route without search parameters.
+ * @param index - Active document’s API evidence.
+ * @param reviewing - Skip diagnostic writes while inspecting ads.
  * @returns Ordinary cleanup targets and separately reviewable ad matches.
  */
-export function getHiddenRows(flags: CleanupPreferences, path: string) {
+export function getHiddenRows(
+  flags: CleanupPreferences,
+  path: string,
+  index: ReturnType<typeof createAdIndex>,
+  reviewing: boolean,
+) {
   const next = new Set<Element>()
   const ads = new Map<Element, AdMatch>()
 
@@ -69,6 +81,26 @@ export function getHiddenRows(flags: CleanupPreferences, path: string) {
         && isHomeTimeline()
       : hideAds
   ) {
+    const selected = document.querySelector(
+      'main [data-testid="primaryColumn"] [role="tablist"] [role="tab"][aria-selected="true"]',
+    )
+    const following =
+      selected
+      && (selected.matches('[data-testid="Following"]')
+        || selected
+          .closest('[role="tablist"]')
+          ?.querySelectorAll('[role="tab"]')[1] === selected
+        || /^(?:Following|正在关注|正在跟隨|フォロー中|팔로잉)$/i.test(
+          selected.textContent?.trim() ?? '',
+        ))
+    const feed = home
+      ? following
+        ? 'following'
+        : 'home'
+      : search
+        ? 'search'
+        : 'replies'
+
     for (const row of document.querySelectorAll(
       home
         ? 'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"], main [id^="urt:home"] > ul > li'
@@ -88,7 +120,13 @@ export function getHiddenRows(flags: CleanupPreferences, path: string) {
       if (row.querySelector('article')) {
         const evidence = hideAds && getAdEvidence(row, statusId)
 
-        if (evidence) {
+        const id = hideAds && getAdPostId(row)
+
+        if (id && id !== statusId && index.match(feed, id, reviewing)) {
+          const placement = home ? 'home' : search ? 'search' : 'replies'
+
+          ads.set(row, `${placement}:${evidence ? 'both' : 'api'}`)
+        } else if (evidence) {
           if (home) {
             ads.set(row, `home:${evidence}`)
           } else if (evidence !== 'link') {

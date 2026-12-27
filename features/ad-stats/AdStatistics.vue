@@ -12,6 +12,7 @@ import {
   AD_STATS_KEY,
   readAdCounts,
 } from './model'
+import { API_SOURCES } from './signals'
 import type { AdCounts } from './model'
 
 /**
@@ -63,14 +64,72 @@ const rows = computed(() =>
 )
 
 /**
+ * Session and lifetime values use the same evidence definitions.
+ */
+const diagnostics = computed(() => ({
+  session: summarize(session.value),
+  total: summarize(total.value),
+}))
+
+/**
  * Use identical ordering for summary cards and detailed counters.
  */
 const columns = ['session', 'total'] as const
 
 /**
+ * List the raw API fields after the derived counters.
+ */
+const metrics = [
+  'responses',
+  'unparsed',
+  'apiHits',
+  'matched',
+  'unmatched',
+  'domHits',
+  ...API_SOURCES,
+] as const
+
+/**
  * Ignore stale reads when other tabs record or clear ads during initialization.
  */
 let revision = 0
+
+/**
+ * Keep overlapping API and DOM evidence separate from the hidden total.
+ * @param counts - Counters for one storage area.
+ * @returns Summary metrics and individual API field counts.
+ */
+function summarize(counts: AdCounts) {
+  const apiHits = API_SOURCES.reduce((sum, key) => sum + (counts[key] ?? 0), 0)
+  const domHits = AD_MATCHES.reduce(
+    (sum, key) => (key.endsWith(':api') ? sum : sum + (counts[key] ?? 0)),
+    0,
+  )
+
+  return {
+    ...counts,
+    apiHits,
+    domHits,
+    unmatched: Math.max(0, apiHits - (counts.matched ?? 0)),
+  }
+}
+
+/**
+ * @param metric - Aggregate key or raw X field.
+ * @returns A localized metric name or the literal source identifier.
+ */
+function metricLabel(metric: (typeof metrics)[number]) {
+  switch (metric) {
+    case 'entryId':
+      return 'promoted-tweet'
+    case 'promotedMetadata':
+    case 'promoted_metadata':
+    case 'promotion':
+      return metric
+    default:
+      return i18n.t(`adStats.${metric}`)
+  }
+}
 
 /**
  * Refresh both columns when a background write finishes.
@@ -139,7 +198,9 @@ async function update(action: 'clear' | 'review') {
       <h3 class="font-semibold">{{ i18n.t('adStats.title') }}</h3>
       <Button
         @click="update('clear')"
-        :disabled="busy || !rows.length"
+        :disabled="
+          busy || !(Object.keys(session).length || Object.keys(total).length)
+        "
         variant="ghost"
         size="sm"
         ><Trash2 aria-hidden="true" />{{ i18n.t('adStats.clear') }}</Button
@@ -159,6 +220,45 @@ async function update(action: 'clear' | 'review') {
         }}</strong>
       </div>
     </div>
+    <details>
+      <summary class="cursor-pointer font-medium">
+        {{ i18n.t('adStats.diagnostics') }}
+      </summary>
+      <table class="mt-2 w-full text-left text-xs tabular-nums">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('adStats.diagnostics') }}</th>
+            <th
+              v-for="column in columns"
+              :key="column"
+              class="text-right"
+            >
+              {{ i18n.t(`adStats.${column}`) }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="metric in metrics"
+            :key="metric"
+          >
+            <td class="py-1 wrap-anywhere">
+              {{ metricLabel(metric) }}
+            </td>
+            <td
+              v-for="column in columns"
+              :key="column"
+              class="text-right"
+            >
+              {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="mt-2 text-xs text-muted-foreground">
+        {{ i18n.t('adStats.explanation') }}
+      </p>
+    </details>
     <details v-if="rows.length">
       <summary class="cursor-pointer font-medium">
         {{ i18n.t('adStats.details') }}

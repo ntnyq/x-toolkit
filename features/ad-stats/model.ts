@@ -1,9 +1,16 @@
 import * as v from 'valibot'
+import { API_SOURCES } from './signals'
 
 /**
- * Only these placement and evidence pairs may leave the content script.
+ * Only actual hides contribute to the existing placement totals.
  */
 export const AD_MATCHES = [
+  'home:api',
+  'home:both',
+  'search:api',
+  'search:both',
+  'replies:api',
+  'replies:both',
   'home:indicator',
   'home:header',
   'home:link',
@@ -37,9 +44,25 @@ export const AD_REVIEW_MS = 5 * 60 * 1000
 export type AdMatch = (typeof AD_MATCHES)[number]
 
 /**
- * Sparse counters keep empty categories out of storage.
+ * Allow only aggregate events from the content script.
  */
-export type AdCounts = Partial<Record<AdMatch, number>>
+export const AD_COUNTERS = [
+  ...AD_MATCHES,
+  ...API_SOURCES,
+  'responses',
+  'unparsed',
+  'matched',
+] as const
+
+/**
+ * Diagnostic events have separate names and never inflate actual hide totals.
+ */
+export type AdCounter = (typeof AD_COUNTERS)[number]
+
+/**
+ * Local and session storage accept only integer counts keyed by known signals.
+ */
+export type AdCounts = Partial<Record<AdCounter, number>>
 
 /**
  * Reject unrelated fields, including identifiers or post data.
@@ -47,7 +70,7 @@ export type AdCounts = Partial<Record<AdMatch, number>>
 export const AdReportSchema = v.strictObject({
   type: v.literal('record-hidden-ads'),
   matches: v.pipe(
-    v.array(v.picklist(AD_MATCHES)),
+    v.array(v.picklist(AD_COUNTERS)),
     v.minLength(1),
     v.maxLength(256),
   ),
@@ -61,7 +84,7 @@ export function readAdCounts(value: unknown): AdCounts {
   const counts: AdCounts = {}
 
   if (value && typeof value === 'object') {
-    for (const key of AD_MATCHES) {
+    for (const key of AD_COUNTERS) {
       const count: unknown = Reflect.get(value, key)
 
       if (

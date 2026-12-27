@@ -1,4 +1,5 @@
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
+import { createAdIndex } from './adIndex'
 import { createAdReview, REVIEW_ATTRIBUTE } from './adReview'
 import { getBadgeSelectors } from './badges'
 import { getLiveModules } from './broadcasts'
@@ -9,7 +10,7 @@ import { getSidebarSelectors } from './sidebar'
 import { getSpaceSelectors } from './spaces'
 import { getHiddenRows } from './timeline'
 import type { ContentScriptContext } from '#imports'
-import type { AdMatch } from '~/features/ad-stats/model'
+import type { AdCounter } from '~/features/ad-stats/model'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -102,14 +103,15 @@ export function buildCleanupStyles(
 /**
  * Reconcile virtual rows before notifying media, history and download observers.
  * @param ctx - Registers playback listeners for the content script lifetime.
- * @param report - Receives newly hidden ad categories and evidence.
+ * @param report - Receives hidden placements and independent diagnostic events.
  * @returns A scan hook and a teardown operation for the content-script lifetime.
  */
 export function createInterfaceCleanup(
   ctx?: ContentScriptContext,
-  report?: (matches: AdMatch[]) => void,
+  report?: (matches: AdCounter[]) => void,
 ) {
   const review = createAdReview(report)
+  const index = createAdIndex(report)
   const guard = createPlaybackGuard(isHidden, ctx)
   let style: HTMLStyleElement | undefined
   let marked = new Set<Element>()
@@ -196,7 +198,7 @@ export function createInterfaceCleanup(
       route = path
     }
 
-    const { next, ads } = getHiddenRows(flags, path)
+    const { next, ads } = getHiddenRows(flags, path, index, reviewing)
 
     collectNavigationRows(flags, next)
 
@@ -241,6 +243,7 @@ export function createInterfaceCleanup(
 
   return {
     scan,
+    index,
     clear,
     isHidden,
   }

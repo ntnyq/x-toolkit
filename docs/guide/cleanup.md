@@ -21,6 +21,8 @@ Expand **Placement and detection** to compare this browser session with all-time
 
 Counters and the review deadline stay on this device. Counts are grouped by placement and detection method. Session counts reset when the browser session ends. All-time counts remain until cleared. Post IDs used for deduplication stay in page memory. Reloading the page can count an ad again. No ad content or account names are stored in these statistics.
 
+Compare API and page detections in Ad diagnostics. When a post filter is on, X Toolkit matches promotion markers in existing X responses to outer post IDs in the same feed. This adds no requests. IDs stay in page memory. Only counters are saved. A response with no parsed posts may be empty or use a different layout. Unmatched ads include preloaded posts. Each hidden post counts once per page even when both methods detect it.
+
 ### Left navigation and More menu
 
 - **Left navigation and floating controls** lets you hide Explore, Notifications, Follow, Chat, Calls, History, Articles, Grok, Premium, Profile, Post and the floating Grok button individually. You can keep Grok on posts.

@@ -1,3 +1,4 @@
+import { getAdPostId } from './promoted'
 import type { AdMatch } from '~/features/ad-stats/model'
 
 /**
@@ -73,7 +74,7 @@ export function createAdReview(report?: (matches: AdMatch[]) => void) {
           ?.querySelector('a[href*="/status/"] time')
           ?.closest('a')
           ?.getAttribute('href')
-      const id = path?.match(/\/status\/(\d+)/)?.[1]
+      const id = getAdPostId(row) ?? path?.match(/\/status\/(\d+)/)?.[1]
 
       if (id) {
         if (seen.has(id)) {

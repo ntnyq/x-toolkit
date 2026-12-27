@@ -6,7 +6,7 @@ import {
   readAdCounts,
 } from '~/features/ad-stats/model'
 import { isXUrl } from '~/utils/video/identity'
-import type { AdMatch } from '~/features/ad-stats/model'
+import type { AdCounter } from '~/features/ad-stats/model'
 
 /**
  * Serialize writes from all X tabs, including resets from extension settings.
@@ -14,10 +14,10 @@ import type { AdMatch } from '~/features/ad-stats/model'
 let pending = Promise.resolve()
 
 /**
- * @param matches - Newly hidden placements, or an empty list for an explicit reset.
+ * @param matches - Hidden placements and diagnostics, or an empty list for an explicit reset.
  * @returns Completion of the writes to both storage areas.
  */
-async function writeCounts(matches: AdMatch[]) {
+async function writeCounts(matches: AdCounter[]) {
   await Promise.all(
     [browser.storage.local, browser.storage.session].map(async area => {
       if (!matches.length) {

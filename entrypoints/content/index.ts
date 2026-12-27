@@ -4,7 +4,9 @@ import * as v from 'valibot'
 import { createApp, effectScope, h, shallowRef, watch, watchEffect } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
-import { X_MATCHES } from '~/constants/video'
+import { MEDIA_CAPTURE_CHANNEL, X_MATCHES } from '~/constants/video'
+import { AD_STATS_KEY } from '~/features/ad-stats/model'
+import { AdTimelineSchema } from '~/features/ad-stats/signals'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
@@ -107,6 +109,103 @@ export default defineContentScript({
           }
         }
       },
+    )
+
+    let subscribedToAds = false
+
+    /**
+     * Subscribe only while a timeline ad filter is active.
+     */
+    function subscribeAds() {
+      const flags = settings.preferences.value
+      const enabled =
+        !ctx.isInvalid && flags.enabled && (flags.ads || flags.searchReplyAds)
+
+      if (!enabled) {
+        cleanup.index.clear()
+
+        if (!subscribedToAds) {
+          return
+        }
+      }
+
+      subscribedToAds = enabled
+
+      window.postMessage(
+        { channel: MEDIA_CAPTURE_CHANNEL, type: 'ads-enabled', enabled },
+        location.origin,
+      )
+    }
+
+    scope.run(() =>
+      watch(settings.preferences, subscribeAds, { immediate: true }),
+    )
+    ctx.onInvalidated(subscribeAds)
+
+    // Process only the bounded public ad bridge, never arbitrary page messages.
+    ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
+      if (
+        event.source !== window
+        || event.origin !== location.origin
+        || !settings.preferences.value.enabled
+      ) {
+        return
+      }
+
+      if (
+        v.is(
+          v.object({
+            channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+            type: v.literal('capture-ready'),
+          }),
+          event.data,
+        )
+      ) {
+        subscribeAds()
+
+        return
+      }
+
+      if (!v.is(v.object({ type: v.literal('ad-timeline') }), event.data)) {
+        return
+      }
+
+      const parsed = v.safeParse(AdTimelineSchema, event.data)
+
+      if (!parsed.success) {
+        return
+      }
+
+      cleanup.index.record(
+        parsed.output,
+        settings.preferences.value,
+        !!settings.reviewUntil.value,
+      )
+      pageMedia.scheduleScan()
+    })
+
+    /**
+     * @param changes - Local counter removal signals a user-requested reset.
+     * @param area - Ignore session writes, including duplicate reset notifications.
+     */
+    function resetAdCounts(
+      changes: Record<string, { newValue?: unknown }>,
+      area: string,
+    ) {
+      if (
+        area === 'local'
+        && changes[AD_STATS_KEY]
+        && changes[AD_STATS_KEY].newValue === undefined
+      ) {
+        cleanup.index.resetCounts()
+      }
+    }
+
+    browser.storage.onChanged.addListener(resetAdCounts)
+    ctx.onInvalidated(() =>
+      stopExtensionListener(() =>
+        browser.storage.onChanged.removeListener(resetAdCounts),
+      ),
     )
 
     function refreshTimeline() {
