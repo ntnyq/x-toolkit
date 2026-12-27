@@ -118,24 +118,75 @@ useSeoMeta({
 })
 
 /**
- * Keep each feature card linked to its localized guide.
+ * Pair each localized guide with an accent shared by its icon and link states.
  */
 const tools = [
-  { key: 'downloads', icon: Download, link: 'guide/downloads' },
+  {
+    key: 'downloads',
+    accent: 'text-sky-700 dark:text-sky-300',
+    icon: Download,
+    link: 'guide/downloads',
+  },
   {
     key: 'browsingHistory',
+    accent: 'text-violet-700 dark:text-violet-300',
     icon: History,
     link: 'guide/getting-started#browsing-history',
   },
-  { key: 'visibility', icon: ScanEye, link: 'guide/visibility' },
-  { key: 'relationships', icon: Users, link: 'guide/relationships' },
-  { key: 'reading', icon: BookOpen, link: 'guide/reading' },
-  { key: 'archives', icon: Archive, link: 'guide/archives' },
-  { key: 'player', icon: Play, link: 'guide/player' },
-  { key: 'cleanup', icon: PanelRightClose, link: 'guide/cleanup' },
-  { key: 'quality', icon: MonitorPlay, link: 'guide/downloads' },
-  { key: 'batch', icon: ListChecks, link: 'guide/downloads' },
-  { key: 'downloadHistory', icon: Files, link: 'guide/downloads' },
+  {
+    key: 'visibility',
+    accent: 'text-teal-700 dark:text-teal-300',
+    icon: ScanEye,
+    link: 'guide/visibility',
+  },
+  {
+    key: 'relationships',
+    accent: 'text-rose-700 dark:text-rose-300',
+    icon: Users,
+    link: 'guide/relationships',
+  },
+  {
+    key: 'reading',
+    accent: 'text-amber-700 dark:text-amber-300',
+    icon: BookOpen,
+    link: 'guide/reading',
+  },
+  {
+    key: 'archives',
+    accent: 'text-cyan-700 dark:text-cyan-300',
+    icon: Archive,
+    link: 'guide/archives',
+  },
+  {
+    key: 'player',
+    accent: 'text-indigo-700 dark:text-indigo-300',
+    icon: Play,
+    link: 'guide/player',
+  },
+  {
+    key: 'cleanup',
+    accent: 'text-emerald-700 dark:text-emerald-300',
+    icon: PanelRightClose,
+    link: 'guide/cleanup',
+  },
+  {
+    key: 'quality',
+    accent: 'text-violet-700 dark:text-violet-300',
+    icon: MonitorPlay,
+    link: 'guide/downloads',
+  },
+  {
+    key: 'batch',
+    accent: 'text-sky-700 dark:text-sky-300',
+    icon: ListChecks,
+    link: 'guide/downloads',
+  },
+  {
+    key: 'downloadHistory',
+    accent: 'text-amber-700 dark:text-amber-300',
+    icon: Files,
+    link: 'guide/downloads',
+  },
 ]
 
 /**
@@ -358,12 +409,13 @@ function changeLanguage(event: Event) {
             v-for="tool in tools"
             :key="tool.key"
             :href="docs + tool.link"
+            :class="tool.accent"
             target="_blank"
             rel="noopener noreferrer"
-            class="group rounded-[22px] border border-line bg-surface px-5 py-7 text-center shadow-[0_4px_16px_-4px_#172e461a] hover:border-brand/40 hover:shadow-panel motion-safe:transition-[translate,box-shadow,border-color,background-color] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 dark:bg-hover/25"
+            class="group rounded-[22px] border border-line bg-surface px-5 py-7 text-center shadow-[0_4px_16px_-4px_#172e461a] hover:border-current/50 hover:shadow-panel focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current motion-safe:transition-[translate,box-shadow,border-color,background-color] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-1 dark:bg-hover/25"
           >
             <div
-              class="mx-auto grid size-16 place-items-center rounded-2xl bg-hover text-brand group-hover:bg-tint motion-safe:transition-colors motion-safe:duration-200"
+              class="mx-auto grid size-16 place-items-center rounded-2xl bg-current/10 group-hover:bg-current/15 group-focus-visible:bg-current/15 motion-safe:transition-colors motion-safe:duration-200"
             >
               <component
                 :is="tool.icon"
@@ -372,12 +424,16 @@ function changeLanguage(event: Event) {
               />
             </div>
             <h3
-              class="mt-4 mb-2 flex items-center justify-center gap-1.25 text-[19px] font-bold tracking-tight group-hover:text-accent motion-safe:transition-colors motion-safe:duration-200"
+              class="mt-4 mb-2 flex items-center justify-center gap-1.25 text-[19px] font-bold tracking-tight motion-safe:transition-colors motion-safe:duration-200"
             >
-              {{ t(`tools.${tool.key}.title`) }}
+              <span
+                class="text-ink group-hover:text-inherit group-focus-visible:text-inherit"
+              >
+                {{ t(`tools.${tool.key}.title`) }}
+              </span>
               <ChevronRight
                 :size="17"
-                class="shrink-0 text-muted group-hover:text-accent motion-safe:transition-[color,translate] motion-safe:duration-200 motion-safe:group-hover:translate-x-1"
+                class="shrink-0 motion-safe:transition-[color,translate] motion-safe:duration-200 motion-safe:group-hover:translate-x-1"
               />
             </h3>
             <p class="leading-[1.65] text-balance text-muted">

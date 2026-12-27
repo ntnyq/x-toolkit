@@ -83,47 +83,47 @@
   "title": "Make {x} work better for you",
   "tools": {
     "archives": {
-      "text": "Filter posts by date and media type, then export an index you can browse offline.",
+      "text": "Filter posts by date or media type and browse the index offline.",
       "title": "Profile archives"
     },
     "batch": {
-      "text": "Select up to 100 items across posts and download up to six files at a time.",
+      "text": "Select up to 100 items and download up to six files at once.",
       "title": "Batch downloads"
     },
     "browsingHistory": {
-      "text": "Opt in for each X account. Find posts locally by author or date and return to where you left off.",
+      "text": "Enable history per account to find past posts by author or date.",
       "title": "Browsing history"
     },
     "cleanup": {
-      "text": "Preview the layout and hide labeled ads, recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices. Review hidden ads for five minutes and check local counts by placement and detection method. Compare API and page detections, then inspect timeline entries and potential ad fields. Use observation mode to count matching ads while keeping them visible. Filter API diagnostics by timeline and inspect nested field paths.",
+      "text": "Preview your layout and hide labeled ads, suggestions or sidebars.",
       "title": "Interface cleanup"
     },
     "downloadHistory": {
-      "text": "Search past downloads by author or file name and get a warning before saving duplicates.",
+      "text": "Find downloads by author or file name and get duplicate alerts.",
       "title": "Download history"
     },
     "downloads": {
-      "text": "Save original photos, videos, GIFs and live replays. Download article images and video covers separately.",
+      "text": "Save original photos, videos, GIFs and live replays from posts.",
       "title": "Media downloads"
     },
     "player": {
-      "text": "Resume videos automatically or ask first. Set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.",
+      "text": "Resume videos where you left off and take screenshots with a key.",
       "title": "Video player"
     },
     "quality": {
-      "text": "Compare resolutions and bitrates before saving a video. Keep animated posts as GIF or MP4.",
+      "text": "Compare video quality and save animations as GIF or MP4.",
       "title": "Video quality"
     },
     "reading": {
-      "text": "Read long posts and threads in a full-screen reader, mark read posts, collapse duplicates on Home and Lists, and filter replies by keyword on post detail pages.",
+      "text": "Read threads in full screen, mark posts as read and hide repeats.",
       "title": "Browsing and reading"
     },
     "relationships": {
-      "text": "Check follow relationships and follower counts on posts, quoted posts, user lists and hover cards. Filter user lists by follow relationship. Sync your full following list, filter and sort it, manage the allowlist in bulk, review relationship changes and export CSV or JSON. Review and unfollow up to 10 non-followers at a time. Filter non-followers by follow-back history.",
+      "text": "See who follows you back and track changes after syncing.",
       "title": "Follow relationships"
     },
     "visibility": {
-      "text": "Run local visibility checks, supplement them manually or through the optional X API, and compare monthly reports.",
+      "text": "Check search and reply visibility and compare monthly reports.",
       "title": "Account visibility"
     }
   }
