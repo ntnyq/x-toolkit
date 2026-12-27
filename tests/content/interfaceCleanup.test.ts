@@ -182,6 +182,60 @@ test('redesigned home list requires disclosure link and menu for the same post',
   expect(cleanup.scan(articles, flags)).toHaveLength(1)
 })
 
+test('indexed home rows match direct disclosures and count remounted posts once per extension', () => {
+  const row = `<li data-index="5"><div role="article" data-href="/sample/status/123"><article><div><a href="/sample">Ad</a><button data-slot="xds-menu-trigger" aria-haspopup="menu"><svg><use href="#icon-more-dots-hor"></use></svg></button></div></article></div></li>`
+  const doc = setup(
+    `<div role="tablist"><button role="tab" data-pinned-timeline="for-you" aria-selected="true"></button><button role="tab" data-pinned-timeline="following"></button><button role="tab">List</button></div><ul>${row}</ul>`,
+  )
+
+  delete doc.querySelector<HTMLElement>('[data-testid="primaryColumn"]')!
+    .dataset['testid']
+  const reports = [vi.fn(), vi.fn()]
+  const cleanups = reports.map(report =>
+    createInterfaceCleanup(undefined, report),
+  )
+  const scan = () => {
+    for (const cleanup of cleanups) {
+      cleanup.scan([...doc.querySelectorAll('article')], flags)
+    }
+
+    return doc.querySelector('li')!.hasAttribute(marker)
+  }
+
+  expect(scan()).toBe(true)
+  expect(doc.querySelector('style')!.textContent).toContain(
+    'height:1px!important',
+  )
+  doc.querySelector('ul')!.innerHTML = ''
+  cleanups.forEach(cleanup => cleanup.scan([], flags))
+  doc.querySelector('ul')!.innerHTML = row
+  expect(scan()).toBe(true)
+
+  for (const report of reports) {
+    expect(report.mock.calls).toEqual([[['home:link']]])
+  }
+
+  doc.querySelector('a')!.setAttribute('href', '/other')
+  expect(scan()).toBe(false)
+  const tabs = doc.querySelectorAll('button[role="tab"]')
+
+  tabs[0]!.removeAttribute('aria-selected')
+  tabs[1]!.setAttribute('aria-selected', 'true')
+  const timeline = readAdTimeline('/HomeLatestTimeline', {})!
+
+  timeline.items = [{ id: '123', source: 'promotion' }]
+
+  for (const cleanup of cleanups) {
+    cleanup.index.record(timeline, flags, false)
+  }
+
+  expect(scan()).toBe(true)
+  tabs[1]!.removeAttribute('aria-selected')
+  tabs[2]!.setAttribute('aria-selected', 'true')
+  doc.querySelector('a')!.setAttribute('href', '/sample')
+  expect(scan()).toBe(false)
+})
+
 test('home recommendation headings and user cells remain independent of posts and ads', () => {
   const user = '<div data-testid="UserCell"></div>'
   const doc = setup(

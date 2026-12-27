@@ -92,9 +92,16 @@ export function buildCleanupStyles(
     hidden.push(`[${HIDDEN_ROW_ATTRIBUTE}]`)
   }
 
+  // X ignores zero-height measurements and keeps the previous ad height.
+  // Leave a measurable 1px row while removing its contents from layout.
+  const virtualRow = `main section ul>li[data-index][${HIDDEN_ROW_ATTRIBUTE}]`
+
   return (
     layout
     + (hidden.length ? `${hidden.join(',')}{display:none!important}` : '')
+    + (home && flags.ads
+      ? `${virtualRow}{display:block!important;height:1px!important;overflow:hidden!important;visibility:hidden!important}${virtualRow}>*{display:none!important}`
+      : '')
     + (flags.ads || flags.searchReplyAds || flags.promotedSuggestions
       ? `[${REVIEW_ATTRIBUTE}]{outline:3px solid #f59e0b!important;outline-offset:-3px!important}`
       : '')

@@ -31,7 +31,11 @@ function hasDisclosureLink(post: Element) {
       continue
     }
 
-    const link = menu.parentElement?.querySelector(':scope > div > a')
+    // X renders the disclosure either directly before the menu or in a wrapper.
+    const sibling = menu.previousElementSibling
+    const link = sibling?.matches('a')
+      ? sibling
+      : menu.parentElement?.querySelector(':scope > div > a')
 
     if (
       link?.getAttribute('href') === `/${owner}`

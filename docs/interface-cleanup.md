@@ -61,18 +61,19 @@ TimelineUser 单独计入用户条目。quick_promote_eligibility 同时计入�
 
 ## 广告调研与验证
 
-Chrome 英文首页的「为你推荐」和「正在关注」均有普通图文、视频和外链卡片。滚动期间没有遇到明确标注的推广帖。普通帖子内部和右栏新闻都出现过 `placementTracking`。页脚的 Ads Info 是帮助链接。右栏的今日新闻与趋势是独立模块。
+Chrome 英文首页的「为你推荐」和「正在关注」均有普通图文、视频和外链卡片。新版首页的推广帖可通过接口标记与外层帖子 ID 匹配，部分广告还在更多菜单前显示指向作者的 Ad 链接。普通帖子内部和右栏新闻都出现过 `placementTracking`。页脚的 Ads Info 是帮助链接。右栏的今日新闻与趋势是独立模块。
 
 [X 广告规格](https://business.x.com/en/help/campaign-setup/creative-ad-specifications-old)列出了图片、视频、轮播等推广帖素材，也包括视频前贴片、沉浸式视频广告和首页首条广告位。素材形式无法用于判断帖子是否付费。保留视频贴片和站外链接。Premium 订阅卡片由单独的开关控制。
 
-| 来源                                                                                                                                    | 可借鉴的处理方式                                                                              |
-| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Control Panel for Twitter](https://github.com/insin/control-panel-for-twitter/blob/master/script.js)                                   | 检查追踪容器与整帖之间的祖先关系，固定入口使用局部 CSS。                                      |
-| [X Mate](https://github.com/alixaprodev/x_mate)                                                                                         | 区分播放器内部与帖子外部的追踪节点，保护普通视频。                                            |
-| [uAssets](https://github.com/uBlockOrigin/uAssets/blob/master/filters/filters.txt)                                                      | 推广趋势和推广标题分别限定范围，避免全文搜索广告词。                                          |
-| [uBlock Origin 社区的新版页面样本](https://www.reddit.com/r/uBlockOrigin/comments/1xpn7nv/ublock_origin_doesnt_block_ads_on_x_twitter/) | 首页列表项可使用 `li`。核对菜单旁的广告披露链接、作者路径和披露文字。测试使用脱敏的最小结构。 |
+| 来源                                                                                                                                    | 可借鉴的处理方式                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [Control Panel for Twitter](https://github.com/insin/control-panel-for-twitter/blob/master/script.js)                                   | 检查追踪容器与整帖之间的祖先关系，固定入口使用局部 CSS。                                                        |
+| [X Mate](https://github.com/alixaprodev/x_mate)                                                                                         | 区分播放器内部与帖子外部的追踪节点，保护普通视频。                                                              |
+| [EasyList](https://github.com/easylist/easylist/blob/master/easylist/easylist_specific_hide.txt)                                        | 通过虚拟列表行、链接与更多菜单的相邻关系查找广告。新版首页可缺少 `urt:home`，单独出现 `twclid` 参数不触发隐藏。 |
+| [uAssets](https://github.com/uBlockOrigin/uAssets/blob/master/filters/filters.txt)                                                      | 推广趋势和推广标题分别限定范围，避免全文搜索广告词。                                                            |
+| [uBlock Origin 社区的新版页面样本](https://www.reddit.com/r/uBlockOrigin/comments/1xpn7nv/ublock_origin_doesnt_block_ads_on_x_twitter/) | 首页列表项可使用 `li`。核对菜单旁的广告披露链接、作者路径和披露文字。测试使用脱敏的最小结构。                   |
 
-Chrome 实站另核对了搜索结果和帖子详情。搜索结果中普通视频的追踪容器位于帖子内部。Chromium 与 Firefox 的模拟页面覆盖五种语言的标记、节点复用与暂停恢复。真实广告投放时的隐藏、滚动、返回和复用效果仍需验证。
+Chrome 实站另核对了搜索结果和帖子详情。搜索结果中普通视频的追踪容器位于帖子内部。Chromium 与 Firefox 的模拟页面覆盖五种语言的标记、节点复用与暂停恢复。Chrome 普通账号实测中，三个本地版本同时启用。修复版隐藏广告内容后，虚拟列表保留 1 像素行高，避免 X 沿用广告原高度。同一条广告连续两次临时显示并恢复隐藏，计数保持不变。滚动返回时 X 移除了原广告，同一帖子重新挂载的去重由自动化测试覆盖。
 
 ## 实现建议
 

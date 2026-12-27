@@ -333,3 +333,16 @@ changes:
       - features/visibility/LocalCheck.vue
       - features/ad-stats/AdStatistics.vue
     commits: []
+  - id: redesigned-home-ads
+    type: changelog.fix
+    messages:
+      en: Fixed missed promoted posts on the redesigned X Home timeline and large gaps left after hiding them.
+      zh_CN: 修复新版 X 首页漏掉部分推广帖以及隐藏后留下大块空白的问题。
+      zh_TW: 修正新版 X 首頁漏掉部分推廣貼文，以及隱藏後留下大片空白的問題。
+      ja: X の新しいホーム画面で一部の広告が非表示にならない問題と、非表示にした後に大きな空白が残る問題を修正しました。
+      ko: 새 X 홈 타임라인에서 일부 광고가 숨겨지지 않거나 광고를 숨긴 뒤 큰 빈 공간이 남는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/cleanup/index.ts
+      - entrypoints/content/cleanup/promoted.ts
+      - entrypoints/content/cleanup/timeline.ts
+    commits: []

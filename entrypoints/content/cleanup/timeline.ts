@@ -10,12 +10,15 @@ import type { CleanupPreferences } from './types'
 
 /**
  * Custom home tabs share /home. Check the active tab when X renders a tab bar.
+ * @param selected - Active tab in the classic or redesigned home strip.
  * @returns Whether the timeline uses a supported home feed.
  */
-function isHomeTimeline() {
-  const selected = document.querySelector(
-    'main [data-testid="primaryColumn"] [role="tablist"] [role="tab"][aria-selected="true"]',
-  )
+function isHomeTimeline(selected: HTMLElement | null) {
+  const pinned = selected?.dataset['pinnedTimeline']
+
+  if (pinned) {
+    return pinned === 'for-you' || pinned === 'following'
+  }
 
   const href = selected?.getAttribute('href')
 
@@ -75,18 +78,22 @@ export function getHiddenRows(
     ? flags.ads
     : flags.searchReplyAds && (search || !!statusId)
 
+  const selected = home
+    ? document.querySelector<HTMLElement>(
+        'main :is([data-testid="primaryColumn"] [role="tablist"],[role="tablist"]:has([data-pinned-timeline])) [role="tab"][aria-selected="true"]',
+      )
+    : null
+
   if (
     home
       ? (hideAds || flags.recommendations || flags.liveCards)
-        && isHomeTimeline()
+        && isHomeTimeline(selected)
       : hideAds
   ) {
-    const selected = document.querySelector(
-      'main [data-testid="primaryColumn"] [role="tablist"] [role="tab"][aria-selected="true"]',
-    )
     const following =
       selected
-      && (selected.matches('[data-testid="Following"]')
+      && (selected.dataset['pinnedTimeline'] === 'following'
+        || selected.matches('[data-testid="Following"]')
         || selected
           .closest('[role="tablist"]')
           ?.querySelectorAll('[role="tab"]')[1] === selected
@@ -101,9 +108,11 @@ export function getHiddenRows(
         ? 'search'
         : 'replies'
 
+    // New home lists omit the urt ID. Require a direct post wrapper so
+    // nested lists and unrelated recommendations stay outside this fallback.
     for (const row of document.querySelectorAll(
       home
-        ? 'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"], main [id^="urt:home"] > ul > li'
+        ? 'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"], main [id^="urt:home"] > ul > li, main section ul > li[data-index]:has(> [role="article"][data-href] > article)'
         : 'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"]',
     )) {
       if (
