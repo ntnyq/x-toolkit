@@ -81,7 +81,7 @@ const visible = computed(() => {
 
 /**
  * Reserve the full scene height for each editor, independent of the active rules.
- * Longer translations and experimental cards scroll within the preview.
+ * Longer translations and promoted cards scroll within the preview.
  */
 const previewHeights: Record<CleanupGroup['id'], string> = {
   actions: 'h-74',
@@ -92,6 +92,7 @@ const previewHeights: Record<CleanupGroup['id'], string> = {
   rightColumn: 'h-110',
   spaces: 'h-72',
   timeline: 'h-110',
+  promotions: 'h-110',
 }
 
 watch(

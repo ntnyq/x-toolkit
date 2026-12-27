@@ -310,6 +310,8 @@ export default defineContentScript({
             || readingSettings.preferences.value.replies
             || (flags.enabled
               && (flags.ads
+                || flags.searchReplyAds
+                || flags.promotedSuggestions
                 || flags.recommendations
                 || flags.liveCards
                 || flags.sidebarLive

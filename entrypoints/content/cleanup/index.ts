@@ -78,6 +78,8 @@ export function buildCleanupStyles(
 
   if (
     flags.ads
+    || flags.searchReplyAds
+    || flags.promotedSuggestions
     || flags.recommendations
     || flags.liveCards
     || flags.sidebarLive
@@ -178,7 +180,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
       route = path
     }
 
-    const next = home ? getHiddenRows(flags) : new Set<Element>()
+    const next = getHiddenRows(flags, path)
 
     collectNavigationRows(flags, next)
 

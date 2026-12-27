@@ -3,13 +3,6 @@ import { browser } from '#imports'
 import { stopExtensionListener } from '~/utils/extension/context'
 
 /**
- * Keep the experimental switch in development and experimental builds until live promoted
- * rows have passed the scrolling and recycling checks on X.
- */
-export const canHideAds =
-  import.meta.env.DEV || import.meta.env.MODE === 'experimental'
-
-/**
  * Independent local keys let simultaneous changes in separate tabs coexist.
  */
 export const CLEANUP_FIELDS = [
@@ -52,6 +45,8 @@ export const CLEANUP_FIELDS = [
   'blueChecks',
   'officialChecks',
   'ads',
+  'searchReplyAds',
+  'promotedSuggestions',
 ] as const
 
 /**
@@ -66,10 +61,7 @@ export type CleanupField = (typeof CLEANUP_FIELDS)[number]
  */
 export function readCleanupPreferences(values: Record<string, unknown>) {
   return Object.fromEntries(
-    CLEANUP_FIELDS.map(key => [
-      key,
-      (key !== 'ads' || canHideAds) && values[`cleanup.${key}`] === true,
-    ]),
+    CLEANUP_FIELDS.map(key => [key, values[`cleanup.${key}`] === true]),
   ) as Record<CleanupField, boolean>
 }
 

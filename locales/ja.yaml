@@ -344,7 +344,7 @@ changelog:
 cleanup:
   actions: ポストの操作
   active: 選択した項目はすぐに非表示になります。
-  ads: ホームの広告ポストを隠す（試験機能）
+  ads: ホームの広告ポストを隠す
   adsHint: 広告と明示されたポストのみ隠します。広告データは読み込まれる場合があります。
   affiliations: 所属組織のバッジ
   after: 現在の設定
@@ -396,6 +396,8 @@ cleanup:
   preview: プレビュー（サンプル）
   profile: プロフィール
   promoted: 広告
+  promotedSuggestions: 広告トレンド、おすすめの広告アカウント、サイドバー広告を隠す
+  promotions: 広告コンテンツ
   readFailed: 表示設定を読み込めませんでした。
   recommendations: ホームのおすすめユーザー
   recommended: おすすめ
@@ -416,6 +418,7 @@ cleanup:
     replies: 返信
     search: 検索
     studio: 海岸の新しい写真集を公開しました。
+  searchReplyAds: 検索結果と返信の広告ポストを隠す
   showAll: すべて表示
   sidebar: 右サイドバー全体を隠す
   sidebarHint: 検索欄も非表示になります。メイン欄の幅は変わりません。

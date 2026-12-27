@@ -1,7 +1,7 @@
 /**
  * Match exact header labels in the five supported interface languages.
  */
-const disclosure =
+const DISCLOSURE =
   /^(?:Ad|Promoted|广告|廣告|推广|推廣|プロモーション|広告|광고)$/
 
 /**
@@ -33,7 +33,7 @@ function hasDisclosureLink(post: Element) {
 
     if (
       link?.getAttribute('href') === `/${owner}`
-      && disclosure.test(link.textContent?.trim() ?? '')
+      && DISCLOSURE.test(link.textContent?.trim() ?? '')
       && !link.closest(
         '[data-testid="User-Name"],[data-testid="tweetText"], [data-testid="card.wrapper"]',
       )
@@ -48,10 +48,11 @@ function hasDisclosureLink(post: Element) {
 /**
  * Restrict the ad label to the post header. An ordinary post can contain
  * tracking wrappers around its media, links and other embedded content.
- * @param row - One virtualized home timeline cell.
+ * @param row - One virtualized timeline cell.
+ * @param statusId - Preserve the directly opened post on conversation pages.
  * @returns Whether the sole article carries its own ad disclosure.
  */
-export function isPromotedRow(row: Element) {
+export function isPromotedRow(row: Element, statusId?: string) {
   const articles = row.querySelectorAll('article')
   const post = articles[0]
 
@@ -61,6 +62,23 @@ export function isPromotedRow(row: Element) {
     || row.querySelector('[role="dialog"],[data-slot="embedded-tweet-frame"]')
   ) {
     return false
+  }
+
+  if (statusId) {
+    // Replies have their own timestamp link. Keep unidentifiable and focal posts.
+    const time = post.querySelector(
+      '[data-testid="User-Name"] a[href*="/status/"] time',
+    )
+    const href = time?.closest('a')?.getAttribute('href') ?? ''
+    const id = /^\/\w+\/status\/(\d+)$/.exec(href)?.[1]
+
+    if (
+      !id
+      || id === statusId
+      || time?.closest('[data-testid="quoteTweet"],[role="link"]')
+    ) {
+      return false
+    }
   }
 
   if (row.matches('li')) {
@@ -129,11 +147,40 @@ function hasClassicDisclosure(post: Element, row: Element) {
           tracking
           && row.contains(tracking)
           && !label.children.length
-          && disclosure.test(label.textContent?.trim() ?? ''),
+          && DISCLOSURE.test(label.textContent?.trim() ?? ''),
         )
       )
     })
   }
 
   return false
+}
+
+/**
+ * Hide only the marked suggestion, preserving siblings and enclosing modules.
+ * @param rows - Shared collection restored on the next scan or pause.
+ */
+export function collectPromotedSuggestions(rows: Set<Element>) {
+  for (const item of document.querySelectorAll(
+    'main :is([data-testid="sidebarColumn"],[data-testid="primaryColumn"]) :is([data-testid="trend"],[data-testid="UserCell"],[data-testid="whoToFollowSspAd"])',
+  )) {
+    if (
+      item.closest('article,[role="dialog"],[data-slot="embedded-tweet-frame"]')
+      || item.querySelector(
+        'article,[data-testid="UserCell"],[data-testid="trend"]',
+      )
+    ) {
+      continue
+    }
+
+    // Account names and trend titles can themselves be "Ad". Require a dedicated marker.
+    if (
+      item.matches('[data-testid="whoToFollowSspAd"]')
+      || item.querySelector(
+        '[data-testid="promotedIndicator"],[data-testid="ad"]',
+      )
+    ) {
+      rows.add(item)
+    }
+  }
 }

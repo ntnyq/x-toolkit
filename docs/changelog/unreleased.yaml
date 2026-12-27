@@ -149,3 +149,16 @@ changes:
       - wxt.config.ts
     commits:
       - ae13125240236b49b07ad42c831b49068580db7f
+  - id: hide-promoted-content
+    type: changelog.feature
+    messages:
+      en: Hide labeled ads on Home, in search and replies, or in trends, account suggestions and the sidebar. Each option is off by default.
+      zh_CN: 可分别隐藏首页推广帖、搜索和回复中的推广帖，以及推广趋势、付费推荐账号和侧栏广告。各项默认关闭。
+      zh_TW: 可分別隱藏首頁推廣貼文、搜尋與回覆中的推廣貼文，以及推廣趨勢、付費推薦帳號和側欄廣告。各項預設關閉。
+      ja: ホームの広告ポスト、検索結果と返信の広告ポスト、広告トレンド・広告アカウント・サイドバー広告を個別に隠せます。初期状態ではすべてオフです。
+      ko: 홈 광고 게시물, 검색 결과와 답글의 광고 게시물, 광고 트렌드 및 유료 추천 계정과 사이드바 광고를 따로 숨길 수 있습니다. 기본적으로 모두 꺼져 있습니다.
+    paths:
+      - entrypoints/content/cleanup/promoted.ts
+      - entrypoints/content/cleanup/timeline.ts
+      - features/preferences/constants/cleanup.ts
+    commits: []

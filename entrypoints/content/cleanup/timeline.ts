@@ -1,5 +1,5 @@
 import { isLiveRecommendation } from './broadcasts'
-import { isPromotedRow } from './promoted'
+import { collectPromotedSuggestions, isPromotedRow } from './promoted'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -39,18 +39,38 @@ function isHomeTimeline() {
 }
 
 /**
- * @param flags - Selected home feed filters.
+ * @param flags - Selected feed filters.
+ * @param path - Current route without search parameters.
  * @returns Independent rows to collapse before media discovery.
  */
-export function getHiddenRows(flags: CleanupPreferences) {
+export function getHiddenRows(flags: CleanupPreferences, path: string) {
   const next = new Set<Element>()
 
+  const home = /^\/home\/?$/.test(path)
+  const search = /^\/search\/?$/.test(path)
+  const statusId = /^\/(?:\w+|i\/web)\/status\/(\d+)\/?$/.exec(path)?.[1]
+
   if (
-    (flags.ads || flags.recommendations || flags.liveCards)
-    && isHomeTimeline()
+    flags.promotedSuggestions
+    && (home || search || statusId || /^\/explore(?:\/|$)/.test(path))
+  ) {
+    collectPromotedSuggestions(next)
+  }
+
+  const hideAds = home
+    ? flags.ads
+    : flags.searchReplyAds && (search || !!statusId)
+
+  if (
+    home
+      ? (hideAds || flags.recommendations || flags.liveCards)
+        && isHomeTimeline()
+      : hideAds
   ) {
     for (const row of document.querySelectorAll(
-      'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"], main [id^="urt:home"] > ul > li',
+      home
+        ? 'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"], main [id^="urt:home"] > ul > li'
+        : 'main [data-testid="primaryColumn"] section [data-testid="cellInnerDiv"]',
     )) {
       if (
         row.closest(
@@ -64,13 +84,14 @@ export function getHiddenRows(flags: CleanupPreferences) {
       }
 
       if (row.querySelector('article')) {
-        if (flags.ads && isPromotedRow(row)) {
+        if (hideAds && isPromotedRow(row, statusId)) {
           next.add(row)
         }
-      } else if (flags.liveCards && isLiveRecommendation(row)) {
+      } else if (home && flags.liveCards && isLiveRecommendation(row)) {
         next.add(row)
       } else if (
-        flags.recommendations
+        home
+        && flags.recommendations
         && !row.querySelector(
           'video,[data-testid="tweetText"],[data-testid="videoPlayer"],[data-testid="broadcastReplay"]',
         )

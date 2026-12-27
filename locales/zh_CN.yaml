@@ -344,7 +344,7 @@ changelog:
 cleanup:
   actions: 帖子操作
   active: 选中的内容会立即隐藏。
-  ads: 隐藏首页推广帖（实验性）
+  ads: 隐藏首页推广帖
   adsHint: 仅隐藏有明确广告标记的帖子。广告资源仍可能加载。
   affiliations: 公司或组织徽标
   after: 当前配置
@@ -396,6 +396,8 @@ cleanup:
   preview: 效果预览（模拟）
   profile: 个人主页
   promoted: 广告
+  promotedSuggestions: 隐藏推广趋势、付费推荐账号及侧栏广告
+  promotions: 推广内容
   readFailed: 无法读取界面精简设置。
   recommendations: 首页时间线中的推荐关注
   recommended: 推荐方案
@@ -416,6 +418,7 @@ cleanup:
     replies: 回复
     search: 搜索
     studio: 新一期海岸摄影集已发布。
+  searchReplyAds: 隐藏搜索结果和回复中的推广帖
   showAll: 全部显示
   sidebar: 隐藏整个右侧栏
   sidebarHint: 同时隐藏搜索框，主栏宽度保持不变。

@@ -7,7 +7,6 @@ import {
 } from '~/entrypoints/content/cleanup'
 import { isPromotedRow } from '~/entrypoints/content/cleanup/promoted'
 import {
-  canHideAds,
   CLEANUP_FIELDS,
   readCleanupPreferences,
   useCleanupPreferences,
@@ -386,9 +385,7 @@ test('each available cleanup rule belongs to one editor', () => {
   const rules = CLEANUP_GROUPS.flatMap(group => [...group.keys])
 
   expect(rules.sort()).toEqual(
-    CLEANUP_FIELDS.filter(
-      key => key !== 'enabled' && (canHideAds || key !== 'ads'),
-    ).sort(),
+    CLEANUP_FIELDS.filter(key => key !== 'enabled').sort(),
   )
 })
 
@@ -410,6 +407,8 @@ test('quick cleanup activates the preset in one write without changing unrelated
 
   for (const rule of [
     'ads',
+    'searchReplyAds',
+    'promotedSuggestions',
     'blueChecks',
     'sidebar',
     'subscribeButton',
@@ -613,4 +612,65 @@ test('standalone navigation and localized menu buttons leave unrelated actions i
     ),
   ).toEqual(['Calls', '商业服务'])
   cleanup.clear()
+})
+
+test('promotion switches are independent and require explicit boolean preferences', () => {
+  expect(
+    readCleanupPreferences({
+      'cleanup.ads': true,
+      'cleanup.searchReplyAds': 'true',
+    }),
+  ).toMatchObject({
+    ads: true,
+    searchReplyAds: false,
+    promotedSuggestions: false,
+  })
+})
+
+test('search and reply filtering preserves the focal post and unrelated pages', () => {
+  const ad = tweet('<span>Ad</span>')
+  const withTime = (id: string) =>
+    cell(
+      ad.replace(
+        '<span>Ad</span>',
+        () => `<a href="/person/status/${id}"><time></time></a>`,
+      ),
+    )
+  const doc = setup(withTime('1') + withTime('2') + cell(ad))
+  const cleanup = createInterfaceCleanup()
+  const posts = [...doc.querySelectorAll('article')]
+  const selected = { ...defaults, enabled: true, searchReplyAds: true }
+  const scan = () => cleanup.scan(posts, selected)
+
+  expect(scan()).toEqual(posts)
+  vi.stubGlobal('location', new URL('https://x.com/search?q=test'))
+  expect(cleanup.scan(posts, flags)).toEqual(posts)
+  expect(scan()).toHaveLength(0)
+  vi.stubGlobal('location', new URL('https://x.com/person/status/1'))
+  expect(scan()).toEqual([posts[0], posts[2]])
+  vi.stubGlobal('location', new URL('https://x.com/messages'))
+  expect(scan()).toEqual(posts)
+})
+
+test('promoted suggestions leave ordinary names, adjacent items and quoted profiles visible', () => {
+  const ad = '<span data-testid="promotedIndicator">Ad</span>'
+  const account = `<div data-testid="UserCell">${ad}</div>`
+  const doc = setup(
+    `<div data-testid="trend">Ad</div><div data-testid="trend">${ad}</div>${account}<article>${account}</article><div role="dialog">${account}</div><div data-testid="whoToFollowSspAd"></div>`,
+  )
+  const cleanup = createInterfaceCleanup()
+  const scan = () =>
+    cleanup.scan([], { ...defaults, enabled: true, promotedSuggestions: true })
+
+  scan()
+  expect(
+    [...doc.querySelectorAll<HTMLElement>(`[${marker}]`)].map(
+      item => item.dataset['testid'],
+    ),
+  ).toEqual(['trend', 'UserCell', 'whoToFollowSspAd'])
+  doc.querySelector('[data-testid="trend"] span')!.remove()
+  scan()
+  expect(doc.querySelectorAll(`[${marker}]`)).toHaveLength(2)
+  cleanup.scan([], defaults)
+  expect(doc.querySelector(`[${marker}]`)).toBeNull()
 })

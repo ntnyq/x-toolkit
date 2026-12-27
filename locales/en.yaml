@@ -344,7 +344,7 @@ changelog:
 cleanup:
   actions: Post actions
   active: Selected items are hidden immediately.
-  ads: Hide promoted posts on Home (experimental)
+  ads: Hide promoted posts on Home
   adsHint: Only explicitly labeled ads are hidden. Ad resources may still load.
   affiliations: Organization affiliation badges
   after: Your selection
@@ -396,6 +396,8 @@ cleanup:
   preview: Simulated preview
   profile: Profile
   promoted: Ad
+  promotedSuggestions: Hide promoted trends, accounts and sidebar ads
+  promotions: Promoted content
   readFailed: Could not load interface settings.
   recommendations: Who to follow in the home timeline
   recommended: Recommended
@@ -416,6 +418,7 @@ cleanup:
     replies: Replies
     search: Search
     studio: A new series from the coast.
+  searchReplyAds: Hide promoted posts in search and replies
   showAll: Show all
   sidebar: Hide the entire right sidebar
   sidebarHint: Includes search. The main column keeps its width.

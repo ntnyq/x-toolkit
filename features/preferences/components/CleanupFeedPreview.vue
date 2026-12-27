@@ -14,7 +14,6 @@ import coast from '~/assets/images/coast.svg'
 import lighthouse from '~/assets/images/lighthouse.svg'
 import mountain from '~/assets/images/mountain.svg'
 import station from '~/assets/images/station.svg'
-import { canHideAds } from '../composables/useCleanupPreferences'
 import { cleanupIcons } from '../constants/cleanup'
 import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 
@@ -154,6 +153,11 @@ const mediaSize = computed(() => {
  * Hosts in the horizontal Space recommendation strip.
  */
 const hosts = ['Orbit', 'Studio']
+
+/**
+ * Preview each placement separately so the three switches remain independent.
+ */
+const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
 </script>
 
 <template>
@@ -406,17 +410,20 @@ const hosts = ['Orbit', 'Studio']
           >
         </div>
       </div>
+    </template>
+    <template v-if="group === 'promotions'">
       <div
-        v-if="canHideAds && visible.has('ads')"
-        class="flex items-center gap-2 p-3"
+        v-for="key in promotionRules.filter(rule => visible.has(rule))"
+        :key
+        class="flex items-center gap-2 border-t p-3"
       >
         <img
           :src="mountain"
           alt=""
           class="size-7 rounded-md"
-        /><b class="mr-auto">Studio</b>
+        /><b class="mr-auto">{{ i18n.t(`cleanup.${key}`) }}</b>
         <component
-          :is="cleanupIcons.ads"
+          :is="cleanupIcons[key]"
           class="size-4"
         />{{ i18n.t('cleanup.promoted') }}
       </div>

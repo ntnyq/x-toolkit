@@ -34,7 +34,6 @@ import {
   UsersRound,
   Zap,
 } from '@lucide/vue'
-import { canHideAds } from '../composables/useCleanupPreferences'
 import type { LucideIcon } from '@lucide/vue'
 import type { CleanupField } from '../composables/useCleanupPreferences'
 
@@ -44,7 +43,7 @@ import type { CleanupField } from '../composables/useCleanupPreferences'
 export type CleanupRule = Exclude<CleanupField, 'enabled'>
 
 /**
- * Additive preset keeps search, profile information and experimental rules untouched.
+ * Additive preset keeps search, profile information and promoted content untouched.
  */
 export const recommendedRules: readonly CleanupRule[] = [
   'news',
@@ -136,7 +135,9 @@ export const cleanupIcons: Record<CleanupRule, LucideIcon> = {
   news: Newspaper,
   officialChecks: ShieldCheck,
   postGrok: Orbit,
+  promotedSuggestions: TrendingUp,
   recommendations: UserRoundPlus,
+  searchReplyAds: Search,
   sidebar: PanelRight,
   sidebarLive: RadioTower,
   spaceCards: AudioLines,
@@ -161,11 +162,12 @@ export const CLEANUP_GROUPS = [
   {
     icon: List,
     id: 'timeline',
-    keys: [
-      'recommendations',
-      'liveCards',
-      ...(canHideAds ? ['ads' as const] : []),
-    ],
+    keys: ['recommendations', 'liveCards'],
+  },
+  {
+    icon: Megaphone,
+    id: 'promotions',
+    keys: ['ads', 'searchReplyAds', 'promotedSuggestions'],
   },
   {
     icon: Radio,

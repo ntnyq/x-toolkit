@@ -13,6 +13,10 @@ Each category preview updates as you change its switches. Compare **Original** a
 
 For example, to keep the search box, leave the right sidebar visible and hide individual modules such as trends. Hiding the entire sidebar also hides search. When you show the sidebar again, it uses your previous module settings.
 
+### Promoted content
+
+Choose Home, search and replies, or promoted trends, accounts and sidebar ads separately. All three switches are off by default and excluded from Quick cleanup. Only clearly marked items in supported layouts are hidden. The post you open stays visible. Ad resources may still load and video pre-rolls still play.
+
 ### Left navigation and More menu
 
 - **Left navigation and floating controls** lets you hide Explore, Notifications, Follow, Chat, Calls, History, Articles, Grok, Premium, Profile, Post and the floating Grok button individually. You can keep Grok on posts.

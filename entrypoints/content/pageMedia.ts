@@ -345,7 +345,7 @@ export function createPageMedia(
 
   /**
    * Reconfigure the body subscription without dropping queued media mutations.
-   * @param timeline - Whether home rows require disclosure and tab updates.
+   * @param timeline - Whether timeline rows require disclosure and tab updates.
    */
   function observeBody(timeline = false) {
     observeTimeline = timeline
@@ -389,7 +389,10 @@ export function createPageMedia(
         && records.every(
           record =>
             record.type === 'characterData'
-            && !record.target.parentElement?.closest(POST_BODY_SELECTOR),
+            && !record.target.parentElement?.closest(
+              // Disclosures can change in place without replacing their element.
+              `${POST_BODY_SELECTOR},[data-testid="placementTracking"] span,[data-testid="trend"] span,[data-testid="UserCell"] span,article a:not([href*="/status/"])`,
+            ),
         )
       ) {
         return
