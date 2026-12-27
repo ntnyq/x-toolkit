@@ -11,28 +11,48 @@ adStats:
   apiHits: API で検出
   both: API と DOM
   clear: 統計を消去
+  cursorEntries: ページ送りカーソル
   details: 広告の種類と判定根拠
   diagnostics: 広告の診断
   domHits: DOM で検出
   empty: まだ広告を非表示にしていません。
+  emptyEntries: 空の項目リスト
   explanation: 上のカードは非表示にした件数です。両方で検出される場合があります。未一致には先読みした広告も含まれます。一時表示中は集計を停止します。
+  followingResponses: フォロー中の応答
   header: ヘッダーの広告表示と追跡要素
   hint: すべての X タブで広告をオレンジ色の枠で示します。確認中は集計を停止します。
   home: ホーム
+  homeResponses: おすすめの応答
   indicator: 広告マーカー
   link: メニュー横の広告開示リンク
   matched: 投稿と一致
+  metadataFields: 広告メタデータ欄
+  missingInstructions: タイムライン指示なし
+  missingPostIds: 有効な ID のない投稿
+  moduleEntries: モジュール
+  otherEntries: その他の項目
+  postEntries: 投稿項目
+  promotedIds: promoted-tweet 識別子
+  promotionFields: promotion 欄
   replies: 返信
+  replyResponses: 投稿詳細の応答
   responses: タイムラインの応答
   search: 検索結果
+  searchResponses: 検索の応答
   session: 今回のセッション
   sidebar: サイドバー
   slot: 専用広告枠
   start: 広告を5分間表示
   stop: 非表示を再開
+  structure: API 構造の診断
+  structureHint: 重複、モジュール内の項目、空の欄も集計します。候補だけで投稿を非表示にすることはありません。分類ごとの件数のみを保存します。
   title: 非表示にした広告
   total: 累計
   trend: トレンド
+  unknownAd: 広告関連欄
+  unknownEntries: 広告の可能性がある新しい項目形式
+  unknownPromotion: その他のプロモーション関連欄
+  unknownSponsor: スポンサー関連欄
   unmatched: 未一致
   unparsed: 投稿を取得できなかった応答
   until: オレンジ色の枠が広告です。$1 に非表示を再開します。

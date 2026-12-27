@@ -1,5 +1,6 @@
 import type { AdCounter } from '~/features/ad-stats/model'
 import type { AdTimeline } from '~/features/ad-stats/signals'
+import type { StructureCounts } from '~/features/ad-stats/structure'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -8,7 +9,9 @@ import type { CleanupPreferences } from './types'
  * @param report - Forward only aggregate event names to the background.
  * @returns A bounded, document-local index for delayed and recycled rows.
  */
-export function createAdIndex(report?: (events: AdCounter[]) => void) {
+export function createAdIndex(
+  report?: (events: AdCounter[], structure?: StructureCounts) => void,
+) {
   let route = ''
   const paid = new Map<
     string,
@@ -87,7 +90,11 @@ export function createAdIndex(report?: (events: AdCounter[]) => void) {
 
     if (!reviewing) {
       for (let i = 0; i < events.length; i += 256) {
-        report?.(events.slice(i, i + 256))
+        // Include response counters only with the first batch of detection events.
+        report?.(
+          events.slice(i, i + 256),
+          i === 0 ? timeline.structure : undefined,
+        )
       }
     }
   }

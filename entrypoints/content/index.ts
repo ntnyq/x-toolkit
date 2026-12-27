@@ -55,9 +55,9 @@ export default defineContentScript({
     // Retain only the public identity and share the existing script parser.
     let embeddedViewer: Viewer | undefined
     const scope = effectScope()
-    const cleanup = createInterfaceCleanup(ctx, matches => {
+    const cleanup = createInterfaceCleanup(ctx, (matches, structure) => {
       browser.runtime
-        .sendMessage({ type: 'record-hidden-ads', matches })
+        .sendMessage({ type: 'record-hidden-ads', matches, structure })
         .catch(() => undefined)
     })
     const settings = scope.run(useCleanupPreferences)!

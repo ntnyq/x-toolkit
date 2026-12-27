@@ -44,9 +44,13 @@ test('counts serialize across X tabs and only options can clear both stores', as
   const report = {
     type: 'record-hidden-ads',
     matches: ['home:header', 'trend:indicator'],
+    structure: { postEntries: 15, unknownAd: 2 },
   }
   const reset = { type: 'clear-ad-stats' }
 
+  expect(
+    await handleAdStats({ ...report, structure: { 'home:header': 42 } }, x),
+  ).toBe(false)
   expect(await handleAdStats({ ...report, postId: '1' }, x)).toBe(false)
   expect(await handleAdStats({ ...report, matches: ['other'] }, x)).toBe(false)
   expect(await handleAdStats(report, { ...x, frameId: 1 })).toBe(false)
@@ -60,6 +64,8 @@ test('counts serialize across X tabs and only options can clear both stores', as
     expect(readAdCounts((await area.get())[AD_STATS_KEY])).toEqual({
       'home:header': 2,
       'trend:indicator': 2,
+      postEntries: 30,
+      unknownAd: 4,
     })
   }
 

@@ -11,28 +11,48 @@ adStats:
   apiHits: API 감지
   both: API 및 DOM
   clear: 통계 지우기
+  cursorEntries: 페이지 이동 커서
   details: 광고 유형 및 판별 근거
   diagnostics: 광고 진단
   domHits: DOM 감지
   empty: 아직 숨긴 광고가 없습니다.
+  emptyEntries: 빈 항목 목록
   explanation: 위 카드에는 실제로 숨긴 횟수가 표시됩니다. 두 방식으로 동시에 감지될 수 있습니다. 미일치 항목에는 미리 로드한 광고도 포함됩니다. 임시 표시 중에는 집계를 중지합니다.
+  followingResponses: 팔로잉 응답
   header: 상단 광고 문구 및 추적 요소
   hint: 모든 X 탭에서 감지한 광고에 주황색 테두리가 표시됩니다. 확인 중에는 집계를 멈춥니다.
   home: 홈
+  homeResponses: 추천 응답
   indicator: 광고 전용 표시
   link: 메뉴 옆 광고 고지 링크
   matched: 게시물 일치
+  metadataFields: 홍보 메타데이터 필드
+  missingInstructions: 타임라인 지시 누락
+  missingPostIds: 유효한 ID가 없는 게시물
+  moduleEntries: 모듈 항목
+  otherEntries: 기타 항목
+  postEntries: 게시물 항목
+  promotedIds: promoted-tweet 식별자
+  promotionFields: promotion 필드
   replies: 답글
+  replyResponses: 게시물 상세 응답
   responses: 타임라인 응답
   search: 검색 결과
+  searchResponses: 검색 응답
   session: 이번 세션
   sidebar: 사이드바
   slot: 전용 광고 영역
   start: 5분 동안 광고 표시
   stop: 다시 숨기기
+  structure: API 구조 진단
+  structureHint: 중복 항목, 모듈 하위 항목, 빈 필드도 집계합니다. 의심되는 표시만으로 게시물을 숨기지 않습니다. 분류별 횟수만 저장합니다.
   title: 숨긴 광고 통계
   total: 누적
   trend: 트렌드
+  unknownAd: 광고 관련 필드
+  unknownEntries: 광고로 추정되는 새 항목 유형
+  unknownPromotion: 기타 홍보 관련 필드
+  unknownSponsor: 스폰서 관련 필드
   unmatched: 미일치
   unparsed: 게시물을 찾지 못한 응답
   until: 주황색 테두리가 광고입니다. $1에 다시 숨깁니다.

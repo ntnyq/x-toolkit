@@ -188,3 +188,16 @@ changes:
       - entrypoints/content/cleanup/adIndex.ts
       - features/ad-stats/AdStatistics.vue
     commits: []
+  - id: ad-api-structure
+    type: changelog.improvement
+    messages:
+      en: Check response counts by feed, entry types and potential new ad fields in API structure. Potential markers alone never hide posts.
+      zh_CN: 在「接口结构诊断」中查看各时间线的响应数、条目类型和疑似新增的广告字段。仅出现疑似标记时，帖子仍会显示。
+      zh_TW: 在「API 結構診斷」中查看各時間軸的回應數、項目類型和疑似新增的廣告欄位。僅出現疑似標記時，貼文仍會顯示。
+      ja: 「API 構造の診断」でタイムライン別の応答数、項目の種類、新しい広告フィールドの候補を確認できます。候補だけで投稿を非表示にすることはありません。
+      ko: API 구조 진단에서 타임라인별 응답 수, 항목 유형과 새 광고 필드 후보를 확인할 수 있습니다. 후보 표시만으로는 게시물을 숨기지 않습니다.
+    paths:
+      - features/ad-stats/structure.ts
+      - features/ad-stats/signals.ts
+      - features/ad-stats/AdStatistics.vue
+    commits: []

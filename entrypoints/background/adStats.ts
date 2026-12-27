@@ -5,8 +5,10 @@ import {
   AdReportSchema,
   readAdCounts,
 } from '~/features/ad-stats/model'
+import { STRUCTURE_KEYS } from '~/features/ad-stats/structure'
 import { isXUrl } from '~/utils/video/identity'
 import type { AdCounter } from '~/features/ad-stats/model'
+import type { StructureCounts } from '~/features/ad-stats/structure'
 
 /**
  * Serialize writes from all X tabs, including resets from extension settings.
@@ -15,9 +17,10 @@ let pending = Promise.resolve()
 
 /**
  * @param matches - Hidden placements and diagnostics, or an empty list for an explicit reset.
+ * @param structure - Aggregate counts from a single validated response.
  * @returns Completion of the writes to both storage areas.
  */
-async function writeCounts(matches: AdCounter[]) {
+async function writeCounts(matches: AdCounter[], structure?: StructureCounts) {
   await Promise.all(
     [browser.storage.local, browser.storage.session].map(async area => {
       if (!matches.length) {
@@ -30,6 +33,19 @@ async function writeCounts(matches: AdCounter[]) {
 
       for (const key of matches) {
         counts[key] = Math.min(Number.MAX_SAFE_INTEGER, (counts[key] ?? 0) + 1)
+      }
+
+      if (structure) {
+        for (const key of STRUCTURE_KEYS) {
+          const value = structure[key]
+
+          if (value) {
+            counts[key] = Math.min(
+              Number.MAX_SAFE_INTEGER,
+              (counts[key] ?? 0) + value,
+            )
+          }
+        }
       }
 
       await area.set({ [AD_STATS_KEY]: counts })
@@ -83,7 +99,9 @@ export async function handleAdStats(message: unknown, sender: AdSender) {
   }
 
   const update = pending.then(() =>
-    writeCounts(report.success ? report.output.matches : []),
+    report.success
+      ? writeCounts(report.output.matches, report.output.structure)
+      : writeCounts([]),
   )
 
   pending = update.catch(() => undefined)

@@ -13,6 +13,7 @@ import {
   readAdCounts,
 } from './model'
 import { API_SOURCES } from './signals'
+import { STRUCTURE_KEYS } from './structure'
 import type { AdCounts } from './model'
 
 /**
@@ -257,6 +258,45 @@ async function update(action: 'clear' | 'review') {
       </table>
       <p class="mt-2 text-xs text-muted-foreground">
         {{ i18n.t('adStats.explanation') }}
+      </p>
+    </details>
+    <details>
+      <summary class="cursor-pointer font-medium">
+        {{ i18n.t('adStats.structure') }}
+      </summary>
+      <table class="mt-2 w-full text-left text-xs tabular-nums">
+        <thead>
+          <tr>
+            <th>{{ i18n.t('adStats.structure') }}</th>
+            <th
+              v-for="column in columns"
+              :key="column"
+              class="text-right"
+            >
+              {{ i18n.t(`adStats.${column}`) }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="metric in STRUCTURE_KEYS"
+            :key="metric"
+          >
+            <td class="py-1 wrap-anywhere">
+              {{ i18n.t(`adStats.${metric}`) }}
+            </td>
+            <td
+              v-for="column in columns"
+              :key="column"
+              class="text-right"
+            >
+              {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="mt-2 text-xs text-muted-foreground">
+        {{ i18n.t('adStats.structureHint') }}
       </p>
     </details>
     <details v-if="rows.length">

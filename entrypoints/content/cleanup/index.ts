@@ -11,6 +11,7 @@ import { getSpaceSelectors } from './spaces'
 import { getHiddenRows } from './timeline'
 import type { ContentScriptContext } from '#imports'
 import type { AdCounter } from '~/features/ad-stats/model'
+import type { StructureCounts } from '~/features/ad-stats/structure'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -108,7 +109,7 @@ export function buildCleanupStyles(
  */
 export function createInterfaceCleanup(
   ctx?: ContentScriptContext,
-  report?: (matches: AdCounter[]) => void,
+  report?: (matches: AdCounter[], structure?: StructureCounts) => void,
 ) {
   const review = createAdReview(report)
   const index = createAdIndex(report)

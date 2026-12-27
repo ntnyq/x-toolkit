@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { isRecord } from '~/utils/isRecord'
 import { readField } from '~/utils/video/entities'
+import { countStructure, inspectPlacement, StructureSchema } from './structure'
 
 /**
  * Keep the source field for diagnostics without forwarding its contents.
@@ -21,6 +22,7 @@ export const AdTimelineSchema = v.strictObject({
   type: v.literal('ad-timeline'),
   feed: v.picklist(['home', 'following', 'search', 'replies']),
   parsed: v.boolean(),
+  structure: StructureSchema,
   items: v.pipe(
     v.array(
       v.strictObject({
@@ -113,10 +115,28 @@ export function readAdTimeline(
     type: 'ad-timeline',
     feed,
     parsed: false,
+    structure: {},
+
     items: [],
   }
 
+  const { structure } = report
+
+  countStructure(
+    structure,
+    (
+      {
+        home: 'homeResponses',
+        following: 'followingResponses',
+        search: 'searchResponses',
+        replies: 'replyResponses',
+      } as const
+    )[feed],
+  )
+
   if (!Array.isArray(instructions)) {
+    countStructure(structure, 'missingInstructions')
+
     return report
   }
 
@@ -137,11 +157,11 @@ export function readAdTimeline(
     const id =
       readField(tweet, 'rest_id') ?? readField(tweet, 'legacy', 'id_str')
 
-    if (
-      typeof id === 'string'
-      && /^\d{1,25}$/.test(id)
-      && report.items.length < 500
-    ) {
+    const validId = typeof id === 'string' && /^\d{1,25}$/.test(id)
+
+    inspectPlacement(structure, entry, wrapper, item, validId)
+
+    if (validId && report.items.length < 500) {
       report.items.push({ id, source: getSource(entry, item) })
     }
   }
@@ -162,6 +182,15 @@ export function readAdTimeline(
         }
       }
     }
+  }
+
+  if (
+    !structure.postEntries
+    && !structure.moduleEntries
+    && !structure.cursorEntries
+    && !structure.otherEntries
+  ) {
+    countStructure(structure, 'emptyEntries')
   }
 
   report.parsed = report.items.length > 0

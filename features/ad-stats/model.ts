@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { API_SOURCES } from './signals'
+import { STRUCTURE_KEYS, StructureSchema } from './structure'
 
 /**
  * Only actual hides contribute to the existing placement totals.
@@ -62,13 +63,16 @@ export type AdCounter = (typeof AD_COUNTERS)[number]
 /**
  * Local and session storage accept only integer counts keyed by known signals.
  */
-export type AdCounts = Partial<Record<AdCounter, number>>
+export type AdCounts = Partial<
+  Record<AdCounter | (typeof STRUCTURE_KEYS)[number], number>
+>
 
 /**
  * Reject unrelated fields, including identifiers or post data.
  */
 export const AdReportSchema = v.strictObject({
   type: v.literal('record-hidden-ads'),
+  structure: v.optional(StructureSchema),
   matches: v.pipe(
     v.array(v.picklist(AD_COUNTERS)),
     v.minLength(1),
@@ -84,7 +88,7 @@ export function readAdCounts(value: unknown): AdCounts {
   const counts: AdCounts = {}
 
   if (value && typeof value === 'object') {
-    for (const key of AD_COUNTERS) {
+    for (const key of [...AD_COUNTERS, ...STRUCTURE_KEYS]) {
       const count: unknown = Reflect.get(value, key)
 
       if (

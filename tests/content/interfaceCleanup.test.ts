@@ -765,7 +765,8 @@ test('API evidence follows outer post IDs, respects review and restores organic 
   cleanup.index.record(timeline, flags, false)
   expect(scan()).toHaveLength(1)
   scan()
-  expect(report.mock.calls.flat(2)).toEqual([
+  expect(report.mock.calls[0]?.[1]).toEqual(timeline.structure)
+  expect(report.mock.calls.flatMap(call => call[0])).toEqual([
     'responses',
     'promotion',
     'promotion',
