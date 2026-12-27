@@ -1,5 +1,6 @@
 import { onScopeDispose, shallowRef } from 'vue'
 import { browser } from '#imports'
+import { AD_REVIEW_KEY, AD_REVIEW_MS } from '~/features/ad-stats/model'
 import { stopExtensionListener } from '~/utils/extension/context'
 
 /**
@@ -71,7 +72,11 @@ export function readCleanupPreferences(values: Record<string, unknown>) {
  */
 export function useCleanupPreferences() {
   const keys = CLEANUP_FIELDS.map(key => `cleanup.${key}`)
+
+  keys.push(AD_REVIEW_KEY)
   const values: Record<string, unknown> = {}
+  const reviewUntil = shallowRef(0)
+  let timer: ReturnType<typeof setTimeout> | undefined
   const preferences = shallowRef(readCleanupPreferences(values))
   // Explicit false distinguishes a user pause from a fresh installation or reset.
   const isPaused = shallowRef(false)
@@ -82,6 +87,22 @@ export function useCleanupPreferences() {
    * Publish one consistent snapshot for both storage reads and live changes.
    */
   function sync() {
+    clearTimeout(timer)
+    const expiry = values[AD_REVIEW_KEY]
+    const remaining = typeof expiry === 'number' ? expiry - Date.now() : 0
+
+    // A stale or invalid deadline must not leave advertising visible indefinitely.
+    reviewUntil.value =
+      typeof expiry === 'number' && remaining > 0 && remaining <= AD_REVIEW_MS
+        ? expiry
+        : 0
+
+    if (reviewUntil.value) {
+      timer = setTimeout(() => {
+        reviewUntil.value = 0
+      }, remaining)
+    }
+
     isPaused.value = values['cleanup.enabled'] === false
     preferences.value = readCleanupPreferences(values)
   }
@@ -108,6 +129,7 @@ export function useCleanupPreferences() {
     }
   }
 
+  onScopeDispose(() => clearTimeout(timer))
   browser.storage.onChanged.addListener(changed)
   onScopeDispose(() =>
     stopExtensionListener(() =>
@@ -173,6 +195,7 @@ export function useCleanupPreferences() {
 
   return {
     preferences,
+    reviewUntil,
     isPaused,
     isReady,
     hasError,

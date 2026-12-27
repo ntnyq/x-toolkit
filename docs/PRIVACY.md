@@ -2,7 +2,7 @@
 
 X Toolkit / X 工具箱
 
-Last updated / 最后更新：2026-12-16
+Last updated / 最后更新：2026-12-27
 
 ## English
 
@@ -35,6 +35,10 @@ Reader mode is off by default. Post bodies, author details, formatting and reply
 ### Reply keywords
 
 The extension reads reply relationships, public handles, names and bios from detail responses already loaded by X. These fields are cached in tab memory. Filtering is off by default. Rules and allowed handles are saved in local extension storage and included in manual JSON exports. Matching runs locally.
+
+### Hidden ad statistics
+
+Counters and the review deadline stay on this device. Counts are grouped by placement and detection method. Session counts reset when the browser session ends. All-time counts remain until cleared. Post IDs used for deduplication stay in page memory. Reloading the page can count an ad again. No ad content or account names are stored in these statistics.
 
 ### Timeline duplicates
 
@@ -124,6 +128,10 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 
 扩展从 X 已加载的帖子详情响应读取回复关系、公开用户名、显示名称和简介，在标签页内存中缓存。过滤默认关闭。关键词规则和白名单保存在扩展本地存储中，手动导出的 JSON 文件包含这些设置。匹配在本机完成。
 
+### 广告隐藏统计
+
+本机保存按广告类型和识别依据汇总的计数，以及临时显示的截止时间。本次浏览计数在浏览器会话结束时清零，累计计数保留至手动清空。去重用的帖子 ID 只在页面内存中使用，刷新后同一广告可能再次计数。统计不保存广告内容或账号名称。
+
 ### 时间线重复内容过滤
 
 过滤默认关闭。当前时间线使用标签页内存，本次浏览会话按账号使用扩展会话存储。选择 24 小时、7 天或 30 天时，本机 IndexedDB 保存账号 ID、条目标识和匹配内容的摘要、转帖标记及时间。过期记录不参与比较，在启动和每日清理时删除。过滤功能不保存帖子正文，不向服务器发送摘要。
@@ -212,6 +220,10 @@ HLS 影片、圖片和 GIF 的佇列記錄包含媒體和貼文識別碼、格�
 
 擴充功能從 X 已載入的貼文詳情響應讀取回復關係、公開使用者名稱、顯示名稱和簡介，在分頁記憶體中快取。過濾預設關閉。關鍵詞規則和白名單儲存在擴充功能本機儲存中，手動匯出的 JSON 檔案包含這些設定。匹配在本機完成。
 
+### 廣告隱藏統計
+
+本機儲存依廣告類型與辨識依據彙總的次數，以及暫時顯示的截止時間。瀏覽器工作階段結束時清除本次計數，累計次數保留至手動清除。用於排除重複項目的貼文 ID 僅留在頁面記憶體中，重新載入後可能再次計數。統計不儲存廣告內容或帳號名稱。
+
 ### 時間軸重複內容過濾
 
 過濾預設關閉。目前時間軸使用分頁記憶體，本次瀏覽會話按帳號使用擴充功能會話儲存。選擇 24 小時、7 天或 30 天時，本機 IndexedDB 儲存帳號 ID、條目識別碼和匹配內容的摘要、轉帖標記及時間。過期記錄不參與比較，在啟動和每日清理時刪除。過濾功能不儲存貼文內文，不向伺服器傳送摘要。
@@ -298,6 +310,10 @@ HLS、画像、GIF のキューにはメディア・ポスト識別子、形式�
 
 X が読み込んだ詳細データの返信関係、公開ユーザー名、表示名、自己紹介をタブのメモリーに保持します。既定ではオフです。ルールと許可リストは端末に保存し、手動で書き出す JSON にも含めます。照合は端末内で行います。
 
+### 非表示にした広告の統計
+
+広告の種類と判定根拠ごとの件数と表示期限を端末に保存します。セッション終了時に今回の件数を消去し、累計は手動で消去するまで保持します。重複判定用のポスト ID はページのメモリだけで扱い、再読み込み後は再度集計される場合があります。統計に広告の内容やアカウント名は保存しません。
+
 ### タイムラインの重複
 
 既定ではオフです。現在のタイムラインにはタブのメモリー、セッションにはアカウント別のセッションストレージを使います。24 時間、7 日、30 日ではアカウント ID、項目識別子と照合内容のダイジェスト、リポスト区分と時刻を IndexedDB に保存します。期限切れは比較せず起動時と毎日削除します。本文を保存せず、ダイジェストを送信しません。
@@ -381,6 +397,10 @@ HLS, 이미지, GIF 대기열에는 미디어 및 게시물 식별자, 형식, �
 ### 답글 키워드
 
 X가 로드한 상세 데이터의 답글 관계, 공개 사용자 이름, 표시 이름과 소개를 탭 메모리에 보관합니다. 기본값은 꺼짐입니다. 규칙과 허용 목록은 기기에 저장하며 직접 내보내는 JSON에도 포함됩니다. 비교는 기기에서 수행합니다.
+
+### 숨긴 광고 통계
+
+광고 유형 및 판별 근거별 횟수와 임시 표시 종료 시각을 기기에 저장합니다. 브라우저 세션이 끝나면 세션 횟수를 지우고 누적 횟수는 직접 삭제할 때까지 보관합니다. 중복 확인용 게시물 ID는 페이지 메모리에서만 사용하며 새로고침하면 같은 광고가 다시 집계될 수 있습니다. 통계에는 광고 내용이나 계정 이름을 저장하지 않습니다.
 
 ### 타임라인 중복
 

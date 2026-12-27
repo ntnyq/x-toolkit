@@ -162,3 +162,16 @@ changes:
       - entrypoints/content/cleanup/timeline.ts
       - features/preferences/constants/cleanup.ts
     commits: []
+  - id: local-ad-statistics
+    type: changelog.feature
+    messages:
+      en: See session and all-time ad counts by placement and detection method. Show matches for five minutes to check for mistakes or clear the counts locally.
+      zh_CN: 按广告类型和识别依据查看本次浏览及累计隐藏次数。可临时显示广告 5 分钟排查误判，也可清空本地统计。
+      zh_TW: 依廣告類型與辨識依據查看本次瀏覽及累計隱藏次數。可暫時顯示廣告 5 分鐘檢查誤判，也可清空本機統計。
+      ja: 広告の種類と判定根拠別に今回のセッションと累計の件数を確認できます。広告を5分間表示して誤判定を確認したり、端末の統計を消去したりできます。
+      ko: 광고 유형과 판별 근거별로 이번 세션 및 누적 횟수를 확인하세요. 광고를 5분 동안 표시해 오탐을 확인하거나 기기에 저장된 통계를 지울 수 있습니다.
+    paths:
+      - features/ad-stats/AdStatistics.vue
+      - entrypoints/background/adStats.ts
+      - entrypoints/content/cleanup/adReview.ts
+    commits: []

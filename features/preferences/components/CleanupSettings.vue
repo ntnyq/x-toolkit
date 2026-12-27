@@ -17,6 +17,7 @@ import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Switch } from '~/components/ui/switch'
 import UiIcon from '~/components/UiIcon.vue'
+import AdStatistics from '~/features/ad-stats/AdStatistics.vue'
 import {
   CLEANUP_FIELDS,
   useCleanupPreferences,
@@ -32,8 +33,15 @@ import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 /**
  * Storage notifications also update the preview after edits in another tab.
  */
-const { preferences, isPaused, isReady, hasError, save, saveRules } =
-  useCleanupPreferences()
+const {
+  preferences,
+  reviewUntil,
+  isPaused,
+  isReady,
+  hasError,
+  save,
+  saveRules,
+} = useCleanupPreferences()
 
 /**
  * An absent group shows the overview without individual switches.
@@ -203,6 +211,11 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
     >
       {{ i18n.t(isReady ? 'settings.saveFailed' : 'cleanup.readFailed') }}
     </p>
+    <AdStatistics
+      v-if="group?.id === 'promotions'"
+      :review-until
+      :enabled="preferences.enabled && group.keys.some(key => preferences[key])"
+    />
     <CleanupPreview
       :group="group?.id"
       :preferences

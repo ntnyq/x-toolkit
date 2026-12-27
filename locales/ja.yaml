@@ -5,6 +5,27 @@ about:
   repository: GitHub リポジトリ
   title: この拡張機能について
   website: 公式サイト
+adStats:
+  account: おすすめアカウント
+  clear: 統計を消去
+  details: 広告の種類と判定根拠
+  empty: まだ広告を非表示にしていません。
+  header: ヘッダーの広告表示と追跡要素
+  hint: すべての X タブで広告をオレンジ色の枠で示します。確認中は集計を停止します。
+  home: ホーム
+  indicator: 広告マーカー
+  link: メニュー横の広告開示リンク
+  replies: 返信
+  search: 検索結果
+  session: 今回のセッション
+  sidebar: サイドバー
+  slot: 専用広告枠
+  start: 広告を5分間表示
+  stop: 非表示を再開
+  title: 非表示にした広告
+  total: 累計
+  trend: トレンド
+  until: オレンジ色の枠が広告です。$1 に非表示を再開します。
 archive:
   account: '@$1 のプロフィールを保存'
   all: 取得可能なすべて

@@ -53,7 +53,11 @@ export default defineContentScript({
     // Retain only the public identity and share the existing script parser.
     let embeddedViewer: Viewer | undefined
     const scope = effectScope()
-    const cleanup = createInterfaceCleanup(ctx)
+    const cleanup = createInterfaceCleanup(ctx, matches => {
+      browser.runtime
+        .sendMessage({ type: 'record-hidden-ads', matches })
+        .catch(() => undefined)
+    })
     const settings = scope.run(useCleanupPreferences)!
 
     ctx.onInvalidated(() => {
@@ -83,7 +87,12 @@ export default defineContentScript({
         embeddedViewer ??= findGraphqlViewer(payload)
         archive.handleEmbeddedProfile(payload)
       },
-      articles => cleanup.scan(articles, settings.preferences.value),
+      articles =>
+        cleanup.scan(
+          articles,
+          settings.preferences.value,
+          !!settings.reviewUntil.value,
+        ),
       tweet => {
         cache.capture(tweet)
 
@@ -325,7 +334,9 @@ export default defineContentScript({
         },
         { immediate: true },
       )
-      watch(settings.preferences, () => pageMedia.scan())
+      watch([settings.preferences, settings.reviewUntil], () =>
+        pageMedia.scan(),
+      )
     })
 
     const viewer = observeBrowsingHistory(

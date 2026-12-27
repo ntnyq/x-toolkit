@@ -5,6 +5,27 @@ about:
   repository: GitHub 저장소
   title: 정보
   website: 공식 웹사이트
+adStats:
+  account: 추천 계정
+  clear: 통계 지우기
+  details: 광고 유형 및 판별 근거
+  empty: 아직 숨긴 광고가 없습니다.
+  header: 상단 광고 문구 및 추적 요소
+  hint: 모든 X 탭에서 감지한 광고에 주황색 테두리가 표시됩니다. 확인 중에는 집계를 멈춥니다.
+  home: 홈
+  indicator: 광고 전용 표시
+  link: 메뉴 옆 광고 고지 링크
+  replies: 답글
+  search: 검색 결과
+  session: 이번 세션
+  sidebar: 사이드바
+  slot: 전용 광고 영역
+  start: 5분 동안 광고 표시
+  stop: 다시 숨기기
+  title: 숨긴 광고 통계
+  total: 누적
+  trend: 트렌드
+  until: 주황색 테두리가 광고입니다. $1에 다시 숨깁니다.
 archive:
   account: '@$1 프로필 보관'
   all: 가능한 모든 항목

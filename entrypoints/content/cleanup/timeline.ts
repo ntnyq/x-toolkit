@@ -1,5 +1,6 @@
 import { isLiveRecommendation } from './broadcasts'
-import { collectPromotedSuggestions, isPromotedRow } from './promoted'
+import { collectPromotedSuggestions, getAdEvidence } from './promoted'
+import type { AdMatch } from '~/features/ad-stats/model'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -41,10 +42,11 @@ function isHomeTimeline() {
 /**
  * @param flags - Selected feed filters.
  * @param path - Current route without search parameters.
- * @returns Independent rows to collapse before media discovery.
+ * @returns Ordinary cleanup targets and separately reviewable ad matches.
  */
 export function getHiddenRows(flags: CleanupPreferences, path: string) {
   const next = new Set<Element>()
+  const ads = new Map<Element, AdMatch>()
 
   const home = /^\/home\/?$/.test(path)
   const search = /^\/search\/?$/.test(path)
@@ -54,7 +56,7 @@ export function getHiddenRows(flags: CleanupPreferences, path: string) {
     flags.promotedSuggestions
     && (home || search || statusId || /^\/explore(?:\/|$)/.test(path))
   ) {
-    collectPromotedSuggestions(next)
+    collectPromotedSuggestions(ads)
   }
 
   const hideAds = home
@@ -84,8 +86,14 @@ export function getHiddenRows(flags: CleanupPreferences, path: string) {
       }
 
       if (row.querySelector('article')) {
-        if (hideAds && isPromotedRow(row, statusId)) {
-          next.add(row)
+        const evidence = hideAds && getAdEvidence(row, statusId)
+
+        if (evidence) {
+          if (home) {
+            ads.set(row, `home:${evidence}`)
+          } else if (evidence !== 'link') {
+            ads.set(row, `${search ? 'search' : 'replies'}:${evidence}`)
+          }
         }
       } else if (home && flags.liveCards && isLiveRecommendation(row)) {
         next.add(row)
@@ -115,5 +123,8 @@ export function getHiddenRows(flags: CleanupPreferences, path: string) {
     }
   }
 
-  return next
+  return {
+    next,
+    ads,
+  }
 }

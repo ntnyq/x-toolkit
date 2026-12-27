@@ -5,6 +5,27 @@ about:
   repository: GitHub 儲存庫
   title: 關於
   website: 擴充功能網站
+adStats:
+  account: 付費推薦帳號
+  clear: 清空統計
+  details: 廣告類型與辨識依據
+  empty: 尚無隱藏紀錄。
+  header: 貼文頂端的廣告文字與追蹤容器
+  hint: 所有 X 分頁會以橙框標示辨識出的廣告。暫時顯示期間停止計數。
+  home: 首頁推廣貼文
+  indicator: 專用廣告標記
+  link: 選單旁的廣告揭露連結
+  replies: 回覆區推廣貼文
+  search: 搜尋推廣貼文
+  session: 本次瀏覽
+  sidebar: 側欄廣告
+  slot: 獨立廣告版位
+  start: 暫時顯示廣告 5 分鐘
+  stop: 恢復隱藏
+  title: 廣告隱藏統計
+  total: 累計隱藏
+  trend: 推廣趨勢
+  until: 橙框標示辨識出的廣告，$1 自動恢復隱藏。
 archive:
   account: 封存 @$1 的個人檔案
   all: 所有可取得的結果

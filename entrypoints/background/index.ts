@@ -48,6 +48,7 @@ import { logger } from '~/utils/logger'
 import { normalizeBroadcastReplay } from '~/utils/replay/broadcast'
 import { isBroadcastId, isXUrl, normalizeMediaId } from '~/utils/video/identity'
 import { normalizeVideoUrl } from '~/utils/video/variants'
+import { handleAdStats } from './adStats'
 import {
   createHistoryReservationHandler,
   handleHistory,
@@ -412,6 +413,12 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
+
+      if (type === 'record-hidden-ads' || type === 'clear-ad-stats') {
+        handleAdStats(message, sender).then(sendResponse)
+
+        return true
+      }
 
       if (
         isString(type)

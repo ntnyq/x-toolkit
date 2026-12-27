@@ -1,3 +1,5 @@
+import type { AdMatch } from '~/features/ad-stats/model'
+
 /**
  * Match exact header labels in the five supported interface languages.
  */
@@ -50,9 +52,12 @@ function hasDisclosureLink(post: Element) {
  * tracking wrappers around its media, links and other embedded content.
  * @param row - One virtualized timeline cell.
  * @param statusId - Preserve the directly opened post on conversation pages.
- * @returns Whether the sole article carries its own ad disclosure.
+ * @returns The disclosure source, or false for an ordinary or ambiguous row.
  */
-export function isPromotedRow(row: Element, statusId?: string) {
+export function getAdEvidence(
+  row: Element,
+  statusId?: string,
+): 'link' | 'indicator' | 'header' | false {
   const articles = row.querySelectorAll('article')
   const post = articles[0]
 
@@ -82,18 +87,18 @@ export function isPromotedRow(row: Element, statusId?: string) {
   }
 
   if (row.matches('li')) {
-    return hasDisclosureLink(post)
+    return hasDisclosureLink(post) ? 'link' : false
   }
 
-  return hasClassicDisclosure(post, row)
+  return getClassicEvidence(post, row)
 }
 
 /**
  * @param post - Classic tweet with a dedicated author header.
  * @param row - Boundary for the optional placement wrapper.
- * @returns Whether the header explicitly labels this tweet as promoted.
+ * @returns The qualifying header signal, or false if none belongs to the post.
  */
-function hasClassicDisclosure(post: Element, row: Element) {
+function getClassicEvidence(post: Element, row: Element) {
   if (!post.matches('[data-testid="tweet"]')) {
     return false
   }
@@ -128,29 +133,34 @@ function hasClassicDisclosure(post: Element, row: Element) {
       return false
     }
 
-    return [
-      ...header.querySelectorAll(
-        '[data-testid="promotedIndicator"],[data-testid="ad"],span',
-      ),
-    ].some(label => {
+    for (const label of header.querySelectorAll(
+      '[data-testid="promotedIndicator"],[data-testid="ad"],span',
+    )) {
       if (
         label.closest(
           'a,button,[role="link"],[data-testid="User-Name"],[data-testid="card.wrapper"],[data-testid="tweetText"]',
         )
       ) {
-        return false
+        continue
       }
 
-      return (
+      if (
         label.matches('[data-testid="promotedIndicator"],[data-testid="ad"]')
-        || Boolean(
-          tracking
-          && row.contains(tracking)
-          && !label.children.length
-          && DISCLOSURE.test(label.textContent?.trim() ?? ''),
-        )
-      )
-    })
+      ) {
+        return 'indicator'
+      }
+
+      if (
+        tracking
+        && row.contains(tracking)
+        && !label.children.length
+        && DISCLOSURE.test(label.textContent?.trim() ?? '')
+      ) {
+        return 'header'
+      }
+    }
+
+    return false
   }
 
   return false
@@ -160,7 +170,7 @@ function hasClassicDisclosure(post: Element, row: Element) {
  * Hide only the marked suggestion, preserving siblings and enclosing modules.
  * @param rows - Shared collection restored on the next scan or pause.
  */
-export function collectPromotedSuggestions(rows: Set<Element>) {
+export function collectPromotedSuggestions(rows: Map<Element, AdMatch>) {
   for (const item of document.querySelectorAll(
     'main :is([data-testid="sidebarColumn"],[data-testid="primaryColumn"]) :is([data-testid="trend"],[data-testid="UserCell"],[data-testid="whoToFollowSspAd"])',
   )) {
@@ -180,7 +190,14 @@ export function collectPromotedSuggestions(rows: Set<Element>) {
         '[data-testid="promotedIndicator"],[data-testid="ad"]',
       )
     ) {
-      rows.add(item)
+      rows.set(
+        item,
+        item.matches('[data-testid="whoToFollowSspAd"]')
+          ? 'sidebar:slot'
+          : item.matches('[data-testid="trend"]')
+            ? 'trend:indicator'
+            : 'account:indicator',
+      )
     }
   }
 }

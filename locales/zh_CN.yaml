@@ -5,6 +5,27 @@ about:
   repository: GitHub 仓库
   title: 关于
   website: 插件网站
+adStats:
+  account: 付费推荐账号
+  clear: 清空统计
+  details: 广告类型与识别依据
+  empty: 暂无隐藏记录。
+  header: 帖头广告文字与追踪容器
+  hint: 所有 X 标签页将用橙框标出命中的广告。临时显示期间暂停计数。
+  home: 首页推广帖
+  indicator: 专用广告标记
+  link: 菜单旁的广告披露链接
+  replies: 回复区推广帖
+  search: 搜索推广帖
+  session: 本次浏览
+  sidebar: 侧栏广告
+  slot: 独立广告位
+  start: 临时显示广告 5 分钟
+  stop: 恢复隐藏
+  title: 广告隐藏统计
+  total: 累计隐藏
+  trend: 推广趋势
+  until: 橙框标出命中的广告，$1 自动恢复隐藏。
 archive:
   account: 归档 @$1 的主页
   all: 全部可获取的帖子

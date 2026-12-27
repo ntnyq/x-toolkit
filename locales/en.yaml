@@ -5,6 +5,27 @@ about:
   repository: GitHub repository
   title: About
   website: Website
+adStats:
+  account: Suggested accounts
+  clear: Clear counts
+  details: Placement and detection
+  empty: No ads counted yet.
+  header: Header label and tracking wrapper
+  hint: Review matches in all X tabs. Orange outlines mark ads. Counts pause during review.
+  home: Home
+  indicator: Ad marker
+  link: Disclosure link beside the menu
+  replies: Replies
+  search: Search results
+  session: This session
+  sidebar: Sidebar
+  slot: Dedicated ad slot
+  start: Show ads for 5 minutes
+  stop: Resume hiding
+  title: Hidden ads
+  total: All time
+  trend: Trends
+  until: Review ends at $1. Matches have an orange outline.
 archive:
   account: Archive @$1
   all: All available

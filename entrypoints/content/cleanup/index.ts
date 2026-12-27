@@ -1,4 +1,5 @@
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
+import { createAdReview, REVIEW_ATTRIBUTE } from './adReview'
 import { getBadgeSelectors } from './badges'
 import { getLiveModules } from './broadcasts'
 import { collectNavigationRows, getNavigationSelectors } from './navigation'
@@ -8,6 +9,7 @@ import { getSidebarSelectors } from './sidebar'
 import { getSpaceSelectors } from './spaces'
 import { getHiddenRows } from './timeline'
 import type { ContentScriptContext } from '#imports'
+import type { AdMatch } from '~/features/ad-stats/model'
 import type { CleanupPreferences } from './types'
 
 /**
@@ -91,15 +93,23 @@ export function buildCleanupStyles(
   return (
     layout
     + (hidden.length ? `${hidden.join(',')}{display:none!important}` : '')
+    + (flags.ads || flags.searchReplyAds || flags.promotedSuggestions
+      ? `[${REVIEW_ATTRIBUTE}]{outline:3px solid #f59e0b!important;outline-offset:-3px!important}`
+      : '')
   )
 }
 
 /**
  * Reconcile virtual rows before notifying media, history and download observers.
  * @param ctx - Registers playback listeners for the content script lifetime.
+ * @param report - Receives newly hidden ad categories and evidence.
  * @returns A scan hook and a teardown operation for the content-script lifetime.
  */
-export function createInterfaceCleanup(ctx?: ContentScriptContext) {
+export function createInterfaceCleanup(
+  ctx?: ContentScriptContext,
+  report?: (matches: AdMatch[]) => void,
+) {
+  const review = createAdReview(report)
   const guard = createPlaybackGuard(isHidden, ctx)
   let style: HTMLStyleElement | undefined
   let marked = new Set<Element>()
@@ -127,6 +137,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
    * Restore detached rows too, as X may reuse them after navigating back.
    */
   function clear() {
+    review.clear()
     style?.remove()
     style = undefined
 
@@ -141,9 +152,14 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
   /**
    * @param articles - Shared article snapshot before visibility filtering.
    * @param flags - Immutable preferences from the storage subscription.
+   * @param reviewing - Temporarily outline matches without changing saved settings.
    * @returns Articles still eligible for history and download controls.
    */
-  function scan(articles: Element[], flags: CleanupPreferences) {
+  function scan(
+    articles: Element[],
+    flags: CleanupPreferences,
+    reviewing = false,
+  ) {
     if (!flags.enabled) {
       if (previous) {
         clear()
@@ -180,7 +196,7 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
       route = path
     }
 
-    const next = getHiddenRows(flags, path)
+    const { next, ads } = getHiddenRows(flags, path)
 
     collectNavigationRows(flags, next)
 
@@ -199,6 +215,8 @@ export function createInterfaceCleanup(ctx?: ContentScriptContext) {
         next.add(sidebar)
       }
     }
+
+    review.reconcile(ads, next, reviewing)
 
     for (const row of marked) {
       if (!next.has(row)) {

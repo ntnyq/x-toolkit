@@ -5,7 +5,7 @@ import {
   buildCleanupStyles,
   createInterfaceCleanup,
 } from '~/entrypoints/content/cleanup'
-import { isPromotedRow } from '~/entrypoints/content/cleanup/promoted'
+import { getAdEvidence } from '~/entrypoints/content/cleanup/promoted'
 import {
   CLEANUP_FIELDS,
   readCleanupPreferences,
@@ -81,9 +81,10 @@ test('cleanup starts disabled, keeps concurrent tab changes and resets only its 
   await settings.save(['enabled', true])
   expect(storage.local.set).toHaveBeenCalledWith({ 'cleanup.enabled': true })
   await settings.save()
-  expect(storage.local.remove).toHaveBeenCalledWith(
-    Object.keys(defaults).map(key => `cleanup.${key}`),
-  )
+  expect(storage.local.remove).toHaveBeenCalledWith([
+    ...Object.keys(defaults).map(key => `cleanup.${key}`),
+    'cleanup.reviewUntil',
+  ])
   changed({ 'cleanup.footer': {} }, 'local')
   expect(settings.preferences.value).toEqual(defaults)
   expect(settings.isPaused.value).toBe(false)
@@ -131,7 +132,7 @@ test('author, body, tracking, quotes, mixed rows and embedded posts do not quali
     const doc = setup(cell(html))
 
     expect(
-      isPromotedRow(doc.querySelector('[data-testid="cellInnerDiv"]')!),
+      getAdEvidence(doc.querySelector('[data-testid="cellInnerDiv"]')!),
     ).toBe(false)
   }
 })
@@ -673,4 +674,63 @@ test('promoted suggestions leave ordinary names, adjacent items and quoted profi
   expect(doc.querySelectorAll(`[${marker}]`)).toHaveLength(2)
   cleanup.scan([], defaults)
   expect(doc.querySelector(`[${marker}]`)).toBeNull()
+})
+
+test('review outlines only ads, preserves other filters and deduplicates recycled status IDs', () => {
+  const ad = cell(
+    tweet('<span>Ad</span>').replace(
+      'Ad</span>',
+      'Ad</span><a href="/sample/status/1"><time></time></a>',
+    ),
+  )
+  const doc = setup(ad + cell('<div data-testid="UserCell"></div>'))
+  const report = vi.fn()
+  const cleanup = createInterfaceCleanup(undefined, report)
+  const scan = (review = false) =>
+    cleanup.scan(
+      [...doc.querySelectorAll('article')],
+      { ...flags, recommendations: true },
+      review,
+    )
+
+  expect(scan()).toHaveLength(0)
+  scan()
+  expect(report.mock.calls).toEqual([[['home:header']]])
+  expect(scan(true)).toHaveLength(1)
+  expect(
+    doc.querySelector('[data-x-toolkit-ad-review="home:header"]'),
+  ).toBeTruthy()
+  expect(doc.querySelectorAll(`[${marker}]`)).toHaveLength(1)
+  doc.querySelector('section')!.innerHTML = ad
+  scan()
+  expect(report).toHaveBeenCalledOnce()
+  doc.querySelector('a')!.setAttribute('href', '/sample/status/2')
+  scan(true)
+  expect(report).toHaveBeenCalledOnce()
+  scan()
+  expect(report).toHaveBeenCalledTimes(2)
+  scan(true)
+  cleanup.clear()
+  expect(doc.querySelector('[data-x-toolkit-ad-review]')).toBeNull()
+})
+
+test('a shared review deadline expires even when the settings page closes', async () => {
+  vi.useFakeTimers()
+  const scope = effectScope()
+
+  try {
+    const settings = scope.run(useCleanupPreferences)!
+
+    await Promise.resolve()
+    const changed = storage.onChanged.addListener.mock.lastCall![0]
+    const deadline = Date.now() + 300000
+
+    changed({ 'cleanup.reviewUntil': { newValue: deadline } }, 'local')
+    expect(settings.reviewUntil.value).toBe(deadline)
+    vi.advanceTimersByTime(300000)
+    expect(settings.reviewUntil.value).toBe(0)
+  } finally {
+    scope.stop()
+    vi.useRealTimers()
+  }
 })

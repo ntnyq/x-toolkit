@@ -17,6 +17,10 @@ For example, to keep the search box, leave the right sidebar visible and hide in
 
 Choose Home, search and replies, or promoted trends, accounts and sidebar ads separately. All three switches are off by default and excluded from Quick cleanup. Only clearly marked items in supported layouts are hidden. The post you open stays visible. Ad resources may still load and video pre-rolls still play.
 
+Expand **Placement and detection** to compare this browser session with all-time counts across X tabs. **Show ads for 5 minutes** outlines matching ads in orange without counting them. Use **Resume hiding** to stop early. Other filters stay active. **Clear counts** resets both totals without changing your filters.
+
+Counters and the review deadline stay on this device. Counts are grouped by placement and detection method. Session counts reset when the browser session ends. All-time counts remain until cleared. Post IDs used for deduplication stay in page memory. Reloading the page can count an ad again. No ad content or account names are stored in these statistics.
+
 ### Left navigation and More menu
 
 - **Left navigation and floating controls** lets you hide Explore, Notifications, Follow, Chat, Calls, History, Articles, Grok, Premium, Profile, Post and the floating Grok button individually. You can keep Grok on posts.
