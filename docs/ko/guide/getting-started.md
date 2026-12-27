@@ -29,6 +29,7 @@
 - [화질, 썸네일 및 일괄 다운로드](./downloads.md)
 - [프로필 보관 및 오프라인 열람](./archives.md)
 - [긴 게시물과 스레드 읽기, 읽음 표시, 중복 및 답글 필터링](./reading.md)
+- [게시물 링크 공유](./reading.md#share-links)
 - [동영상 단축키](./player.md#shortcuts)
 - [화면 정리](./cleanup.md)
 - [테마와 플로팅 버튼](../themes.md)

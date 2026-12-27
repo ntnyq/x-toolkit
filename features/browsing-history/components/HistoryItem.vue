@@ -11,6 +11,7 @@ import {
   Link,
   ListChecks,
   Radio,
+  Share2,
   TextAlignStart,
 } from '@lucide/vue'
 import { formatDurationClock } from '@ntnyq/utils'
@@ -30,7 +31,10 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { DOWNLOAD_STATE_LABELS } from '~/features/downloads/constants'
+import { buildShareLinks } from '~/features/sharing/links'
+import ShareDialog from '~/features/sharing/ShareDialog.vue'
 import { summarizeDownloads } from '../utils/downloadLinks'
+import type { ShareLinks } from '~/features/sharing/links'
 import type { LinkedTask, Visit } from '~/schemas/browsing-history/model'
 
 /**
@@ -78,6 +82,10 @@ const emit = defineEmits<{
  * Whether to reveal the full locally saved excerpt.
  */
 const isExpanded = shallowRef(false)
+/**
+ * Optional format chooser alongside the existing direct copy action.
+ */
+const shareLinks = shallowRef<ShareLinks>()
 /**
  * Whether linked tasks are visible below the daily entry.
  */
@@ -340,6 +348,12 @@ const { t } = i18n
               <DropdownMenuItem @select="emit('copy', link)"
                 ><Link />{{ t('browsingHistory.copy') }}</DropdownMenuItem
               >
+              <DropdownMenuItem
+                @select="
+                  shareLinks = buildShareLinks(visit.postId, visit.author)
+                "
+                ><Share2 />{{ t('sharing.title') }}</DropdownMenuItem
+              >
               <DropdownMenuItem @select="emit('remove', false)"
                 ><CalendarMinus />{{
                   t('browsingHistory.remove')
@@ -354,6 +368,11 @@ const { t } = i18n
               >
             </DropdownMenuContent></DropdownMenu
           >
+          <ShareDialog
+            @close="shareLinks = undefined"
+            v-if="shareLinks"
+            :links="shareLinks"
+          />
         </div>
       </div>
       <CollapsibleContent

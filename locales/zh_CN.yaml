@@ -1106,6 +1106,12 @@ settings:
   saveFailed: 设置未保存，请重试。
   saveLocationHelp: 默认关闭，直接保存到浏览器的下载目录，可在浏览器设置中更改目录。开启后每个文件都会询问保存位置，包括批量下载。
   saved: 下载偏好已保存。
+sharing:
+  clean: 纯净链接
+  manual: 复制失败，请手动复制下方文本。
+  privacy: 打开或预览第三方链接时，对应服务会收到帖子地址。
+  thirdParty: 第三方预览链接
+  title: 选择链接格式并复制
 theme:
   amber: 琥珀
   apply: 应用颜色

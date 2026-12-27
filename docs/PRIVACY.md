@@ -6,6 +6,10 @@ Last updated / 最后更新：2026-12-27
 
 ## English
 
+### Post links
+
+X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.
+
 ### Account visibility
 
 Once you open a report, the extension saves matching reply pages and scroll progress in the same window before you read the results. After a reload, refresh the same X conversation tab to load more replies. For the same identified viewer, the other sort stays available. When the reported total is unchanged, the longer saved list remains visible while X reloads earlier pages. The new list replaces it when it catches up, reaches the end or shows a restriction.
@@ -121,6 +125,10 @@ Direct download requests accept HTTPS MP4 URLs on video.twimg.com. HLS tasks res
 This policy may be updated when the extension's behavior changes. The revision date appears above. For questions about privacy or data handling, contact the developer through the Support section of this extension's Chrome Web Store listing. Do not post passwords, authentication tokens, or private post contents in public support messages.
 
 ## 简体中文
+
+### 分享帖子链接
+
+扩展在本地生成链接，只将所选格式写入剪贴板。复制时不会访问 FXTwitter 或 VXTwitter。打开第三方链接或将链接粘贴到会自动生成预览的应用时，对应服务可能收到帖子地址。
 
 ### 账号可见性
 
@@ -238,6 +246,10 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 ## 繁體中文
 
+### 分享貼文連結
+
+擴充功能在本機產生連結，只將所選格式寫入剪貼簿。複製時不會連線至 FXTwitter 或 VXTwitter。開啟第三方連結或將連結貼到會自動產生預覽的應用程式時，該服務可能收到貼文網址。
+
 ### 帳號可見性
 
 個人檔案標記僅保留在記憶體。報告在本機解析，無需上傳。主動儲存後，擴充功能會在本機保留別名、報告期間、統計數和標籤說明，直到你選取已儲存的摘要並刪除。原始檔案和貼文 ID 不會儲存。
@@ -350,6 +362,10 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 ## 日本語
 
+### 投稿リンクの共有
+
+リンクは端末内で作成し、選んだ形式だけをクリップボードに書き込みます。コピー時に FXTwitter や VXTwitter への通信は発生しません。外部リンクを開くか、自動プレビュー機能のあるアプリに貼り付けると、投稿の URL がそのサービスに送信される場合があります。
+
 ### アカウントの表示状況
 
 プロフィールのフラグはメモリ内のみで扱います。レポートは端末内で解析し、アップロードしません。保存すると別名、期間、集計値とラベルの説明を端末内に保持します。保存した概要を選んで削除できます。元ファイルと投稿 ID は保存しません。
@@ -457,6 +473,10 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 ## 한국어
 
 <!-- #region privacy-ko -->
+
+### 게시물 링크 공유
+
+링크는 기기에서 만들고 선택한 형식만 클립보드에 씁니다. 복사할 때 FXTwitter 또는 VXTwitter에 연결하지 않습니다. 외부 링크를 열거나 자동 미리보기를 지원하는 앱에 붙여 넣으면 해당 서비스에 게시물 주소가 전송될 수 있습니다.
 
 ### 계정 노출 상태
 

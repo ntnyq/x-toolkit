@@ -14,10 +14,12 @@ import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import ReaderDialog from '~/features/reader/ReaderDialog.vue'
+import ShareDialog from '~/features/sharing/ShareDialog.vue'
 import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
+import type { ShareLinks } from '~/features/sharing/links'
 import type { PageMediaSnapshot } from '~/types/video'
 import type { observeReader } from './reader'
 import type { observeReading } from './reading'
@@ -27,6 +29,10 @@ import type { observeReplies } from './replies'
  * State supplied by the content script that owns the floating download panel.
  */
 interface Props {
+  /**
+   * Clipboard options requested from a post's More menu.
+   */
+  shareLinks?: ShareLinks
   /**
    * Active long post or thread in this page.
    */
@@ -67,6 +73,10 @@ const props = defineProps<Props>()
  * Panel visibility, selection, and refresh requests sent to the content script.
  */
 const emit = defineEmits<{
+  /**
+   * Clear the menu selection after dismissing the format picker.
+   */
+  closeShare: []
   /**
    * Requests that the floating download panel be opened.
    */
@@ -172,6 +182,11 @@ watch(
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
+    <ShareDialog
+      @close="emit('closeShare')"
+      v-if="shareLinks"
+      :links="shareLinks"
+    />
     <ReaderDialog
       v-if="reader?.selected.value"
       :reader

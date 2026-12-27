@@ -53,3 +53,13 @@ Turn on **Reader mode** in **Settings → Browsing and reading**. It is off by d
 - Copy text copies the active path. Esc dismisses an open drawer or settings panel, then closes the reader. Read marks and browsing history pause for the underlying timeline. The reader pauses videos in underlying posts, except videos the browser identifies as playing in picture-in-picture mode.
 
 Positions are remembered by default. Reopen the same entry post to restore the loaded branch and scroll percentage. Clear positions per account in settings. Up to 2,000 entries per account are kept locally for 90 days. Private windows and unverified accounts use temporary positions on the current page. Post bodies stay in page memory.
+
+## Post links {#share-links}
+
+Open **More (⋯) → Copy post link as…** on a post, including a text-only post. You can also use the link icon on a media card in the popup or floating panel, or the More menu in browsing history. Choose a row to copy the text shown. If clipboard access fails, copy the selected text manually.
+
+- **Clean link** removes query parameters, fragments and media indexes. For example, `https://x.com/user/status/123/photo/2?s=20` becomes `https://x.com/user/status/123`.
+- **Markdown** copies `[@user](https://x.com/user/status/123)`. If the handle is unavailable, the label uses the post ID and the link uses `/i/status/123`.
+- **FXTwitter** and **VXTwitter** use `fxtwitter.com` and `vxtwitter.com` respectively. Choose the service each time you want a third-party preview.
+
+X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.

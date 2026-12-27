@@ -29,6 +29,7 @@
 - [画質、サムネイル、一括保存](./downloads.md)
 - [プロフィールを保存してオフラインで閲覧](./archives.md)
 - [長文やスレッドの閲覧、既読マーク、重複と返信の絞り込み](./reading.md)
+- [投稿リンクの共有](./reading.md#share-links)
 - [動画のショートカット](./player.md#shortcuts)
 - [表示のカスタマイズ](./cleanup.md)
 - [テーマとフローティングボタン](../themes.md)

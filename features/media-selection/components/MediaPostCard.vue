@@ -1,10 +1,15 @@
 <script lang="ts" setup>
+import { Link2 } from '@lucide/vue'
 import { useRafFn, useResizeObserver } from '@vueuse/core'
 import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
+import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
+import { buildShareLinks } from '~/features/sharing/links'
+import ShareDialog from '~/features/sharing/ShareDialog.vue'
 import ReplayDownloadButton from './ReplayDownloadButton.vue'
 import type { VNode } from 'vue'
+import type { ShareLinks } from '~/features/sharing/links'
 import type { MediaPost } from '~/types/video'
 
 /**
@@ -63,6 +68,11 @@ const { resume: scheduleMeasurement } = useRafFn(measureText, {
 const textRef = useTemplateRef('textRef')
 
 useResizeObserver(textRef, scheduleMeasurement)
+
+/**
+ * Keep the chosen links stable across background media refreshes.
+ */
+const shareLinks = shallowRef<ShareLinks>()
 
 /**
  * Whether the full post text is visible.
@@ -140,6 +150,25 @@ watch(
             class="size-3"
           /> </a
       ></HintTooltip>
+      <HintTooltip
+        v-if="!post.broadcastId"
+        :text="i18n.t('sharing.title')"
+      >
+        <Button
+          @click="shareLinks = buildShareLinks(post.id, post.author)"
+          :aria-label="i18n.t('sharing.title')"
+          aria-haspopup="dialog"
+          variant="ghost"
+          size="icon-xs"
+          class="shrink-0 text-muted-foreground"
+          ><Link2
+        /></Button>
+      </HintTooltip>
+      <ShareDialog
+        @close="shareLinks = undefined"
+        v-if="shareLinks"
+        :links="shareLinks"
+      />
       <div
         v-if="slots.tools"
         class="ml-auto -mr-1 -mt-1.75 -mb-1 flex shrink-0 items-center gap-1 text-xs text-muted-foreground"

@@ -122,6 +122,10 @@
       "text": "See who follows you back and track changes after syncing.",
       "title": "Follow relationships"
     },
+    "sharing": {
+      "text": "Copy clean links, Markdown or third-party preview links.",
+      "title": "Post links"
+    },
     "visibility": {
       "text": "Check search and reply visibility and compare monthly reports.",
       "title": "Account visibility"

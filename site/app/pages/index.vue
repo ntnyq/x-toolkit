@@ -8,6 +8,7 @@ import {
   Files,
   History,
   Languages,
+  Link2,
   ListChecks,
   MonitorPlay,
   Moon,
@@ -144,6 +145,12 @@ const tools = [
     accent: 'text-rose-700 dark:text-rose-300',
     icon: Users,
     link: 'guide/relationships',
+  },
+  {
+    key: 'sharing',
+    accent: 'text-blue-700 dark:text-blue-300',
+    icon: Link2,
+    link: 'guide/reading#share-links',
   },
   {
     key: 'reading',

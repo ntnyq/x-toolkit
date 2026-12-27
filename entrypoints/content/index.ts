@@ -46,6 +46,7 @@ import { createReaderCache, observeReader } from './reader'
 import { observeReading } from './reading'
 import { observeReplies } from './replies'
 import { createDisposableShadowRootUi } from './shadowUi'
+import { observeShareMenu } from './shareMenu'
 import type { ContentScriptContext } from '#imports'
 import type { Viewer } from '~/schemas/browsing-history/model'
 
@@ -535,6 +536,7 @@ export default defineContentScript({
       return
     }
 
+    const shareLinks = observeShareMenu(ctx, pageMedia)
     const reader = shallowRef<ReturnType<typeof observeReader>>()
     const replies = shallowRef<ReturnType<typeof observeReplies>>()
     const reading = shallowRef<ReturnType<typeof observeReading>>()
@@ -566,6 +568,13 @@ export default defineContentScript({
            */
           render() {
             return h(App, {
+              shareLinks: shareLinks.value,
+              /**
+               * Release links captured from the post menu when the dialog closes.
+               */
+              onCloseShare() {
+                shareLinks.value = undefined
+              },
               reader: reader.value,
               reading: reading.value,
               replies: replies.value,

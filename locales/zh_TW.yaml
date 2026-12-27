@@ -1106,6 +1106,12 @@ settings:
   saveFailed: 設定未儲存，請重試。
   saveLocationHelp: 預設關閉，直接儲存到瀏覽器的下載資料夾，可在瀏覽器設定中變更資料夾。開啟後每個檔案都會詢問儲存位置，包括批次下載。
   saved: 下載偏好已儲存。
+sharing:
+  clean: 純淨連結
+  manual: 複製失敗，請手動複製下方文字。
+  privacy: 開啟或預覽第三方連結時，該服務會收到貼文網址。
+  thirdParty: 第三方預覽連結
+  title: 選擇連結格式並複製
 theme:
   amber: 琥珀
   apply: 套用顏色

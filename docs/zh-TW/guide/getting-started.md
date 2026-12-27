@@ -35,6 +35,7 @@
 - [選擇畫質、儲存封面或批次下載](./downloads.md)。
 - [封存使用者個人檔案](./archives.md)，離線瀏覽貼文和媒體。
 - [閱讀長篇貼文和討論串、標記已讀貼文、過濾時間軸重複內容和留言關鍵字](./reading.md)。
+- [分享貼文連結](./reading.md#share-links)。
 - [檢視播放器快速鍵](./player.md#shortcuts)。
 - [調整介面](./cleanup.md)。
 - [更改外觀主題](../themes.md)，或拖動浮動按鈕調整位置。

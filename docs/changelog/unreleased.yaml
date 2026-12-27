@@ -456,3 +456,18 @@ changes:
       - features/visibility/recoveryStorage.ts
       - features/visibility/ProfileSignals.vue
     commits: []
+  - id: post-share-links
+    type: changelog.feature
+    messages:
+      en: Copy a clean post link, a Markdown link or an FXTwitter or VXTwitter preview link from the post menu, media cards or browsing history.
+      zh_CN: 可从帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown 链接，或选择 FXTwitter、VXTwitter 预览链接。
+      zh_TW: 可從貼文選單、媒體卡片或瀏覽記錄複製純淨連結、Markdown 連結，或選擇 FXTwitter、VXTwitter 預覽連結。
+      ja: 投稿メニュー、メディアカード、閲覧履歴から、クリーンリンク、Markdown リンク、FXTwitter または VXTwitter のプレビューリンクをコピーできます。
+      ko: 게시물 메뉴, 미디어 카드 또는 방문 기록에서 기본 링크, Markdown 링크, FXTwitter 또는 VXTwitter 미리보기 링크를 복사할 수 있습니다.
+    paths:
+      - entrypoints/content/shareMenu.ts
+      - features/sharing/ShareDialog.vue
+      - features/sharing/links.ts
+      - features/media-selection/components/MediaPostCard.vue
+      - features/browsing-history/components/HistoryItem.vue
+    commits: []

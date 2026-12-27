@@ -30,3 +30,7 @@ The isolated content script validates captured records and mounts the Vue interf
 Detected media stays in the current page's memory, limited to 250 posts. Local storage retains preferences, the floating button's position, the newest 200 finished download records, and up to 1,000 queued, paused, or active tasks. Records include video URLs, filenames, and post metadata to restore progress and support retries. Downloads from other sources are neither read nor displayed.
 
 Browsing history is off by default. Enable it for a confirmed X account under Settings → Browsing history. The clock button opens your local timeline. You can search up to 10,000 entries per account, choose a 7, 30 or 90 day retention period, and clear visits separately from downloads. Excerpts and manual playback markers are optional. The extension does not request the browser history permission.
+
+## [Post links](./reading.md#share-links)
+
+X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.

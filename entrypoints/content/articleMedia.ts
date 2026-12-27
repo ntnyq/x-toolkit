@@ -110,6 +110,20 @@ export function resolveArticlePostId(
   article: Element,
   currentPostId?: string,
 ): string | undefined {
+  return resolveArticlePermalink(article, currentPostId)?.id
+}
+
+/**
+ * Preserve the exact source of the owning ID so link sharing can use its
+ * handle without searching other links in the body or an embedded quote.
+ * @param article - Outer post to inspect.
+ * @param currentPostId - Detail route used to verify a public timestamp.
+ * @returns Matching post ID and original URL when identifiable.
+ */
+export function resolveArticlePermalink(
+  article: Element,
+  currentPostId?: string,
+) {
   // Some timelines put the post URL on a clickable wrapper around the article.
   const wrapper = article.parentElement
 
@@ -117,15 +131,18 @@ export function resolveArticlePostId(
     wrapper?.matches('[role="link"][data-href]')
     && !isQuotedContent(wrapper)
   ) {
-    const href = wrapper.dataset['href']
-    const postId = extractPostIdFromUrl(
-      href && /^\/(?:\w+|i\/web)\/status\//.test(href)
-        ? location.origin + href
-        : href,
-    )
+    const source = wrapper.dataset['href']
+    const href =
+      source && /^\/(?:\w+|i\/web)\/status\//.test(source)
+        ? location.origin + source
+        : source
+    const postId = extractPostIdFromUrl(href)
 
-    if (postId) {
-      return postId
+    if (href && postId) {
+      return {
+        id: postId,
+        href,
+      }
     }
   }
 
@@ -136,7 +153,10 @@ export function resolveArticlePostId(
   const analyticsId = extractPostIdFromUrl(analytics?.href)
 
   if (analytics && analyticsId && !isQuotedContent(analytics.parentElement)) {
-    return analyticsId
+    return {
+      id: analyticsId,
+      href: analytics.href,
+    }
   }
 
   for (const time of article.querySelectorAll('time')) {
@@ -149,7 +169,10 @@ export function resolveArticlePostId(
     const postId = extractPostIdFromUrl(permalink.href)
 
     if (postId) {
-      return postId
+      return {
+        id: postId,
+        href: permalink.href,
+      }
     }
   }
 
@@ -162,7 +185,10 @@ export function resolveArticlePostId(
         !isQuotedContent(link.parentElement)
         && extractPostIdFromUrl(link.href) === currentPostId
       ) {
-        return currentPostId
+        return {
+          id: currentPostId,
+          href: link.href,
+        }
       }
     }
   }
@@ -179,7 +205,10 @@ export function resolveArticlePostId(
         || /\/(?:photo|video)\/\d+$/.test(new URL(link.href).pathname))
       && !isQuotedContent(link.parentElement)
     ) {
-      return postId
+      return {
+        id: postId,
+        href: link.href,
+      }
     }
   }
 }

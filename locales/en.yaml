@@ -1106,6 +1106,12 @@ settings:
   saveFailed: Settings could not be saved. Try again.
   saveLocationHelp: 'Off by default. Saves directly to your browser’s download folder, which you can change in browser settings. When on, asks for each file, including batch downloads.'
   saved: Download preferences saved.
+sharing:
+  clean: Clean link
+  manual: Copy failed. Select and copy the text below.
+  privacy: Opening or previewing a third-party link sends the post URL to that service.
+  thirdParty: Third-party previews
+  title: Copy post link as…
 theme:
   amber: Amber
   apply: Apply color
