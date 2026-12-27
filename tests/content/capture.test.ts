@@ -800,3 +800,44 @@ test('publishes reply metadata and reader bodies only for enabled consumers', ()
   })
   expect(read()).toEqual(['reader-posts', 'timeline-identities', 'post'])
 })
+
+test('two main-world hooks share one publisher and isolate subscriptions from legacy clients', async () => {
+  const response = Response.json({
+    data: { home: { home_timeline_urt: { instructions: [] } } },
+  })
+  const h = createHarness(response)
+
+  expect.assert(capture.world === 'MAIN')
+  capture.main()
+  const first = crypto.randomUUID()
+  const second = crypto.randomUUID()
+  const send = (
+    client: string,
+    enabled: boolean,
+    channel = 'x-toolkit:ad-timeline:v3',
+  ) => {
+    for (const listener of h.listeners) {
+      listener({
+        source: h.window,
+        origin: location.origin,
+        data: { channel, type: 'ads-enabled', client, enabled },
+      })
+    }
+  }
+  const reports = () =>
+    h.messages
+      .filter(m => isRecord(m) && m['report'])
+      .map(m => Reflect.get(m as object, 'client'))
+
+  send(first, true)
+  send(first, true)
+  send(second, true)
+  send(first, false, constants.MEDIA_CAPTURE_CHANNEL)
+  const url = 'https://x.com/i/api/graphql/hash/HomeTimeline'
+
+  await h.window.fetch(url)
+  await vi.waitFor(() => expect(reports()).toEqual([first, second]))
+  send(first, false)
+  await h.window.fetch(url)
+  await vi.waitFor(() => expect(reports()).toEqual([first, second, second]))
+})

@@ -1,8 +1,10 @@
 import * as v from 'valibot'
 import { addType, isTypeName } from './diagnostics'
+import { addField, FieldSchema } from './fields'
 import { API_SOURCES } from './signals'
 import { STRUCTURE_KEYS, StructureSchema } from './structure'
 import type { TypeCounts } from './diagnostics'
+import type { FieldCount } from './fields'
 
 /**
  * Only actual hides contribute to the existing placement totals.
@@ -72,9 +74,29 @@ export type AdCounter = (typeof AD_COUNTERS)[number]
 /**
  * Local and session storage accept only integer counts keyed by known signals.
  */
+export type StructureTotals = Partial<
+  Record<(typeof STRUCTURE_KEYS)[number], number>
+> & { types?: TypeCounts; fields?: FieldCount[] }
+
+/**
+ * Each response increments exactly one operation counter.
+ */
+export const OPERATIONS = [
+  'homeResponses',
+  'followingResponses',
+  'searchResponses',
+  'replyResponses',
+] as const
+
+/**
+ * Totals created before per-operation reporting remain available in the combined view.
+ */
 export type AdCounts = Partial<
   Record<AdCounter | (typeof STRUCTURE_KEYS)[number], number>
-> & { types?: TypeCounts }
+>
+  & StructureTotals & {
+    operations?: Partial<Record<(typeof OPERATIONS)[number], StructureTotals>>
+  }
 
 /**
  * Reject unrelated fields, including identifiers or post data.
@@ -91,12 +113,25 @@ export const AdReportSchema = v.strictObject({
 
 /**
  * @param value - Untrusted storage value.
+ * @param combined - Include hidden and matched totals only at the top level.
  * @returns Valid, nonnegative counters only.
  */
-export function readAdCounts(value: unknown): AdCounts {
+function readTotals(value: unknown, combined: boolean): AdCounts {
   const counts: AdCounts = {}
 
   if (value && typeof value === 'object') {
+    const fields: unknown = Reflect.get(value, 'fields')
+
+    if (Array.isArray(fields)) {
+      for (const field of fields.slice(0, 32)) {
+        const result = v.safeParse(FieldSchema, field)
+
+        if (result.success) {
+          addField((counts.fields ??= []), result.output)
+        }
+      }
+    }
+
     const types: unknown = Reflect.get(value, 'types')
 
     if (Array.isArray(types)) {
@@ -120,7 +155,9 @@ export function readAdCounts(value: unknown): AdCounts {
       }
     }
 
-    for (const key of [...AD_COUNTERS, ...STRUCTURE_KEYS]) {
+    for (const key of combined
+      ? [...AD_COUNTERS, ...STRUCTURE_KEYS]
+      : STRUCTURE_KEYS) {
       const count: unknown = Reflect.get(value, key)
 
       if (
@@ -129,6 +166,30 @@ export function readAdCounts(value: unknown): AdCounts {
         && count > 0
       ) {
         counts[key] = count
+      }
+    }
+  }
+
+  return counts
+}
+
+/**
+ * @param value - Stored counts in either session or local storage.
+ * @returns Validated combined totals and optional per-operation breakdowns.
+ */
+export function readAdCounts(value: unknown): AdCounts {
+  const counts = readTotals(value, true)
+
+  if (value && typeof value === 'object') {
+    const operations: unknown = Reflect.get(value, 'operations')
+
+    if (operations && typeof operations === 'object') {
+      for (const key of OPERATIONS) {
+        const raw: unknown = Reflect.get(operations, key)
+
+        if (raw && typeof raw === 'object') {
+          ;(counts.operations ??= {})[key] = readTotals(raw, false)
+        }
       }
     }
   }

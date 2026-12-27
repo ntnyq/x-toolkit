@@ -191,12 +191,14 @@ changes:
   - id: ad-api-structure
     type: changelog.improvement
     messages:
-      en: Compare responses by feed, inspect entry types and nested ad fields, and check whether X requests allow promoted content. Potential markers alone never hide posts.
-      zh_CN: 在「接口结构诊断」中查看各时间线的响应数、其他条目的类型名和嵌套广告字段，核对请求是否允许返回推广内容。仅出现疑似标记时，帖子仍会显示。
-      zh_TW: 在「API 結構診斷」中查看各時間軸的回應數、其他項目的類型名稱和巢狀廣告欄位，確認請求是否允許傳回推廣內容。僅出現疑似標記時，貼文仍會顯示。
-      ja: 「API 構造の診断」でタイムライン別の応答数、その他の項目の型名、入れ子の広告欄、広告の取得可否を確認できます。候補だけで投稿を非表示にすることはありません。
-      ko: API 구조 진단에서 타임라인별 응답 수, 기타 항목의 유형 이름, 중첩 광고 필드와 홍보 콘텐츠 허용 여부를 확인할 수 있습니다. 후보 표시만으로는 게시물을 숨기지 않습니다.
+      en: Filter API diagnostics by timeline to compare request flags, entry types, redacted field paths and JSON types. Promotion eligibility alone never hides a post.
+      zh_CN: 可按时间线接口查看请求参数、条目类型、脱敏字段路径和 JSON 类型。仅有推广资格标记的帖子仍会显示。
+      zh_TW: 可依時間軸 API 查看請求參數、項目類型、遮罩處理後的欄位路徑和 JSON 類型。僅有推廣資格標記的貼文仍會顯示。
+      ja: タイムライン API ごとにリクエストの設定、項目の種類、マスク済みのフィールドパス、JSON 型を確認できます。プロモーションの利用資格だけでポストを非表示にすることはありません。
+      ko: 타임라인 API별로 요청 설정, 항목 유형, 마스킹된 필드 경로와 JSON 유형을 확인할 수 있습니다. 홍보 자격만 표시된 게시물은 계속 표시됩니다.
     paths:
+      - features/ad-stats/fields.ts
+      - features/ad-stats/model.ts
       - features/ad-stats/diagnostics.ts
       - features/ad-stats/structure.ts
       - features/ad-stats/signals.ts
@@ -214,4 +216,17 @@ changes:
       - features/ad-stats/AdStatistics.vue
       - entrypoints/content/cleanup/adReview.ts
       - features/preferences/composables/useCleanupPreferences.ts
+    commits: []
+  - id: ad-duplicate-counts
+    type: changelog.fix
+    messages:
+      en: Fixed duplicate ad counts when multiple versions of X Toolkit run on the same page.
+      zh_CN: 修复多个版本的 X Toolkit 在同一页面运行时重复统计广告的问题。
+      zh_TW: 修正多個版本的 X Toolkit 在同一頁面執行時重複計算廣告的問題。
+      ja: 同じページで複数のバージョンの X Toolkit を使用すると広告が重複して集計される問題を修正しました。
+      ko: 같은 페이지에서 여러 버전의 X Toolkit을 실행할 때 광고가 중복 집계되는 문제를 수정했습니다.
+    paths:
+      - features/ad-stats/bridge.ts
+      - entrypoints/capture.content.ts
+      - entrypoints/content/index.ts
     commits: []

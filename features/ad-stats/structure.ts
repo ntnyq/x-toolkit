@@ -7,6 +7,7 @@ import {
   REQUEST_KEYS,
   TypeCountsSchema,
 } from './diagnostics'
+import { addField, describeField, FieldsSchema } from './fields'
 
 /**
  * Fixed buckets prevent arbitrary response keys and entry IDs from reaching storage.
@@ -22,6 +23,8 @@ export const STRUCTURE_KEYS = [
   'moduleEntries',
   'cursorEntries',
   'otherEntries',
+  'userEntries',
+  'quickEligibility',
   'missingPostIds',
   'metadataFields',
   'promotionFields',
@@ -41,6 +44,7 @@ export const STRUCTURE_KEYS = [
  */
 export const StructureSchema = v.strictObject({
   types: v.optional(TypeCountsSchema),
+  fields: v.optional(FieldsSchema),
   ...v.entriesFromList(
     STRUCTURE_KEYS,
     v.optional(
@@ -150,6 +154,8 @@ export function inspectPlacement(
     || readField(item, 'cursorType') !== undefined
   ) {
     countStructure(counts, 'cursorEntries')
+  } else if (itemType === 'TimelineUser' || type === 'TimelineUser') {
+    countStructure(counts, 'userEntries')
   } else {
     countStructure(counts, 'otherEntries')
     const label = [itemType, readField(item, '__typename'), type].find(
@@ -162,7 +168,14 @@ export function inspectPlacement(
 
   const roots = new Set([entry, wrapper, item])
 
-  inspectNested(counts, roots)
+  inspectNested(
+    counts,
+    new Map([
+      [entry, 'entry'],
+      [wrapper, 'container'],
+      [item, 'item'],
+    ]),
+  )
 
   for (const node of roots) {
     if (!isRecord(node)) {
@@ -214,15 +227,17 @@ const SKIP_NESTED = new Set([
  * @param counts - Aggregate counters for the current response.
  * @param roots - Direct placement containers already scanned by the detector.
  */
-function inspectNested(counts: StructureCounts, roots: Set<unknown>) {
-  const seen = new Set(roots)
+function inspectNested(counts: StructureCounts, roots: Map<unknown, string>) {
+  const seen = new Set(roots.keys())
   let remaining = 128
 
   /**
    * @param node - A placement-owned metadata container.
-   * @param depth - Depth relative to the nearest direct placement field.
+   * @param path - Placement-relative path, limited to four levels.
    */
-  function visit(node: unknown, depth: number) {
+  function visit(node: unknown, path: string[]) {
+    const depth = path.length - 1
+
     if (
       depth > 4
       || remaining <= 0
@@ -244,6 +259,17 @@ function inspectNested(counts: StructureCounts, roots: Set<unknown>) {
         const bucket = getCandidate(key)
 
         if (bucket) {
+          const field = describeField(path, key, value)
+
+          addField((counts.fields ??= []), field, 65535)
+
+          if (
+            key === 'quick_promote_eligibility'
+            || key === 'quickPromoteEligibility'
+          ) {
+            countStructure(counts, 'quickEligibility')
+          }
+
           countStructure(
             counts,
             bucket === 'unknownAd'
@@ -257,12 +283,12 @@ function inspectNested(counts: StructureCounts, roots: Set<unknown>) {
 
       if (value && typeof value === 'object' && !seen.has(value)) {
         seen.add(value)
-        visit(value, depth + 1)
+        visit(value, [...path, Array.isArray(node) ? '[]' : key])
       }
     }
   }
 
-  for (const root of roots) {
-    visit(root, 0)
+  for (const [root, name] of roots) {
+    visit(root, [name])
   }
 }

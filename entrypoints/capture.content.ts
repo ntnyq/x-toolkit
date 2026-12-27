@@ -8,6 +8,10 @@ import {
   MIN_CAPTURE_REPLY_INTERVAL_MS,
   X_MATCHES,
 } from '~/constants/video'
+import {
+  AdSubscriptionSchema,
+  claimAdPublisher,
+} from '~/features/ad-stats/bridge'
 import { readRequestFlags } from '~/features/ad-stats/diagnostics'
 import { readAdTimeline } from '~/features/ad-stats/signals'
 import {
@@ -68,7 +72,7 @@ export default defineContentScript({
     })
     const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
     let initialViewer: Viewer | undefined
-    let captureAds = false
+    const adClients = claimAdPublisher()
     let readerEnabled = false
     let duplicatesEnabled = false
     let repliesEnabled = false
@@ -213,10 +217,12 @@ export default defineContentScript({
 
       broadcastCapture.handleResponse(new URL(url, location.href).href, payload)
 
-      const adTimeline = captureAds && readAdTimeline(path, payload, flags)
+      const adTimeline = adClients?.size && readAdTimeline(path, payload, flags)
 
-      if (adTimeline) {
-        window.postMessage(adTimeline, location.origin)
+      if (adTimeline && adClients) {
+        for (const client of adClients) {
+          window.postMessage({ client, report: adTimeline }, location.origin)
+        }
       }
 
       const readerPosts: ReaderPost[] = []
@@ -311,7 +317,7 @@ export default defineContentScript({
      */
     function requestFlags(url: string, body: unknown) {
       if (
-        captureAds
+        adClients?.size
         && /\/(?:HomeTimeline|HomeLatestTimeline|SearchTimeline|TweetDetail)$/.test(
           new URL(url, location.href).pathname,
         )
@@ -507,17 +513,15 @@ export default defineContentScript({
         return
       }
 
-      if (
-        v.is(
-          v.strictObject({
-            channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-            type: v.literal('ads-enabled'),
-            enabled: v.boolean(),
-          }),
-          event.data,
-        )
-      ) {
-        captureAds = event.data.enabled
+      if (adClients && v.is(AdSubscriptionSchema, event.data)) {
+        const { client, enabled } = event.data
+
+        // Deduplicate readiness messages and limit delivery to 16 clients per page.
+        if (!enabled) {
+          adClients.delete(client)
+        } else if (adClients.size < 16) {
+          adClients.add(client)
+        }
 
         return
       }

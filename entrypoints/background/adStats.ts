@@ -1,14 +1,16 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { addType } from '~/features/ad-stats/diagnostics'
+import { addField } from '~/features/ad-stats/fields'
 import {
   AD_STATS_KEY,
   AdReportSchema,
+  OPERATIONS,
   readAdCounts,
 } from '~/features/ad-stats/model'
 import { STRUCTURE_KEYS } from '~/features/ad-stats/structure'
 import { isXUrl } from '~/utils/video/identity'
-import type { AdCounter } from '~/features/ad-stats/model'
+import type { AdCounter, StructureTotals } from '~/features/ad-stats/model'
 import type { StructureCounts } from '~/features/ad-stats/structure'
 
 /**
@@ -37,18 +39,31 @@ async function writeCounts(matches: AdCounter[], structure?: StructureCounts) {
       }
 
       if (structure) {
-        for (const { name, count } of structure.types ?? []) {
-          addType((counts.types ??= []), name, count)
+        const targets: StructureTotals[] = [counts]
+        const operation = OPERATIONS.find(key => structure[key] === 1)
+
+        if (operation) {
+          targets.push(((counts.operations ??= {})[operation] ??= {}))
         }
 
-        for (const key of STRUCTURE_KEYS) {
-          const value = structure[key]
+        for (const target of targets) {
+          for (const field of structure.fields ?? []) {
+            addField((target.fields ??= []), field)
+          }
 
-          if (value) {
-            counts[key] = Math.min(
-              Number.MAX_SAFE_INTEGER,
-              (counts[key] ?? 0) + value,
-            )
+          for (const { name, count } of structure.types ?? []) {
+            addType((target.types ??= []), name, count)
+          }
+
+          for (const key of STRUCTURE_KEYS) {
+            const value = structure[key]
+
+            if (value) {
+              target[key] = Math.min(
+                Number.MAX_SAFE_INTEGER,
+                (target[key] ?? 0) + value,
+              )
+            }
           }
         }
       }

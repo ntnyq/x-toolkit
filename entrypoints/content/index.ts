@@ -5,6 +5,7 @@ import { createApp, effectScope, h, shallowRef, watch, watchEffect } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL, X_MATCHES } from '~/constants/video'
+import { AD_CHANNEL } from '~/features/ad-stats/bridge'
 import { AD_STATS_KEY } from '~/features/ad-stats/model'
 import { AdTimelineSchema } from '~/features/ad-stats/signals'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
@@ -112,6 +113,7 @@ export default defineContentScript({
       },
     )
 
+    const adClient = crypto.randomUUID()
     let subscribedToAds = false
 
     /**
@@ -133,7 +135,7 @@ export default defineContentScript({
       subscribedToAds = enabled
 
       window.postMessage(
-        { channel: MEDIA_CAPTURE_CHANNEL, type: 'ads-enabled', enabled },
+        { channel: AD_CHANNEL, type: 'ads-enabled', client: adClient, enabled },
         location.origin,
       )
     }
@@ -167,11 +169,17 @@ export default defineContentScript({
         return
       }
 
-      if (!v.is(v.object({ type: v.literal('ad-timeline') }), event.data)) {
+      if (
+        !subscribedToAds
+        || !v.is(
+          v.strictObject({ client: v.literal(adClient), report: v.unknown() }),
+          event.data,
+        )
+      ) {
         return
       }
 
-      const parsed = v.safeParse(AdTimelineSchema, event.data)
+      const parsed = v.safeParse(AdTimelineSchema, event.data.report)
 
       if (!parsed.success) {
         return

@@ -1,7 +1,7 @@
 import * as v from 'valibot'
-import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { isRecord } from '~/utils/isRecord'
 import { readField } from '~/utils/video/entities'
+import { AD_CHANNEL } from './bridge'
 import { countStructure, inspectPlacement, StructureSchema } from './structure'
 import type { readRequestFlags } from './diagnostics'
 
@@ -19,7 +19,7 @@ export const API_SOURCES = [
  * Accept only a bounded list of public post IDs and known evidence codes.
  */
 export const AdTimelineSchema = v.strictObject({
-  channel: v.literal(MEDIA_CAPTURE_CHANNEL),
+  channel: v.literal(AD_CHANNEL),
   type: v.literal('ad-timeline'),
   feed: v.picklist(['home', 'following', 'search', 'replies']),
   parsed: v.boolean(),
@@ -114,7 +114,7 @@ export function readAdTimeline(
   }
 
   const report: AdTimeline = {
-    channel: MEDIA_CAPTURE_CHANNEL,
+    channel: AD_CHANNEL,
     type: 'ad-timeline',
     feed,
     parsed: false,

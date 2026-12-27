@@ -7,6 +7,7 @@ about:
   website: Website
 adStats:
   account: Suggested accounts
+  allOperations: All operations
   api: API
   apiHits: API detections
   both: API + DOM
@@ -20,6 +21,7 @@ adStats:
   empty: No ads counted yet.
   emptyEntries: Empty entry lists
   explanation: The cards count hidden ads. Signals may overlap. Unmatched includes preloaded ads. Review pauses counting.
+  fieldPaths: Nested field paths and JSON types
   followingResponses: Following responses
   header: Header label and tracking wrapper
   hint: Review matches in all X tabs. Orange outlines mark ads. Counts pause during review.
@@ -38,6 +40,7 @@ adStats:
   observe: Observation mode
   observeHint: Keep selected ads visible and count matches separately across X tabs. Turn off to resume hiding.
   observed: Observed matches
+  operation: Timeline operation
   otherEntries: Other entries
   paramHint: includePromotedContent controls whether promoted content may be returned. withQuickPromoteEligibilityTweetFields requests eligibility data. Neither counts as an ad.
   postEntries: Post entries
@@ -47,6 +50,7 @@ adStats:
   promotedOn: Promoted content allowed
   promotedUnknown: Variables unreadable
   promotionFields: promotion fields
+  quickEligibility: Quick promotion eligibility fields
   replies: Replies
   replyResponses: Conversation responses
   responses: Timeline responses
@@ -71,6 +75,7 @@ adStats:
   unmatched: Unmatched
   unparsed: No posts parsed
   until: Review ends at $1. Matches have an orange outline.
+  userEntries: User entries (TimelineUser)
 archive:
   account: Archive @$1
   all: All available

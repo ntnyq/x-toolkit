@@ -149,6 +149,7 @@ test('classifies timeline entries and candidate fields without changing ad decis
     types: [{ name: 'TimelineSponsoredCard', count: 1 }],
     unknownEntries: 1,
     nestedAd: 1,
+    fields: [{ path: 'item.payload.ad', kind: 'boolean', count: 1 }],
     unknownSponsor: 1,
     unknownAd: 1,
     unknownPromotion: 1,
@@ -243,9 +244,9 @@ test('groups six other entries by safe type names, never by placement IDs', () =
     data: { home: { home_timeline_urt: { instructions: [{ entries }] } } },
   })!
 
-  expect(report.structure.otherEntries).toBe(6)
+  expect(report.structure.otherEntries).toBe(3)
+  expect(report.structure.userEntries).toBe(3)
   expect(report.structure.types).toEqual([
-    { name: 'TimelineUser', count: 3 },
     { name: 'TimelinePrompt', count: 2 },
     { name: 'Other', count: 1 },
   ])
@@ -284,8 +285,66 @@ test('nested markers remain diagnostic and exclude authors, quotes and media', (
     homeResponses: 1,
     promotedOn: 1,
     nestedAd: 1,
+    fields: [
+      { path: 'item.details.promotedState', kind: 'boolean', count: 1 },
+      { path: 'item.details.adSlot', kind: 'object', count: 1 },
+      { path: 'item.details.*.sponsoredBy', kind: 'boolean', count: 1 },
+    ],
     nestedSponsor: 1,
     nestedPromotion: 1,
   })
   expect(report.items).toEqual([{ id: '88', source: null }])
+})
+
+test('separates quick promotion eligibility from ad evidence for 199 detail items', () => {
+  const entries = Array.from({ length: 199 }, (_, i) =>
+    entry(String(i + 1), {
+      tweet_results: {
+        result: {
+          rest_id: String(i + 1),
+          quick_promote_eligibility: { eligibility: 'private' },
+        },
+      },
+    }),
+  )
+  const report = readAdTimeline(
+    '/TweetDetail',
+    {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [{ entries }],
+        },
+      },
+    },
+    { eligibilityOn: 1, promotedOn: 1 },
+  )!
+
+  expect(report.structure).toMatchObject({
+    postEntries: 199,
+    nestedPromotion: 199,
+    quickEligibility: 199,
+    fields: [
+      {
+        path: 'item.tweet_results.result.quick_promote_eligibility',
+        kind: 'object',
+        count: 199,
+      },
+    ],
+  })
+  expect(report.items.every(item => item.source === null)).toBe(true)
+  expect(v.is(AdTimelineSchema, report)).toBe(true)
+  expect(JSON.stringify(report)).not.toContain('private')
+
+  for (const path of [
+    'item.user.1234.ad',
+    'item.details.secret',
+    'item.details.sponsored-42',
+  ]) {
+    expect(
+      v.is(AdTimelineSchema, {
+        ...report,
+        structure: { fields: [{ path, kind: 'string', count: 1 }] },
+      }),
+    ).toBe(false)
+  }
 })

@@ -7,6 +7,7 @@ about:
   website: 공식 웹사이트
 adStats:
   account: 추천 계정
+  allOperations: 모든 API
   api: API
   apiHits: API 감지
   both: API 및 DOM
@@ -20,6 +21,7 @@ adStats:
   empty: 아직 숨긴 광고가 없습니다.
   emptyEntries: 빈 항목 목록
   explanation: 위 카드에는 실제로 숨긴 횟수가 표시됩니다. 두 방식으로 동시에 감지될 수 있습니다. 미일치 항목에는 미리 로드한 광고도 포함됩니다. 임시 표시 중에는 집계를 중지합니다.
+  fieldPaths: 중첩 필드 경로 및 JSON 유형
   followingResponses: 팔로잉 응답
   header: 상단 광고 문구 및 추적 요소
   hint: 모든 X 탭에서 감지한 광고에 주황색 테두리가 표시됩니다. 확인 중에는 집계를 멈춥니다.
@@ -38,6 +40,7 @@ adStats:
   observe: 관찰 모드
   observeHint: 모든 X 탭에서 선택한 광고를 계속 표시하고 별도로 집계합니다. 끄면 다시 숨깁니다.
   observed: 관찰 중 감지
+  operation: 타임라인 API
   otherEntries: 기타 항목
   paramHint: includePromotedContent는 광고 허용 여부를, withQuickPromoteEligibilityTweetFields는 홍보 자격 정보 요청 여부를 나타냅니다. 둘 다 광고 감지로 집계하지 않습니다.
   postEntries: 게시물 항목
@@ -47,6 +50,7 @@ adStats:
   promotedOn: 홍보 콘텐츠 허용
   promotedUnknown: 매개변수 해석 불가
   promotionFields: promotion 필드
+  quickEligibility: 빠른 홍보 자격 필드
   replies: 답글
   replyResponses: 게시물 상세 응답
   responses: 타임라인 응답
@@ -71,6 +75,7 @@ adStats:
   unmatched: 미일치
   unparsed: 게시물을 찾지 못한 응답
   until: 주황색 테두리가 광고입니다. $1에 다시 숨깁니다.
+  userEntries: 사용자 항목(TimelineUser)
 archive:
   account: '@$1 프로필 보관'
   all: 가능한 모든 항목

@@ -5,6 +5,13 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/select'
 import { Switch } from '~/components/ui/switch'
 import {
   AD_MATCHES,
@@ -12,11 +19,12 @@ import {
   AD_REVIEW_KEY,
   AD_REVIEW_MS,
   AD_STATS_KEY,
+  OPERATIONS,
   readAdCounts,
 } from './model'
 import { API_SOURCES } from './signals'
 import { STRUCTURE_KEYS } from './structure'
-import type { AdCounts } from './model'
+import type { AdCounts, StructureTotals } from './model'
 
 /**
  * Localized label keys derive from the reporting protocol.
@@ -48,6 +56,10 @@ interface Props {
 
 const props = defineProps<Props>()
 
+/**
+ * The combined view includes older counts without an operation breakdown.
+ */
+const selected = shallowRef<'all' | (typeof OPERATIONS)[number]>('all')
 const session = shallowRef<AdCounts>({})
 const total = shallowRef<AdCounts>({})
 const failed = shallowRef(false)
@@ -79,22 +91,69 @@ const diagnostics = computed(() => ({
 }))
 
 /**
+ * Keep unscoped historical data out of individual operation totals.
+ */
+const breakdown = computed(() => ({
+  session: selectTotals(session.value),
+  total: selectTotals(total.value),
+}))
+
+/**
+ * Show only the active operation's response counter when filtered.
+ */
+const visibleKeys = computed(() =>
+  STRUCTURE_KEYS.filter(
+    key =>
+      selected.value === 'all'
+      || !key.endsWith('Responses')
+      || selected.value === key,
+  ),
+)
+
+/**
+ * Combine matching paths and JSON types from both storage areas.
+ */
+const fieldRows = computed(() => {
+  const result = new Map<
+    string,
+    { label: string; session: number; total: number }
+  >()
+
+  for (const column of ['session', 'total'] as const) {
+    for (const { path, kind, count } of breakdown.value[column].fields ?? []) {
+      const label =
+        path === '*' ? i18n.t('adStats.unclassified') : `${path} (${kind})`
+      const row = result.get(label) ?? { label, session: 0, total: 0 }
+
+      row[column] = count
+      result.set(label, row)
+    }
+  }
+
+  return [...result.values()].sort((a, b) => b.total - a.total)
+})
+
+/**
  * Keep rows stable across session resets and independent storage updates.
  */
 const typeRows = computed(() =>
   [
     ...new Set(
-      [...(session.value.types ?? []), ...(total.value.types ?? [])].map(
-        item => item.name,
-      ),
+      [
+        ...(breakdown.value.session.types ?? []),
+        ...(breakdown.value.total.types ?? []),
+      ].map(item => item.name),
     ),
   ]
     .sort()
     .map(name => ({
       name,
       session:
-        session.value.types?.find(item => item.name === name)?.count ?? 0,
-      total: total.value.types?.find(item => item.name === name)?.count ?? 0,
+        breakdown.value.session.types?.find(item => item.name === name)?.count
+        ?? 0,
+      total:
+        breakdown.value.total.types?.find(item => item.name === name)?.count
+        ?? 0,
     })),
 )
 
@@ -126,9 +185,41 @@ const metrics = [
 ] as const
 
 /**
+ * Display GraphQL names exactly as recorded by X.
+ */
+const operationNames = {
+  /**
+   * Ranked Home timeline.
+   */
+  homeResponses: 'HomeTimeline',
+  /**
+   * Chronological Following timeline.
+   */
+  followingResponses: 'HomeLatestTimeline',
+  /**
+   * Search results.
+   */
+  searchResponses: 'SearchTimeline',
+  /**
+   * Post detail and replies.
+   */
+  replyResponses: 'TweetDetail',
+} as const
+
+/**
  * Ignore stale reads when other tabs record or clear ads during initialization.
  */
 let revision = 0
+
+/**
+ * @param counts - Session or lifetime storage.
+ * @returns The combined view or just the selected operation.
+ */
+function selectTotals(counts: AdCounts): StructureTotals {
+  return selected.value === 'all'
+    ? counts
+    : (counts.operations?.[selected.value] ?? {})
+}
 
 /**
  * Keep overlapping API and DOM evidence separate from the hidden total.
@@ -301,6 +392,24 @@ async function update(action: 'clear' | 'review' | 'observe') {
       <summary class="cursor-pointer font-medium">
         {{ i18n.t('adStats.structure') }}
       </summary>
+      <Select v-model="selected">
+        <SelectTrigger
+          :aria-label="i18n.t('adStats.operation')"
+          class="mt-2 w-full"
+          ><SelectValue
+        /></SelectTrigger>
+        <SelectContent
+          ><SelectItem value="all">{{
+            i18n.t('adStats.allOperations')
+          }}</SelectItem>
+          <SelectItem
+            v-for="key in OPERATIONS"
+            :key
+            :value="key"
+            >{{ operationNames[key] }}</SelectItem
+          ></SelectContent
+        >
+      </Select>
       <table class="mt-2 w-full text-left text-xs tabular-nums">
         <thead>
           <tr>
@@ -316,7 +425,7 @@ async function update(action: 'clear' | 'review' | 'observe') {
         </thead>
         <tbody>
           <tr
-            v-for="metric in STRUCTURE_KEYS"
+            v-for="metric in visibleKeys"
             :key="metric"
           >
             <td class="py-1 wrap-anywhere">
@@ -327,7 +436,28 @@ async function update(action: 'clear' | 'review' | 'observe') {
               :key="column"
               class="text-right"
             >
-              {{ (diagnostics[column][metric] ?? 0).toLocaleString() }}
+              {{ (breakdown[column][metric] ?? 0).toLocaleString() }}
+            </td>
+          </tr>
+          <tr v-if="fieldRows.length">
+            <th
+              colspan="3"
+              class="pt-3"
+            >
+              {{ i18n.t('adStats.fieldPaths') }}
+            </th>
+          </tr>
+          <tr
+            v-for="row in fieldRows"
+            :key="row.label"
+          >
+            <td class="py-1 font-mono wrap-anywhere">{{ row.label }}</td>
+            <td
+              v-for="column in columns"
+              :key="column"
+              class="text-right"
+            >
+              {{ row[column].toLocaleString() }}
             </td>
           </tr>
           <tr v-if="typeRows.length">

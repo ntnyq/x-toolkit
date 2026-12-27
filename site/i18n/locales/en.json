@@ -95,7 +95,7 @@
       "title": "Browsing history"
     },
     "cleanup": {
-      "text": "Preview the layout and hide labeled ads, recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices. Review hidden ads for five minutes and check local counts by placement and detection method. Compare API and page detections, then inspect timeline entries and potential ad fields. Use observation mode to count matching ads while keeping them visible.",
+      "text": "Preview the layout and hide labeled ads, recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices. Review hidden ads for five minutes and check local counts by placement and detection method. Compare API and page detections, then inspect timeline entries and potential ad fields. Use observation mode to count matching ads while keeping them visible. Filter API diagnostics by timeline and inspect nested field paths.",
       "title": "Interface cleanup"
     },
     "downloadHistory": {

@@ -88,3 +88,42 @@ test('counts serialize across X tabs and only options can clear both stores', as
     expect(await area.get()).toEqual({})
   }
 })
+
+test('keeps endpoint counts and nested field types separate across tabs', async () => {
+  const sender = {
+    id: 'test',
+    frameId: 0,
+    tab: { id: 2 },
+    url: 'https://x.com/home',
+  }
+  const report = { type: 'record-hidden-ads', matches: ['responses'] }
+  const field = {
+    path: 'item.tweet_results.result.quick_promote_eligibility',
+    kind: 'object',
+    count: 31,
+  }
+
+  for (const structure of [
+    { homeResponses: 1, promotedOn: 1, userEntries: 3 },
+    { replyResponses: 1, promotedOn: 1, fields: [field] },
+    { searchResponses: 1, promotedAbsent: 1 },
+  ]) {
+    expect(await handleAdStats({ ...report, structure }, sender)).toBe(true)
+  }
+
+  for (const area of Object.values(storage)) {
+    const counts = readAdCounts((await area.get())[AD_STATS_KEY])
+
+    expect(counts.promotedOn).toBe(2)
+    expect(counts.operations).toEqual({
+      homeResponses: { homeResponses: 1, promotedOn: 1, userEntries: 3 },
+      replyResponses: { replyResponses: 1, promotedOn: 1, fields: [field] },
+      searchResponses: { searchResponses: 1, promotedAbsent: 1 },
+    })
+  }
+
+  await handleAdStats(
+    { type: 'clear-ad-stats' },
+    { id: 'test', url: 'chrome-extension://test/options.html' },
+  )
+})

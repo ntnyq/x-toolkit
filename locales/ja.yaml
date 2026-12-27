@@ -7,6 +7,7 @@ about:
   website: 公式サイト
 adStats:
   account: おすすめアカウント
+  allOperations: すべての API
   api: API
   apiHits: API で検出
   both: API と DOM
@@ -20,6 +21,7 @@ adStats:
   empty: まだ広告を非表示にしていません。
   emptyEntries: 空の項目リスト
   explanation: 上のカードは非表示にした件数です。両方で検出される場合があります。未一致には先読みした広告も含まれます。一時表示中は集計を停止します。
+  fieldPaths: 入れ子のフィールドパスと JSON 型
   followingResponses: フォロー中の応答
   header: ヘッダーの広告表示と追跡要素
   hint: すべての X タブで広告をオレンジ色の枠で示します。確認中は集計を停止します。
@@ -38,6 +40,7 @@ adStats:
   observe: 観察モード
   observeHint: すべての X タブで対象の広告を表示したまま別に集計します。オフにすると再び非表示になります。
   observed: 観察中の検出
+  operation: タイムライン API
   otherEntries: その他の項目
   paramHint: includePromotedContent は広告の取得可否、withQuickPromoteEligibilityTweetFields はプロモーションの利用資格情報の要求を示します。どちらも広告件数に含めません。
   postEntries: 投稿項目
@@ -47,6 +50,7 @@ adStats:
   promotedOn: 広告の取得を許可
   promotedUnknown: パラメータ解析不可
   promotionFields: promotion 欄
+  quickEligibility: クイックプロモーションの利用資格欄
   replies: 返信
   replyResponses: 投稿詳細の応答
   responses: タイムラインの応答
@@ -71,6 +75,7 @@ adStats:
   unmatched: 未一致
   unparsed: 投稿を取得できなかった応答
   until: オレンジ色の枠が広告です。$1 に非表示を再開します。
+  userEntries: ユーザー項目（TimelineUser）
 archive:
   account: '@$1 のプロフィールを保存'
   all: 取得可能なすべて
