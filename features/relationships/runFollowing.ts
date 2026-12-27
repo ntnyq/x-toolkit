@@ -9,6 +9,11 @@ import {
 } from './following'
 
 /**
+ * Maximum idle time per navigation or increase in distinct followed accounts.
+ */
+const SYNC_IDLE_TIMEOUT_MS = 60_000
+
+/**
  * Reject malformed tab replies before using any handle for navigation.
  */
 const ReplySchema = v.object({
@@ -27,6 +32,7 @@ export async function runFollowing(
   signal: AbortSignal,
   onProgress: (count: number, total: number) => void,
 ) {
+  signal.throwIfAborted()
   let path = '/home'
   const getUrl = () => `https://x.com${path}${SYNC_FRAGMENT}`
   const tab = await browser.tabs.create({ url: getUrl(), active: true })
@@ -36,8 +42,8 @@ export async function runFollowing(
   }
 
   const id = tab.id
-  // Allow one minute without progress for each navigation or native page.
-  let deadline = Date.now() + 60000
+  let deadline = Date.now() + SYNC_IDLE_TIMEOUT_MS
+  let memberCount = 0
   let viewer: v.InferOutput<typeof ViewerSchema> | undefined
   let scan: ReturnType<typeof createFollowingScan> | undefined
   let total = 0
@@ -114,12 +120,17 @@ export async function runFollowing(
           }
         }
 
-        deadline = Date.now() + 60000
+        // X may advance its cursor while returning empty or overlapping pages.
+        if (result.count > memberCount) {
+          memberCount = result.count
+          deadline = Date.now() + SYNC_IDLE_TIMEOUT_MS
+        }
+
         continue
       }
 
       await browser.tabs.update(id, { url: getUrl() })
-      deadline = Date.now() + 60000
+      deadline = Date.now() + SYNC_IDLE_TIMEOUT_MS
     }
 
     throw new Error('Following sync timeout')

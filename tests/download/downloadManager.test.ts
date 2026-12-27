@@ -998,6 +998,75 @@ function setupFiles() {
   }
 }
 
+test('leaving an image permission page releases its batch and allows another prompt', async () => {
+  const { ports } = setup()
+  const { files, save } = setupFiles()
+  const ownsTab = vi.fn(async () => true)
+  const openImageAccessPage = vi.fn(async () => 17)
+  const manager = createDownloadManager({
+    ...ports,
+    files: {
+      ...files,
+      hasImagePermission: async () => false,
+      openImageAccessPage,
+      ownsTab,
+    },
+  })
+
+  await manager.enqueueBatch([
+    poster,
+    { ...poster, mediaIndex: 2, url: 'https://pbs.twimg.com/media/second.png' },
+  ])
+  await manager.releaseTab(17, true)
+  expect((await manager.list()).map(item => item.state)).toEqual([
+    'queued',
+    'queued',
+  ])
+  ownsTab.mockResolvedValue(false)
+  await manager.releaseTab(17, true)
+  expect(ownsTab).toHaveBeenCalledWith(17, true)
+  expect((await manager.list()).map(item => item.state)).toEqual([
+    'interrupted',
+    'interrupted',
+  ])
+  await manager.enqueueDownload(poster)
+  expect(openImageAccessPage).toHaveBeenCalledTimes(2)
+  expect(save).not.toHaveBeenCalled()
+})
+
+test('leaving an HLS task before it claims the job frees the next slot', async () => {
+  const { ports } = setup()
+  const ownsHlsTab = vi.fn(async () => true)
+  let tabId = 20
+  const manager = createDownloadManager({
+    ...ports,
+    openHls: async () => ++tabId,
+    ownsHlsTab,
+  })
+  const video = {
+    type: 'download-hls',
+    postId: '123',
+    mediaIndex: 1,
+    mediaId: 'auto-1',
+    kind: 'video',
+    quality: 'highest',
+  } as const
+
+  await manager.enqueueBatch([video, { ...video, postId: '456' }], {
+    sourceTabId: 7,
+  })
+  await manager.releaseTab(21, true)
+  const [next, first] = await manager.list()
+
+  expect.assert(first && next)
+  expect(first.state).toBe('in_progress')
+  ownsHlsTab.mockResolvedValue(false)
+  await manager.releaseTab(21, true)
+  expect(ownsHlsTab).toHaveBeenCalledWith({ id: first.id, tabId: 21 })
+  expect(await manager.claimHls({ id: first.id, tabId: 21 })).toBeUndefined()
+  expect(await manager.claimHls({ id: next.id, tabId: 22 })).toBeDefined()
+})
+
 test('reserves the stable image identity without retaining its URL in a file task', async () => {
   const { ports } = setup()
   const { files } = setupFiles()

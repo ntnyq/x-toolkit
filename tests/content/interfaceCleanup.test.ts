@@ -829,6 +829,34 @@ test('review outlines only ads, preserves other filters and deduplicates recycle
   expect(doc.querySelector('[data-x-toolkit-ad-review]')).toBeNull()
 })
 
+test('a delayed storage read cannot restart the review timer after teardown', async () => {
+  vi.useFakeTimers()
+  const scope = effectScope()
+
+  try {
+    const values = {
+      'cleanup.sidebar': true,
+      'cleanup.reviewUntil': Date.now() + 300000,
+    }
+
+    storage.local.get.mockResolvedValueOnce(values)
+    const settings = scope.run(useCleanupPreferences)!
+
+    scope.stop()
+    await Promise.resolve()
+    const changed = storage.onChanged.addListener.mock.calls.at(-1)![0]
+
+    changed(
+      { 'cleanup.reviewUntil': { newValue: values['cleanup.reviewUntil'] } },
+      'local',
+    )
+    expect(settings.reviewUntil.value).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('a shared review deadline expires even when the settings page closes', async () => {
   vi.useFakeTimers()
   const scope = effectScope()

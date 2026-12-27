@@ -24,6 +24,8 @@ Hover over an icon or focus it with Tab to see its action. Retrying one item imm
 
 Under **Your X data archive → Import from this device**, choose your X ZIP or the extracted folder containing `data/account.js`, `data/tweets.js` and `data/tweets_media/`. Keep the page open during import and saving. Select the same package again to resume. Import reads posts, matching long notes and linked attachments only. Limits are 64 MiB per post data file, 256 MiB total metadata, 512 MiB per attachment, 32 GiB of eligible entries and 150,000 files inspected. Attachments retain their format. Missing files are listed separately.
 
+If the archive contains multiple versions of a video, the extension applies your quality preference to the files in the archive. The manifest and the `{quality}` filename token use the selected file’s resolution when available.
+
 ## Browse offline
 
 **Export manifest and offline index** creates `archive.json`, `posts.jsonl`, `media.csv`, `failed.csv` and `index.html` under `X-Toolkit/account/manifests/task-id/`. Post text is opt-in. Keep the folder structure to browse offline by date or type. Changing names or save locations may break relative links. Opening an existing manifest provides a read-only view without scheduling downloads.

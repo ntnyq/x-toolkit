@@ -1,5 +1,7 @@
 import { createDeferred } from '@ntnyq/utils'
+import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
+import { ReadingSchema } from '~/features/browsing/model'
 import { normalizeVideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import * as requests from '../../features/downloads/utils/requests'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
@@ -405,6 +407,92 @@ async function createBackground(
     erased: (id: number) => erasedListeners.forEach(listener => listener(id)),
   }
 }
+
+test('serializes reading edits across tabs and merges only changed layout fields', async () => {
+  const { browser, send } = await createBackground()
+  const options = {
+    id: 'test',
+    url: 'chrome-extension://test/options.html#reading',
+  }
+  const content = {
+    id: 'test',
+    url: 'https://x.com/home',
+    frameId: 0,
+    tab: { id: 7 },
+  }
+  const { layout, filter } = v.parse(ReadingSchema, {})
+  let reading = {}
+
+  browser.storage.local.get.mockImplementation(async () => ({
+    reading,
+  }))
+  browser.storage.local.set.mockImplementation(async values => {
+    reading = values.reading
+  })
+  const edit = { type: 'save-reading', key: 'layout', previous: layout }
+  const size = { ...edit, value: { ...layout, size: 22 } }
+  const enabled = {
+    type: 'save-reading',
+    key: 'enabled',
+    previous: false,
+    value: true,
+  }
+
+  expect(
+    await Promise.all([
+      send(enabled, options),
+      send(size, content),
+      send({ ...edit, value: { ...layout, font: 'serif' } }, options),
+    ]),
+  ).toEqual([true, true, true])
+  expect(reading).toMatchObject({
+    enabled: true,
+    layout: { size: 22, font: 'serif' },
+  })
+  expect(
+    await send({ ...size, value: { ...layout, size: 100 } }, options),
+  ).toBe(false)
+  expect(await send({ ...enabled, key: 'unknown' }, options)).toBe(false)
+
+  for (const sender of [options, content]) {
+    expect(await send(size, { ...sender, id: 'other' })).not.toBe(true)
+  }
+
+  expect(await send(enabled, content)).not.toBe(true)
+  const subframe = { ...content, frameId: 1 }
+
+  expect(await send(size, subframe)).not.toBe(true)
+  expect(browser.storage.local.set).toHaveBeenCalledTimes(3)
+
+  const change = { ...edit, key: 'filter', previous: filter }
+
+  expect(
+    await send({ ...change, value: { ...filter, allow: ['other'] } }, content),
+  ).toBe(false)
+  const rule = {
+    keyword: 'test',
+    mode: 'word',
+    target: 'text',
+    caseSensitive: false,
+    enabled: true,
+  }
+
+  expect(
+    await send({ ...change, value: { ...filter, rules: [rule] } }, content),
+  ).toBe(true)
+  expect(
+    await send({ ...change, value: { ...filter, allow: ['first'] } }, options),
+  ).toBe(true)
+  expect(
+    await send({ ...change, value: { ...filter, allow: ['stale'] } }, options),
+  ).toBe(false)
+  expect(
+    await send({ ...change, value: { ...filter, spaces: false } }, options),
+  ).toBe(true)
+  expect(reading).toMatchObject({
+    filter: { allow: ['first'], spaces: false, rules: [rule] },
+  })
+})
 
 test('rejects controls when a stored native ID belongs to another browser download', async () => {
   const background = await createBackground()

@@ -274,6 +274,13 @@ export async function updateSnapshot(
         throw new Error('Account mismatch')
       }
 
+      // A completed scan can wait for the settings write lock behind a newer scan.
+      if (old && change.at < old.at) {
+        await tx.done
+
+        return
+      }
+
       const handles = new Map(
         change.members.map(item => [item.id, item.handle]),
       )

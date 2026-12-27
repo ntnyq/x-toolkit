@@ -383,3 +383,76 @@ changes:
       - site/app/pages/index.vue
       - site/i18n/locales/en.json
     commits: []
+  - id: download-tab-navigation
+    type: changelog.fix
+    messages:
+      en: Leaving the image permission or HLS download page now frees the queue slot. Incomplete image and GIF source files are rejected.
+      zh_CN: 离开图片授权页或 HLS 下载页后，后续任务可继续下载。扩展会拒绝不完整的图片和动图源文件。
+      zh_TW: 離開圖片授權頁或 HLS 下載頁後，後續工作可繼續下載。擴充功能會拒絕不完整的圖片和動圖來源檔案。
+      ja: 画像の許可ページや HLS のダウンロードページから移動しても、後続のダウンロードが進みます。不完全な画像や GIF の元ファイルは受け付けません。
+      ko: 이미지 권한 페이지나 HLS 다운로드 페이지를 벗어나도 다음 다운로드가 진행됩니다. 불완전한 이미지와 GIF 원본 파일은 거부합니다.
+    paths:
+      - entrypoints/background/downloadManager.ts
+      - features/file-jobs/utils/readBlob.ts
+    commits: []
+  - id: archive-post-dates
+    type: changelog.fix
+    messages:
+      en: When a post is collected more than once, date filters and monthly folders now use its known publication date. Pending downloads are removed if the post no longer matches the filters.
+      zh_CN: 多次收集同一帖子时，日期筛选和按月归档会使用已获取的发布时间。如果后续信息表明帖子不符合筛选条件，扩展会移除该帖待下载的附件。
+      zh_TW: 多次收集同一則貼文時，日期篩選與按月封存會使用已取得的發佈時間。若後續資料顯示貼文不符合篩選條件，擴充功能會移除該貼文待下載的附件。
+      ja: 同じポストを複数回収集した場合、日付の絞り込みと月別フォルダーに取得済みの投稿日を使います。条件から外れたポストの添付ファイルはダウンロード待ちの一覧から削除されます。
+      ko: 같은 게시물을 여러 번 수집해도 날짜 필터와 월별 폴더에 이미 확인한 게시 날짜를 사용합니다. 필터와 더 이상 일치하지 않는 게시물의 첨부 파일은 다운로드 대기열에서 삭제됩니다.
+    paths:
+      - features/archive/utils/archiveRepository.ts
+    commits: []
+  - id: local-archive-attachments
+    type: changelog.fix
+    messages:
+      en: Local imports now match attachments to the correct post, choose from available video resolutions and avoid duplicate image extensions.
+      zh_CN: 本地导入时，扩展会核对帖子与附件的对应关系，按清晰度偏好选择包内视频，并避免重复添加图片扩展名。
+      zh_TW: 從本機匯入時，擴充功能會核對貼文與附件的對應關係，依畫質偏好選取封存檔內的影片，並避免重複加上圖片副檔名。
+      ja: 端末からの読み込み時に添付ファイルを正しいポストに対応付け、画質設定に従って動画を選びます。画像の拡張子が重複する問題も修正しました。
+      ko: 기기에서 가져올 때 게시물에 맞는 첨부 파일을 연결하고 화질 설정에 따라 동영상을 선택합니다. 이미지 확장자가 두 번 붙는 문제도 수정했습니다.
+    paths:
+      - features/archive/utils/sources/localArchive.ts
+      - features/archive/utils/localJob.ts
+      - features/archive/utils/archiveFilter.ts
+    commits: []
+  - id: reading-preference-sync
+    type: changelog.fix
+    messages:
+      en: Changing reading preferences in different tabs at the same time now preserves edits to other settings and keyword rules.
+      zh_CN: 在多个标签页同时修改阅读设置时，会保留其他标签页对不同设置项和关键词规则的更改。
+      zh_TW: 在多個分頁同時修改閱讀設定時，會保留其他分頁對不同設定項目與關鍵字規則的變更。
+      ja: 複数のタブで同時に閲覧設定を変更しても、ほかのタブで編集した別の設定やキーワードルールが保持されます。
+      ko: 여러 탭에서 읽기 설정을 동시에 변경해도 다른 탭에서 편집한 별도 설정과 키워드 규칙이 유지됩니다.
+    paths:
+      - entrypoints/background/readingPreferences.ts
+      - features/preferences/composables/useReadingPreferences.ts
+    commits: []
+  - id: following-sync-progress
+    type: changelog.fix
+    messages:
+      en: Following sync keeps the latest list and stops after a minute without new accounts during pagination.
+      zh_CN: 关注列表同步会保留最新结果。分页加载时，若连续一分钟未发现新账号，同步会停止。
+      zh_TW: 追蹤清單同步會保留最新結果。分頁載入時，若連續一分鐘未發現新帳號，同步就會停止。
+      ja: フォローリストの同期では最新の結果を保持します。ページの読み込み中に新しいアカウントが 1 分間見つからない場合は同期を停止します。
+      ko: 팔로잉 목록을 동기화할 때 최신 결과를 유지합니다. 페이지를 불러오는 동안 1분간 새 계정이 없으면 동기화를 중지합니다.
+    paths:
+      - features/relationships/followingStore.ts
+      - features/relationships/runFollowing.ts
+    commits: []
+  - id: visibility-report-expiry
+    type: changelog.fix
+    messages:
+      en: Updated visibility reports remain available until their new expiry time. Closing the profile tab clears its saved report.
+      zh_CN: 更新后的账号可见性报告会保留到新的过期时间。关闭主页标签页后，对应的报告会被清除。
+      zh_TW: 更新後的帳號可見性報告會保留到新的到期時間。關閉個人檔案分頁後，會清除對應的報告。
+      ja: アカウントの表示状況レポートは更新後の有効期限まで保持されます。プロフィールのタブを閉じると、対応するレポートが削除されます。
+      ko: 계정 노출 상태 보고서는 갱신된 만료 시각까지 유지됩니다. 프로필 탭을 닫으면 해당 보고서가 삭제됩니다.
+    paths:
+      - features/visibility/recovery.ts
+      - features/visibility/recoveryStorage.ts
+      - features/visibility/ProfileSignals.vue
+    commits: []

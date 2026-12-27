@@ -21,9 +21,12 @@ import { UpdateSchema } from '~/features/relationships/model'
 import { saveRelationships } from '~/features/relationships/storage'
 import { readVideoTitlePreferences } from '~/features/video-title/preferences'
 import { CheckSchema } from '~/features/visibility/checks'
-import { LOCAL_WINDOW_MS } from '~/features/visibility/local'
 import { RECOVERY_PREFIX } from '~/features/visibility/recovery'
-import { updateRecovery } from '~/features/visibility/recoveryStorage'
+import {
+  removeRecovery,
+  restoreRecoveryAlarms,
+  updateRecovery,
+} from '~/features/visibility/recoveryStorage'
 import {
   ClearDownloadsRequestSchema,
   DownloadActionRequestSchema,
@@ -67,6 +70,7 @@ import {
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
+import { saveReadingPreference } from './readingPreferences'
 import type { DownloadRecord } from '~/features/downloads/types'
 import type { HlsVideoIdentity } from '~/schemas/replay/video'
 
@@ -168,42 +172,13 @@ export default defineBackground(() => {
     await browser.alarms.create(expiryAlarm, { when: midnight.getTime() })
   }
 
-  /**
-   * Browser restarts and extension updates can discard alarms. Remove records
-   * with no live source and restore each remaining deadline without extending it.
-   */
-  async function restoreRecoveryAlarms() {
-    const [stored, tabs] = await Promise.all([
-      browser.storage.local.get(null),
-      browser.tabs.query({}),
-    ])
-    const sources = new Set(
-      tabs.filter(tab => !tab.incognito).map(tab => RECOVERY_PREFIX + tab.id),
-    )
-
-    for (const [key, value] of Object.entries(stored)) {
-      if (!key.startsWith(RECOVERY_PREFIX)) {
-        continue
-      }
-
-      const at = v.is(v.object({ at: v.number() }), value) ? value.at : 0
-      const now = Date.now()
-
-      if (!sources.has(key) || at > now || now - at >= LOCAL_WINDOW_MS) {
-        await browser.storage.local.remove(key)
-      } else {
-        await browser.alarms.create(key, { when: at + LOCAL_WINDOW_MS })
-      }
-    }
-  }
-
   browser.runtime.onStartup?.addListener(expireHistory)
   browser.runtime.onStartup?.addListener(() =>
     restoreRecoveryAlarms().catch(() => undefined),
   )
   browser.alarms.onAlarm.addListener(alarm => {
     if (alarm.name.startsWith(RECOVERY_PREFIX)) {
-      browser.storage.local.remove(alarm.name).catch(() => undefined)
+      restoreRecoveryAlarms(alarm.name).catch(() => undefined)
     }
 
     if (alarm.name === expiryAlarm) {
@@ -389,7 +364,9 @@ export default defineBackground(() => {
     if (change.status === 'complete' || change.url) {
       manager
         .releaseTab(id, true)
-        .catch(error => log.warn('Could not check GIF navigation', error))
+        .catch(error =>
+          log.warn('Could not check download tab navigation', error),
+        )
     }
 
     if (change.status === 'loading' || change.url) {
@@ -408,7 +385,7 @@ export default defineBackground(() => {
   const replayPageUrl = browser.runtime.getURL('/replay.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
-    browser.storage.local.remove(RECOVERY_PREFIX + tabId).catch(() => undefined)
+    removeRecovery(RECOVERY_PREFIX + tabId).catch(() => undefined)
     archive.pauseDisconnectedTasks(tabId)
     browser.storage.session
       .remove(`archivePage:${tabId}`)
@@ -462,6 +439,14 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
+
+      if (type === 'save-reading') {
+        saveReadingPreference(message, sender)
+          .then(sendResponse)
+          .catch(() => sendResponse(false))
+
+        return true
+      }
 
       if (type === 'record-hidden-ads' || type === 'clear-ad-stats') {
         handleAdStats(message, sender).then(sendResponse)

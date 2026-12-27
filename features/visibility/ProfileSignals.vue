@@ -10,7 +10,7 @@ import {
   readRecovery,
   RECOVERY_PREFIX,
 } from './recovery'
-import { updateRecovery } from './recoveryStorage'
+import { removeRecovery, updateRecovery } from './recoveryStorage'
 import VisibilityChecks from './VisibilityChecks.vue'
 import type { Recovery } from './recovery'
 
@@ -213,7 +213,7 @@ async function refresh() {
       recovery.value = undefined
 
       if (allowed) {
-        await browser.storage.local.remove(key)
+        await removeRecovery(key)
       }
 
       return

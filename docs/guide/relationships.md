@@ -32,6 +32,8 @@ When any option is on, the extension reads existing X responses and caches accou
 
 In Settings → Follow relationships, select **Sync full list**. Keep Settings open and the new X tab in front. It checks your profile count and scrolls through Following. Closing the tab, a broken cursor chain, a missing end signal or a count mismatch leaves the previous result intact.
 
+During pagination, a minute without any new accounts stops the sync and keeps the last complete list.
+
 ## Manage following
 
 In Settings → Follow relationships, select **Sync full list** again after upgrading to load names, avatars, verification badges and follower counts where available. The default view shows accounts that don’t follow you back, excluding allowlisted accounts. All following, Mutual follows and Unknown include allowlisted accounts.

@@ -367,6 +367,83 @@ test('only timeline owners contribute, including top level quotes, replies, pins
   })
 })
 
+test('uses a known post date when an overlapping batch supplies the missing media', async () => {
+  const db = await openArchiveDatabase(crypto.randomUUID())
+  const task = create('page', {
+    scope: {
+      mode: 'dateRange',
+      start: '2025-01-01',
+      end: '2025-01-01',
+      zone: 'UTC',
+    },
+  })
+  const original = post(42)
+  const store = vi.fn(async () => {})
+
+  await ingestArchivePosts(db, task, [{ ...original, media: [] }], store)
+  await ingestArchivePosts(
+    db,
+    task,
+    [{ ...original, createdAt: undefined }],
+    store,
+  )
+  expect(task.checkpoint).toMatchObject({
+    position: 1,
+    selected: 1,
+    undated: 0,
+  })
+  expect(task.counts.waiting).toBe(1)
+  expect(store).toHaveBeenLastCalledWith([
+    expect.objectContaining({
+      item: expect.objectContaining({
+        directory: 'X-Toolkit/example/2025/01/',
+      }),
+      request: expect.objectContaining({ createdAt: original.createdAt }),
+    }),
+  ])
+  db.close()
+})
+
+test('removes pending media and text when a later capture identifies an excluded reply', async () => {
+  const db = await openArchiveDatabase(crypto.randomUUID())
+  const task = create('page', { text: true })
+  const original = post(44)
+
+  await ingestArchivePosts(db, task, [original], async () => {})
+  await ingestArchivePosts(
+    db,
+    task,
+    [{ ...original, kind: 'reply', media: [], createdAt: undefined }],
+    async () => {},
+  )
+  expect(task.checkpoint.selected).toBe(0)
+  expect(task.counts.waiting).toBe(0)
+  expect(await db.count('media')).toBe(0)
+  expect(await db.get('posts', [task.id, original.id])).not.toHaveProperty(
+    'text',
+  )
+  db.close()
+})
+
+test('moves pending archive files out of the undated folder when the date becomes available', async () => {
+  const db = await openArchiveDatabase(crypto.randomUUID())
+  const task = create()
+  const original = post(43)
+
+  await ingestArchivePosts(
+    db,
+    task,
+    [{ ...original, createdAt: undefined }],
+    async () => {},
+  )
+  await ingestArchivePosts(db, task, [original], async () => {})
+  expect(task.checkpoint.undated).toBe(0)
+  expect(await db.getAll('media')).toMatchObject([
+    { directory: 'X-Toolkit/example/2025/01/', status: 'waiting' },
+  ])
+  db.close()
+})
+
 test('latest counts text posts before projecting formats and uses decimal IDs to break ties', async () => {
   const db = await openArchiveDatabase(crypto.randomUUID())
   const task = create('page', { scope: { mode: 'latest', limit: 2 } })

@@ -48,6 +48,14 @@ export function useReadingPreferences() {
     ),
   )
 
+  /**
+   * Send only the edited preference so a delayed storage notification cannot
+   * cause a stale copy of the full reading configuration to be written back.
+   *
+   * @template K - Reading preference selected by the editor.
+   * @param key - Top-level setting or group of related settings.
+   * @param value - New value for that field.
+   */
   async function save<K extends keyof typeof preferences.value>(
     key: K,
     value: (typeof preferences.value)[K],
@@ -55,9 +63,14 @@ export function useReadingPreferences() {
     hasError.value = false
 
     try {
-      await browser.storage.local.set({
-        reading: { ...preferences.value, [key]: value },
+      const saved: unknown = await browser.runtime.sendMessage({
+        type: 'save-reading',
+        key,
+        previous: preferences.value[key],
+        value,
       })
+
+      hasError.value = saved !== true
     } catch {
       hasError.value = true
     }

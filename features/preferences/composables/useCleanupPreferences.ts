@@ -81,6 +81,7 @@ export function useCleanupPreferences() {
   const values: Record<string, unknown> = {}
   const observing = shallowRef(false)
   const reviewUntil = shallowRef(0)
+  let disposed = false
   let timer: ReturnType<typeof setTimeout> | undefined
   const preferences = shallowRef(readCleanupPreferences(values))
   // Explicit false distinguishes a user pause from a fresh installation or reset.
@@ -117,7 +118,7 @@ export function useCleanupPreferences() {
     changes,
     area,
   ) => {
-    if (area !== 'local') {
+    if (disposed || area !== 'local') {
       return
     }
 
@@ -135,16 +136,22 @@ export function useCleanupPreferences() {
     }
   }
 
-  onScopeDispose(() => clearTimeout(timer))
   browser.storage.onChanged.addListener(changed)
-  onScopeDispose(() =>
+  onScopeDispose(() => {
+    disposed = true
+    clearTimeout(timer)
     stopExtensionListener(() =>
       browser.storage.onChanged.removeListener(changed),
-    ),
-  )
+    )
+  })
   browser.storage.local
     .get(keys)
     .then(snapshot => {
+      // The review timer must not be recreated after the scope has stopped.
+      if (disposed) {
+        return
+      }
+
       // Keep notifications received while the initial read was in flight.
       Object.assign(values, { ...snapshot, ...values })
       sync()

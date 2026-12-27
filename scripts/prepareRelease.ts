@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { isArray, isNonEmptyArray, isRecord, isString } from '@ntnyq/utils'
+import { parseMessagesObject } from '@wxt-dev/i18n/build'
 import ts from 'typescript'
 import { parseDocument } from 'yaml'
 
@@ -19,6 +20,22 @@ const CHANGE_TYPES = new Set([
   'changelog.improvement',
   'changelog.fix',
 ])
+
+/**
+ * Match the bundled catalog's named substitutions and check every numbered
+ * argument, including gaps below the highest number reported by WXT.
+ *
+ * @param message - One localized draft entry.
+ * @returns The placeholder contract checked before any release files change.
+ */
+function getPlaceholders(message: string) {
+  const [entry] = parseMessagesObject({ entry: message })
+
+  return {
+    named: entry?.namedSubstitutions,
+    numbered: new Set(message.match(/(?<!\$)\$[1-9]/g)),
+  }
+}
 
 /**
  * Validates pending translations before a bump, or promotes them after it.
@@ -134,6 +151,7 @@ export function prepareReleaseChangelog(
       `Expected all five translations: ${id}`,
     )
     const messages = new Map<string, string>()
+    let placeholders: ReturnType<typeof getPlaceholders> | undefined
 
     for (const locale of LOCALES) {
       const message: unknown = translations[locale]
@@ -141,6 +159,14 @@ export function prepareReleaseChangelog(
       assert.ok(
         isString(message) && message.trim(),
         `Missing ${locale} translation: ${id}`,
+      )
+      const current = getPlaceholders(message)
+
+      placeholders ??= current
+      assert.deepEqual(
+        current,
+        placeholders,
+        `${locale}: mismatched placeholders for ${id}`,
       )
       messages.set(locale, message)
     }

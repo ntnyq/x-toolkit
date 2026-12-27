@@ -64,6 +64,10 @@ test('tries smaller renditions in order and uses the returned format and size in
 test('rejects access failures and invalid or oversized bodies without requesting smaller sizes', async () => {
   for (const response of [
     new Response(null, { status: 403 }),
+    new Response('partial', {
+      status: 206,
+      headers: { 'content-type': 'image/png', 'content-range': 'bytes 0-6/20' },
+    }),
     new Response('<html>'),
     new Response(null, { headers: { 'content-type': 'image/png' } }),
     new Response('x', {

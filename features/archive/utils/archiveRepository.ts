@@ -6,7 +6,11 @@ import {
   ArchiveTaskSchema,
   StoredArchivePostSchema,
 } from '~/schemas/archive/model'
-import { getDateBounds, projectPost } from './archiveFilter'
+import {
+  buildArchiveDirectory,
+  getDateBounds,
+  projectPost,
+} from './archiveFilter'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
 import type {
   ArchiveMediaRecord,
@@ -197,10 +201,26 @@ export async function ingestArchivePosts(
   ) => Promise<void>,
 ) {
   const bounds = getDateBounds(task.options.scope)
+  const captured = posts.filter(post => post.userId === task.profile.userId)
+  // Resolve dates before filtering. A partial capture can supply new media
+  // for a post dated in this batch or in an earlier one.
+  const createdAtById = new Map(
+    captured
+      .filter(post => post.createdAt)
+      .map(post => [post.id, post.createdAt]),
+  )
   const rows = await Promise.all(
-    posts
-      .filter(post => post.userId === task.profile.userId)
-      .map(post => projectPost(task, post, bounds)),
+    captured.map(async post => {
+      if (post.createdAt) {
+        return projectPost(task, post, bounds)
+      }
+
+      const createdAt =
+        createdAtById.get(post.id)
+        ?? (await db.get('posts', [task.id, post.id]))?.createdAt
+
+      return projectPost(task, { ...post, createdAt }, bounds)
+    }),
   )
 
   await storeSessionSources(rows.flatMap(row => row.outputs))
@@ -215,17 +235,9 @@ export async function ingestArchivePosts(
       const old = raw && v.parse(StoredArchivePostSchema, raw)
 
       if (old) {
-        if (!old.createdAt && post.createdAt) {
-          cp.undated--
-        }
-
-        if (old.createdAt && !post.createdAt) {
-          post.createdAt = old.createdAt
-          post.eligible = old.eligible
-        }
-
         if (
-          old.text
+          post.eligible
+          && old.text
           && (!post.text
             || (old.completeness === 'full' && post.completeness !== 'full'))
         ) {
@@ -234,7 +246,12 @@ export async function ingestArchivePosts(
         }
 
         if (!old.createdAt && post.createdAt) {
-          // A newly discovered date changes the primary key of every linked media row.
+          cp.undated--
+        }
+
+        // A corrected date changes the primary key of every linked media row.
+        // Better post metadata can also remove a post from the selection.
+        if (old.sort !== post.sort || (old.eligible && !post.eligible)) {
           const prefix = `${old.sort}:`
           const previous = await media.getAll(
             IDBKeyRange.bound(
@@ -247,11 +264,29 @@ export async function ingestArchivePosts(
             const item = parseMediaRecord(raw)
 
             await media.delete([task.id, item.sort])
+
+            // Preserve active submissions and receipts for files that may be on disk.
+            if (
+              !post.eligible
+              && !['queued', 'saved', 'review'].includes(item.status)
+            ) {
+              task.counts[item.status]--
+              continue
+            }
+
             item.sort = post.sort + item.sort.slice(old.sort.length)
+
+            // Keep paths already handed to the browser or confirmed on disk.
+            if (
+              task.options.layout === 'month'
+              && !item.file
+              && item.status !== 'queued'
+            ) {
+              item.directory = buildArchiveDirectory(task, post, item.format)
+            }
+
             await media.put(item)
           }
-        } else {
-          post.sort = old.sort
         }
       } else {
         cp.position++

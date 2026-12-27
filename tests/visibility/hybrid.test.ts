@@ -338,6 +338,10 @@ test('recovers unread pages and compares both sorts across a reload in the same 
   const check = readRecovery(saved, 2, 5)?.rows?.[0]?.check
 
   expect(saved.rows).toHaveLength(1)
+  const delayed = captureReply(saved, { tabId: 8, at: 3, check: recent })
+
+  expect(delayed?.at).toBe(4)
+  expect(delayed?.rows?.map(row => row.at)).toEqual([4, 3])
   expect(check).toEqual(saved.runs[0]?.check)
   expect(check?.kind === 'thread' && getReplyComparison(check)).toMatchObject({
     counts: { relevance: { spamSection: 1 } },

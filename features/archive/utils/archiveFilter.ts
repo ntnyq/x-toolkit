@@ -212,11 +212,20 @@ export async function projectPost(
     }
 
     const parsed = v.safeParse(DownloadRequestSchema, request)
+    // Keep the existing key for single-file imports. When several files
+    // match, only reuse the selected rendition across archive tasks.
+    const localSpec =
+      task.source === 'local'
+      && parsed.success
+      && parsed.output.type === 'download-video'
+      && (media[index - 1]?.variants.length ?? 0) > 1
+        ? `local:${new URL(parsed.output.url).pathname}`
+        : 'local'
     const spec =
       format === 'photo' || format === 'poster'
         ? 'orig'
         : task.source === 'local'
-          ? 'local'
+          ? localSpec
           : format === 'animated_gif'
             ? [task.settings.gifDownloadFormat, task.settings.quality].join(':')
             : task.settings.quality

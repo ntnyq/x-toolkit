@@ -264,6 +264,39 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   }
 
   /**
+   * Check the expected extension page, including the job ID in an HLS route.
+   *
+   * @param record - Task bound to the browser tab.
+   * @param tabId - Browser tab that may have navigated away.
+   * @returns Whether the tab still hosts this task.
+   */
+  function ownsTaskTab(record: DownloadRecord, tabId: number) {
+    const { request } = record
+
+    return request.type === 'download-hls'
+      ? ports.ownsHlsTab?.({ id: record.id, tabId })
+      : files?.ownsTab(tabId, request.kind !== 'animated_gif')
+  }
+
+  /**
+   * Release a lost page without changing the outcome of a completed task.
+   *
+   * @param record - Task whose page can no longer report progress.
+   */
+  function detachTaskTab(record: DownloadRecord) {
+    needsPersist ||= !isUndefined(record.taskTabId) || isOutstanding(record)
+    delete record.taskTabId
+    delete record.claimed
+    delete record.gifPageId
+
+    if (isOutstanding(record)) {
+      record.state = 'interrupted'
+      record.error = 'downloadFailed'
+      delete record.progress
+    }
+  }
+
+  /**
    * Loads validated owned records and recovers interrupted native-start handoffs.
    * An ambiguous handoff requires explicit retry to prevent duplicate downloads.
    *
@@ -336,48 +369,19 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       if (request.type === 'file-task' && request.kind !== 'animated_gif') {
-        delete record.taskTabId
-
-        if ((state === 'queued' || state === 'paused') && record.fileKey) {
-          if (
-            !isUndefined(taskTabId)
-            && (await files?.ownsTab(taskTabId, true))
-          ) {
-            record.taskTabId = taskTabId
-          } else if (!isUndefined(taskTabId)) {
-            needsPersist = true
-          }
-
+        // A native save may have started before shutdown. Require explicit retry.
+        if ((state !== 'queued' && state !== 'paused') || !record.fileKey) {
+          detachTaskTab(record)
           continue
         }
 
-        // A native save may have started before shutdown. Require explicit retry.
-        needsPersist ||= !isUndefined(taskTabId) || isOutstanding(record)
-
-        if (isOutstanding(record)) {
-          record.state = 'interrupted'
-          record.error = 'downloadFailed'
-          delete record.progress
+        if (isUndefined(taskTabId)) {
+          continue
         }
-
-        continue
       }
 
-      const owned =
-        !isUndefined(taskTabId)
-        && (request.type === 'download-hls'
-          ? await ports.ownsHlsTab?.({ id: record.id, tabId: taskTabId })
-          : await files?.ownsTab(taskTabId, false))
-
-      if (!owned) {
-        needsPersist ||= !isUndefined(taskTabId) || isOutstanding(record)
-        delete record.taskTabId
-
-        if (isOutstanding(record)) {
-          record.state = 'interrupted'
-          record.error = 'downloadFailed'
-          delete record.progress
-        }
+      if (isUndefined(taskTabId) || !(await ownsTaskTab(record, taskTabId))) {
+        detachTaskTab(record)
       }
     }
 
@@ -1722,31 +1726,27 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     })
   }
 
-  function releaseTab(tabId: number, checkGifNavigation = false) {
+  /**
+   * Free queue slots after a task page closes or navigates away. A batch
+   * shares a single permission or GIF page, so one ownership check suffices.
+   *
+   * @param tabId - Tab reported by the browser.
+   * @param checkNavigation - Keep the tasks if their original page is still open.
+   * @returns Completion of the queue update.
+   */
+  function releaseTab(tabId: number, checkNavigation = false) {
     return runSerially(async () => {
       const tasks = (await loadDownloadRecords()).filter(
-        record =>
-          record.taskTabId === tabId
-          && (!checkGifNavigation
-            || (record.request.type === 'file-task'
-              && record.request.kind === 'animated_gif')),
+        record => record.taskTabId === tabId,
       )
+      const [first] = tasks
 
-      if (
-        !tasks.length
-        || (checkGifNavigation && (await files?.ownsTab(tabId, false)))
-      ) {
+      if (!first || (checkNavigation && (await ownsTaskTab(first, tabId)))) {
         return
       }
 
       for (const record of tasks) {
-        delete record.taskTabId
-
-        if (isOutstanding(record)) {
-          record.state = 'interrupted'
-          record.error = 'downloadFailed'
-          delete record.progress
-        }
+        detachTaskTab(record)
       }
 
       await persist()

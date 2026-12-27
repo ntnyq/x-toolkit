@@ -255,7 +255,27 @@ test('preparing a release checks every locale before writing and refuses existin
   expect(git('diff')).toBe(diff)
 })
 
-test('mismatched translation placeholders stop the release before commit and tag', () => {
+test('preflight accepts reordered arguments and rejects missing named or numbered arguments', () => {
+  const { cwd, draft } = createReleaseFixture()
+  const change = draft.changes[0]
+
+  expect.assert(change)
+  change.messages = Object.fromEntries(
+    LOCALES.map(locale => [locale, '{name} $1 $2']),
+  )
+  const check = (message: string) => {
+    change.messages['ja'] = message
+    writeFileSync(join(cwd, 'docs/changelog/unreleased.yaml'), stringify(draft))
+
+    return prepareReleaseChangelog(cwd, { checkOnly: true })
+  }
+
+  expect(check('$2 $1 {name}')).toEqual([])
+  expect(() => check('{name} $2')).toThrow(/ja: mismatched placeholders/)
+  expect(() => check('$1 $2')).toThrow(/ja: mismatched placeholders/)
+})
+
+test('mismatched translation placeholders stop the release before changing tracked files', () => {
   const { cwd, draft, git } = createReleaseFixture()
   const change = draft.changes[0]
 
@@ -268,7 +288,10 @@ test('mismatched translation placeholders stop the release before commit and tag
   const result = runRelease(cwd)
 
   expect(result.status, `${result.stdout}\n${result.stderr}`).not.toBe(0)
-  expect(`${result.stdout}\n${result.stderr}`).toMatch(/ko: complete messages/)
+  expect(`${result.stdout}\n${result.stderr}`).toMatch(
+    /ko: mismatched placeholders/,
+  )
+  expect(git('status', '--porcelain')).toBe('')
   expect(git('rev-parse', 'HEAD')).toBe(head)
   expect(git('tag', '--list')).toBe('')
 })

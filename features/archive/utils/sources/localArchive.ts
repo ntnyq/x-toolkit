@@ -169,14 +169,23 @@ export function parseDataFile(
 }
 
 /**
- * Matches a local attachment by post ID, one-based position and output format.
+ * Identify an attachment within the final copy of a post.
  *
  * @param post - ID of the post containing the attachment.
  * @param index - One-based media position in the post.
  * @param format - Requested output format.
+ * @param url - MP4 rendition URL when a video has multiple possible files.
+ * @returns Lookup key shared by the importer and the local save loop.
  */
-function getAttachmentKey(post: string, index: number, format: string) {
-  return [post, index, format].join(':')
+export function getAttachmentKey(
+  post: string,
+  index: number,
+  format: string,
+  url?: string,
+) {
+  const key = [post, index, format].join(':')
+
+  return url ? `${key}:${url}` : key
 }
 
 /**
@@ -272,37 +281,54 @@ export async function readLocalArchive(files: File[]) {
       }
 
       posts.set(post.id, post)
-
-      for (const [i, media] of post.media.entries()) {
-        const candidates = [media.imageUrl, ...media.variants.map(x => x.url)]
-
-        for (const url of candidates) {
-          if (!url) {
-            continue
-          }
-
-          const parsed = new URL(url)
-          const format = parsed.searchParams.get('format')
-          const name =
-            parsed.pathname.split('/').at(-1) + (format ? `.${format}` : '')
-          const entry =
-            list.get(`tweets_media/${post.id}-${name}`)
-            ?? list.get(`tweet_media/${post.id}-${name}`)
-          const output =
-            url === media.imageUrl && media.kind !== 'photo'
-              ? 'poster'
-              : (media.kind ?? 'video')
-
-          if (entry) {
-            attachments.set(getAttachmentKey(post.id, i + 1, output), entry)
-          }
-        }
-      }
     }
   }
 
   if (!posts.size) {
     throw new Error('invalid')
+  }
+
+  // A later metadata part can replace the same post with different attachments.
+  for (const post of posts.values()) {
+    for (const [i, media] of post.media.entries()) {
+      function linkAttachment(url: string, format: string) {
+        const parsed = new URL(url)
+        const extension = parsed.searchParams.get('format')
+        const name =
+          parsed.pathname.split('/').at(-1) + (extension ? `.${extension}` : '')
+        const entry =
+          list.get(`tweets_media/${post.id}-${name}`)
+          ?? list.get(`tweet_media/${post.id}-${name}`)
+
+        if (entry) {
+          const rendition =
+            format === 'video' || format === 'animated_gif' ? url : undefined
+
+          attachments.set(
+            getAttachmentKey(post.id, i + 1, format, rendition),
+            entry,
+          )
+        }
+
+        return !!entry
+      }
+
+      if (media.imageUrl) {
+        linkAttachment(
+          media.imageUrl,
+          media.kind === 'photo' ? 'photo' : 'poster',
+        )
+      }
+
+      const available = media.variants.filter(({ url }) =>
+        linkAttachment(url, media.kind ?? 'video'),
+      )
+
+      // Preserve metadata for missing attachments so the task can report them.
+      if (available.length) {
+        media.variants = available
+      }
+    }
   }
 
   // Use metadata hashes and the file inventory so resuming does not require reading every attachment.

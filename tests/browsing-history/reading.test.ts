@@ -40,6 +40,25 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+test('sends a single reading edit and reports a rejected write to the editor', async () => {
+  const scope = effectScope()
+  const settings = scope.run(useReadingPreferences)!
+
+  await Promise.resolve()
+  send.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  await settings.save('enabled', false)
+  expect(send).toHaveBeenCalledWith({
+    type: 'save-reading',
+    key: 'enabled',
+    previous: true,
+    value: false,
+  })
+  expect(settings.hasError.value).toBe(true)
+  await settings.save('enabled', false)
+  expect(settings.hasError.value).toBe(false)
+  scope.stop()
+})
+
 test('separates lists and bookmarks from unsupported or private routes', () => {
   expect(getReadingSource('https://x.com/i/lists/123')).toBe('lists')
   expect(getReadingSource('https://x.com/i/bookmarks')).toBe('bookmarks')

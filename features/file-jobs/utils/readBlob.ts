@@ -4,7 +4,7 @@ import type { ByteProgress } from '../types'
  * Buffer a source for local saving or conversion with a hard byte limit,
  * including streamed responses without a Content-Length header.
  *
- * @param response - Media response whose body has not yet been consumed.
+ * @param response - Full media response whose body has not yet been consumed.
  * @param mimeType - Content type assigned to the resulting blob.
  * @param maxBytes - Inclusive size limit for both declared and received bytes.
  * @param onProgress - Receives byte counts after each accepted chunk.
@@ -18,7 +18,8 @@ export async function readBoundedBlob(
 ) {
   const length = Number(response.headers.get('content-length'))
 
-  if (!response.ok || !response.body || length > maxBytes) {
+  // No range was requested. A partial body would produce a truncated file.
+  if (response.status !== 200 || !response.body || length > maxBytes) {
     await response.body?.cancel()
 
     throw new Error('Invalid media response')

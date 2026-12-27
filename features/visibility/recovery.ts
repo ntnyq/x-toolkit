@@ -221,7 +221,9 @@ export function captureReply(report: Recovery, entry: LocalObservation) {
 
   return createRecovery({
     ...report,
-    at,
+    // Replies from different tabs can arrive out of order. Keep the newest
+    // deadline and rank observations before enforcing the storage limit.
+    at: Math.max(report.at, at),
     runs,
     rows: [
       { ...entry, check: restoreSorts(check, previous?.check) },
@@ -234,7 +236,7 @@ export function captureReply(report: Recovery, entry: LocalObservation) {
             || row.check.kind !== 'thread'
             || row.check.target !== check.target),
       ),
-    ],
+    ].sort((a, b) => b.at - a.at),
   })
 }
 

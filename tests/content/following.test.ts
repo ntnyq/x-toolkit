@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import {
   createFollowingScan,
   parseFollowingPage,
@@ -9,7 +9,20 @@ import {
   readSnapshots,
   updateSnapshot,
 } from '~/features/relationships/followingStore'
+import { runFollowing } from '~/features/relationships/runFollowing'
 import 'fake-indexeddb/auto'
+
+const tabs = vi.hoisted(() => ({
+  create: vi.fn(),
+  get: vi.fn(),
+  update: vi.fn(),
+  sendMessage: vi.fn(),
+  remove: vi.fn(),
+}))
+
+vi.mock('#imports', () => ({
+  browser: { tabs },
+}))
 
 function page(ids: string[], cursor?: string, next?: string) {
   const url = new URL('https://x.com/i/api/graphql/test/Following')
@@ -49,6 +62,55 @@ function page(ids: string[], cursor?: string, next?: string) {
     data: { user: { result: { timeline_v2: { timeline: { instructions } } } } },
   })
 }
+
+test('a cancelled sync opens no tab and repeated empty pages cannot extend the timeout', async () => {
+  vi.useFakeTimers()
+  const controller = new AbortController()
+  const viewer = { viewerId: '1', handle: 'owner' }
+  let cursor: string | undefined
+  let number = 0
+
+  tabs.create.mockResolvedValue({ id: 7 })
+  tabs.get.mockResolvedValue({})
+  tabs.remove.mockResolvedValue(undefined)
+  tabs.sendMessage.mockImplementation(async (_, { type, path }) => {
+    if (type === 'check-following') {
+      return true
+    }
+
+    if (path !== '/owner/following') {
+      return {
+        viewer,
+        total: 2,
+      }
+    }
+
+    const next = String(++number)
+    const data = page([], cursor, next)
+
+    cursor = next
+
+    return {
+      viewer,
+      page: data,
+    }
+  })
+
+  try {
+    await expect(runFollowing(AbortSignal.abort(), vi.fn())).rejects.toThrow()
+    expect(tabs.create).not.toHaveBeenCalled()
+    const failure = vi.fn()
+    const pending = runFollowing(controller.signal, vi.fn()).catch(failure)
+
+    await vi.advanceTimersByTimeAsync(62_000)
+    expect(failure).toHaveBeenCalledWith(new Error('Following sync timeout'))
+    expect(tabs.remove).toHaveBeenCalledWith(7)
+    await pending
+  } finally {
+    controller.abort()
+    vi.useRealTimers()
+  }
+})
 
 test('requires a complete cursor chain and classifies explicit relationships only', () => {
   const scan = createFollowingScan('1', 3)
@@ -109,6 +171,22 @@ test('keeps allowlists scoped to stable viewer and member IDs across renames and
   await updateSnapshot('1', { id: '2', allow: false })
   await updateSnapshot('5', null)
   expect(await readSnapshots()).toEqual([{ ...snapshot, allowed: [] }])
+})
+
+test('a slow settings tab cannot replace a newer following snapshot and its history', async () => {
+  const viewerId = '789'
+  const member = { id: '22', handle: 'example', status: 'mutual' as const }
+  const latest = { viewerId, handle: 'owner', at: 3, members: [member] }
+
+  await updateSnapshot(viewerId, latest)
+  await updateSnapshot(viewerId, { ...latest, at: 2, members: [] })
+  expect(
+    (await readSnapshots()).find(item => item.viewerId === viewerId),
+  ).toEqual({
+    ...latest,
+    allowed: [],
+  })
+  await updateSnapshot(viewerId, null)
 })
 
 test.each([

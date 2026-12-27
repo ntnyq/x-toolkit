@@ -1,7 +1,9 @@
 import * as v from 'valibot'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { saveBlob } from '~/utils/download/saveBlob'
+import { selectPreferredVariant } from '~/utils/video/variants'
 import { sendArchiveRequest } from './client'
+import { getAttachmentKey } from './sources/localArchive'
 import type { ArchiveTask } from '~/schemas/archive/model'
 import type { LocalArchiveData } from '../types'
 
@@ -67,14 +69,22 @@ export async function runLocalArchiveTask(
     }
 
     const { submission, index, format, postId } = item
-    const entry = data.attachments.get([postId, index, format].join(':'))
+    const post = posts.get(postId)
+    const media = post?.media[index - 1]
+    const image = format === 'photo' || format === 'poster'
+    const variant =
+      !image && media
+        ? selectPreferredVariant(media.variants, task.settings.quality)
+        : undefined
+    const entry = data.attachments.get(
+      getAttachmentKey(postId, index, format, variant?.url),
+    )
     let result
 
     if (entry) {
       try {
         const extension = entry.name.split('.').at(-1)?.toLowerCase()
         const file = await entry.read()
-        const post = posts.get(postId)
 
         if (!post || !extension || !file.size) {
           throw new Error('invalid')
@@ -82,13 +92,17 @@ export async function runLocalArchiveTask(
 
         const filename = buildFilename(
           {
+            type: image ? 'download-image' : 'download-video',
             postId,
             mediaIndex: index,
             createdAt: post.createdAt,
             author: post.author,
+            sourceAuthor: media?.sourceAuthor ?? post.originalAuthor,
+            sourcePostId: media?.sourcePostId ?? post.originalId,
           },
           task.settings.filenameTemplate,
           {
+            dimensions: variant,
             extension: v.is(
               v.picklist(['gif', 'webp', 'png', 'mp4']),
               extension,
