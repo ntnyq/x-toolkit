@@ -3,6 +3,11 @@ import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
 import { createArchiveManager } from '~/features/archive/utils/archiveManager'
 import {
+  expireSources,
+  saveCompletedLinks,
+} from '~/features/bookmarks/repository'
+import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/routes'
+import {
   expireVisits,
   pruneDownloadLinks,
 } from '~/features/browsing-history/utils/repository'
@@ -33,13 +38,17 @@ import {
   DownloadActionRequestSchema,
   GetDownloadsRequestSchema,
 } from '~/schemas/download/action'
-import { DownloadSubmissionSchema } from '~/schemas/download/request'
+import {
+  DownloadRequestsSchema,
+  DownloadSubmissionSchema,
+} from '~/schemas/download/request'
 import {
   FileJobSchema,
   FileTaskMessageSchema,
   GetFileJobRequestSchema,
 } from '~/schemas/fileJob/request'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
+import { GifDownloadFormatSchema } from '~/schemas/preference/download'
 import {
   HlsChoicesRequestSchema,
   HlsTaskMessageSchema,
@@ -164,6 +173,7 @@ export default defineBackground(() => {
   function expireHistory() {
     return Promise.all([
       expireVisits(),
+      expireSources(),
       expireActivity(),
       expireDuplicates(),
       saveRelationships(),
@@ -206,6 +216,8 @@ export default defineBackground(() => {
 
   // Compare stable queue identities so byte progress never triggers an IndexedDB sweep.
   let retainedTasks: Map<number, number> | undefined
+  // Persist final receipts only once per completion, including after a worker restart.
+  let completedTasks = new Set<string>()
 
   async function resumeDownload(id: number) {
     const started = createDeferred<void>()
@@ -286,6 +298,26 @@ export default defineBackground(() => {
     async writeRecords(records) {
       await downloadRecords.setValue(records)
       scheduleArchiveUpdate?.()
+      const completed = new Set<string>()
+      const changes = records.filter(record => {
+        if (record.state !== 'complete') {
+          return false
+        }
+
+        const key = `${String(record.queueId ?? record.id)}/${String(record.startedAt)}`
+
+        completed.add(key)
+
+        return !completedTasks.has(key)
+      })
+
+      try {
+        await saveCompletedLinks(changes)
+        completedTasks = completed
+      } catch {
+        log.warn('Could not update bookmark download receipts')
+      }
+
       const current = new Map<number, number>()
 
       for (const record of records) {
@@ -463,6 +495,65 @@ export default defineBackground(() => {
           .sendMessage(sender.tab.id, message, { frameId: 0 })
           .then(sendResponse)
           .catch(() => sendResponse(null))
+
+        return true
+      }
+
+      if (type === 'open-bookmarks') {
+        if (
+          !isAllowedSender(sender, browser.runtime.id, popupUrl)
+          || sender.tab?.incognito
+          || (sender.tab && sender.frameId !== 0)
+          || !v.is(
+            v.strictObject({ type: v.literal('open-bookmarks') }),
+            message,
+          )
+        ) {
+          return
+        }
+
+        browser.tabs
+          .create({ url: browser.runtime.getURL(BOOKMARK_LIBRARY_PATH) })
+          .then(() => sendResponse(true))
+          .catch(() => sendResponse(false))
+
+        return true
+      }
+
+      if (type === 'bookmark-download') {
+        if (
+          sender.id !== browser.runtime.id
+          || sender.url !== browser.runtime.getURL(BOOKMARK_LIBRARY_PATH)
+          || sender.frameId !== 0
+          || !sender.tab
+          || sender.tab.incognito
+        ) {
+          return
+        }
+
+        const parsed = v.safeParse(
+          v.strictObject({
+            type: v.literal('bookmark-download'),
+            gifDownloadFormat: GifDownloadFormatSchema,
+            requests: DownloadRequestsSchema,
+            force: v.boolean(),
+          }),
+          message,
+        )
+
+        if (
+          !parsed.success
+          || parsed.output.requests.some(item => item.type === 'download-hls')
+        ) {
+          return
+        }
+
+        const { requests, gifDownloadFormat, force } = parsed.output
+
+        manager
+          .enqueueBatch(requests, { gifDownloadFormat, force })
+          .then(sendResponse)
+          .catch(() => sendResponse([]))
 
         return true
       }

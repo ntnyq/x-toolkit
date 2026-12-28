@@ -488,3 +488,17 @@ changes:
       - features/notes/storage.ts
       - features/relationships/FollowingDirectory.vue
     commits: []
+  - id: bookmark-library
+    type: changelog.feature
+    messages:
+      en: Collect X bookmarks in a local library for each account. Search posts, organize them into groups, back up or restore the library with JSON and download media separately.
+      zh_CN: 按账号将 X 书签收集到本地书签库，搜索帖子、批量分组，通过 JSON 备份和恢复书签，并单独下载媒体。
+      zh_TW: 依帳號將 X 書籤收集到本機書籤庫，搜尋貼文、批次分組，透過 JSON 備份與還原書籤，並單獨下載媒體。
+      ja: X のブックマークをアカウントごとに端末に保存し、検索やグループ分けができます。JSON でのバックアップと復元、メディアの個別ダウンロードにも対応しました。
+      ko: X 북마크를 계정별로 기기에 저장하고 게시물을 검색하거나 그룹으로 관리하세요. JSON 파일로 백업하고 복원하거나 미디어를 따로 다운로드할 수 있습니다.
+    paths:
+      - entrypoints/bookmark-library/App.vue
+      - features/bookmarks/collect.ts
+      - features/bookmarks/backup.ts
+      - features/bookmarks/media.ts
+    commits: []

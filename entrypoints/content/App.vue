@@ -9,6 +9,7 @@ import { Button } from '~/components/ui/button'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
+import BookmarkButton from '~/features/bookmarks/BookmarkButton.vue'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
@@ -224,6 +225,7 @@ watch(
             :profile
           />
           <VisibilityButton v-if="profile" />
+          <BookmarkButton />
           <BrowsingHistoryButton />
           <ArchiveButton
             v-if="profile"

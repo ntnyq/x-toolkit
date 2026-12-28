@@ -230,6 +230,79 @@ archive:
   video: 동영상
   waiting: 대기 중
   windows: 완료 구간
+bookmarks:
+  again: 저장한 항목 다시 다운로드
+  all: 전체 북마크
+  asc: 오래된 게시물순
+  backup: 백업 및 복원
+  batch: 남은 $2개 중 $1개 제출
+  busy: 이 계정에 진행 중인 작업이 있습니다.
+  changed: 보관함이 변경되었습니다. 새로고침 후 선택을 확인하세요.
+  cleared: 선택 해제됨
+  collect: X에서 수집
+  collected: 최초 수집일
+  confirm: '@$1의 모든 북마크를 수집할까요? 자동 스크롤을 위해 X 탭을 앞에 두세요. 보관함을 닫으면 중지됩니다.'
+  create: 새 그룹
+  deleteGroup: ‘$1’ 그룹만 삭제할까요?
+  desc: 최신 게시물순
+  empty: 수집한 북마크가 없습니다
+  end: 목록 끝에 도달
+  exported: 북마크 $1개 내보냄
+  failed: 페이지를 읽을 수 없습니다. X를 확인하세요.
+  filter: 필터
+  filtered: 필터 결과
+  first: 최근 수집순
+  full: 전체 본문
+  gap: 페이지가 끊겼거나 끝을 확인할 수 없습니다
+  group: 그룹 이름
+  groupStats: 변경 $1 · 유지 $2 · 12개 초과로 제외 $3
+  idle: 60초 동안 새 항목이 없습니다. 원본 탭을 확인하세요.
+  incomplete: 내보내기가 완료되지 않았습니다. 모든 파일을 다시 내보내세요.
+  interrupted: 수집이 중단되었습니다. 저장한 페이지는 유지됩니다.
+  invalid: 백업 오류입니다. 분할 파일 또는 필드 $1을 확인하세요.
+  invalidGroup: 쉼표 없이 32자 이내의 고유한 이름을 입력하세요.
+  join: 그룹에 추가
+  json: '본문, 그룹, 미디어 목록을 JSON으로 내보내기'
+  lastBackup: 최근 전체 백업
+  leave: 그룹에서 제외
+  link: 외부 링크 포함
+  login: X 계정을 확인할 수 없습니다. X 홈이 열리는지, 로그인 상태인지 확인한 후 다시 시도하세요.
+  matchAll: 선택한 그룹 모두 포함
+  media: 미디어 다운로드
+  merge: 신규 $1 · 보완 $2 · 중복 $3 · 충돌 $4
+  mismatch: X 계정이 바뀌었거나 선택한 계정과 다릅니다.
+  new: 최근 수집한 항목
+  noText: 본문 없음
+  none: 본문 미확인
+  overflow: 12개를 초과해 기존 그룹을 유지합니다.
+  partial: 일부 저장됨
+  plain: 개인 북마크가 평문으로 포함됩니다. 미디어 파일은 따로 복사하세요.
+  plan: 다운로드 가능 $1 · 저장됨 $2 · 갱신 필요 $3 · X에서 처리 $4
+  privacy: 삭제할 때까지 이 브라우저 프로필에 보관합니다. 정리와 복원은 X에 영향을 주지 않습니다.
+  private: 일반 창에서 열어 주세요.
+  published: 게시일
+  refresh: 원본에서 미디어 갱신
+  remove: 로컬에서 삭제
+  removeHint: '@$1의 스냅샷 $2개를 삭제할까요? X에 남아 있는 북마크는 다시 수집됩니다. 다운로드한 파일은 유지됩니다.'
+  rename: 이름 변경
+  replace: 백업 본문으로 교체
+  restore: 백업 복원
+  result: 대기 $1 · 실패 $2 · 제외 $3
+  save: 일괄 저장
+  saved: 모두 저장됨
+  seen: 마지막 확인
+  selectAll: 결과 $1개 모두 선택
+  selected: $1개 선택
+  settings: 북마크 및 백업
+  stats: $1페이지 · 신규 $2 · 갱신 $3 · 기존 $4 · 건너뜀 $5
+  stopped: 직접 중지함
+  storage: 저장 공간을 확인하세요.
+  summary: 요약만 있음
+  text: 텍스트만
+  title: 북마크 보관함
+  unavailable: 이번 수집에서 읽지 못함
+  ungrouped: 미분류
+  waiting: X 탭으로 돌아가 계속
 browsingHistory:
   absent: 현재 페이지에 게시물이 없습니다. 원본을 여세요.
   account: X 계정 선택

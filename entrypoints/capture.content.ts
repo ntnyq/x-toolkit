@@ -18,6 +18,8 @@ import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from '~/features/archive/utils/sources/pageCapture'
+import { parseBookmarkPage } from '~/features/bookmarks/capture'
+import { BOOKMARK_FRAGMENT, isBookmarkPath } from '~/features/bookmarks/routes'
 import {
   findGraphqlViewer,
   findResponseViewer,
@@ -154,6 +156,11 @@ export default defineContentScript({
     // Relay streams the first page before fetching cursor pages. Keep the
     // cursor chain in the main world, just like subsequent TweetDetail pages.
     const href = location.href
+
+    // Only this dedicated navigation can publish native bookmark responses.
+    const bookmarkSource =
+      location.hash?.startsWith(BOOKMARK_FRAGMENT)
+      && isBookmarkPath(location.pathname)
 
     if (getInitialTarget(href)?.kind === 'thread') {
       const mode = new URL(href).searchParams.get('sort_replies')
@@ -343,6 +350,23 @@ export default defineContentScript({
             location.origin,
           )
         }
+      }
+
+      if (
+        bookmarkSource
+        && location.href === href
+        && path.endsWith('/Bookmarks')
+        && sequence >= switchedAt
+      ) {
+        window.postMessage(
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: 'bookmark-page',
+            viewerId,
+            page: parseBookmarkPage(new URL(url, location.href), payload),
+          },
+          location.origin,
+        )
       }
 
       if (location.hash === SYNC_FRAGMENT && sequence >= switchedAt) {
@@ -577,6 +601,18 @@ export default defineContentScript({
      * @param status - HTTP response code.
      */
     function reportUnfollowError(url: string, status: number) {
+      if (
+        bookmarkSource
+        && location.href === href
+        && status >= 400
+        && new URL(url, location.href).pathname.endsWith('/Bookmarks')
+      ) {
+        window.postMessage(
+          { channel: MEDIA_CAPTURE_CHANNEL, type: 'bookmark-page' },
+          location.origin,
+        )
+      }
+
       if (
         location.hash?.startsWith(UNFOLLOW_FRAGMENT)
         && status >= 400

@@ -6,6 +6,7 @@ import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
+import BookmarkButton from '~/features/bookmarks/BookmarkButton.vue'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import NoteButton from '~/features/notes/NoteButton.vue'
@@ -39,6 +40,7 @@ provideOverlayTarget(overlayRef)
         :profile
       />
       <VisibilityButton v-if="profile" />
+      <BookmarkButton />
       <BrowsingHistoryButton />
       <ArchiveButton :profile />
       <IconButton

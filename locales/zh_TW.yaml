@@ -230,6 +230,79 @@ archive:
   video: 影片
   waiting: 等待中
   windows: 已完成區間
+bookmarks:
+  again: 重新下載已儲存項目
+  all: 所有書籤
+  asc: 最早發佈
+  backup: 備份與還原
+  batch: 提交剩餘 $2 項中的前 $1 項
+  busy: 此帳號有其他工作正在進行。
+  changed: 書籤庫已變更，請重新整理並確認選取項目。
+  cleared: 已清除選取
+  collect: 從 X 收集
+  collected: 首次收錄
+  confirm: 收集 @$1 的所有書籤？請保持 X 分頁在前景以便自動捲動。關閉書籤庫會停止收集。
+  create: 新增群組
+  deleteGroup: 刪除群組「$1」並保留書籤？
+  desc: 最新發佈
+  empty: 尚未收錄書籤
+  end: 已讀至清單末尾
+  exported: 已匯出 $1 筆書籤
+  failed: 無法讀取頁面，請檢查 X 後重試。
+  filter: 篩選
+  filtered: 篩選結果
+  first: 最近收錄
+  full: 全文
+  gap: 分頁中斷或未確認到達末尾
+  group: 群組名稱
+  groupStats: 變更 $1 · 不變 $2 · 超過 12 組略過 $3
+  idle: 60 秒內沒有新項目，請檢查來源分頁。
+  incomplete: 匯出未完成，請重新匯出所有分卷。
+  interrupted: 收集中斷，已保留儲存的頁面。
+  invalid: 備份無效或不完整，請檢查分卷或欄位 $1。
+  invalidGroup: 請使用不重複的群組名稱，最多 32 個字元，不含逗號或頓號。
+  join: 加入群組
+  json: 匯出含內文、群組與媒體清單的 JSON
+  lastBackup: 上次完整備份
+  leave: 移出群組
+  link: 含外部連結
+  login: 無法確認 X 帳號。請檢查 X 首頁能否正常開啟，確認已登入後再試一次。
+  matchAll: 同時屬於所選分組
+  media: 下載媒體
+  merge: 新增 $1 · 補全 $2 · 重複 $3 · 衝突 $4
+  mismatch: X 登入帳號已切換或與所選帳號不符。
+  new: 本次新增
+  noText: 無內文
+  none: 未取得內文
+  overflow: 超過 12 組，保留本機群組。
+  partial: 媒體部分儲存
+  plain: 純文字備份含個人收藏，請另行複製下載的媒體檔案。
+  plan: 可下載 $1 · 已儲存 $2 · 待更新 $3 · 需在原帖處理 $4
+  privacy: 快照保留在此瀏覽器設定檔，直到手動刪除。整理與還原僅影響本機書籤。
+  private: 請在一般視窗開啟書籤庫。
+  published: 發佈時間
+  refresh: 開啟原帖更新媒體
+  remove: 從本機移除
+  removeHint: 移除 @$1 的 $2 筆本機快照？仍在 X 書籤的貼文會再次收錄。已下載的檔案會保留。
+  rename: 重新命名
+  replace: 以備份內文取代本機內文
+  restore: 還原備份
+  result: 已排入 $1 · 失敗 $2 · 略過 $3
+  save: 批次儲存
+  saved: 媒體全部儲存
+  seen: 上次看到
+  selectAll: 選取所有 $1 筆結果
+  selected: 已選 $1 筆
+  settings: 書籤與備份
+  stats: $1 頁 · 新增 $2 · 更新 $3 · 已有 $4 · 略過 $5
+  stopped: 已手動停止
+  storage: 儲存失敗，請檢查可用空間。
+  summary: 僅有摘要
+  text: 純文字
+  title: 書籤庫
+  unavailable: 本次無法讀取
+  ungrouped: 未分組
+  waiting: 返回 X 分頁繼續
 browsingHistory:
   absent: 目前頁面找不到此貼文，請開啟原貼文。
   account: 選擇 X 帳號

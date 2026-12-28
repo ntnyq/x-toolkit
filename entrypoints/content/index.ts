@@ -10,6 +10,8 @@ import { AD_STATS_KEY } from '~/features/ad-stats/model'
 import { AdTimelineSchema } from '~/features/ad-stats/signals'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
+import { observeBookmarks } from '~/features/bookmarks/bridge'
+import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/routes'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/duplicates'
 import { NoteFrameRequestSchema } from '~/features/notes/frame'
@@ -31,6 +33,7 @@ import {
 } from '~/features/visibility/local'
 import { readTimeline } from '~/features/visibility/observe'
 import { createReplyScrollTracker } from '~/features/visibility/scroll'
+import { PollSchema } from '~/schemas/bookmarks/model'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
@@ -72,6 +75,7 @@ export default defineContentScript({
 
     ctx.onInvalidated(language.stop)
 
+    const bookmarks = observeBookmarks(ctx)
     const following = observeFollowing(ctx)
     const unfollow = observeUnfollow(ctx)
     const archive = observeProfile(ctx)
@@ -230,6 +234,7 @@ export default defineContentScript({
           PUBLIC_RESULT_KEYS.map(key => readField(payload, 'data', key)),
           embeddedViewer,
         )
+        bookmarks?.capture(payload)
         following?.capture(payload)
         archive.handleEmbeddedProfile(payload)
       },
@@ -406,6 +411,17 @@ export default defineContentScript({
       typeof browser.runtime.onMessage.addListener
     >[0] = (message: unknown, sender, respond) => {
       if (sender.id !== browser.runtime.id) {
+        return
+      }
+
+      if (
+        bookmarks
+        && sender.url === browser.runtime.getURL(BOOKMARK_LIBRARY_PATH)
+        && !sender.tab?.incognito
+        && v.is(PollSchema, message)
+      ) {
+        respond(bookmarks.read(message, viewer?.()))
+
         return
       }
 

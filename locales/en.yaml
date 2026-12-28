@@ -230,6 +230,79 @@ archive:
   video: Videos
   waiting: Waiting
   windows: Completed intervals
+bookmarks:
+  again: Download saved files again
+  all: All bookmarks
+  asc: Oldest posts
+  backup: Backup and restore
+  batch: Submit next $1 of $2
+  busy: Another task is running for this account.
+  changed: The library changed. Refresh and review your selection.
+  cleared: Selection cleared
+  collect: Collect from X
+  collected: First collected
+  confirm: Collect all bookmarks for @$1? Keep the X tab in front for automatic scrolling. Closing the library stops collection.
+  create: New group
+  deleteGroup: Delete “$1” and keep its bookmarks?
+  desc: Newest posts
+  empty: No bookmarks collected yet
+  end: Reached the end of the list
+  exported: Exported $1 bookmarks
+  failed: Unable to read this page. Check X and try again.
+  filter: Filters
+  filtered: Filtered results
+  first: Recently collected
+  full: Full text
+  gap: Pagination interrupted or end unconfirmed
+  group: Group name
+  groupStats: $1 changes · $2 unchanged · $3 skipped (12-group limit)
+  idle: No new bookmarks for 60 seconds. Check the source tab.
+  incomplete: Export incomplete. Retry all volumes.
+  interrupted: Interrupted. Saved pages were kept.
+  invalid: Invalid or incomplete backup. Check volume or field $1.
+  invalidGroup: Use a unique name of up to 32 characters without commas.
+  join: Add to groups
+  json: 'Export JSON with text, groups and media list'
+  lastBackup: Last full backup
+  leave: Remove from groups
+  link: External links
+  login: Could not verify your X account. Check that X loads and you’re signed in, then try again.
+  matchAll: Require all selected groups
+  media: Download media
+  merge: $1 new · $2 enriched · $3 duplicates · $4 conflicts
+  mismatch: The X account changed or differs from the selected account.
+  new: New in last scan
+  noText: No text
+  none: Text unavailable
+  overflow: Over 12 groups. Local groups will be kept.
+  partial: Partially saved
+  plain: Plain text includes personal bookmarks. Copy downloaded media separately.
+  plan: $1 available · $2 saved · $3 need refresh · $4 open on X
+  privacy: Snapshots stay in this browser profile until removed. Organizing and restoring them leaves X unchanged.
+  private: Open the library in a regular window.
+  published: Published
+  refresh: Refresh media from post
+  remove: Remove locally
+  removeHint: Remove $2 snapshots for @$1? Bookmarks still on X will return on the next scan. Downloaded files stay on disk.
+  rename: Rename
+  replace: Use backup text instead of local text
+  restore: Restore backup
+  result: $1 queued · $2 failed · $3 skipped
+  save: Batch save
+  saved: All media saved
+  seen: Last seen
+  selectAll: Select all $1 results
+  selected: $1 selected
+  settings: Bookmarks and backups
+  stats: $1 pages · $2 new · $3 updated · $4 unchanged · $5 skipped
+  stopped: Stopped manually
+  storage: Storage error. Check available space.
+  summary: Summary only
+  text: Text only
+  title: Bookmark library
+  unavailable: Unavailable in latest scan
+  ungrouped: Ungrouped
+  waiting: Return to the X tab to continue
 browsingHistory:
   absent: Post unavailable on this page. Open the original post.
   account: Choose an X account

@@ -1,5 +1,6 @@
 import {
   ArrowLeftIcon,
+  BookmarkIcon,
   BookOpenIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -39,6 +40,7 @@ export const ICONS = {
   alert: TriangleAlertIcon,
   back: ArrowLeftIcon,
   book: BookOpenIcon,
+  bookmark: BookmarkIcon,
   check: CheckIcon,
   chevronDown: ChevronDownIcon,
   clock: ClockIcon,

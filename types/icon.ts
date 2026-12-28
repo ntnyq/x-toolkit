@@ -5,6 +5,7 @@ export type IconName =
   | 'alert'
   | 'back'
   | 'book'
+  | 'bookmark'
   | 'check'
   | 'chevronDown'
   | 'clock'

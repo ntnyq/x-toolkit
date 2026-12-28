@@ -1,8 +1,10 @@
 <script lang="ts" setup>
-import { unrefElement } from '@vueuse/core'
+import { unrefElement, useEventListener } from '@vueuse/core'
 import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
+import BookmarkButton from '~/features/bookmarks/BookmarkButton.vue'
+import { isBookmarkPath } from '~/features/bookmarks/routes'
 import { useFloatingLauncher } from './useFloatingLauncher'
 import type { VNode } from 'vue'
 
@@ -25,10 +27,17 @@ defineSlots<{
   default: () => VNode[]
 }>()
 
+useEventListener(window, 'wxt:locationchange', onLocationChange)
+
 /**
  * Launcher component and its native pointer capture target.
  */
 const buttonRef = useTemplateRef('buttonRef')
+
+/**
+ * Only the all-bookmarks routes receive a direct shortcut beside the launcher.
+ */
+const pagePath = shallowRef(location.pathname)
 
 /**
  * Dragging requires the actual button for geometry and pointer capture.
@@ -50,6 +59,13 @@ const {
   shouldToggle,
 } = useFloatingLauncher(buttonElement)
 
+/**
+ * Follow X client navigation without leaving a shortcut on a folder page.
+ */
+function onLocationChange() {
+  pagePath.value = location.pathname
+}
+
 defineExpose({
   focus() {
     buttonElement.value?.focus({ preventScroll: true })
@@ -65,6 +81,16 @@ defineExpose({
   >
     <slot />
   </div>
+  <BookmarkButton
+    v-if="!isOpen && isBookmarkPath(pagePath)"
+    :style="buttonStyle"
+    :class="
+      Number.parseFloat(buttonStyle.top) > 54
+        ? '-translate-y-12'
+        : 'translate-y-12'
+    "
+    class="pointer-events-auto fixed rounded-full border bg-background text-foreground shadow-sm"
+  />
   <HintTooltip
     :text="isOpen ? i18n.t('panel.close') : i18n.t('download.videos')"
     ><Button

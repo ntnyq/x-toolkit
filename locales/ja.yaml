@@ -230,6 +230,79 @@ archive:
   video: 動画
   waiting: 待機中
   windows: 完了した期間
+bookmarks:
+  again: 保存済みも再ダウンロード
+  all: すべてのブックマーク
+  asc: 古い投稿順
+  backup: バックアップと復元
+  batch: 残り $2 件から $1 件を送信
+  busy: このアカウントで別の処理が進行中です。
+  changed: 内容が変わりました。更新して選択を確認してください。
+  cleared: 選択を解除しました
+  collect: X から収集
+  collected: 初回収集
+  confirm: '@$1 の全ブックマークを収集しますか？自動スクロール中は X タブを前面にしてください。管理画面を閉じると停止します。'
+  create: グループ作成
+  deleteGroup: 「$1」を削除してブックマークを残しますか？
+  desc: 新しい投稿順
+  empty: ブックマークはまだありません
+  end: リストの末尾に到達
+  exported: $1 件を出力しました
+  failed: ページを読み取れません。X を確認してください。
+  filter: 絞り込み
+  filtered: 絞り込み結果
+  first: 収集順
+  full: 全文
+  gap: ページが不連続か終端を確認できません
+  group: グループ名
+  groupStats: 変更 $1 · 変更なし $2 · 12 組超過 $3
+  idle: 60 秒間追加がありません。元のタブを確認してください。
+  incomplete: 出力未完了。全ファイルを再出力してください。
+  interrupted: 中断しました。保存済みのページは保持されます。
+  invalid: 無効または不完全なバックアップです。分割ファイルまたは項目 $1 を確認してください。
+  invalidGroup: カンマや読点を含まない未使用の名前を32文字以内で入力してください。
+  join: グループに追加
+  json: 本文、グループ、メディア一覧を JSON に出力
+  lastBackup: 前回の全件バックアップ
+  leave: グループから外す
+  link: 外部リンクあり
+  login: X のアカウントを確認できません。X のホームが開き、ログインしていることを確認してから再試行してください。
+  matchAll: 選択したグループすべてに所属
+  media: メディアを保存
+  merge: 新規 $1 · 補完 $2 · 重複 $3 · 競合 $4
+  mismatch: X のアカウントが変更されたか、選択したアカウントと異なります。
+  new: 前回の新規分
+  noText: 本文なし
+  none: 本文未取得
+  overflow: 12 組を超えるため既存の分類を保持します。
+  partial: 一部保存済み
+  plain: 個人のブックマークが平文で含まれます。メディアは別にコピーしてください。
+  plan: 取得可能 $1 · 保存済み $2 · 要更新 $3 · X で処理 $4
+  privacy: 削除するまでこのブラウザーに保存されます。整理や復元で X の内容は変わりません。
+  private: 通常のウィンドウで開いてください。
+  published: 投稿日
+  refresh: 元の投稿でメディアを更新
+  remove: ローカルから削除
+  removeHint: '@$1 の $2 件を削除しますか？X に残るものは再収集されます。保存済みファイルは残ります。'
+  rename: 名前を変更
+  replace: バックアップの本文に置換
+  restore: 復元
+  result: 待機 $1 · 失敗 $2 · スキップ $3
+  save: 一括保存
+  saved: すべて保存済み
+  seen: 最終確認
+  selectAll: 全 $1 件を選択
+  selected: $1 件選択
+  settings: ブックマークとバックアップ
+  stats: $1 ページ · 新規 $2 · 更新 $3 · 既存 $4 · スキップ $5
+  stopped: 手動停止
+  storage: 空き容量を確認してください。
+  summary: 要約のみ
+  text: テキストのみ
+  title: ブックマーク管理
+  unavailable: 今回取得できませんでした
+  ungrouped: 未分類
+  waiting: X タブに戻って続行
 browsingHistory:
   absent: このページにポストがありません。元のポストを開いてください。
   account: X アカウントを選択

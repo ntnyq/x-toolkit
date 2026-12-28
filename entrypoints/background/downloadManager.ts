@@ -45,6 +45,10 @@ interface TaskOwner {
 
 interface EnqueueOptions {
   /**
+   * Format explicitly confirmed for this bookmark batch only.
+   */
+  gifDownloadFormat?: DownloadPreferences['gifDownloadFormat']
+  /**
    * Associates newly persisted queue entries, excluding reused tasks.
    */
   onReserved?: (records: DownloadRecord[]) => Promise<void>
@@ -789,6 +793,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     const preferences = {
       ...(await ports.readPreferences()),
       ...archive?.settings,
+      ...(options.gifDownloadFormat
+        ? { gifDownloadFormat: options.gifDownloadFormat }
+        : {}),
     }
 
     if (retryRecord?.directory) {

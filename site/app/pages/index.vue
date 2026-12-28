@@ -2,6 +2,7 @@
 import {
   Archive,
   ArrowUpRight,
+  Bookmark,
   BookOpen,
   ChevronRight,
   Download,
@@ -128,6 +129,12 @@ const tools = [
     accent: 'text-sky-700 dark:text-sky-300',
     icon: Download,
     link: 'guide/downloads',
+  },
+  {
+    key: 'bookmarks',
+    accent: 'text-amber-700 dark:text-amber-300',
+    icon: Bookmark,
+    link: 'guide/bookmarks',
   },
   {
     key: 'browsingHistory',

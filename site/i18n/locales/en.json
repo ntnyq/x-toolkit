@@ -90,6 +90,10 @@
       "text": "Select up to 100 items and download up to six files at once.",
       "title": "Batch downloads"
     },
+    "bookmarks": {
+      "text": "Search, group and back up X bookmarks as JSON.",
+      "title": "Bookmark library"
+    },
     "browsingHistory": {
       "text": "Enable history per account to find past posts by author or date.",
       "title": "Browsing history"

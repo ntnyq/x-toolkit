@@ -882,6 +882,22 @@ test('opens the fixed player settings section from an X tab', async () => {
   ])
 })
 
+test('opens the independent bookmark library from the popup and rejects untrusted requests', async () => {
+  const { send, openedUrls } = await createBackground()
+  const message = { type: 'open-bookmarks' }
+  const popup = { id: 'test', url: popupUrl }
+
+  expect(await send(message, popup)).toBe(true)
+  expect(await send(message, { ...popup, id: 'foreign' })).toBeUndefined()
+  expect(
+    await send(message, { ...popup, tab: { incognito: true } }),
+  ).toBeUndefined()
+  expect(
+    await send({ ...message, url: 'chrome://bookmarks' }, popup),
+  ).toBeUndefined()
+  expect(openedUrls).toEqual(['chrome-extension://test/bookmark-library.html'])
+})
+
 test('opens settings for this extension on X while rejecting untrusted senders', async () => {
   const background = await createBackground()
   const message = { type: 'open-settings' }

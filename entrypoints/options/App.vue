@@ -14,6 +14,7 @@ import {
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
+import BookmarkSettings from '~/features/bookmarks/BookmarkSettings.vue'
 import { parseNoteSource } from '~/features/notes/model'
 import NoteSettings from '~/features/notes/NoteSettings.vue'
 import {
@@ -153,6 +154,7 @@ function changeSection(value: unknown) {
           :source="noteSource"
         />
         <ReadingSettings v-if="section.id === 'reading'" />
+        <BookmarkSettings v-if="section.id === 'bookmarks'" />
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <CleanupSettings v-if="section.id === 'interface-cleanup'" />
         <ThemeSettings v-if="section.id === 'appearance'" />

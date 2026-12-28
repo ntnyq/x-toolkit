@@ -230,6 +230,79 @@ archive:
   video: 视频
   waiting: 待下载
   windows: 已完成区间
+bookmarks:
+  again: 再次下载已保存项
+  all: 全部书签
+  asc: 发布最早
+  backup: 备份与恢复
+  batch: 提交剩余 $2 项中的前 $1 项
+  busy: 此账号有其他任务正在进行。
+  changed: 书签库已变化，请刷新并重新确认选区。
+  cleared: 已清空选择
+  collect: 从 X 收集
+  collected: 首次收录
+  confirm: 收集 @$1 的全部书签？请保持 X 标签页在前台，以便自动滚动。关闭书签库会停止收集。
+  create: 新建分组
+  deleteGroup: 删除分组“$1”并保留书签？
+  desc: 发布最新
+  empty: 还没有收录书签
+  end: 已读至列表末尾
+  exported: 已导出 $1 条书签
+  failed: 无法读取页面，请检查 X 后重试。
+  filter: 筛选
+  filtered: 筛选结果
+  first: 最近收录
+  full: 全文
+  gap: 分页中断或未确认到达末尾
+  group: 分组名称
+  groupStats: 变更 $1 · 不变 $2 · 超过 12 组跳过 $3
+  idle: 60 秒内没有新条目，请检查来源页。
+  incomplete: 导出未完成，请重新导出所有分卷。
+  interrupted: 收集中断，已保存的页面已保留。
+  invalid: 备份无效或不完整，请检查分卷或字段 $1。
+  invalidGroup: 请使用不重复的分组名，最多 32 个字符，不含逗号或顿号。
+  join: 加入分组
+  json: 导出含正文、分组及媒体清单的 JSON
+  lastBackup: 最近一次全库备份
+  leave: 移出分组
+  link: 含外链
+  login: 无法确认 X 账号。请检查 X 首页能否正常打开，确认已登录后重试。
+  matchAll: 同时属于所选分组
+  media: 下载媒体
+  merge: 新增 $1 · 补全 $2 · 重复 $3 · 冲突 $4
+  mismatch: X 登录账号已切换或与所选账号不符。
+  new: 本次新增
+  noText: 无正文
+  none: 未获取正文
+  overflow: 超过 12 组，将保留本地分组。
+  partial: 媒体部分保存
+  plain: 明文备份含个人收藏，请另行复制已下载的媒体文件。
+  plan: 可下载 $1 · 已保存 $2 · 待刷新 $3 · 需在原帖处理 $4
+  privacy: 快照保存在当前浏览器配置中，直至手动删除。整理和恢复只影响本地书签。
+  private: 请在普通窗口打开书签库。
+  published: 发布时间
+  refresh: 打开原帖刷新媒体
+  remove: 从本地移除
+  removeHint: 移除 @$1 的 $2 条本地快照？若原帖仍在 X 书签中，下次收集会重新收录。已下载的文件会保留。
+  rename: 重命名
+  replace: 采用备份正文替换本地正文
+  restore: 恢复备份
+  result: 已入队 $1 · 失败 $2 · 跳过 $3
+  save: 批量保存
+  saved: 媒体全部保存
+  seen: 最近见到
+  selectAll: 选择全部 $1 条结果
+  selected: 已选 $1 条
+  settings: 书签与备份
+  stats: $1 页 · 新增 $2 · 更新 $3 · 已有 $4 · 跳过 $5
+  stopped: 已手动停止
+  storage: 存储失败，请检查可用空间。
+  summary: 仅有摘要
+  text: 纯文字
+  title: 书签库
+  unavailable: 本次无法读取
+  ungrouped: 未分组
+  waiting: 返回 X 标签页继续
 browsingHistory:
   absent: 当前页面找不到这条帖子，请打开原帖。
   account: 选择 X 账号

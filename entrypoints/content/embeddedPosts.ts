@@ -1,4 +1,5 @@
 import { isString, safeParse } from '@ntnyq/utils'
+import { BOOKMARK_FRAGMENT, isBookmarkPath } from '~/features/bookmarks/routes'
 import { isRecord } from '~/utils/isRecord'
 import { extractMediaPosts } from '~/utils/video/posts'
 import type { MediaPost } from '~/types/video'
@@ -86,7 +87,7 @@ export function extractEmbeddedPosts(
 
 /**
  * X removes its stream scripts during parsing, before the first debounced DOM scan.
- * Observe only the initial document on public post and profile routes.
+ * Observe only the initial document on eligible post, profile and collection routes.
  *
  * @param options - Observer lifetime and handlers for streamed data.
  * @param options.signal - Stops observation when the content script is disposed.
@@ -118,7 +119,13 @@ export function observeEmbeddedPosts({
       path,
     )
 
-  if ((!isProfilePage && !isPostPage) || /^\/messages(?:\/|$)/i.test(path)) {
+  const isBookmarkPage =
+    isBookmarkPath(path) && location.hash?.startsWith(BOOKMARK_FRAGMENT)
+
+  if (
+    (!isProfilePage && !isPostPage && !isBookmarkPage)
+    || /^\/messages(?:\/|$)/i.test(path)
+  ) {
     return
   }
 

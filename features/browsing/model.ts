@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { isBookmarkPath } from '~/features/bookmarks/routes'
 import { getSource } from '~/features/browsing-history/utils/viewer'
 import { ReaderSettingsSchema } from '~/features/reader/settings'
 import { PostIdSchema } from '~/schemas/shared/identity'
@@ -121,7 +122,7 @@ export function getReadingSource(url: string) {
     return 'lists'
   }
 
-  if (/^\/(?:i\/)?bookmarks(?:\/|$)/.test(path)) {
+  if (isBookmarkPath(path) || /^\/(?:i\/)?bookmarks(?:\/|$)/.test(path)) {
     return 'bookmarks'
   }
 }
