@@ -45,6 +45,12 @@ Follow the [naming guidelines](.agents/rules/naming.md) when adding or renaming 
 
 Use Vitest's `test` and `expect` in `tests/<category>/<feature>.test.ts`, with descriptive behavior-based test names. Add regression coverage for parsing, message validation, downloads, preferences, and lifecycle changes. No numeric coverage threshold is configured. Before submitting, run tests, formatting checks, lint, typecheck, and both browser builds. For UI changes, check popup/content interactions and narrow layouts; distinguish mocked browser checks from real X/Firefox verification.
 
+## Automation and Focus
+
+- Run automation in the background by default. Prefer headless browsers, background APIs, and isolated tests that preserve the user's active application, window, tab, and keyboard focus.
+- If an operation requires taking focus, first explain why, which windows or tabs it will affect, and how long or how often it will take focus. Ask for explicit permission and wait for the user's approval before proceeding. This includes bringing Chrome or DevTools to the foreground, switching active tabs, and sending system-wide keyboard or mouse input.
+- Limit foreground actions to the approved scope. Without approval, defer those actions, continue independent background work, and report any skipped checks.
+
 ## Commit & Pull Request Guidelines
 
 Write all Git commit messages in English, including the subject and body. Follow the history's Conventional Commit prefixes: `feat:`, `fix:`, and `chore:`. Keep commits focused. PRs should describe behavior changes, link relevant issues, list validation performed, and include screenshots for UI changes.
