@@ -12,25 +12,31 @@ adStats:
   apiHits: API detections
   both: API + DOM
   clear: Clear counts
+  copied: Copied
+  copyFailed: Copy failed
+  copyPath: Copy path $1
   cursorEntries: Cursors
-  details: Placement and detection
-  diagnostics: Ad diagnostics
+  details: Ad types
+  diagnostics: Detection
   domHits: DOM detections
   eligibilityOff: Eligibility disabled
   eligibilityOn: Eligibility requested
   empty: No ads counted yet.
   emptyEntries: Empty entry lists
-  explanation: The cards count hidden ads. Signals may overlap. Unmatched includes preloaded ads. Review pauses counting.
-  fieldPaths: Nested field paths and JSON types
+  explanation: The overview counts only ads that were hidden. Signals may overlap. Unmatched includes preloaded ads. Review pauses counting.
+  fieldPaths: Field paths
+  filter: Search this list
   followingResponses: Following responses
   header: Header label and tracking wrapper
   hint: Review matches in all X tabs. Orange outlines mark ads. Counts pause during review.
   home: Home
   homeResponses: For You responses
   indicator: Ad marker
+  lifetime: All time
   link: Disclosure link beside the menu
   matched: Matched to posts
   metadataFields: Promotion metadata fields
+  metrics: Response metrics
   missingInstructions: Missing instructions
   missingPostIds: Posts without a usable ID
   moduleEntries: Modules
@@ -51,10 +57,11 @@ adStats:
   promotedUnknown: Variables unreadable
   promotionFields: promotion fields
   quickEligibility: Quick promotion eligibility fields
+  range: $1–$2 of $3
   replies: Replies
   replyResponses: Conversation responses
   responses: Timeline responses
-  review: Review and diagnostics
+  review: Counts and diagnostics
   search: Search results
   searchResponses: Search responses
   session: This session
@@ -67,7 +74,7 @@ adStats:
   title: Hidden ads
   total: All time
   trend: Trends
-  typeNames: Other entry types
+  typeNames: Entry types
   unclassified: Unclassified
   unknownAd: Ad fields
   unknownEntries: Unrecognized ad-like entries

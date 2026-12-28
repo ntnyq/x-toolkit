@@ -15,7 +15,8 @@ function hasAdSource(post: Element) {
     '[id$="-attachments"] > div > a[target="_blank"][href^="https://"]',
   )) {
     if (
-      link.closest(
+      link.closest('article') !== post
+      || link.closest(
         '[role="link"],[data-testid="quoteTweet"],[data-testid="tweetText"]',
       )
       || !link.querySelector(':scope > div:only-child')
@@ -37,7 +38,14 @@ function hasAdSource(post: Element) {
       // X can show the parent domain for a campaign on a subdomain.
       if (
         url.searchParams.get('twclid')
-        && (url.hostname === domain || url.hostname.endsWith(`.${domain}`))
+        && (url.hostname === domain
+          || url.hostname.endsWith(`.${domain}`)
+          // A Bitly campaign can name the final advertiser without exposing
+          // its domain in the URL. Never follow redirects to resolve it.
+          || (url.host === 'bit.ly'
+            && !url.username
+            && !url.password
+            && /^\/[\w-]+\/?$/.test(url.pathname)))
       ) {
         return true
       }
@@ -51,7 +59,7 @@ function hasAdSource(post: Element) {
 
 /**
  * The redesigned timeline discloses ads beside the menu or below an attachment.
- * @param post - Sole article in a home list item.
+ * @param post - Outer article in a home list item.
  * @returns Whether the outer post has a matching disclosure link.
  */
 function hasDisclosureLink(post: Element) {
@@ -67,7 +75,8 @@ function hasDisclosureLink(post: Element) {
     'button[data-slot="xds-menu-trigger"][aria-haspopup="menu"]',
   )) {
     if (
-      menu.closest('article [role="link"],[data-testid="quoteTweet"]')
+      menu.closest('article') !== post
+      || menu.closest('article [role="link"],[data-testid="quoteTweet"]')
       || !menu.querySelector('use[href="#icon-more-dots-hor"]')
     ) {
       continue
@@ -80,7 +89,8 @@ function hasDisclosureLink(post: Element) {
       : menu.parentElement?.querySelector(':scope > div > a')
 
     if (
-      link?.getAttribute('href') === `/${owner}`
+      link?.closest('article') === post
+      && link.getAttribute('href') === `/${owner}`
       && DISCLOSURE.test(link.textContent?.trim() ?? '')
       && !link.closest(
         '[data-testid="User-Name"],[data-testid="tweetText"], [data-testid="card.wrapper"]',
@@ -97,20 +107,42 @@ function hasDisclosureLink(post: Element) {
 }
 
 /**
+ * @param row - One timeline cell.
+ * @returns The single outer post. Only indexed home rows have a reliable
+ * wrapper that separates a nested quote from a second independent post.
+ */
+function getOuterPost(row: Element) {
+  const articles = row.querySelectorAll('article')
+  const post = articles[0]
+
+  if (
+    !post
+    || row.querySelector('[role="dialog"],[data-slot="embedded-tweet-frame"]')
+  ) {
+    return
+  }
+
+  if (
+    articles.length === 1
+    || (row.matches('li[data-index]')
+      && post.parentElement?.parentElement === row
+      && post.parentElement.matches('[role="article"][data-href]')
+      && [...articles].every(article => post.contains(article)))
+  ) {
+    return post
+  }
+}
+
+/**
  * Read only the outer post permalink. A quoted post can be a paid placement
  * elsewhere without making the quoting post an advertisement.
  * @param row - One candidate timeline cell.
  * @returns The unambiguous top-level ID, if present.
  */
 export function getAdPostId(row: Element) {
-  const articles = row.querySelectorAll('article')
-  const post = articles[0]
+  const post = getOuterPost(row)
 
-  if (
-    !post
-    || articles.length !== 1
-    || row.querySelector('[role="dialog"],[data-slot="embedded-tweet-frame"]')
-  ) {
+  if (!post) {
     return
   }
 
@@ -153,14 +185,9 @@ export function getAdEvidence(
   row: Element,
   statusId?: string,
 ): 'link' | 'indicator' | 'header' | false {
-  const articles = row.querySelectorAll('article')
-  const post = articles[0]
+  const post = getOuterPost(row)
 
-  if (
-    articles.length !== 1
-    || !post
-    || row.querySelector('[role="dialog"],[data-slot="embedded-tweet-frame"]')
-  ) {
+  if (!post) {
     return false
   }
 

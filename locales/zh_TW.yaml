@@ -12,25 +12,31 @@ adStats:
   apiHits: API 命中
   both: API 與頁面
   clear: 清空統計
+  copied: 已複製
+  copyFailed: 複製失敗
+  copyPath: 複製路徑 $1
   cursorEntries: 分頁游標
-  details: 廣告類型與辨識依據
-  diagnostics: 廣告診斷
+  details: 廣告類型
+  diagnostics: 辨識診斷
   domHits: 頁面標記命中
   eligibilityOff: 關閉推廣資格資訊
   eligibilityOn: 要求推廣資格資訊
   empty: 尚無隱藏紀錄。
   emptyEntries: 空白項目清單
-  explanation: 上方卡片統計實際隱藏次數。兩種識別方式可能同時命中。尚未比對的廣告包含預先載入的內容。暫時顯示期間暫停計數。
-  fieldPaths: 巢狀欄位路徑與 JSON 類型
+  explanation: 概覽只統計實際隱藏次數。兩種識別方式可能同時命中。尚未比對的廣告包含預先載入的內容。暫時顯示期間暫停計數。
+  fieldPaths: 欄位路徑
+  filter: 搜尋目前清單
   followingResponses: 正在跟隨回應
   header: 貼文頂端的廣告文字與追蹤容器
   hint: 所有 X 分頁會以橙框標示辨識出的廣告。暫時顯示期間停止計數。
   home: 首頁推廣貼文
   homeResponses: 為你推薦回應
   indicator: 專用廣告標記
+  lifetime: 累計
   link: 選單旁的廣告揭露連結
   matched: 已比對頁面貼文
   metadataFields: 推廣中繼資料欄位
+  metrics: 回應指標
   missingInstructions: 缺少時間軸指令
   missingPostIds: 缺少有效 ID 的貼文
   moduleEntries: 模組項目
@@ -51,10 +57,11 @@ adStats:
   promotedUnknown: 無法解析推廣參數
   promotionFields: promotion 欄位
   quickEligibility: 快速推廣資格欄位
+  range: 第 $1–$2 筆，共 $3 筆
   replies: 回覆區推廣貼文
   replyResponses: 貼文詳細資料回應
   responses: 時間軸回應
-  review: 暫時顯示與診斷
+  review: 統計明細與診斷
   search: 搜尋推廣貼文
   searchResponses: 搜尋回應
   session: 本次瀏覽
@@ -62,12 +69,12 @@ adStats:
   slot: 獨立廣告版位
   start: 暫時顯示廣告 5 分鐘
   stop: 恢復隱藏
-  structure: API 結構診斷
+  structure: API 結構
   structureHint: 依出現次數統計，包含重複項目、模組子項目和空白欄位。疑似標記不會觸發隱藏。僅儲存各分類的計數。
   title: 廣告隱藏統計
   total: 累計隱藏
   trend: 推廣趨勢
-  typeNames: 其他項目類型
+  typeNames: 項目類型
   unclassified: 未分類
   unknownAd: 廣告相關欄位
   unknownEntries: 疑似推廣的新項目類型

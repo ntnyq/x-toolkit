@@ -12,25 +12,31 @@ adStats:
   apiHits: 接口命中
   both: 接口与页面
   clear: 清空统计
+  copied: 已复制
+  copyFailed: 复制失败
+  copyPath: 复制路径 $1
   cursorEntries: 分页游标
-  details: 广告类型与识别依据
-  diagnostics: 广告诊断
+  details: 广告类型
+  diagnostics: 识别诊断
   domHits: 页面标记命中
   eligibilityOff: 关闭推广资格信息
   eligibilityOn: 请求推广资格信息
   empty: 暂无隐藏记录。
   emptyEntries: 空条目列表
-  explanation: 上方卡片统计实际隐藏次数。两种识别方式可能同时命中。尚未匹配的广告包括预加载内容。临时显示期间暂停计数。
-  fieldPaths: 嵌套字段路径与 JSON 类型
+  explanation: 概览只统计实际隐藏次数。两种识别方式可能同时命中。尚未匹配的广告包括预加载内容。临时显示期间暂停计数。
+  fieldPaths: 字段路径
+  filter: 搜索当前列表
   followingResponses: 正在关注响应
   header: 帖头广告文字与追踪容器
   hint: 所有 X 标签页将用橙框标出命中的广告。临时显示期间暂停计数。
   home: 首页推广帖
   homeResponses: 为你推荐响应
   indicator: 专用广告标记
+  lifetime: 累计
   link: 菜单旁的广告披露链接
   matched: 已匹配页面帖子
   metadataFields: 推广元数据字段
+  metrics: 响应指标
   missingInstructions: 缺少时间线指令
   missingPostIds: 缺少有效 ID 的帖子
   moduleEntries: 模块条目
@@ -51,10 +57,11 @@ adStats:
   promotedUnknown: 无法解析推广参数
   promotionFields: promotion 字段
   quickEligibility: 快速推广资格字段
+  range: 第 $1–$2 条，共 $3 条
   replies: 回复区推广帖
   replyResponses: 帖子详情响应
   responses: 时间线响应
-  review: 临时显示与诊断
+  review: 统计明细与诊断
   search: 搜索推广帖
   searchResponses: 搜索响应
   session: 本次浏览
@@ -62,12 +69,12 @@ adStats:
   slot: 独立广告位
   start: 临时显示广告 5 分钟
   stop: 恢复隐藏
-  structure: 接口结构诊断
+  structure: 接口结构
   structureHint: 按出现次数统计，包含重复条目、模块子项和空字段。疑似标记不会触发隐藏。仅保存各分类的计数。
   title: 广告隐藏统计
   total: 累计隐藏
   trend: 推广趋势
-  typeNames: 其他条目类型
+  typeNames: 条目类型
   unclassified: 未分类
   unknownAd: 广告相关字段
   unknownEntries: 疑似推广的新条目类型

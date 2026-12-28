@@ -2,7 +2,9 @@
 
 Open **Settings → Interface cleanup**. By default, X Toolkit leaves all items visible. The simulated preview lets you compare the recommended layout with **Original** before changing X.
 
-The preview follows the categories. Under Promoted content, expand **Review and diagnostics** below the counters to show ads temporarily or inspect detection details. The countdown and **Resume hiding** button stay visible when you collapse the details.
+The preview appears below the categories. Under **Promoted content**, use the statistics card to show ads temporarily or open **Counts and diagnostics**. The card shows the countdown and **Resume hiding** during review.
+
+Each tab lists nonzero counts in descending all-time order. Search the current list or page through the results. Under **API structure**, select an operation and **Field paths**. Hover over a path or focus it to see the full path. Select it to copy it without the JSON type.
 
 ![Preview of the recommended layout](/screenshots/en/cleanup.webp)
 
@@ -19,11 +21,11 @@ For example, to keep the search box, leave the right sidebar visible and hide in
 
 Choose Home, search and replies, or promoted trends, accounts and sidebar ads separately. All three switches are off by default and excluded from Quick cleanup. Only clearly marked items in supported layouts are hidden. The post you open stays visible. Ad resources may still load and video pre-rolls still play.
 
-Expand **Placement and detection** to compare this browser session with all-time counts across X tabs. **Show ads for 5 minutes** outlines matching ads in orange without counting them. Use **Resume hiding** to stop early. Other filters stay active. **Clear counts** resets both totals without changing your filters.
+Open **Ad types** to compare this browser session with all-time counts across X tabs. **Show ads for 5 minutes** outlines matching ads in orange without counting them. Use **Resume hiding** to stop early. Other filters stay active. In the card’s **More actions** menu, **Clear counts** resets both totals without changing your filters.
 
 Counters and the review deadline stay on this device. Counts are grouped by placement and detection method. Session counts reset when the browser session ends. All-time counts remain until cleared. Post IDs used for deduplication stay in page memory. Reloading the page can count an ad again. No ad content or account names are stored in these statistics.
 
-Compare API and page detections in Ad diagnostics. When a post filter is on, X Toolkit matches promotion markers in existing X responses to outer post IDs in the same feed. This adds no requests. IDs stay in page memory. Diagnostics store counts, validated entry types, sanitized nested field paths and JSON types locally. Unknown path segments appear as *. Field values, URLs, search terms and request bodies are excluded. A response with no parsed posts may be empty or use a different layout. Unmatched ads include preloaded posts. Each hidden post counts once per page even when both methods detect it.
+Compare API and page detections under **Detection**. When a post filter is on, X Toolkit matches promotion markers in existing X responses to outer post IDs in the same feed. This adds no requests. IDs stay in page memory. Diagnostics store counts, validated entry types, sanitized nested field paths and JSON types locally. Unknown path segments appear as *. Field values, URLs, search terms and request bodies are excluded. A response with no parsed posts may be empty or use a different layout. Unmatched ads include preloaded posts. Each hidden post counts once per page even when both methods detect it.
 
 Open **API structure** to compare responses by feed, post and module counts, missing IDs and possible new markers. Repeated entries and empty fields count each time. Candidate fields alone never hide posts.
 
