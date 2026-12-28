@@ -1,0 +1,19 @@
+{
+  "name": "x-toolkit-site-preview",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "cf-x-toolkit.ntnyq.dev",
+      "custom_domain": true,
+    },
+  ],
+  "preview_urls": false,
+  "main": "./preview-worker.mjs",
+  "assets": {
+    "directory": "./.output/public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/screenshots/*/demo.mp4"],
+  },
+}

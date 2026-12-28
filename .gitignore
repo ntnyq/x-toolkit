@@ -42,3 +42,6 @@ site/.data/
 # Shared website screenshots
 /docs/public/screenshots/
 /site/public/screenshots/
+
+# Wrangler local state
+.wrangler/
