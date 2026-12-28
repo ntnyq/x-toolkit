@@ -6,6 +6,184 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-28',
+    version: '0.0.14',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_14.navigationCleanup',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.cleanupCategoryPreviews',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.settingsSidebarOrder',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.readMarks',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.videoResume',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.threadReader',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.timelineDuplicates',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.replyKeywords',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.localizedGuidesAndDemos',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.localArchiveZip',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.firefoxAndroidMinimum',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.hidePromotedContent',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.localAdStatistics',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.promotedPostDiagnostics',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.adApiStructure',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.adObservationMode',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.adDuplicateCounts',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.followingManagement',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.accountVisibility',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.settingsDetails',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.visibilitySampleRefresh',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.followingStatusAndHistory',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.themeTextContrast',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.adReviewCountdown',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.settingsLanguageSwitch',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.redesignedHomeAds',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.replyVisibilityComparison',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.adSourceDisclosure',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.websiteFeatureCards',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.downloadTabNavigation',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.archivePostDates',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.localArchiveAttachments',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.readingPreferenceSync',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.followingSyncProgress',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.visibilityReportExpiry',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.postShareLinks',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.privateProfileNotes',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.bookmarkLibrary',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.aiReplyAssistant',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.bookmarkLibraryLayout',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.aiReplyPreferences',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.privateNoteExample',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_14.adDiagnosticTables',
+        type: 'changelog.improvement',
+      },
+    ],
+  },
+  {
     date: '2026-12-26',
     version: '0.0.13',
     changes: [

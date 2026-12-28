@@ -610,6 +610,50 @@ changelog:
       preserveVideoIndexInLongFilenames: 自定义文件名过长时，截断后仍保留视频序号，方便区分同一帖子中的多个视频。
       videoPlayerPreferences: 在「设置 → 视频播放器」中启用播放器增强后，可记住音量和静音状态、设置默认倍速和循环播放，并在视频完全离开视口后自动暂停。
       videoPlayerTools: 通过播放器工具或快捷键控制播放、保存当前帧为 PNG 图片或下载当前视频。在支持画中画的浏览器中，还可开启画中画。
+    v0_0_14:
+      accountVisibility: 在 X 个人主页检查账号在搜索结果和回复中的可见性，并可导入和对比月报。
+      adApiStructure: 可按时间线接口查看请求参数、条目类型、脱敏字段路径和 JSON 类型。仅有推广资格标记的帖子仍会显示。
+      adDiagnosticTables: 广告统计明细可按类别搜索和分页查看，默认按累计次数降序排列。可在「接口结构」中复制完整字段路径。
+      adDuplicateCounts: 修复多个版本的 X Toolkit 在同一页面运行时重复统计广告的问题。
+      adObservationMode: 开启「观察模式」后，所有 X 标签页都会保留命中的广告并单独计数。关闭后恢复隐藏。
+      adReviewCountdown: 临时显示广告时，可在统计卡片中查看倒计时并随时恢复隐藏。
+      adSourceDisclosure: 修复 X 首页漏识别部分广告的问题，包括附件标注广告主域名但使用 Bitly 短链接的广告。识别外层帖子时只检查该帖自身的广告标记。
+      aiReplyAssistant: 连接自选的 AI 服务商，按原帖语言起草回复、翻译帖子或总结对话。核对候选回复后手动发布。
+      aiReplyPreferences: 在 AI 回复助手设置顶部连接服务商并查看模型配置状态。回复偏好分为五个可折叠的分组，收起后仍可查看设置摘要。
+      archivePostDates: 多次收集同一帖子时，日期筛选和按月归档会使用已获取的发布时间。如果后续信息表明帖子不符合筛选条件，扩展会移除该帖待下载的附件。
+      bookmarkLibrary: 按账号将 X 书签收集到本地书签库，搜索帖子、批量分组，通过 JSON 备份和恢复书签，并单独下载媒体。
+      bookmarkLibraryLayout: 宽屏下可在同一行搜索、筛选和排序书签。选中的分组会高亮显示，书签列表增加媒体图标，发布时间靠右对齐。
+      cleanupCategoryPreviews: 各分类按 X 的布局预览精简效果，隐藏项目配有对应图标。预览更新时，开关列表保持原位。
+      downloadTabNavigation: 离开图片授权页或 HLS 下载页后，后续任务可继续下载。扩展会拒绝不完整的图片和动图源文件。
+      firefoxAndroidMinimum: Android 版 Firefox 最低版本调整为 142，桌面版仍为 140。
+      followingManagement: 在 X 上显示关注关系标记和粉丝数，支持同步和筛选关注名单、导出变化记录及批量取关。
+      followingStatusAndHistory: 切换关注关系页签时，仍可查看同步错误和批量取关结果。窄屏下的操作记录会完整显示用户名。
+      followingSyncProgress: 关注列表同步会保留最新结果。分页加载时，若连续一分钟未发现新账号，同步会停止。
+      hidePromotedContent: 可分别隐藏首页推广帖、搜索和回复中的推广帖，以及推广趋势、付费推荐账号和侧栏广告。各项默认关闭。
+      localAdStatistics: 按广告类型和识别依据查看本次浏览及累计隐藏次数。可临时显示广告 5 分钟排查误判，也可清空本地统计。
+      localArchiveAttachments: 本地导入时，扩展会核对帖子与附件的对应关系，按清晰度偏好选择包内视频，并避免重复添加图片扩展名。
+      localArchiveZip: 导入本地 X 数据包时，仅使用内置解码器解压 ZIP 文件。
+      localizedGuidesAndDemos: 官网和使用指南新增繁体中文、日语和韩语。从扩展打开官网或指南时，页面语言会与扩展界面一致。可通过各语言版本的截图和演示视频了解功能，也可在官网试用阅读设置。
+      navigationCleanup: 可逐项隐藏左侧导航和「更多」菜单中的入口。「一键精简」还会隐藏创作者工作室、商业服务和广告入口。
+      postShareLinks: 可从帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown 链接，或选择 FXTwitter、VXTwitter 预览链接。
+      privateNoteExample: 尚无私人备注时，可通过示例账号查看笔记本图标的位置，也可点击「打开关注关系」从已同步的关注名单中选择账号。
+      privateProfileNotes: 可在时间线、个人主页、用户悬停卡片和已同步的关注名单中查看和编辑私人备注，记录账号身份和关注原因，按关键词搜索或按自定义分组筛选。备注在本机按 X 账号分开保存。
+      promotedPostDiagnostics: 结合 X 接口响应和页面标记识别推广帖。可在「统计明细与诊断」中对比两种方式的命中次数、尚未匹配的广告数和实际隐藏次数。
+      readMarks: 自动或手动标记已读帖子，再次遇到时可显示已读标记、淡化或折叠。
+      readingPreferenceSync: 在多个标签页同时修改阅读设置时，会保留其他标签页对不同设置项和关键词规则的更改。
+      redesignedHomeAds: 修复新版 X 首页漏掉部分推广帖以及隐藏后留下大块空白的问题。
+      replyKeywords: 在帖子详情页按关键词过滤回复，可将指定账号加入白名单。选中回复文字即可添加规则，也可用 JSON 文件导入和导出规则。
+      replyVisibilityComparison: 可对比两个账号看到的回复排名和折叠情况，按作者、回复 ID 或排名差筛选。重载扩展后，可在上次更新后的 15 分钟内恢复检测。
+      settingsDetails: 广告诊断可在独立弹窗中查看，阅读设置按已启用的功能显示详情，关闭播放器增强后仍可查阅全部 9 项快捷键。
+      settingsLanguageSwitch: 切换语言后，窄屏设置页的分类名称、关注同步错误提示、本地检测时间和广告统计会立即按新语言显示。
+      settingsSidebarOrder: 拖动设置侧栏的手柄或使用方向键调整菜单顺序，更改会自动保存。可在「外观」中恢复默认顺序。
+      themeTextContrast: 提高了深色模式下批量取关按钮的文字对比度，修复了自定义主题色导致账号可见性页面的用户名和检测结果难以辨认的问题。
+      threadReader: 全屏阅读长帖和串帖，使用目录跳转、调整排版、复制全文，并记住阅读位置。
+      timelineDuplicates: 在首页和列表中按帖子、转帖、媒体或正文折叠重复内容。
+      videoResume: 时长至少 30 秒的视频可自动续播或在续播前询问。自动播放的预览不记录进度。
+      visibilityReportExpiry: 更新后的账号可见性报告会保留到新的过期时间。关闭主页标签页后，对应的报告会被清除。
+      visibilitySampleRefresh: 刷新主页后，如果样本帖子或其父帖发生变化，会清空旧的本地检测和 API 查询结果。再次查询 API 仍需确认。
+      websiteFeatureCards: 官网首页精简了功能说明，并用不同颜色的图标区分各项功能，方便查找对应指南。
     v0_0_2:
       batch: 支持跨帖文选择并批量下载当前页面的视频。
       interface: 使用 shadcn-vue 更新控件和设置界面。

@@ -610,6 +610,50 @@ changelog:
       preserveVideoIndexInLongFilenames: 自訂檔名過長時，縮短後仍會保留影片序號，方便區分同一則貼文中的多部影片。
       videoPlayerPreferences: 在「設定 → 影片播放器」中啟用播放器增強功能後，可記住音量和靜音狀態、設定預設播放速度和循環播放，並在影片完全移出畫面後自動暫停。
       videoPlayerTools: 透過播放器工具或鍵盤快速鍵控制播放、將目前畫面儲存為 PNG 圖片或下載目前影片。在支援子母畫面的瀏覽器中，還可開啟子母畫面。
+    v0_0_14:
+      accountVisibility: 在 X 個人頁面檢查帳號在搜尋結果和回覆中的可見性，並可匯入和比較月報。
+      adApiStructure: 可依時間軸 API 查看請求參數、項目類型、遮罩處理後的欄位路徑和 JSON 類型。僅有推廣資格標記的貼文仍會顯示。
+      adDiagnosticTables: 廣告統計明細可依類別搜尋及分頁查看，預設依累計次數由高到低排列。可在「API 結構」中複製完整欄位路徑。
+      adDuplicateCounts: 修正多個版本的 X Toolkit 在同一頁面執行時重複計算廣告的問題。
+      adObservationMode: 開啟「觀察模式」後，所有 X 分頁都會保留命中的廣告並單獨計數。關閉後恢復隱藏。
+      adReviewCountdown: 暫時顯示廣告時，可在統計卡片中查看倒數計時並隨時恢復隱藏。
+      adSourceDisclosure: 修正 X 首頁漏判部分廣告的問題，包括附件標示廣告主網域但使用 Bitly 短網址的廣告。辨識外層貼文時只檢查該貼文本身的廣告標記。
+      aiReplyAssistant: 連接自選的 AI 服務商，依原帖語言草擬回覆、翻譯貼文或摘要對話。核對候選回覆後手動發佈。
+      aiReplyPreferences: 在 AI 回覆助手設定頂端連接服務商並查看模型設定狀態。回覆偏好分為五個可摺疊的群組，收合後仍可查看設定摘要。
+      archivePostDates: 多次收集同一則貼文時，日期篩選與按月封存會使用已取得的發佈時間。若後續資料顯示貼文不符合篩選條件，擴充功能會移除該貼文待下載的附件。
+      bookmarkLibrary: 依帳號將 X 書籤收集到本機書籤庫，搜尋貼文、批次分組，透過 JSON 備份與還原書籤，並單獨下載媒體。
+      bookmarkLibraryLayout: 寬螢幕下可在同一列搜尋、篩選和排序書籤。選取的群組會醒目顯示，書籤清單新增媒體圖示，發佈時間靠右對齊。
+      cleanupCategoryPreviews: 各分類依照 X 的版面預覽精簡效果，隱藏項目附有對應圖示。預覽更新時，開關清單保持原位。
+      downloadTabNavigation: 離開圖片授權頁或 HLS 下載頁後，後續工作可繼續下載。擴充功能會拒絕不完整的圖片和動圖來源檔案。
+      firefoxAndroidMinimum: Android 版 Firefox 最低版本調整為 142，桌面版仍為 140。
+      followingManagement: 在 X 上顯示追蹤關係標記和粉絲數，支援同步和篩選追蹤名單、匯出變更紀錄及批次取消追蹤。
+      followingStatusAndHistory: 切換追蹤關係分頁時，仍可查看同步錯誤和批次取消追蹤的結果。窄螢幕上的操作記錄會完整顯示使用者名稱。
+      followingSyncProgress: 追蹤清單同步會保留最新結果。分頁載入時，若連續一分鐘未發現新帳號，同步就會停止。
+      hidePromotedContent: 可分別隱藏首頁推廣貼文、搜尋與回覆中的推廣貼文，以及推廣趨勢、付費推薦帳號和側欄廣告。各項預設關閉。
+      localAdStatistics: 依廣告類型與辨識依據查看本次瀏覽及累計隱藏次數。可暫時顯示廣告 5 分鐘檢查誤判，也可清空本機統計。
+      localArchiveAttachments: 從本機匯入時，擴充功能會核對貼文與附件的對應關係，依畫質偏好選取封存檔內的影片，並避免重複加上圖片副檔名。
+      localArchiveZip: 匯入本機 X 資料封存檔時，僅使用內建解碼器解壓縮 ZIP 檔案。
+      localizedGuidesAndDemos: 官網和使用指南新增繁體中文、日文和韓文。從擴充功能開啟官網或指南時，頁面語言會與擴充功能介面一致。可透過各語言版本的螢幕截圖和示範影片瞭解功能，也可在官網試用閱讀設定。
+      navigationCleanup: 可逐項隱藏左側導覽和「更多」選單中的入口。「一鍵精簡」也會隱藏創作者工作室、商業服務和廣告入口。
+      postShareLinks: 可從貼文選單、媒體卡片或瀏覽記錄複製純淨連結、Markdown 連結，或選擇 FXTwitter、VXTwitter 預覽連結。
+      privateNoteExample: 尚無私人備註時，可透過範例帳號查看筆記本圖示的位置，也可點選「開啟追蹤關係」從已同步的追蹤名單中選擇帳號。
+      privateProfileNotes: 可在時間軸、個人檔案、使用者懸浮卡片和已同步的追蹤名單中查看和編輯私人備註，記錄帳號身分和追蹤原因，依關鍵字搜尋或依自訂群組篩選。備註在本機依 X 帳號分開儲存。
+      promotedPostDiagnostics: 結合 X 的 API 回應和頁面標記辨識推廣貼文。可在「統計明細與診斷」中比較兩種方式的命中次數、尚未比對的廣告數和實際隱藏次數。
+      readMarks: 自動或手動標記已讀貼文，再次出現時可顯示已讀標記、淡化或摺疊。
+      readingPreferenceSync: 在多個分頁同時修改閱讀設定時，會保留其他分頁對不同設定項目與關鍵字規則的變更。
+      redesignedHomeAds: 修正新版 X 首頁漏掉部分推廣貼文，以及隱藏後留下大片空白的問題。
+      replyKeywords: 在貼文詳情頁依關鍵字篩選回覆，可將指定帳號加入允許清單。選取回覆文字即可新增規則，也可用 JSON 檔案匯入和匯出規則。
+      replyVisibilityComparison: 可比較兩個帳號看到的回覆排名和摺疊情況，依作者、回覆 ID 或排名差篩選。重新載入擴充功能後，可在上次更新後的 15 分鐘內恢復檢測。
+      settingsDetails: 廣告診斷可在獨立視窗中查看，閱讀設定依已啟用的功能顯示詳細選項，關閉播放器增強後仍可查看全部 9 項快捷鍵。
+      settingsLanguageSwitch: 切換語言後，窄螢幕設定頁的分類名稱、追蹤同步錯誤提示、本機檢測時間和廣告統計會立即依新語言顯示。
+      settingsSidebarOrder: 拖曳設定側欄的控點或使用方向鍵調整選單順序，變更會自動儲存。可在「外觀」中還原預設順序。
+      themeTextContrast: 提高深色模式下批次取消追蹤按鈕的文字對比度，修正自訂主題色導致帳號可見性頁面的使用者名稱和檢測結果難以辨識的問題。
+      threadReader: 全螢幕閱讀長文和串文，使用目錄跳轉、調整排版、複製全文，並記住閱讀位置。
+      timelineDuplicates: 在首頁和列表中依貼文、轉貼、媒體或內文摺疊重複內容。
+      videoResume: 長度至少 30 秒的影片可自動續播或在續播前詢問。自動播放的預覽不會記錄進度。
+      visibilityReportExpiry: 更新後的帳號可見性報告會保留到新的到期時間。關閉個人檔案分頁後，會清除對應的報告。
+      visibilitySampleRefresh: 重新整理個人檔案後，如果樣本貼文或其父貼文有變更，會清除舊的本機檢測和 API 查詢結果。再次查詢 API 仍需確認。
+      websiteFeatureCards: 官網首頁精簡了功能說明，並用不同顏色的圖示區分各項功能，方便查找對應指南。
     v0_0_2:
       batch: 支援跨貼文選取並批次下載目前頁面的影片。
       interface: 使用 shadcn-vue 更新控制項與設定介面。
