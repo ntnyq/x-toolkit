@@ -161,6 +161,12 @@ const tools = [
     link: 'guide/relationships',
   },
   {
+    key: 'ai',
+    accent: 'text-blue-700 dark:text-blue-300',
+    icon: Languages,
+    link: 'guide/ai',
+  },
+  {
     key: 'sharing',
     accent: 'text-blue-700 dark:text-blue-300',
     icon: Link2,
@@ -219,6 +225,7 @@ const questions = [
   { key: 'player', link: 'guide/player#shortcuts' },
   { key: 'cleanup', link: 'guide/cleanup#restore' },
   { key: 'api', link: 'guide/archives' },
+  { key: 'ai', link: 'guide/ai' },
   { key: 'privacy', link: 'guide/permissions' },
 ]
 

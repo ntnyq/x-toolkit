@@ -1,0 +1,116 @@
+import { parseHTML } from 'linkedom'
+import { expect, test, vi } from 'vitest'
+import { findExcerptRange, readDraft, readExcerpt } from '~/features/ai/draft'
+import {
+  EDITORS,
+  findToolbar,
+  readContext,
+  replaceDraft,
+} from '~/features/ai/editor'
+
+vi.mock('#imports', () => ({
+  browser: {},
+}))
+
+function setup(body = '', search = '', inside = '') {
+  const { document } = parseHTML(
+    `<html lang="ja"><body><textarea></textarea><div role="dialog" data-composer="v2">${body}<div data-compose-post-id="post-0"><textarea aria-autocomplete="list"></textarea>${inside}</div><div id="actions"><div data-truncated-list></div></div></div></body></html>`,
+  )
+
+  vi.stubGlobal('document', document)
+  vi.stubGlobal('location', new URL(`https://x.com/compose/post${search}`))
+
+  return {
+    document,
+    editor: document.querySelector<HTMLTextAreaElement>(EDITORS)!,
+  }
+}
+
+test('public composer discovery excludes unrelated fields and locates the shared toolbar', () => {
+  const { document, editor } = setup()
+
+  expect(document.querySelectorAll(EDITORS)).toHaveLength(1)
+  expect(findToolbar(editor)?.id).toBe('actions')
+  expect(readContext(editor, new Map()).composition).toBe('post')
+})
+
+test('textarea selection uses current value and preserves surrounding lines on repeated edits', () => {
+  const { document, editor } = setup()
+
+  editor.value = '🧩\n测试\nEnd'
+  Object.assign(editor, {
+    selectionStart: 3,
+    selectionEnd: 5,
+    setSelectionRange: vi.fn(),
+  })
+  const selection = readExcerpt(editor)!
+
+  expect(selection).toEqual({ prefix: '🧩\n', text: '测试', suffix: '\nEnd' })
+  const insert = vi.fn(() => {
+    editor.value = '🧩\nExample\nEnd'
+
+    return true
+  })
+
+  Object.assign(document, { execCommand: insert })
+  expect(
+    replaceDraft(editor, 'Example', findExcerptRange(editor, selection)),
+  ).toBe(true)
+  expect(editor.setSelectionRange).toHaveBeenCalledWith(3, 5)
+  expect(insert).toHaveBeenCalledWith('insertText', false, 'Example')
+  expect(readDraft(editor)).toBe(editor.value)
+  expect(findExcerptRange(editor, selection)).toEqual({ start: 3, end: 10 })
+  editor.value = 'Edited'
+  expect(findExcerptRange(editor, selection)).toBeUndefined()
+  editor.remove()
+  expect(replaceDraft(editor, 'Test')).toBe(false)
+})
+
+test('short untagged direct replies never inherit the interface or embedded post language', () => {
+  const { editor } = setup(
+    '<div dir="auto" class="whitespace-pre-wrap">lol</div><article><div dir="auto" class="whitespace-pre-wrap" lang="ko">인용</div></article>',
+    '?in_reply_to=123',
+  )
+
+  expect(readContext(editor, new Map())).toMatchObject({
+    composition: 'reply',
+    chain: [{ id: '123', text: 'lol', language: '' }],
+    quoted: '인용',
+  })
+})
+
+test('an embedded preview inside a composer row is the target of quote writing', () => {
+  const { editor } = setup(
+    '',
+    '',
+    '<article><div dir="auto" class="whitespace-pre-wrap" lang="ko">인용</div></article>',
+  )
+
+  expect(readContext(editor, new Map())).toMatchObject({
+    composition: 'quote',
+    chain: [{ id: '', text: '인용', language: 'ko' }],
+    quoted: '',
+  })
+})
+
+test('article text replaces short links and excludes style content and embedded previews', () => {
+  const { document, editor } = setup()
+  const article = document.createElement('article')
+
+  article.innerHTML =
+    '<div data-article-part="title">A study</div><div data-article-part="body"><style>.private{}</style><p>Visible</p></div><div data-slot="embedded-tweet-frame"><article><div class="font-article line-clamp-3" dir="auto">Other article</div></article></div>'
+  const body = article.querySelector('[data-article-part="body"]')!
+
+  Object.defineProperties(body, {
+    innerText: { value: 'Visible' },
+    getClientRects: { value: () => [{}] },
+  })
+  expect(readContext(editor, new Map(), article).chain[0]?.text).toBe(
+    'A study\n\nVisible',
+  )
+  article.innerHTML =
+    '<div dir="auto" class="font-article line-clamp-3">Title</div><div dir="auto" class="font-article line-clamp-2">Summary</div>'
+  expect(readContext(editor, new Map(), article).chain[0]?.text).toBe(
+    'Title\n\nSummary',
+  )
+})

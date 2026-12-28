@@ -1,5 +1,15 @@
 <script lang="ts" setup>
-import { Bookmark, Folder, Plus, Search, SlidersHorizontal } from '@lucide/vue'
+import {
+  Bookmark,
+  Film,
+  Folder,
+  ImageIcon,
+  Plus,
+  Radio,
+  Search,
+  SlidersHorizontal,
+  Video,
+} from '@lucide/vue'
 import * as v from 'valibot'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
@@ -55,6 +65,7 @@ import {
 import SavePanel from '~/features/bookmarks/SavePanel.vue'
 import { DOWNLOAD_STATE_LABELS } from '~/features/downloads/constants'
 import { GroupNameSchema } from '~/schemas/bookmarks/model'
+import { activeLocale } from '~/utils/language'
 import type { MediaLink } from '~/features/bookmarks/media'
 import type { Account, Group, StoredBookmark } from '~/schemas/bookmarks/model'
 
@@ -274,6 +285,16 @@ const BATCH_ACTIONS = ['join', 'leave', 'save'] as const
  * The detail drawer also permits local removal.
  */
 const DETAIL_ACTIONS = [...BATCH_ACTIONS, 'remove'] as const
+
+/**
+ * Icons paired with the localized labels in each bookmark row.
+ */
+const mediaIcons = {
+  photo: ImageIcon,
+  video: Video,
+  animated_gif: Film,
+  replay: Radio,
+}
 
 /**
  * Avoid any library access in private browsing.
@@ -650,6 +671,28 @@ async function apply() {
 }
 
 /**
+ * Keep the year for older posts and the full timestamp in the tooltip.
+ * @param time - Publication date from the captured post.
+ * @returns Localized short date and time or a placeholder for missing metadata.
+ */
+function formatPublishedTime(time?: string) {
+  if (!time) {
+    return '—'
+  }
+
+  const date = new Date(time)
+
+  return date.toLocaleString(activeLocale.value, {
+    year:
+      date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/**
  * Match local calendar display to the date input semantics.
  */
 function format(time?: number | string) {
@@ -1012,19 +1055,25 @@ onUnmounted(() => {
     </p>
     <div
       v-else
-      class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10"
+      class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:pt-7 sm:pb-10"
     >
       <div class="mb-3 flex flex-wrap items-center gap-3">
         <h2 class="text-2xl font-semibold">{{ i18n.t('bookmarks.title') }}</h2>
-        <Choice
-          @update:model-value="load"
+        <div
           v-if="owner && !busy"
-          :model-value="owner.viewerId"
-          :options="
-            Object.fromEntries(accounts.map(a => [a.viewerId, `@${a.handle}`]))
-          "
-          :label="i18n.t('notes.account')"
-        />
+          class="w-47 max-w-full"
+        >
+          <Choice
+            @update:model-value="load"
+            :model-value="owner.viewerId"
+            :options="
+              Object.fromEntries(
+                accounts.map(a => [a.viewerId, `@${a.handle}`]),
+              )
+            "
+            :label="i18n.t('notes.account')"
+          />
+        </div>
         <div class="flex flex-wrap gap-2 sm:ml-auto">
           <Button
             @click="start"
@@ -1047,11 +1096,17 @@ onUnmounted(() => {
         class="space-y-2 text-xs text-muted-foreground"
         role="status"
       >
-        <p v-if="owner">
-          @{{ owner.handle }} · {{ owner.viewerId }} ·
-          {{ i18n.t('bookmarks.all') }} {{ owner.count }} ·
-          {{ i18n.t('bookmarks.lastBackup') }}
-          {{ format(owner.backup) }}
+        <p
+          v-if="owner"
+          class="flex flex-wrap gap-x-6 gap-y-1"
+        >
+          <span>{{ i18n.t('bookmarks.accountId', [owner.viewerId]) }}</span>
+          <span>{{ i18n.t('bookmarks.total', [owner.count]) }}</span>
+          <span>{{
+            owner.backup
+              ? `${i18n.t('bookmarks.lastBackup')} ${format(owner.backup)}`
+              : i18n.t('bookmarks.noBackup')
+          }}</span>
         </p>
         <p v-if="last">
           {{ format(last.at) }} ·
@@ -1112,16 +1167,17 @@ onUnmounted(() => {
         v-if="owner"
         class="mt-6 grid min-w-0 gap-6 border-t pt-5 md:grid-cols-[13rem_minmax(0,1fr)]"
       >
-        <aside class="hidden space-y-1 md:block">
+        <aside
+          class="hidden space-y-1 md:block **:aria-pressed:bg-highlight **:aria-pressed:text-highlight-foreground **:aria-pressed:font-semibold"
+        >
           <Button
             @click="filterBy(state === 'all' ? '' : state)"
             v-for="state in STATES.slice(0, 4)"
             :key="state"
-            :variant="
+            :aria-pressed="
               (filters.state || 'all') === state && !filters.groups.length
-                ? 'secondary'
-                : 'ghost'
             "
+            variant="ghost"
             class="w-full justify-start"
             >{{ i18n.t(`bookmarks.${state}`) }}</Button
           >
@@ -1145,9 +1201,8 @@ onUnmounted(() => {
           >
             <Button
               @click="filterBy('', group.id)"
-              :variant="
-                filters.groups.includes(group.id) ? 'secondary' : 'ghost'
-              "
+              :aria-pressed="filters.groups.includes(group.id)"
+              variant="ghost"
               class="min-w-0 flex-1 justify-start"
               ><Folder /><span class="truncate">{{ group.name }}</span
               ><span class="ml-auto text-xs text-muted-foreground">{{
@@ -1165,16 +1220,18 @@ onUnmounted(() => {
           </div>
         </aside>
         <section class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="relative min-w-40 flex-1">
+          <div
+            class="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_9rem]"
+          >
+            <div class="relative col-span-2 min-w-0 sm:col-span-1">
               <Search
                 class="absolute top-2.5 left-3 size-4 text-muted-foreground"
               /><Input
                 v-model="search"
-                :placeholder="i18n.t('browsingHistory.search')"
-                :aria-label="i18n.t('browsingHistory.search')"
+                :placeholder="i18n.t('bookmarks.search')"
+                :aria-label="i18n.t('bookmarks.search')"
                 type="search"
-                class="pl-9"
+                class="pl-9 text-ellipsis"
               />
             </div>
             <Button
@@ -1226,9 +1283,9 @@ onUnmounted(() => {
               variant="link"
               >{{ i18n.t('bookmarks.selectAll', [ids.length]) }}</Button
             >
-            <span class="ml-auto tabular-nums"
-              >{{ i18n.t('bookmarks.filtered') }} · {{ ids.length }}</span
-            >
+            <span class="ml-auto tabular-nums">{{
+              i18n.t('bookmarks.results', [ids.length])
+            }}</span>
           </div>
           <div
             v-if="!rows.length"
@@ -1260,15 +1317,18 @@ onUnmounted(() => {
               type="button"
               class="min-w-0 flex-1 space-y-2 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span class="flex flex-wrap items-baseline gap-2"
+              <span
+                class="flex w-full flex-wrap items-baseline gap-2 wrap-anywhere"
                 ><strong>{{ row.name || `@${row.author}` }}</strong
                 ><span
                   v-if="row.name"
                   class="text-muted-foreground"
                   >@{{ row.author }}</span
-                ><span class="text-xs text-muted-foreground">{{
-                  format(row.createdAt)
-                }}</span></span
+                ><span
+                  :title="format(row.createdAt)"
+                  class="ml-auto text-xs text-muted-foreground"
+                  >{{ formatPublishedTime(row.createdAt) }}</span
+                ></span
               >
               <span
                 class="line-clamp-3 leading-relaxed whitespace-pre-wrap wrap-anywhere"
@@ -1297,7 +1357,12 @@ onUnmounted(() => {
                 <span
                   v-for="kind in getKinds(row)"
                   :key="kind"
-                  >{{ i18n.t(`archive.${kind}`) }}
+                  class="inline-flex items-center gap-1.25"
+                  ><component
+                    :is="mediaIcons[kind]"
+                    class="size-3.75"
+                    aria-hidden="true"
+                  />{{ i18n.t(`archive.${kind}`) }}
                   {{
                     row.media.filter(item => item.kind === kind).length
                   }}</span

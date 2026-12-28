@@ -8,6 +8,7 @@ import { MEDIA_CAPTURE_CHANNEL, X_MATCHES } from '~/constants/video'
 import { AD_CHANNEL } from '~/features/ad-stats/bridge'
 import { AD_STATS_KEY } from '~/features/ad-stats/model'
 import { AdTimelineSchema } from '~/features/ad-stats/signals'
+import { observeEditors } from '~/features/ai/editor'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
 import { observeBookmarks } from '~/features/bookmarks/bridge'
@@ -187,6 +188,13 @@ export default defineContentScript({
       observeRelationships(ctx, readingSettings),
     )!
     const cache = scope.run(() => createReaderCache(ctx, readingSettings))!
+
+    observeEditors(
+      ctx,
+      cache.posts,
+      () => viewer?.()?.handle,
+      cache.assistantEnabled,
+    )
     const { identities, add } = observeTimelineIdentities(ctx, refreshTimeline)
 
     scope.run(() => {

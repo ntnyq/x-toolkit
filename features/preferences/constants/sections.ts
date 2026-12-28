@@ -10,6 +10,7 @@ export const PREFERENCE_SECTIONS = [
   { icon: 'bookmark', id: 'bookmarks', label: 'bookmarks.settings' },
   { icon: 'history', id: 'browsing-history', label: 'browsingHistory.title' },
   { icon: 'settings', id: 'interface-cleanup', label: 'cleanup.title' },
+  { icon: 'book', id: 'ai', label: 'ai.title' },
   { icon: 'palette', id: 'appearance', label: 'theme.title' },
   { icon: 'help', id: 'help', label: 'guide.title' },
   { icon: 'info', id: 'about', label: 'about.title' },

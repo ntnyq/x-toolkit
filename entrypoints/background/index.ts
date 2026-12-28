@@ -1,6 +1,7 @@
 import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
+import { registerAiService } from '~/features/ai/service'
 import { createArchiveManager } from '~/features/archive/utils/archiveManager'
 import {
   expireSources,
@@ -168,6 +169,7 @@ function resolveFileRetry(
  * Registers extension lifecycle handlers and dispatches validated download messages to their task owners.
  */
 export default defineBackground(() => {
+  registerAiService()
   const expiryAlarm = 'expire-browsing-history'
 
   function expireHistory() {

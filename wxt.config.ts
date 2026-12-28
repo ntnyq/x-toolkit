@@ -49,9 +49,16 @@ export default defineConfig({
               // Firefox for Android added data collection declarations in 142.
               gecko_android: { strict_min_version: '142.0' },
               gecko: {
-                data_collection_permissions: { required: ['none'] },
                 id: 'x-toolkit@ntnyq',
                 strict_min_version: '140.0',
+                data_collection_permissions: {
+                  required: ['none'],
+                  optional: [
+                    'websiteContent',
+                    'personalCommunications',
+                    'authenticationInfo',
+                  ],
+                },
               },
             },
           }
@@ -70,6 +77,11 @@ export default defineConfig({
         },
       },
       optional_host_permissions: [
+        // Request only the configured AI host when the user saves a provider.
+        'https://*/*',
+        'http://localhost/*',
+        'http://127.0.0.1/*',
+        'http://[::1]/*',
         ...REPLAY_HOST_PERMISSIONS,
         'https://pbs.twimg.com/*',
         'https://api.x.com/*',
@@ -96,10 +108,22 @@ export default defineConfig({
       optimizeDeps: {
         // https://github.com/vitejs/vite/discussions/13306
         entries: ['**/entrypoints/**/*.html'],
+        exclude: ['twitter-text'],
       },
 
       plugins: [
         localeCatalog(),
+        {
+          enforce: 'pre',
+          // Firefox rejects core-js 2's Function constructor in isolated scripts.
+          // Every supported browser implements the ES2017 APIs used by twitter-text.
+          name: 'twitter-text-native-builtins',
+          transform(code, id) {
+            if (id.includes('/twitter-text/dist/esm/')) {
+              return code.replace(/^import "core-js\/modules\/[^"]+";$/gm, '')
+            }
+          },
+        },
         tailwindcss(),
         vueComponents({
           dirs: [resolveProjectPath('components')],

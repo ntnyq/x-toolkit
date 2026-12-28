@@ -34,6 +34,7 @@ After installing or updating, **reload any open X pages**.
 
 ## ✨ Features
 
+- 💬 **[AI reply assistant](https://x-toolkit-docs.ntnyq.dev/guide/ai)** — Write in your own language and preview a natural reply in the language of the post. Translate posts and summarize conversations from the post menu.
 - 🕘 **Browsing history** — Opt in per X account to search viewed posts locally, check download progress and select remaining media.
 - 🖼️ **Original images** — Save photos, article illustrations and video covers.
 - 🎬 **Video quality** — Compare MP4 and HLS by resolution and bitrate. Save animations as GIF or MP4.

@@ -14,6 +14,7 @@ import {
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
+import AiSettings from '~/features/ai/AiSettings.vue'
 import BookmarkSettings from '~/features/bookmarks/BookmarkSettings.vue'
 import { parseNoteSource } from '~/features/notes/model'
 import NoteSettings from '~/features/notes/NoteSettings.vue'
@@ -147,6 +148,7 @@ function changeSection(value: unknown) {
       >
         <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
+        <AiSettings v-if="section.id === 'ai'" />
         <PlayerSettings v-if="section.id === 'player'" />
         <RelationshipSettings v-if="section.id === 'relationships'" />
         <NoteSettings

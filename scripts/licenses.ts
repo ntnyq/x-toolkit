@@ -4,12 +4,13 @@ import { dirname, join } from 'node:path'
 import type { ResolvedPublicFile } from 'wxt'
 
 /**
- * Builds extension notices from the installed media packages.
+ * Builds extension notices from the installed media and text packages.
  *
  * @returns Public assets with source links matching the installed media-remux version.
  */
 export function buildLicenseAssets(): ResolvedPublicFile[] {
   const require = createRequire(import.meta.url)
+  const textDir = dirname(require.resolve('twitter-text/package.json'))
   const gifkitDir = dirname(require.resolve('@ntnyq/gifkit/package.json'))
   const remuxManifest = require.resolve('media-remux/package.json')
   const remuxDir = dirname(remuxManifest)
@@ -24,6 +25,10 @@ export function buildLicenseAssets(): ResolvedPublicFile[] {
   ].map(file => readFileSync(join(remuxDir, file), 'utf8').trimEnd())
 
   return [
+    {
+      relativeDest: 'licenses/twitter-text.txt',
+      absoluteSrc: join(textDir, 'LICENSE'),
+    },
     {
       relativeDest: 'licenses/gifkit.txt',
       absoluteSrc: join(gifkitDir, 'LICENSE'),

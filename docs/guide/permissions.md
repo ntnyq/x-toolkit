@@ -31,6 +31,10 @@ Detected media stays in the current page's memory, limited to 250 posts. Local s
 
 Browsing history is off by default. Enable it for a confirmed X account under Settings → Browsing history. The clock button opens your local timeline. You can search up to 10,000 entries per account, choose a 7, 30 or 90 day retention period, and clear visits separately from downloads. Excerpts and manual playback markers are optional. The extension does not request the browser history permission.
 
+## [AI reply assistant](./ai.md)
+
+Off by default. Explicit requests send selected text, writing preferences and configured authentication directly to your provider. Remote endpoints require HTTPS. HTTP is allowed only on loopback. Extension storage keeps preferences, recent language choices and aggregate usage locally. Session keys expire when the browser session ends. Persistent keys are readable on this device. Delete a provider and save to clear its credentials. Drafts and results stay in editor memory. Provider retention and pricing depend on your agreement. You can require confirmation before each generation, disable local usage tracking by model, and clear usage and recent languages.
+
 ## [Post links](./reading.md#share-links)
 
 X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.

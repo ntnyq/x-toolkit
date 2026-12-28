@@ -11,6 +11,7 @@ overrides:
 patchedDependencies:
   '@zip.js/zip.js@2.28.1': patches/@zip.js__zip.js@2.28.1.patch
 allowBuilds:
+  core-js: false
   esbuild: true
   sharp: true
   spawn-sync: true

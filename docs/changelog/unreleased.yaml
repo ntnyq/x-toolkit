@@ -502,3 +502,50 @@ changes:
       - features/bookmarks/backup.ts
       - features/bookmarks/media.ts
     commits: []
+  - id: ai-reply-assistant
+    type: changelog.feature
+    messages:
+      en: Connect your own AI provider to draft replies in the language of the post, translate posts or summarize conversations. Review each suggestion before posting manually.
+      zh_CN: 连接自选的 AI 服务商，按原帖语言起草回复、翻译帖子或总结对话。核对候选回复后手动发布。
+      zh_TW: 連接自選的 AI 服務商，依原帖語言草擬回覆、翻譯貼文或摘要對話。核對候選回覆後手動發佈。
+      ja: 自分で選んだ AI プロバイダーに接続して、元のポストの言語で返信を作成したり、ポストの翻訳や会話の要約ができます。返信候補を確認してから手動で投稿します。
+      ko: 선택한 AI 제공업체에 연결해 원문 언어로 답글을 작성하거나 게시물을 번역하고 대화를 요약하세요. 답글 후보를 검토한 뒤 직접 게시할 수 있습니다.
+    paths:
+      - features/ai/Assistant.vue
+      - features/ai/AiSettings.vue
+      - features/ai/service.ts
+    commits: []
+  - id: bookmark-library-layout
+    type: changelog.improvement
+    messages:
+      en: Search, filter and sort bookmarks in one row on wide screens. The list highlights selected groups and shows media icons and right-aligned publication times.
+      zh_CN: 宽屏下可在同一行搜索、筛选和排序书签。选中的分组会高亮显示，书签列表增加媒体图标，发布时间靠右对齐。
+      zh_TW: 寬螢幕下可在同一列搜尋、篩選和排序書籤。選取的群組會醒目顯示，書籤清單新增媒體圖示，發佈時間靠右對齊。
+      ja: 画面が広い場合はブックマークの検索、絞り込み、並べ替えが横一列に並びます。選択中のグループが強調され、一覧にはメディアのアイコンと右揃えの投稿日時が表示されます。
+      ko: 넓은 화면에서 북마크 검색, 필터, 정렬을 한 줄에 배치했습니다. 선택한 그룹을 강조하고 목록에 미디어 아이콘과 오른쪽 정렬된 게시 시간을 표시합니다.
+    paths:
+      - entrypoints/bookmark-library/App.vue
+    commits: []
+  - id: ai-reply-preferences
+    type: changelog.improvement
+    messages:
+      en: Check the selected model and set up a provider at the top of the AI assistant settings. Five collapsible sections summarize your reply preferences.
+      zh_CN: 在 AI 回复助手设置顶部连接服务商并查看模型配置状态。回复偏好分为五个可折叠的分组，收起后仍可查看设置摘要。
+      zh_TW: 在 AI 回覆助手設定頂端連接服務商並查看模型設定狀態。回覆偏好分為五個可摺疊的群組，收合後仍可查看設定摘要。
+      ja: AI 返信アシスタントの設定画面上部で、プロバイダーの接続とモデルの確認ができます。返信の設定は 5 つに分かれ、折りたたんでも設定の概要を確認できます。
+      ko: AI 답글 도우미 설정 상단에서 제공업체를 연결하고 모델 설정 상태를 확인하세요. 답글 설정은 다섯 그룹으로 나뉘며 접어도 설정 요약을 볼 수 있습니다.
+    paths:
+      - features/ai/AiSettings.vue
+      - features/ai/PreferenceGroup.vue
+    commits: []
+  - id: private-note-example
+    type: changelog.improvement
+    messages:
+      en: When you have no private notes yet, an example account shows where to find the notebook icon. Open follow relationships to choose an account from your synced list.
+      zh_CN: 尚无私人备注时，可通过示例账号查看笔记本图标的位置，也可点击「打开关注关系」从已同步的关注名单中选择账号。
+      zh_TW: 尚無私人備註時，可透過範例帳號查看筆記本圖示的位置，也可點選「開啟追蹤關係」從已同步的追蹤名單中選擇帳號。
+      ja: 個人メモがまだない場合は、アカウントの例でノートのアイコンの位置を確認できます。「フォロー関係を開く」から同期済みのフォローリストでアカウントを選べます。
+      ko: 개인 메모가 없을 때 예시 계정에서 노트 아이콘의 위치를 확인할 수 있습니다. ‘팔로우 관계 열기’를 눌러 동기화한 목록에서 계정을 선택하세요.
+    paths:
+      - features/notes/NoteSettings.vue
+    commits: []

@@ -374,21 +374,46 @@ onMounted(() => {
     </template>
     <div
       v-else
-      class="grid gap-3 justify-items-center py-10 px-4 text-center rounded-xl border"
+      class="rounded-xl border p-4 sm:px-7.5 sm:py-7"
     >
-      <NotebookPen class="size-7 text-muted-foreground" />
-      <p class="font-medium">{{ i18n.t('notes.empty') }}</p>
-      <p class="max-w-md text-muted-foreground leading-relaxed">
-        {{ i18n.t('notes.start') }}
-      </p>
-      <Button
-        variant="outline"
-        size="sm"
-        as-child
-        ><a href="#relationships">{{
-          i18n.t('relationships.title')
-        }}</a></Button
+      <h3 class="text-lg/6.5 font-semibold">
+        {{ i18n.t('notes.empty') }}
+      </h3>
+      <p class="mt-2.5 text-muted-foreground">{{ i18n.t('notes.start') }}</p>
+      <div
+        class="mt-5.5 flex flex-wrap items-center gap-3 rounded-xl bg-[light-dark(#f5f8fa,#16181c)] p-4 sm:px-6 sm:py-6.25"
       >
+        <span
+          aria-hidden="true"
+          class="grid size-10.5 place-items-center rounded-full bg-[#cde6f8] text-[17px] text-[#164f76]"
+          >林</span
+        >
+        <strong>林川</strong
+        ><span class="text-muted-foreground">@haru_film</span>
+        <span
+          class="flex items-center gap-3 font-medium text-highlight-foreground"
+        >
+          <span
+            class="grid size-8.5 place-items-center rounded-full bg-highlight"
+            ><NotebookPen class="size-4.5"
+          /></span>
+          <span class="h-px w-11 bg-[#4489bf]" />{{ i18n.t('notes.entry') }}
+        </span>
+        <span class="ml-auto text-xs text-muted-foreground">{{
+          i18n.t('notes.example')
+        }}</span>
+      </div>
+      <div class="mt-6.5 flex flex-wrap items-center justify-between gap-3">
+        <span>{{ i18n.t('notes.fromFollowing') }}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          as-child
+          ><a href="#relationships">{{
+            i18n.t('notes.openRelationships')
+          }}</a></Button
+        >
+      </div>
     </div>
     <NoteEditor
       @close="closeEditor"

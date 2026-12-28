@@ -46,9 +46,14 @@
   "name": "X Toolkit",
   "privacy": "Privacy policy",
   "questions": {
+    "ai": {
+      "label": "AI reply assistant",
+      "text": "Off by default. Explicit requests send selected text, writing preferences and configured authentication directly to your provider. Remote endpoints require HTTPS. HTTP is allowed only on loopback. Extension storage keeps preferences, recent language choices and aggregate usage locally. Session keys expire when the browser session ends. Persistent keys are readable on this device. Delete a provider and save to clear its credentials. Drafts and results stay in editor memory. Provider retention and pricing depend on your agreement. You can require confirmation before each generation, disable local usage tracking by model, and clear usage and recent languages.",
+      "title": "AI reply assistant"
+    },
     "api": {
       "label": "Profile archives",
-      "text": "No key is needed to download media or collect posts as you browse. Only the optional X API archive mode requires your own credentials and may incur fees from X.",
+      "text": "Regular downloads need no key. Optional X API features use your X credentials. AI requests use your own service and may cost money. Local models can work without a key.",
       "title": "Do I need an API key?"
     },
     "browsers": {
@@ -82,6 +87,10 @@
   "tagline": "Download media, customize video playback and the X layout, find past posts and archive profiles. Free and open source.",
   "title": "Make {x} work better for you",
   "tools": {
+    "ai": {
+      "text": "Draft in your language and preview replies in the post’s language.",
+      "title": "AI reply assistant"
+    },
     "archives": {
       "text": "Filter posts by date or media type and browse the index offline.",
       "title": "Profile archives"

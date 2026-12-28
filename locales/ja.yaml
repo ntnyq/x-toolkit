@@ -77,6 +77,165 @@ adStats:
   unparsed: 投稿を取得できなかった応答
   until: オレンジ色の枠が広告です。$1 に非表示を再開します。
   userEntries: ユーザー項目（TimelineUser）
+ai:
+  abbreviations: 略語
+  account: X アカウント
+  add: 追加
+  addProvider: プロバイダーを追加
+  address: HTTPS またはローカル HTTP を使用してください。
+  adjustment: この候補をどう変えますか？
+  advanced: 詳細設定
+  allAccounts: すべての X アカウント
+  auto: 投稿に合わせる
+  avoid: 使用しない
+  backup: 予備モデル ID
+  balance: 残高を確認してください。
+  brief: 短く
+  cancel: キャンセル
+  casual: カジュアル
+  catalogUnavailable: サーバーは応答しましたがモデル一覧を取得できません。API のベース URL を確認するか、モデル ID を手動で追加して生成をテストしてください。
+  changed: 下書きが変更されました。置換前に確認してください。
+  clearData: 利用集計と最近の言語を消去
+  cleared: 消去しました
+  confirmEach: 毎回送信先を確認
+  connect: 接続テストとモデル取得
+  connectOnly: 接続のみテスト
+  connected: 接続しました
+  connection: プロバイダーに接続
+  context: 文脈
+  conversation: 会話
+  copied: コピーしました
+  copy: コピー
+  count: 候補数
+  custom: カスタム
+  defaults: 既定にする
+  differences: 意味の違い
+  disclosure: 生成時に入力内容、選択した文脈、表現の設定がプロバイダーに送信され、料金が発生する場合があります。返信を確認して手動で投稿してください。
+  draft: 下書き
+  empty: 無効な応答です。再試行してください。
+  enabled: 有効にする
+  expired: タイムアウトしました。再試行してください。
+  failed: 編集できません。手動でコピーしてください。
+  fallback: 予備の言語
+  favorite: お気に入り
+  favorites: よく使う言語コード（順番）
+  firstModel: 最初の利用可能なモデル
+  fixed: 固定訳
+  forget: 同意をリセット
+  formal: より正式に
+  formality: 丁寧さ
+  friendly: 丁寧
+  general: 全アカウント
+  generate: 生成
+  generation: 生成方法
+  generationSummary: $1・返信候補 $2 件
+  glossary: 用語集 · 1 行ずつ原文維持・固定訳・優先訳を指定
+  headers: ヘッダー (JSON)
+  hidden: 非表示
+  humorous: ユーモラス
+  idioms: 慣用句
+  incomplete: 空の用語を入力または削除してください。
+  input: 入力のみ
+  instruction: 追加指示
+  keep: 入力言語のまま
+  key: API キーを確認してください。
+  keySummary: $1 で返信を生成
+  keysAndTemplate: ショートカットとテンプレート
+  keysOff: ショートカットは無効です
+  language: 出力言語
+  length: 長さ（既定は入力に合わせる）
+  limit: 出力上限を増やしてください。
+  lines: 改行を維持
+  literal: 忠実な翻訳
+  local: 端末に保存 · 端末上で閲覧可能
+  localDenied: ローカルサービスがアクセスを拒否しました（403）。認証と許可するオリジンを確認してください。Ollama では次のオリジンを OLLAMA_ORIGINS に追加して再起動してください。
+  localOffline: ローカルサーバーを起動してアドレスを確認してください。
+  lowercase: 小文字優先
+  match: 投稿の口調
+  meaning: 解説
+  missing: 投稿本文なし
+  model: 利用可能なモデルを選択
+  moderate: 控えめ
+  more: その他の調整
+  name: 表示名
+  natural: 自然
+  network: 接続先と接続状態を確認してください。
+  neutral: 標準
+  next: 次の候補
+  noDash: ダッシュを避ける
+  noEmoji: 絵文字なし
+  noIntro: 定型の挨拶を省略
+  noModel: モデル未設定
+  noSlang: スラングなし
+  none: キーなし
+  off: 無効
+  omit: 空欄ではモデルの既定値を使います。Anthropic はトークン上限が必要です。
+  on: 有効
+  overLimit: 上限を超えています。短くしてください。
+  params: リクエスト設定 (JSON) · モデル対応を確認
+  partial: 候補が不足しています。再生成してください。
+  path: 生成パス
+  permission: 再保存してアクセスを許可してください。
+  post: 返信先
+  postOnly: 現在のポストのみ
+  preferences: 返信の設定
+  preferred: 優先訳
+  preserve: 原文を維持
+  preview: リクエストプレビュー
+  previous: 前の候補
+  privacy: 入力、選択した文脈、表現設定をこのサービスに直接送信します。料金が発生する場合があります。確認してから手動で投稿してください。
+  privacySummary: 送信前の確認、最近使った言語、使用履歴
+  privacyTitle: プライバシーとデータ
+  privacyUsage: プライバシーと使用量
+  professional: 専門的
+  profile: 表現プロフィール
+  profileError: プロフィール名は重複しないようにしてください。
+  providers: プロバイダーとモデル
+  quick: 即時置換（候補 1 件）
+  quote: 引用投稿
+  rate: しばらくしてから再試行してください。
+  recent: 最近使用
+  regenerate: 再生成
+  region: 地域・敬語
+  remember: 最近の言語を記憶
+  remove: 削除
+  rephrase: 言い換える
+  replace: 置換
+  reset: 既定に戻す
+  restore: 元に戻す
+  restrained: 熱意を抑える
+  retention: 下書きと結果はエディター内だけに保持します。端末に保存した認証情報は読み取り可能です。セッションの認証情報は終了時に消去します。
+  retry: 1 回再試行
+  retryNow: 再試行
+  save: 保存
+  saved: 保存しました
+  scope: 対象アカウント
+  search: 言語を検索または入力
+  session: ブラウザーセッションのみ
+  setupHint: プロバイダーを追加し、API 情報を入力してモデルを選択します。有効にする前にテストしてください。
+  shortcutConflict: 重複しないキーを指定してください。生成には Alt が必要です。Ctrl と Command は X 用です。
+  shortcuts: ショートカット
+  showKey: キーを表示
+  slang: スラング
+  stream: ストリーミング
+  style: 文体
+  summary: 読み込み済み会話を要約
+  tactful: 婉曲
+  template: プロンプトテンプレート
+  term: 原語
+  terms: 専門用語を維持
+  test: 生成テスト
+  timeout: タイムアウト（秒）
+  title: AI 返信アシスタント
+  tone: 口調
+  tooLarge: 投稿数を減らすか下書きを短くしてください。
+  track: モデル別の生成回数とトークン数を集計
+  translate: 翻訳と解説
+  translation: 指定する表現
+  usage: ローカルの要求数 / 報告トークン数
+  vocabulary: 個人用語集
+  writing: 言語と表現
+  writingSummary: $1・$2
 archive:
   account: '@$1 のプロフィールを保存'
   all: 取得可能なすべて
@@ -231,6 +390,7 @@ archive:
   waiting: 待機中
   windows: 完了した期間
 bookmarks:
+  accountId: アカウント ID $1
   again: 保存済みも再ダウンロード
   all: すべてのブックマーク
   asc: 古い投稿順
@@ -272,6 +432,7 @@ bookmarks:
   merge: 新規 $1 · 補完 $2 · 重複 $3 · 競合 $4
   mismatch: X のアカウントが変更されたか、選択したアカウントと異なります。
   new: 前回の新規分
+  noBackup: 全件バックアップ未実施
   noText: 本文なし
   none: 本文未取得
   overflow: 12 組を超えるため既存の分類を保持します。
@@ -288,8 +449,10 @@ bookmarks:
   replace: バックアップの本文に置換
   restore: 復元
   result: 待機 $1 · 失敗 $2 · スキップ $3
+  results: 全 $1 件
   save: 一括保存
   saved: すべて保存済み
+  search: 本文、投稿者、ドメイン、グループ、ポスト ID またはリンクを検索
   seen: 最終確認
   selectAll: 全 $1 件を選択
   selected: $1 件選択
@@ -300,6 +463,7 @@ bookmarks:
   summary: 要約のみ
   text: テキストのみ
   title: ブックマーク管理
+  total: ブックマーク $1 件
   unavailable: 今回取得できませんでした
   ungrouped: 未分類
   waiting: X タブに戻って続行
@@ -924,13 +1088,17 @@ notes:
   confirm: '@$1 のメモをグループ情報ごと削除しますか？'
   conflict: 別のタブでメモが変更されました。下書きをコピーして開き直してください。
   delete: 削除
-  empty: 個人メモはまだありません
+  empty: 最初の非公開メモを追加
+  entry: メモを開く
+  example: 例
+  fromFollowing: 同期済みのフォローリストからもアカウントを選べます。
   groups: グループ
   groupsHint: カンマで区切って入力
   identity: 相手の肩書きや関係
   identityHint: 例：オープンソースの開発者
   limits: グループは $1 個まで、名前は各 $2 文字以内です。
   open: '@$1 の個人メモ'
+  openRelationships: フォロー関係を開く
   owner: '@$1 用にこの端末に保存します。いずれかの項目を入力してください。'
   privacy: メモはこのブラウザープロファイル内にのみ保存され、このプロファイルの利用者が閲覧できます。
   readError: メモを読み込めませんでした。
@@ -938,7 +1106,7 @@ notes:
   reasonHint: 何がきっかけでフォローしましたか？
   save: 保存
   search: ユーザー名、肩書き、理由、グループを検索
-  start: タイムライン、プロフィール、ユーザーにカーソルを合わせると表示されるカードで、ノートのアイコンを選ぶと個人メモの確認と編集ができます。同期済みのフォローリストからも追加できます。
+  start: X のタイムライン、プロフィール、ホバーカードで、アカウントの横にあるノートのアイコンを選択します。
   title: 個人メモ
   unavailable: アカウントを確認できませんでした。通常のウィンドウでログインし、プロフィールを再読み込みしてからお試しください。
   writeError: メモを更新できませんでした。もう一度お試しください。

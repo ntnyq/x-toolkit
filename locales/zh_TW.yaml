@@ -77,6 +77,165 @@ adStats:
   unparsed: 未解析到貼文
   until: 橙框標示辨識出的廣告，$1 自動恢復隱藏。
   userEntries: 使用者項目（TimelineUser）
+ai:
+  abbreviations: 縮寫
+  account: X 帳號
+  add: 新增
+  addProvider: 新增服務商
+  address: 請使用 HTTPS 或本機回送 HTTP 位址。
+  adjustment: 想如何調整這則候選回覆？
+  advanced: 進階設定
+  allAccounts: 所有 X 帳號
+  auto: 跟隨原帖
+  avoid: 避免使用
+  backup: 備用模型 ID
+  balance: 請檢查帳戶餘額。
+  brief: 更簡短
+  cancel: 取消
+  casual: 輕鬆隨意
+  catalogUnavailable: 伺服器已回應，模型清單無法使用。請檢查 API 根網址，或手動加入模型 ID 後測試產生內容。
+  changed: 草稿已變更，請確認後再取代。
+  clearData: 清除用量記錄與最近使用的語言
+  cleared: 已清除
+  confirmEach: 每次產生前確認傳送目的地
+  connect: 測試連線並取得模型
+  connectOnly: 單獨測試連線
+  connected: 連線成功
+  connection: 連接服務商
+  context: 上下文
+  conversation: 對話上下文
+  copied: 已複製
+  copy: 複製
+  count: 候選數量
+  custom: 自訂
+  defaults: 設為預設值
+  differences: 含義差異
+  disclosure: 產生回覆時，服務商會收到輸入內容、所選上下文和表達偏好，可能產生費用。請核對回覆後手動發佈。
+  draft: 你的草稿
+  empty: 回覆為空或格式異常，請重試。
+  enabled: 啟用
+  expired: 請求逾時，請重試。
+  failed: 寫入失敗，請手動複製。
+  fallback: 備用語言
+  favorite: 收藏
+  favorites: 依序填入常用語言代碼
+  firstModel: 首個可用模型
+  fixed: 固定翻譯
+  forget: 重設傳送確認
+  formal: 更正式
+  formality: 正式程度
+  friendly: 友好禮貌
+  general: 所有帳號
+  generate: 產生
+  generation: 產生方式
+  generationSummary: $1，產生 $2 則候選回覆
+  glossary: 術語表 · 每行一條，註明保留原文、固定翻譯或優先譯法
+  headers: 請求標頭（JSON）
+  hidden: 隱藏
+  humorous: 幽默風趣
+  idioms: 慣用語
+  incomplete: 請補齊或刪除空白術語。
+  input: 僅輸入內容
+  instruction: 補充要求
+  keep: 保留輸入語言
+  key: 請檢查 API Key。
+  keySummary: 使用 $1 產生回覆
+  keysAndTemplate: 快速鍵與範本
+  keysOff: 快速鍵已停用
+  language: 目標語言
+  length: 長度（預設跟隨輸入）
+  limit: 請提高輸出 Token 上限。
+  lines: 保留換行
+  literal: 忠實翻譯
+  local: 本機儲存 · 本機使用者可讀取
+  localDenied: 本機服務拒絕存取（403）。請檢查驗證設定和允許的來源。使用 Ollama 時，將以下來源加入 OLLAMA_ORIGINS 並重新啟動服務。
+  localOffline: 請啟動本機模型服務並檢查位址。
+  lowercase: 優先小寫
+  match: 跟隨原帖語氣
+  meaning: 釋義
+  missing: 未取得原帖內文
+  model: 選擇可用模型
+  moderate: 適度使用
+  more: 更多調整
+  name: 顯示名稱
+  natural: 自然道地
+  network: 請檢查服務位址與連線狀態。
+  neutral: 通用
+  next: 下一則候選
+  noDash: 避免破折號
+  noEmoji: 移除表情
+  noIntro: 避免制式開場
+  noModel: 尚未設定模型
+  noSlang: 避免俚語
+  none: 無需金鑰
+  off: 未啟用
+  omit: 留空溫度或 Token 上限可使用模型預設值。Anthropic 需要指定上限。
+  on: 已啟用
+  overLimit: 超出長度限制，請縮短後發佈。
+  params: 請求參數（JSON），請檢查模型相容性
+  partial: 傳回的候選數量不足，可重新產生。
+  path: 產生請求路徑
+  permission: 請重新儲存服務商並授權。
+  post: 目前貼文
+  postOnly: 僅傳送目前貼文
+  preferences: 回覆偏好
+  preferred: 優先譯法
+  preserve: 保留原有
+  preview: 請求預覽
+  previous: 上一則候選
+  privacy: 產生時會將輸入、所選上下文與表達偏好直接傳送至此服務商，可能產生費用。請確認後手動發佈。
+  privacySummary: 傳送前確認、最近使用的語言和用量紀錄
+  privacyTitle: 隱私與資料
+  privacyUsage: 隱私與用量
+  professional: 專業嚴謹
+  profile: 表達檔案
+  profileError: 請為每份檔案填寫不同名稱。
+  providers: 服務商與模型
+  quick: 快速取代（單一候選）
+  quote: 引用貼文
+  rate: 請求受限，請稍後重試。
+  recent: 最近使用
+  regenerate: 重新產生
+  region: 地區或語體
+  remember: 記住最近使用的目標語言
+  remove: 刪除
+  rephrase: 換個說法
+  replace: 取代
+  reset: 還原預設值
+  restore: 還原原文
+  restrained: 避免過度熱情
+  retention: 助手只在目前編輯器記憶體保留草稿與結果。本機憑證可在本機讀取，工作階段結束時清除暫存憑證。
+  retry: 重試一次
+  retryNow: 重試
+  save: 儲存
+  saved: 已儲存
+  scope: 適用帳號
+  search: 搜尋或輸入語言
+  session: 僅目前瀏覽器工作階段
+  setupHint: 新增服務商後，填寫 API 資訊並選擇模型。建議先測試，再啟用助手。
+  shortcutConflict: 請使用不同的快捷鍵。產生需包含 Alt，Ctrl 與 Command 保留給 X。
+  shortcuts: 快捷鍵
+  showKey: 顯示金鑰
+  slang: 網路俚語
+  stream: 串流輸出
+  style: 表達風格
+  summary: 摘要已載入的對話
+  tactful: 委婉表達
+  template: 提示詞範本
+  term: 原始詞語
+  terms: 保留術語
+  test: 測試生成
+  timeout: 逾時（秒）
+  title: AI 回覆助手
+  tone: 語氣
+  tooLarge: 請求過長，請減少所選貼文或縮短草稿。
+  track: 依模型統計完成的產生次數與回報的 Token 數
+  translate: 翻譯並解釋
+  translation: 期望表達
+  usage: 本機請求數 / 服務商回報的 Token 數
+  vocabulary: 個人術語表
+  writing: 語言與表達
+  writingSummary: $1，預設使用$2的表達
 archive:
   account: 封存 @$1 的個人檔案
   all: 所有可取得的結果
@@ -231,6 +390,7 @@ archive:
   waiting: 等待中
   windows: 已完成區間
 bookmarks:
+  accountId: 帳號 ID $1
   again: 重新下載已儲存項目
   all: 所有書籤
   asc: 最早發佈
@@ -272,6 +432,7 @@ bookmarks:
   merge: 新增 $1 · 補全 $2 · 重複 $3 · 衝突 $4
   mismatch: X 登入帳號已切換或與所選帳號不符。
   new: 本次新增
+  noBackup: 尚未完整備份
   noText: 無內文
   none: 未取得內文
   overflow: 超過 12 組，保留本機群組。
@@ -288,8 +449,10 @@ bookmarks:
   replace: 以備份內文取代本機內文
   restore: 還原備份
   result: 已排入 $1 · 失敗 $2 · 略過 $3
+  results: 共 $1 則
   save: 批次儲存
   saved: 媒體全部儲存
+  search: 搜尋內文、作者、網域、群組、貼文 ID 或連結
   seen: 上次看到
   selectAll: 選取所有 $1 筆結果
   selected: 已選 $1 筆
@@ -300,6 +463,7 @@ bookmarks:
   summary: 僅有摘要
   text: 純文字
   title: 書籤庫
+  total: 共 $1 則書籤
   unavailable: 本次無法讀取
   ungrouped: 未分組
   waiting: 返回 X 分頁繼續
@@ -924,13 +1088,17 @@ notes:
   confirm: 確定要刪除 @$1 的整則備註和群組資訊嗎？
   conflict: 其他分頁已變更這則備註。請複製草稿後重新開啟。
   delete: 刪除
-  empty: 尚無私人備註
+  empty: 新增第一則私人備註
+  entry: 備註入口
+  example: 範例
+  fromFollowing: 也可以從已同步的追蹤名單中選擇帳號。
   groups: 自訂群組
   groupsHint: 多個群組請用逗號分隔
   identity: 帳號身分
   identityHint: 例如，開源專案維護者
   limits: 最多 $1 個群組，每個名稱最多 $2 個字元。
   open: '@$1 的私人備註'
+  openRelationships: 開啟追蹤關係
   owner: 僅儲存在本機 @$1 的備註中。請至少填寫一項。
   privacy: 備註只儲存在目前的瀏覽器設定檔。能使用此設定檔的人都可查看。
   readError: 無法讀取備註。
@@ -938,7 +1106,7 @@ notes:
   reasonHint: 為什麼追蹤這個帳號？
   save: 儲存
   search: 搜尋使用者名稱、身分、追蹤原因或群組
-  start: 在時間軸、個人檔案或使用者懸浮卡片中，點選帳號旁的筆記本圖示即可查看和編輯私人備註。也可以從已同步的追蹤名單新增備註。
+  start: 在 X 時間軸、個人檔案或使用者懸浮卡片中，點選帳號旁的筆記本圖示。
   title: 私人備註
   unavailable: 無法辨識登入帳號或目標使用者。請在一般視窗登入並重新整理個人檔案頁後再試。
   writeError: 備註更新失敗，請再試一次。

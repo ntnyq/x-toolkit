@@ -17,6 +17,10 @@ const offset = v.pipe(
  */
 export const ReaderPostSchema = v.object({
   id: PostIdSchema,
+  language: v.fallback(
+    v.optional(v.pipe(v.string(), v.regex(/^[a-z]{2,3}(?:-[a-zA-Z]+)?$/))),
+    undefined,
+  ),
   authorId: v.optional(PostIdSchema),
   author: v.optional(AuthorSchema),
   name: v.optional(v.pipe(v.string(), v.maxLength(256))),
@@ -89,6 +93,7 @@ export function readReaderPost(tweet: Record<string, unknown>) {
   const full = typeof body === 'string' && !!body.trim()
   const ms = readField(tweet, 'details', 'created_at_ms')
   const parsed = v.safeParse(ReaderPostSchema, {
+    language: readField(legacy, 'lang'),
     id: tweet['rest_id'] ?? readField(legacy, 'id_str'),
     authorId:
       readField(user, 'rest_id')

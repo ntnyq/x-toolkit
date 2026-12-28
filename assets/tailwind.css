@@ -23,6 +23,8 @@
   --color-muted-foreground: var(--xtk-muted, var(--xtk-default-muted));
   --color-accent: var(--xtk-hover, var(--xtk-default-hover));
   --color-accent-foreground: var(--xtk-ink, var(--xtk-default-ink));
+  --color-highlight: light-dark(#e8f4fe, #082f49);
+  --color-highlight-foreground: light-dark(#075f9e, #bae6fd);
   --color-destructive: var(--xtk-danger, var(--xtk-default-danger));
   --color-destructive-button-foreground: var(--xtk-default-on-danger);
   --color-border: var(--xtk-line, var(--xtk-default-line));

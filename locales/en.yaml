@@ -77,6 +77,165 @@ adStats:
   unparsed: No posts parsed
   until: Review ends at $1. Matches have an orange outline.
   userEntries: User entries (TimelineUser)
+ai:
+  abbreviations: Abbreviations
+  account: X account
+  add: Add
+  addProvider: Add provider
+  address: Use HTTPS or local loopback HTTP.
+  adjustment: How should this candidate change?
+  advanced: Advanced
+  allAccounts: All X accounts
+  auto: Follow post
+  avoid: Avoid
+  backup: Backup model ID
+  balance: Check your provider balance.
+  brief: Shorter
+  cancel: Cancel
+  casual: Casual
+  catalogUnavailable: The server responded but the model list is unavailable. Check the API root or add a model ID manually and test generation.
+  changed: Draft changed. Review before replacing.
+  clearData: Clear usage and recent languages
+  cleared: Cleared
+  confirmEach: Confirm the destination before every generation
+  connect: Test connection and list models
+  connectOnly: Check connection
+  connected: Connected
+  connection: Connect a provider
+  context: Context
+  conversation: Conversation
+  copied: Copied
+  copy: Copy
+  count: Candidates
+  custom: Custom
+  defaults: Set as default
+  differences: Meaning changes
+  disclosure: Your provider receives your input, selected context and writing preferences when you generate a reply. Fees may apply. Review and post manually.
+  draft: Your draft
+  empty: Empty or invalid reply. Retry.
+  enabled: Enable
+  expired: Request timed out. Retry.
+  failed: Edit failed. Copy the text manually.
+  fallback: Fallback language
+  favorite: Favorite
+  favorites: Favorite languages in order (codes)
+  firstModel: First available model
+  fixed: Exact translation
+  forget: Reset consent
+  formal: More formal
+  formality: Formality
+  friendly: Friendly and polite
+  general: All accounts
+  generate: Generate
+  generation: Generation
+  generationSummary: '$1 · Reply options: $2'
+  glossary: Glossary · one per line, specify keep, exact or preferred translation
+  headers: Request headers (JSON)
+  hidden: Hidden
+  humorous: Humorous
+  idioms: Idioms
+  incomplete: Complete or remove empty glossary entries.
+  input: Input only
+  instruction: Extra instructions
+  keep: Keep input language
+  key: Check the API key.
+  keySummary: Press $1 to generate a reply
+  keysAndTemplate: Shortcuts and template
+  keysOff: Shortcuts disabled
+  language: Target language
+  length: Length (default matches input)
+  limit: Increase the output token limit.
+  lines: Keep line breaks
+  literal: Faithful translation
+  local: Local storage · readable on this device
+  localDenied: Local service denied access (403). Check authentication and allowed origins. For Ollama, add this origin to OLLAMA_ORIGINS and restart the service.
+  localOffline: Start the local model server and check its address.
+  lowercase: Prefer lowercase
+  match: Match post
+  meaning: Explanation
+  missing: No post text available
+  model: Select an available model
+  moderate: Moderate
+  more: More adjustments
+  name: Display name
+  natural: Natural
+  network: Check the service address and connection.
+  neutral: General
+  next: Next candidate
+  noDash: Avoid dashes
+  noEmoji: Remove emoji
+  noIntro: Skip formulaic greetings
+  noModel: No model configured
+  noSlang: Avoid slang
+  none: No API key
+  off: Disabled
+  omit: Leave temperature or token limit empty for the model default. Anthropic requires a token limit.
+  on: Enabled
+  overLimit: Over the limit. Shorten before posting.
+  params: Request parameters (JSON) · Check model support
+  partial: Fewer candidates returned. Regenerate for more.
+  path: Generation path
+  permission: Save the provider again to grant access.
+  post: Direct post
+  postOnly: Current post only
+  preferences: Reply preferences
+  preferred: Preferred wording
+  preserve: Preserve original
+  preview: Request preview
+  previous: Previous candidate
+  privacy: Generation sends your input, selected context and writing preferences directly to this provider. Fees may apply. Review before posting.
+  privacySummary: Send confirmation, recent languages and usage history
+  privacyTitle: Privacy and data
+  privacyUsage: Privacy and usage
+  professional: Professional
+  profile: Writing profile
+  profileError: Give each profile a unique name.
+  providers: Providers and models
+  quick: Quick replace (one candidate)
+  quote: Quoted post
+  rate: Rate limited. Retry later.
+  recent: Recent
+  regenerate: Regenerate
+  region: Region or register
+  remember: Remember recent target languages
+  remove: Remove
+  rephrase: Rephrase
+  replace: Replace
+  reset: Restore defaults
+  restore: Restore
+  restrained: Avoid excessive enthusiasm
+  retention: Drafts and results stay in this editor. Local credentials can be read on this device. Session credentials expire when the browser session ends.
+  retry: Retry once
+  retryNow: Retry
+  save: Save
+  saved: Saved
+  scope: Accounts
+  search: Search or enter a language
+  session: Browser session
+  setupHint: Add a provider, enter the API details and select a model. Test it before enabling the assistant.
+  shortcutConflict: Use a unique shortcut. Generation requires Alt. Ctrl and Command are reserved for X.
+  shortcuts: Shortcuts
+  showKey: Show API key
+  slang: Slang
+  stream: Stream
+  style: Style
+  summary: Summarize loaded conversation
+  tactful: Tactful
+  template: Prompt template
+  term: Original term
+  terms: Preserve terminology
+  test: Test generation
+  timeout: Timeout (seconds)
+  title: AI reply assistant
+  tone: Tone
+  tooLarge: Request too long. Select fewer posts or shorten the draft.
+  track: Count completed generations and reported tokens by model
+  translate: Translate and explain
+  translation: Preferred expression
+  usage: Local requests / reported tokens
+  vocabulary: Personal glossary
+  writing: Language and style
+  writingSummary: $1 · $2
 archive:
   account: Archive @$1
   all: All available
@@ -231,6 +390,7 @@ archive:
   waiting: Waiting
   windows: Completed intervals
 bookmarks:
+  accountId: Account ID $1
   again: Download saved files again
   all: All bookmarks
   asc: Oldest posts
@@ -272,6 +432,7 @@ bookmarks:
   merge: $1 new · $2 enriched · $3 duplicates · $4 conflicts
   mismatch: The X account changed or differs from the selected account.
   new: New in last scan
+  noBackup: No full backup yet
   noText: No text
   none: Text unavailable
   overflow: Over 12 groups. Local groups will be kept.
@@ -288,8 +449,10 @@ bookmarks:
   replace: Use backup text instead of local text
   restore: Restore backup
   result: $1 queued · $2 failed · $3 skipped
+  results: 'Total: $1'
   save: Batch save
   saved: All media saved
+  search: Search text, author, domain, group, post ID or link
   seen: Last seen
   selectAll: Select all $1 results
   selected: $1 selected
@@ -300,6 +463,7 @@ bookmarks:
   summary: Summary only
   text: Text only
   title: Bookmark library
+  total: 'Bookmarks: $1'
   unavailable: Unavailable in latest scan
   ungrouped: Ungrouped
   waiting: Return to the X tab to continue
@@ -924,13 +1088,17 @@ notes:
   confirm: Delete the entire note for @$1, including its groups?
   conflict: Another tab changed this note. Copy your draft and reopen the note.
   delete: Delete
-  empty: No private notes yet
+  empty: Add your first private note
+  entry: Notes icon
+  example: Example
+  fromFollowing: You can also choose an account from your synced following list.
   groups: Groups
   groupsHint: Separate groups with commas
   identity: Account identity
   identityHint: e.g. Open source maintainer
   limits: Up to $1 groups, $2 characters per group.
   open: Private note for @$1
+  openRelationships: Open follow relationships
   owner: Saved locally for @$1. Fill in any field.
   privacy: Notes stay in this browser profile. Anyone with access to it can read them.
   readError: Could not load notes.
@@ -938,7 +1106,7 @@ notes:
   reasonHint: What made you follow this account?
   save: Save
   search: Search handles, identities, reasons or groups
-  start: On the timeline, a profile or a hover card, select the notebook next to the account to view or edit a private note. You can also add notes from your synced following list.
+  start: On the X timeline, a profile or a hover card, select the notebook icon next to the account.
   title: Private notes
   unavailable: Could not verify both accounts. Sign in and reload the profile in a regular window, then try again.
   writeError: Could not update the note. Try again.

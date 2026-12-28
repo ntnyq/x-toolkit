@@ -77,6 +77,165 @@ adStats:
   unparsed: 未解析到帖子
   until: 橙框标出命中的广告，$1 自动恢复隐藏。
   userEntries: 用户条目（TimelineUser）
+ai:
+  abbreviations: 缩写
+  account: X 账号
+  add: 添加
+  addProvider: 添加服务商
+  address: 请使用 HTTPS 或本地回环 HTTP 地址。
+  adjustment: 想怎样调整这条候选回复？
+  advanced: 高级设置
+  allAccounts: 所有 X 账号
+  auto: 跟随原帖语言
+  avoid: 避免使用
+  backup: 备用模型 ID
+  balance: 请检查账户余额。
+  brief: 更简短
+  cancel: 取消
+  casual: 轻松随意
+  catalogUnavailable: 服务器已响应，模型列表不可用。请检查 API 根地址，或手动添加模型 ID 后测试生成。
+  changed: 草稿已更改，请确认后再替换。
+  clearData: 清除用量记录和最近使用的语言
+  cleared: 已清除
+  confirmEach: 每次生成前确认发送目标
+  connect: 测试连接并获取模型
+  connectOnly: 单独测试连接
+  connected: 连接成功
+  connection: 连接服务商
+  context: 上下文
+  conversation: 对话上下文
+  copied: 已复制
+  copy: 复制
+  count: 候选数量
+  custom: 自定义
+  defaults: 设为默认值
+  differences: 含义差异
+  disclosure: 生成时，服务商会收到输入、所选上下文和表达偏好，可能产生费用。请核对回复后手动发布。
+  draft: 你的草稿
+  empty: 回复为空或格式异常，请重试。
+  enabled: 启用
+  expired: 请求超时，请重试。
+  failed: 写入失败，请手动复制。
+  fallback: 备用语言
+  favorite: 收藏
+  favorites: 按顺序填写常用语言代码
+  firstModel: 首个可用模型
+  fixed: 固定翻译
+  forget: 重置发送确认
+  formal: 更正式
+  formality: 正式程度
+  friendly: 友好礼貌
+  general: 所有账号
+  generate: 生成
+  generation: 生成方式
+  generationSummary: $1，生成 $2 条候选回复
+  glossary: 术语表 · 每行一条，注明保留原文、固定翻译或优先译法
+  headers: 请求头（JSON）
+  hidden: 隐藏
+  humorous: 幽默风趣
+  idioms: 惯用语
+  incomplete: 请补全或删除空白术语。
+  input: 仅输入内容
+  instruction: 补充要求
+  keep: 保持输入语言
+  key: 请检查 API Key。
+  keySummary: 使用 $1 生成回复
+  keysAndTemplate: 快捷键与模板
+  keysOff: 快捷键已停用
+  language: 目标语言
+  length: 长度（默认跟随输入）
+  limit: 请增大输出 Token 上限。
+  lines: 保留换行
+  literal: 忠实翻译
+  local: 本地保存 · 本机用户可读取
+  localDenied: 本地服务拒绝访问（403）。请检查认证和允许的来源。使用 Ollama 时，将以下来源加入 OLLAMA_ORIGINS 并重启服务。
+  localOffline: 请启动本地模型服务并检查地址。
+  lowercase: 优先小写
+  match: 跟随原帖语气
+  meaning: 释义
+  missing: 未获取到原帖正文
+  model: 选择可用模型
+  moderate: 适度使用
+  more: 更多调整
+  name: 显示名称
+  natural: 自然地道
+  network: 请检查服务地址和连接状态。
+  neutral: 通用
+  next: 下一条候选
+  noDash: 避免破折号
+  noEmoji: 去除表情
+  noIntro: 避免模板化开场
+  noModel: 尚未配置模型
+  noSlang: 避免俚语
+  none: 无需密钥
+  off: 未启用
+  omit: 留空温度或 Token 上限可使用模型默认值。Anthropic 需要指定上限。
+  on: 已启用
+  overLimit: 超出长度限制，请缩短后发布。
+  params: 请求参数（JSON），请检查模型兼容性
+  partial: 返回的候选数量不足，可重新生成。
+  path: 生成请求路径
+  permission: 请重新保存服务商并授权。
+  post: 当前帖子
+  postOnly: 仅发送当前帖子
+  preferences: 回复偏好
+  preferred: 优先译法
+  preserve: 保留原有
+  preview: 请求预览
+  previous: 上一条候选
+  privacy: 生成时会将输入、所选上下文和表达偏好直接发送至此服务商，可能产生费用。请核对后手动发布。
+  privacySummary: 发送前确认、最近使用的语言和用量记录
+  privacyTitle: 隐私与数据
+  privacyUsage: 隐私与用量
+  professional: 专业严谨
+  profile: 表达档案
+  profileError: 请为每份档案填写不同的名称。
+  providers: 服务商与模型
+  quick: 快速替换（单条候选）
+  quote: 引用帖子
+  rate: 请求受限，请稍后重试。
+  recent: 最近使用
+  regenerate: 重新生成
+  region: 地区或语体
+  remember: 记录最近使用的目标语言
+  remove: 删除
+  rephrase: 换一种说法
+  replace: 替换
+  reset: 恢复默认值
+  restore: 恢复原文
+  restrained: 避免过度热情
+  retention: 助手仅在当前编辑器内存中保留草稿与结果。本地凭据可在本机读取，会话凭据在浏览器会话结束时清除。
+  retry: 重试一次
+  retryNow: 重试
+  save: 保存
+  saved: 已保存
+  scope: 适用账号
+  search: 搜索或输入语言
+  session: 仅当前浏览器会话
+  setupHint: 添加服务商后，填写接口信息，选择模型。建议先测试，再启用助手。
+  shortcutConflict: 请使用不同的快捷键。生成需包含 Alt，Ctrl 和 Command 留给 X。
+  shortcuts: 快捷键
+  showKey: 显示密钥
+  slang: 网络俚语
+  stream: 流式输出
+  style: 表达风格
+  summary: 总结已加载的对话
+  tactful: 委婉表达
+  template: 提示词模板
+  term: 原始词语
+  terms: 保留术语
+  test: 测试生成
+  timeout: 超时（秒）
+  title: AI 回复助手
+  tone: 语气
+  tooLarge: 请求过长，请减少所选帖子或缩短草稿。
+  track: 按模型统计完成的生成次数与返回的 Token 数
+  translate: 翻译并解释
+  translation: 期望表达
+  usage: 本地请求数 / 服务商返回的 Token 数
+  vocabulary: 个人术语表
+  writing: 语言与表达
+  writingSummary: $1，默认使用$2的表达
 archive:
   account: 归档 @$1 的主页
   all: 全部可获取的帖子
@@ -231,6 +390,7 @@ archive:
   waiting: 待下载
   windows: 已完成区间
 bookmarks:
+  accountId: 账号 ID $1
   again: 再次下载已保存项
   all: 全部书签
   asc: 发布最早
@@ -272,6 +432,7 @@ bookmarks:
   merge: 新增 $1 · 补全 $2 · 重复 $3 · 冲突 $4
   mismatch: X 登录账号已切换或与所选账号不符。
   new: 本次新增
+  noBackup: 尚未备份全库
   noText: 无正文
   none: 未获取正文
   overflow: 超过 12 组，将保留本地分组。
@@ -288,8 +449,10 @@ bookmarks:
   replace: 采用备份正文替换本地正文
   restore: 恢复备份
   result: 已入队 $1 · 失败 $2 · 跳过 $3
+  results: 共 $1 条
   save: 批量保存
   saved: 媒体全部保存
+  search: 搜索正文、作者、域名、分组、帖子 ID 或链接
   seen: 最近见到
   selectAll: 选择全部 $1 条结果
   selected: 已选 $1 条
@@ -300,6 +463,7 @@ bookmarks:
   summary: 仅有摘要
   text: 纯文字
   title: 书签库
+  total: 共 $1 条书签
   unavailable: 本次无法读取
   ungrouped: 未分组
   waiting: 返回 X 标签页继续
@@ -924,13 +1088,17 @@ notes:
   confirm: 确定删除 @$1 的整条备注及其分组信息吗？
   conflict: 其他标签页已更改这条备注。请复制草稿后重新打开。
   delete: 删除
-  empty: 暂无私人备注
+  empty: 添加第一条私人备注
+  entry: 备注入口
+  example: 示例
+  fromFollowing: 也可以从已同步的关注名单中选择账号。
   groups: 自定义分组
   groupsHint: 多个分组用逗号分隔
   identity: 账号身份
   identityHint: 例如，开源项目维护者
   limits: 最多 $1 个分组，每组名称最多 $2 个字符。
   open: '@$1 的私人备注'
+  openRelationships: 打开关注关系
   owner: 仅保存在本机 @$1 的备注中。至少填写一项。
   privacy: 备注仅保存在当前浏览器配置文件中。能使用此配置文件的人都可以查看。
   readError: 无法读取备注。
@@ -938,7 +1106,7 @@ notes:
   reasonHint: 为什么关注这个账号？
   save: 保存
   search: 搜索用户名、身份、关注原因或分组
-  start: 在时间线、个人主页或用户悬停卡片中，点击账号旁的笔记本图标即可查看和编辑私人备注。也可以从已同步的关注名单添加备注。
+  start: 在 X 时间线、个人主页或用户悬停卡片中，点击账号旁的笔记本图标。
   title: 私人备注
   unavailable: 未识别到登录账号或目标用户。请在普通窗口登录并刷新该用户的主页后重试。
   writeError: 备注更新失败，请重试。

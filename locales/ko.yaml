@@ -77,6 +77,165 @@ adStats:
   unparsed: 게시물을 찾지 못한 응답
   until: 주황색 테두리가 광고입니다. $1에 다시 숨깁니다.
   userEntries: 사용자 항목(TimelineUser)
+ai:
+  abbreviations: 약어
+  account: X 계정
+  add: 추가
+  addProvider: 제공업체 추가
+  address: HTTPS 또는 로컬 루프백 HTTP를 사용하세요.
+  adjustment: 이 후보를 어떻게 바꿀까요?
+  advanced: 고급 설정
+  allAccounts: 모든 X 계정
+  auto: 게시물 언어
+  avoid: 사용 안 함
+  backup: 예비 모델 ID
+  balance: 잔액을 확인하세요.
+  brief: 더 짧게
+  cancel: 취소
+  casual: 편하게
+  catalogUnavailable: 서버가 응답했지만 모델 목록을 사용할 수 없습니다. API 기본 주소를 확인하거나 모델 ID를 직접 추가한 후 생성을 테스트하세요.
+  changed: 초안이 변경되었습니다. 교체 전에 확인하세요.
+  clearData: 사용량 및 최근 언어 삭제
+  cleared: 삭제됨
+  confirmEach: 생성할 때마다 대상 확인
+  connect: 연결 테스트 및 모델 가져오기
+  connectOnly: 연결만 확인
+  connected: 연결됨
+  connection: 제공업체 연결
+  context: 문맥
+  conversation: 대화
+  copied: 복사됨
+  copy: 복사
+  count: 후보 수
+  custom: 사용자 지정
+  defaults: 기본값으로 설정
+  differences: 의미 차이
+  disclosure: 생성 시 입력 내용, 선택한 맥락과 표현 설정이 제공업체로 전송되며 요금이 발생할 수 있습니다. 답글을 확인한 후 직접 게시하세요.
+  draft: 내 초안
+  empty: 응답이 비었거나 잘못되었습니다. 다시 시도하세요.
+  enabled: 사용
+  expired: 시간 초과. 다시 시도하세요.
+  failed: 편집 실패. 직접 복사하세요.
+  fallback: 대체 언어
+  favorite: 즐겨찾기
+  favorites: 선호 언어 코드 순서
+  firstModel: 첫 사용 가능 모델
+  fixed: 고정 번역
+  forget: 전송 동의 초기화
+  formal: 더 격식 있게
+  formality: 격식
+  friendly: 친절하고 공손하게
+  general: 모든 계정
+  generate: 생성
+  generation: 생성 방식
+  generationSummary: $1 · 답글 후보 $2개
+  glossary: 용어집 · 줄마다 원문 유지, 고정 번역 또는 선호 번역 지정
+  headers: 요청 헤더(JSON)
+  hidden: 숨김
+  humorous: 유머러스하게
+  idioms: 관용구
+  incomplete: 빈 용어를 채우거나 삭제하세요.
+  input: 입력만
+  instruction: 추가 지시
+  keep: 입력 언어 유지
+  key: API 키를 확인하세요.
+  keySummary: $1 키로 답글 생성
+  keysAndTemplate: 단축키 및 템플릿
+  keysOff: 단축키 꺼짐
+  language: 대상 언어
+  length: 길이(기본값은 입력과 동일)
+  limit: 출력 토큰 한도를 늘리세요.
+  lines: 줄바꿈 유지
+  literal: 원문에 충실하게
+  local: 로컬 저장 · 이 기기에서 읽을 수 있음
+  localDenied: 로컬 서비스에서 접근을 거부했습니다(403). 인증과 허용된 출처를 확인하세요. Ollama에서는 다음 출처를 OLLAMA_ORIGINS에 추가하고 서비스를 다시 시작하세요.
+  localOffline: 로컬 서버를 시작하고 주소를 확인하세요.
+  lowercase: 소문자 우선
+  match: 게시물 어조
+  meaning: 풀이
+  missing: 게시물 본문 없음
+  model: 사용 가능한 모델 선택
+  moderate: 적당히
+  more: 추가 조정
+  name: 표시 이름
+  natural: 자연스럽게
+  network: 서비스 주소와 연결을 확인하세요.
+  neutral: 기본
+  next: 다음 후보
+  noDash: 대시 자제
+  noEmoji: 이모지 제거
+  noIntro: 상투적인 인사 생략
+  noModel: 모델 미설정
+  noSlang: 속어 제외
+  none: 키 없음
+  off: 사용 안 함
+  omit: 비워 두면 모델 기본값을 사용합니다. Anthropic은 토큰 한도가 필요합니다.
+  on: 사용 중
+  overLimit: 길이를 줄인 후 게시하세요.
+  params: 요청 매개변수(JSON) · 모델 지원 확인
+  partial: 후보가 부족합니다. 다시 생성하세요.
+  path: 생성 경로
+  permission: 다시 저장하여 권한을 부여하세요.
+  post: 현재 게시물
+  postOnly: 현재 게시물만
+  preferences: 답글 설정
+  preferred: 선호 번역
+  preserve: 원문 유지
+  preview: 요청 미리보기
+  previous: 이전 후보
+  privacy: 입력, 선택한 문맥 및 표현 설정을 이 제공업체로 직접 보냅니다. 요금이 발생할 수 있습니다. 검토 후 직접 게시하세요.
+  privacySummary: 전송 전 확인, 최근 사용 언어 및 사용 기록
+  privacyTitle: 개인정보 및 데이터
+  privacyUsage: 개인정보 및 사용량
+  professional: 전문적으로
+  profile: 표현 프로필
+  profileError: 프로필마다 고유 이름을 입력하세요.
+  providers: 제공업체 및 모델
+  quick: 빠른 교체(후보 1개)
+  quote: 인용 게시물
+  rate: 잠시 후 다시 시도하세요.
+  recent: 최근 사용
+  regenerate: 다시 생성
+  region: 지역 또는 말투
+  remember: 최근 대상 언어 기억
+  remove: 삭제
+  rephrase: 다르게 표현
+  replace: 교체
+  reset: 기본값 복원
+  restore: 복원
+  restrained: 과한 열정 자제
+  retention: 초안과 결과는 현재 편집기에만 보관합니다. 로컬 인증 정보는 기기에서 읽을 수 있고 세션 인증 정보는 세션 종료 시 삭제됩니다.
+  retry: 한 번 재시도
+  retryNow: 다시 시도
+  save: 저장
+  saved: 저장됨
+  scope: 적용 계정
+  search: 언어 검색 또는 입력
+  session: 현재 브라우저 세션
+  setupHint: 제공업체를 추가하고 API 정보를 입력한 후 모델을 선택하세요. 도우미를 켜기 전에 테스트하세요.
+  shortcutConflict: 고유 단축키를 사용하세요. 생성에는 Alt가 필요하며 Ctrl과 Command는 X용입니다.
+  shortcuts: 단축키
+  showKey: 키 표시
+  slang: 속어
+  stream: 스트리밍
+  style: 스타일
+  summary: 불러온 대화 요약
+  tactful: 부드럽게
+  template: 프롬프트 템플릿
+  term: 원문 용어
+  terms: 전문 용어 유지
+  test: 생성 테스트
+  timeout: 시간 제한(초)
+  title: AI 답글 도우미
+  tone: 어조
+  tooLarge: 게시물 수를 줄이거나 초안을 줄이세요.
+  track: 모델별 생성 횟수 및 보고된 토큰 수 집계
+  translate: 번역 및 설명
+  translation: 지정 표현
+  usage: 로컬 요청 수 / 보고된 토큰 수
+  vocabulary: 개인 용어집
+  writing: 언어와 표현
+  writingSummary: $1 · $2
 archive:
   account: '@$1 프로필 보관'
   all: 가능한 모든 항목
@@ -231,6 +390,7 @@ archive:
   waiting: 대기 중
   windows: 완료 구간
 bookmarks:
+  accountId: 계정 ID $1
   again: 저장한 항목 다시 다운로드
   all: 전체 북마크
   asc: 오래된 게시물순
@@ -272,6 +432,7 @@ bookmarks:
   merge: 신규 $1 · 보완 $2 · 중복 $3 · 충돌 $4
   mismatch: X 계정이 바뀌었거나 선택한 계정과 다릅니다.
   new: 최근 수집한 항목
+  noBackup: 전체 백업 없음
   noText: 본문 없음
   none: 본문 미확인
   overflow: 12개를 초과해 기존 그룹을 유지합니다.
@@ -288,8 +449,10 @@ bookmarks:
   replace: 백업 본문으로 교체
   restore: 백업 복원
   result: 대기 $1 · 실패 $2 · 제외 $3
+  results: 총 $1개
   save: 일괄 저장
   saved: 모두 저장됨
+  search: 본문, 작성자, 도메인, 그룹, 게시물 ID 또는 링크 검색
   seen: 마지막 확인
   selectAll: 결과 $1개 모두 선택
   selected: $1개 선택
@@ -300,6 +463,7 @@ bookmarks:
   summary: 요약만 있음
   text: 텍스트만
   title: 북마크 보관함
+  total: 북마크 $1개
   unavailable: 이번 수집에서 읽지 못함
   ungrouped: 미분류
   waiting: X 탭으로 돌아가 계속
@@ -924,13 +1088,17 @@ notes:
   confirm: '@$1의 그룹 정보를 포함한 메모 전체를 삭제할까요?'
   conflict: 다른 탭에서 메모를 변경했습니다. 초안을 복사한 후 다시 열어 주세요.
   delete: 삭제
-  empty: 아직 개인 메모가 없습니다
+  empty: 첫 비공개 메모 추가
+  entry: 메모 열기
+  example: 예시
+  fromFollowing: 동기화한 팔로잉 목록에서도 계정을 선택할 수 있습니다.
   groups: 그룹
   groupsHint: 쉼표로 구분해 입력하세요
   identity: 계정 소개
   identityHint: 예시 – 오픈 소스 관리자
   limits: 그룹은 최대 $1개, 이름은 각각 $2자까지 입력할 수 있습니다.
   open: '@$1의 개인 메모'
+  openRelationships: 팔로우 관계 열기
   owner: 이 기기에 @$1의 메모로 저장합니다. 한 항목 이상 입력하세요.
   privacy: 메모는 이 브라우저 프로필에만 저장되며 프로필을 사용하는 사람은 누구나 볼 수 있습니다.
   readError: 메모를 불러오지 못했습니다.
@@ -938,7 +1106,7 @@ notes:
   reasonHint: 이 계정을 팔로우한 이유는 무엇인가요?
   save: 저장
   search: 사용자 아이디, 소개, 이유 또는 그룹 검색
-  start: 타임라인, 프로필 또는 사용자 이름에 마우스를 올리면 나타나는 카드에서 노트 아이콘을 선택해 개인 메모를 확인하고 수정하세요. 동기화된 팔로잉 목록에서도 추가할 수 있습니다.
+  start: X 타임라인, 프로필 또는 사용자 정보 카드에서 계정 옆의 노트 아이콘을 선택하세요.
   title: 개인 메모
   unavailable: 계정을 확인할 수 없습니다. 일반 창에서 로그인한 후 프로필을 새로고침하고 다시 시도하세요.
   writeError: 메모를 변경하지 못했습니다. 다시 시도하세요.

@@ -18,6 +18,10 @@ The extension stores both account IDs and handles, your notes, groups, revision 
 
 X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.
 
+### AI reply assistant
+
+Off by default. Explicit requests send selected text, writing preferences and configured authentication directly to your provider. Remote endpoints require HTTPS. HTTP is allowed only on loopback. Extension storage keeps preferences, recent language choices and aggregate usage locally. Session keys expire when the browser session ends. Persistent keys are readable on this device. Delete a provider and save to clear its credentials. Drafts and results stay in editor memory. Provider retention and pricing depend on your agreement. You can require confirmation before each generation, disable local usage tracking by model, and clear usage and recent languages.
+
 ### Account visibility
 
 Once you open a report, the extension saves matching reply pages and scroll progress in the same window before you read the results. After a reload, refresh the same X conversation tab to load more replies. For the same identified viewer, the other sort stays available. When the reported total is unchanged, the longer saved list remains visible while X reloads earlier pages. The new list replaces it when it catches up, reaches the end or shows a restriction.
@@ -145,6 +149,10 @@ This policy may be updated when the extension's behavior changes. The revision d
 ### 分享帖子链接
 
 扩展在本地生成链接，只将所选格式写入剪贴板。复制时不会访问 FXTwitter 或 VXTwitter。打开第三方链接或将链接粘贴到会自动生成预览的应用时，对应服务可能收到帖子地址。
+
+### AI 回复助手
+
+功能默认关闭。主动请求时，扩展将所选文本、表达偏好和配置的认证信息直接发送至所选服务商。远程接口使用 HTTPS，仅回环地址允许 HTTP。扩展在本地保存偏好、最近使用的语言和用量汇总。会话密钥在浏览器会话结束后失效，本地保存的密钥可在本机读取。删除服务商并保存可清除对应凭据。草稿和结果仅保留在编辑器内存中。服务商的数据保留和收费规则以服务协议为准。可开启每次生成前确认，关闭按模型统计本地用量，或清除用量和最近使用的语言。
 
 ### 账号可见性
 
@@ -274,6 +282,10 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 擴充功能在本機產生連結，只將所選格式寫入剪貼簿。複製時不會連線至 FXTwitter 或 VXTwitter。開啟第三方連結或將連結貼到會自動產生預覽的應用程式時，該服務可能收到貼文網址。
 
+### AI 回覆助手
+
+功能預設關閉。主動請求時，擴充功能將所選文字、表達偏好與設定的驗證資訊直接傳送至所選服務商。遠端介面使用 HTTPS，僅回送位址允許 HTTP。本機儲存偏好、最近使用的語言與用量統計。工作階段金鑰在瀏覽器工作階段結束後失效，本機儲存的金鑰可在本機讀取。刪除服務商並儲存可清除對應憑證。草稿與結果僅保留在編輯器記憶體中。服務商的資料保留與收費規則依服務協議而定。可開啟每次產生前確認、關閉依模型統計本機用量，或清除用量與最近使用的語言。
+
 ### 帳號可見性
 
 個人檔案標記僅保留在記憶體。報告在本機解析，無需上傳。主動儲存後，擴充功能會在本機保留別名、報告期間、統計數和標籤說明，直到你選取已儲存的摘要並刪除。原始檔案和貼文 ID 不會儲存。
@@ -398,6 +410,10 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 リンクは端末内で作成し、選んだ形式だけをクリップボードに書き込みます。コピー時に FXTwitter や VXTwitter への通信は発生しません。外部リンクを開くか、自動プレビュー機能のあるアプリに貼り付けると、投稿の URL がそのサービスに送信される場合があります。
 
+### AI 返信アシスタント
+
+既定は無効です。操作時に選択したテキスト、表現設定、認証情報を指定のサービスに直接送信します。HTTPS を使用し、ループバックのみ HTTP も許可します。設定、最近の言語、利用集計を端末に保存します。セッションキーはブラウザー終了時に消えます。永続保存したキーは端末で読み取れます。サービスを削除して保存すると認証情報を消去します。下書きと結果はエディターのメモリーにのみ保持します。データ保持と料金は各社の規約によります。毎回の生成前に確認する設定や、モデル別の使用量を端末に記録しない設定が可能です。使用量と最近使った言語は削除できます。
+
 ### アカウントの表示状況
 
 プロフィールのフラグはメモリ内のみで扱います。レポートは端末内で解析し、アップロードしません。保存すると別名、期間、集計値とラベルの説明を端末内に保持します。保存した概要を選んで削除できます。元ファイルと投稿 ID は保存しません。
@@ -517,6 +533,10 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 ### 게시물 링크 공유
 
 링크는 기기에서 만들고 선택한 형식만 클립보드에 씁니다. 복사할 때 FXTwitter 또는 VXTwitter에 연결하지 않습니다. 외부 링크를 열거나 자동 미리보기를 지원하는 앱에 붙여 넣으면 해당 서비스에 게시물 주소가 전송될 수 있습니다.
+
+### AI 답글 도우미
+
+기본적으로 꺼져 있습니다. 요청 시 선택한 텍스트, 표현 설정 및 인증 정보를 지정한 서비스에 직접 보냅니다. HTTPS를 사용하며 루프백 주소만 HTTP를 허용합니다. 설정, 최근 언어 및 사용량 집계는 로컬에 저장합니다. 세션 키는 브라우저 세션 종료 시 사라집니다. 영구 저장된 키는 이 기기에서 읽을 수 있습니다. 제공업체를 삭제하고 저장하면 인증 정보가 지워집니다. 초안과 결과는 편집기 메모리에만 유지합니다. 데이터 보관과 요금은 서비스 약관을 따릅니다. 생성할 때마다 확인하도록 설정하거나 모델별 사용량 기록을 끌 수 있습니다. 기기에 저장한 사용량과 최근 사용한 언어도 지울 수 있습니다.
 
 ### 계정 노출 상태
 

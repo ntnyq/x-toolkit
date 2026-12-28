@@ -50,7 +50,9 @@ export function createReaderCache(
 ) {
   const posts = new Map<string, ReaderPost>()
   const revision = shallowRef(0)
-  const enabled = () => settings.preferences.value.reader
+  const assistantEnabled = shallowRef(false)
+  const enabled = () =>
+    settings.preferences.value.reader || assistantEnabled.value
 
   function add(items: ReaderPost[]) {
     for (const post of items) {
@@ -76,7 +78,7 @@ export function createReaderCache(
   function publish() {
     const prefs = settings.preferences.value
     const active =
-      !ctx.isInvalid && (prefs.reader || prefs.duplicates || prefs.replies)
+      !ctx.isInvalid && (enabled() || prefs.duplicates || prefs.replies)
 
     if (!active && !subscribed) {
       return
@@ -150,6 +152,7 @@ export function createReaderCache(
 
   return {
     posts,
+    assistantEnabled,
     revision,
     capture,
   }
@@ -160,7 +163,7 @@ export function createReaderCache(
  * @param node - Visible text element or descendant.
  * @returns Plain text for safe rendering.
  */
-function readText(node: Node): string {
+export function readText(node: Node): string {
   if (node.nodeType === 3) {
     return node.textContent ?? ''
   }
