@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Heart } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
+import { defineAsyncComponent } from 'vue'
 import { i18n } from '#i18n'
 import ExtensionHelp from '~/components/shared/ExtensionHelp.vue'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
@@ -50,6 +51,15 @@ const overlayRef = useTemplateRef('overlayRef')
  */
 const noteSource = shallowRef(parseNoteSource(location.hash))
 
+/**
+ * Consume only a local SHA-256 key on the initial library navigation.
+ */
+const memeHash = shallowRef(/^#memes\/([a-f0-9]{64})$/.exec(location.hash)?.[1])
+
+if (memeHash.value) {
+  history.replaceState(history.state, '', '#memes')
+}
+
 if (noteSource.value) {
   history.replaceState(history.state, '', '#notes')
 }
@@ -94,9 +104,17 @@ provideOverlayTarget(overlayRef)
 const { t } = i18n
 
 /**
+ * Keep the local search dictionary out of unrelated settings sections.
+ */
+const MemeSettings = defineAsyncComponent(
+  () => import('~/features/memes/components/MemeSettings.vue'),
+)
+
+/**
  * Restores the start of each newly selected settings category.
  */
 function syncSection() {
+  memeHash.value = undefined
   noteSource.value = undefined
   hash.value = location.hash
   window.scrollTo(0, 0)
@@ -196,6 +214,10 @@ watchPostEffect(() => {
         <AiSettings v-if="section.id === 'ai'" />
         <PlayerSettings v-if="section.id === 'player'" />
         <RelationshipSettings v-if="section.id === 'relationships'" />
+        <MemeSettings
+          v-if="section.id === 'memes'"
+          :initial-hash="memeHash"
+        />
         <NoteSettings
           v-if="section.id === 'notes'"
           :source="noteSource"

@@ -15,6 +15,7 @@ import { ClearActivity, KeywordEditor } from '~/features/browsing'
 import { BrowsingHistoryButton } from '~/features/browsing-history'
 import { useCommandPalette } from '~/features/command-palette'
 import { DownloadWorkspace } from '~/features/media-selection'
+import { MemeToolbar, PhotoAction } from '~/features/memes'
 import { NoteButton } from '~/features/notes'
 import { findPlayerActions } from '~/features/player'
 import { CardDialog } from '~/features/post-card'
@@ -408,6 +409,11 @@ watch(
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
+    <PhotoAction
+      v-if="!isOpen && !browser.extension?.inIncognitoContext"
+      ref="photoActionRef"
+    />
+    <MemeToolbar v-if="!isOpen && !browser.extension?.inIncognitoContext" />
     <CommandPalette
       @close="closePalette"
       v-if="isPaletteOpen"

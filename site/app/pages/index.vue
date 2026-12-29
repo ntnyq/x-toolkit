@@ -8,6 +8,7 @@ import {
   Download,
   Files,
   History,
+  Images,
   Languages,
   Link2,
   ListChecks,
@@ -160,6 +161,12 @@ const tools = [
     accent: 'text-teal-700 dark:text-teal-300',
     icon: ScanEye,
     link: 'guide/visibility',
+  },
+  {
+    key: 'memes',
+    accent: 'text-sky-700 dark:text-sky-300',
+    icon: Images,
+    link: 'guide/memes',
   },
   {
     key: 'notes',

@@ -1247,6 +1247,79 @@ keywords:
   text: Reply text
   title: Filter replies by keyword
   word: Whole word
+memes:
+  added: Added
+  aliases: Aliases, separated by commas
+  all: All
+  backup: ZIP backup and restore
+  backupError: Cannot process this backup. Check the ZIP and its version.
+  backupHelp: Back up before uninstalling. ZIPs contain original images and labels without encryption. Source posts and usage history are excluded. Search does not limit exports.
+  backupLimit: Limit exceeded. Export smaller groups. Up to 5,000 images, 4 MiB of metadata and 256 MiB total unpacked.
+  blocked: Check the editor and remove any existing attachment before trying again.
+  collect: Save as meme
+  confirm: Confirm deletion
+  conflicts: Duplicates (backup → local)
+  count: $1 images
+  create: Create
+  damaged: Skipped missing or damaged images
+  down: Move down
+  drop: Drop or paste images here
+  duplicate: Already saved
+  edit: Edit image details
+  empty: Import your first image to start a collection.
+  exportAll: Export library
+  exportGroup: Export $1
+  failed: Could not read or save the image. Try again.
+  groups: Groups
+  hint: PNG, JPEG, static WebP or GIF · 10 MiB and 16 MP per image · GIF up to 350 frames and 100 MP total
+  importImage: Import image
+  importZip: Import ZIP
+  insert: Insert meme
+  invalid: Unsupported or damaged image
+  keep: Deleting a group keeps its images.
+  limit: Size limit exceeded
+  local: Stored locally in this browser profile, shared across X accounts. Uninstalling clears this library.
+  manual: Download image
+  merge: Confirm merge
+  mergeHelp: Identical images keep local names and pin settings. Tags, aliases and groups are combined. No local images are deleted.
+  more: Show more
+  name: Name
+  newGroup: New group
+  noMatch: No matches
+  pack: Featured packs
+  packBusy: Loading…
+  packError: Could not load or save the pack. Check your connection and storage, then reopen this section.
+  packHint: Install to use in the picker offline. Save individual images to keep them after removing the pack.
+  packInstall: Install
+  packInstalled: Installed
+  packRemove: Remove pack
+  packRemoved: Pack removed. Personal copies kept.
+  packRollback: Roll back to
+  packSave: Save a copy
+  packTitle: Developer life
+  packUpdate: Update to
+  permission: Allow access in the new tab to save the photo.
+  permissionHelp: Allow access to pbs.twimg.com to save this photo and its source post ID in your local meme library.
+  pin: Pin
+  playGif: Play GIF
+  preview: Review backup
+  quota: Storage full. Free space and retry.
+  remove: Delete
+  report: Import results
+  restored: Added $1 · Merged $2 · Skipped $3
+  save: Save
+  search: Search by name, tag, pinyin or initials
+  shortcut: ↑↓ Select · Enter Insert · Esc Close
+  source: View source post
+  stopGif: Stop GIF
+  summary: New $1 · Duplicates $2 · Damaged $3
+  tags: Tags, separated by commas
+  title: Meme library
+  ungrouped: Ungrouped
+  unknown: Check the X preview before trying again.
+  up: Move up
+  upload: Choosing an image may upload it to X. You decide when to post.
+  working: Processing ZIP…
 notes:
   account: X account
   all: All groups

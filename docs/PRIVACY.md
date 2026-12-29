@@ -14,6 +14,22 @@ Frequency sorting is off by default. When enabled, the extension stores only com
 
 Only user-started scans store snapshots in local IndexedDB, separated by numeric account ID. They include post text, authors, links, dates, groups, media metadata and local task associations. Media candidates expire after one hour. Anyone using this browser profile can read the library. There is no browser sync, AI upload or change to X bookmarks. Clear an account in **Settings → Bookmarks and backups** or uninstall the extension. Plaintext JSON contains personal bookmarks. Copy media separately. Clearing local records leaves exported and downloaded files intact.
 
+### Meme library
+
+Originals, thumbnails, names, tags, pins and groups stay in local IndexedDB, shared by all X accounts in this browser profile. The extension does not upload or sync them. Uninstalling clears the library. Keep separate copies of your originals.
+
+The conversion tab keeps up to 32 MiB of eligible GIFs in memory until closed. Only explicitly saved copies and their source post IDs enter the library.
+
+When you choose to save a post photo, the extension requests the original from pbs.twimg.com without cookies or a referrer. If the size is unavailable, it tries smaller versions. The pending address and post ID are kept in browser session storage during authorization. The local entry retains the source post ID. This action is unavailable in private windows.
+
+Importing from the picker stores a local copy. Selecting an attachment hands the file to X.
+
+Aliases, usage counts and the time of the last confirmed preview stay local. Selecting an image passes the original to X, which may upload it immediately. The extension never publishes the draft.
+
+ZIP backups are unencrypted and include originals, names, tags, aliases, groups, pins and creation times. Source post IDs and usage history are omitted. Keep the file private. Each ZIP supports up to 5,000 images, a 4 MiB manifest and 256 MiB total uncompressed. Split larger libraries by group.
+
+The sample is bundled. Builds configured for a CDN request the catalog and previews when you expand the section and fetch originals for installation or version changes. Requests omit credentials, search terms, post IDs and personal images. Installed packs are cached locally.
+
 ### Private notes
 
 The extension stores both account IDs and handles, your notes, groups, revision IDs and update times in local IndexedDB until you delete the notes or uninstall the extension. Numeric IDs keep notes separate across accounts and username changes. Only the extension editor displays your notes. The extension never sends them to X, includes them in following exports or syncs them through the browser. Clearing a following list preserves notes. Anyone using this browser profile can read them.
@@ -151,6 +167,22 @@ This policy may be updated when the extension's behavior changes. The revision d
 ### 书签库
 
 仅在用户主动收集后，扩展按账号数字 ID 将帖子正文、作者、链接、时间、分组、媒体清单和本地任务关联保存在本机 IndexedDB。媒体候选地址一小时后失效。同一浏览器配置的使用者可查看书签库。扩展不进行浏览器同步，不发送给 AI，也不修改 X 书签。在**设置 → 书签与备份**中按账号清除，或卸载扩展。JSON 为明文，包含个人收藏，媒体文件需另行复制。清除记录后仍保留已导出和下载的文件。
+
+### 表情包
+
+原图、缩略图、名称、标签、置顶状态和分组仅保存在本地 IndexedDB，当前浏览器配置文件中的所有 X 账号共用。扩展不会上传或同步这些数据。卸载扩展会清空图库，请另行保留原图。
+
+转换任务页在内存中暂存最多 32 MiB 符合条件的 GIF，关闭页面后释放。点击收藏才会将副本及来源帖子 ID 写入图库。
+
+主动收藏推文图片时，扩展向 pbs.twimg.com 请求原图，不携带 Cookie 和来源页信息。原图规格不可用时依次尝试较小尺寸。授权期间，图片地址和帖子 ID 暂存在浏览器会话存储中。图库条目保留来源帖子 ID。隐私窗口不提供此功能。
+
+选图弹窗导入的文件保存在本地，选作附件时才交给 X。
+
+别名、使用次数和最近确认预览的时间保存在本地。选图后，扩展将原图交给 X，X 可能立即上传图片。扩展不会发布草稿。
+
+ZIP 备份未加密，包含原图、名称、标签、别名、分组、置顶状态和创建时间，省略来源帖子 ID 和使用记录。请妥善保管文件。每份备份最多 5,000 张图片，清单上限 4 MiB，解压后合计上限 256 MiB。图库较大时请分组导出。
+
+样例包随扩展提供。配置了 CDN 的版本在展开精选区时请求目录和预览图，安装或切换版本时获取原图。请求省略凭据、搜索词、帖子 ID 和个人图片。安装的精选包缓存在本地。
 
 ### 私人备注
 
@@ -290,6 +322,22 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 僅在使用者主動收集後，擴充功能依帳號數字 ID 將貼文內文、作者、連結、時間、群組、媒體清單及本機工作關聯儲存於本機 IndexedDB。媒體來源網址一小時後失效。同一瀏覽器設定檔的使用者可檢視書籤庫。擴充功能不會透過瀏覽器同步、傳送至 AI 或修改 X 書籤。可在**設定 → 書籤與備份**依帳號清除，或解除安裝擴充功能。JSON 為明文且包含個人收藏，媒體檔案需另外複製。清除紀錄會保留匯出與下載的檔案。
 
+### 表情包
+
+原圖、縮圖、名稱、標籤、置頂狀態和群組僅存於本機 IndexedDB，目前瀏覽器設定檔中的所有 X 帳號共用。擴充功能不會上傳或同步這些資料。移除擴充功能會清空圖庫，請另行保留原圖。
+
+轉換分頁在記憶體暫存最多 32 MiB 符合條件的 GIF，關閉後釋放。點選收藏才會將副本和來源貼文 ID 寫入圖庫。
+
+主動收藏貼文圖片時，擴充功能向 pbs.twimg.com 請求原圖，不附帶 Cookie 或來源頁面資訊。原圖規格無法取得時依序嘗試較小尺寸。授權期間，圖片網址與貼文 ID 暫存於瀏覽器工作階段儲存空間。圖庫項目保留來源貼文 ID。隱私視窗不提供此功能。
+
+從選圖視窗匯入的檔案保存在本機，選為附件時才交給 X。
+
+別名、使用次數和最近確認預覽的時間保存在本機。選圖後，擴充功能將原圖交給 X，X 可能立即上傳圖片。擴充功能不會發佈草稿。
+
+ZIP 備份未加密，包含原圖、名稱、標籤、別名、群組、置頂狀態和建立時間，省略來源貼文 ID 和使用記錄。請妥善保管檔案。每份備份最多 5,000 張圖片，清單上限 4 MiB，解壓後合計上限 256 MiB。圖庫較大時請分組匯出。
+
+範例包隨擴充功能提供。設定 CDN 的版本在展開精選區時要求目錄和預覽圖，安裝或切換版本時取得原圖。請求不含憑證、搜尋詞、貼文 ID 和個人圖片。安裝的精選包快取於本機。
+
 ### 私人備註
 
 擴充功能將雙方的帳號 ID 和使用者名稱、備註、群組、版本識別碼與更新時間儲存在本機 IndexedDB，直到刪除備註或解除安裝。備註依雙方的數字 ID 區分，變更使用者名稱後仍屬於原帳號。備註內容只在擴充功能的獨立介面中顯示，不會傳送給 X、匯出至追蹤名單或透過瀏覽器同步。清除追蹤名單會保留備註。使用同一瀏覽器設定檔的人都可查看。
@@ -424,6 +472,22 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 利用者が収集を開始した場合のみ、投稿本文、投稿者、リンク、日時、グループ、メディア情報とタスクの関連をアカウントの数値 ID ごとにローカルの IndexedDB に保存します。メディア URL の有効期間は 1 時間です。同じブラウザープロファイルの利用者は閲覧できます。ブラウザー同期、AI への送信、X の書き換えは行いません。**設定 → ブックマークとバックアップ**でアカウントごとに消去するか、拡張機能を削除してください。JSON は個人のブックマークを含む平文です。メディアは別にコピーしてください。出力済みのファイルは残ります。
 
+### ミーム画像
+
+原画像、サムネイル、名前、タグ、固定状態、グループはローカルの IndexedDB に保存され、同じブラウザープロファイル内の全 X アカウントで共有されます。拡張機能はアップロードや同期を行いません。アンインストールすると消去されるため、原画像は別途保管してください。
+
+変換タブを閉じるまで対象の GIF を最大 32 MiB メモリに保持します。保存を選択した場合だけコピーと元のポスト ID をライブラリに記録します。
+
+保存時に pbs.twimg.com に Cookie や参照元を送らず原画像を要求し、そのサイズがなければ小さい画像を試します。許可待ちの間、画像 URL とポスト ID はブラウザーのセッションに一時保存されます。画像には元のポスト ID が記録されます。プライベートウィンドウでは無効です。
+
+選択画面で読み込んだファイルは端末に保存し、添付時に X に渡します。
+
+別名、使用回数、最後にプレビューを確認した時刻は端末内に保存されます。画像を選択すると原画像が X に渡り、すぐにアップロードされる場合があります。拡張機能は投稿しません。
+
+ZIP は暗号化されません。原画像、名前、タグ、別名、グループ、固定状態、作成日時を含み、元のポスト ID と使用履歴は除きます。安全に保管してください。画像は最大 5,000 枚、マニフェストは 4 MiB、展開後の合計は 256 MiB までです。大きい場合はグループごとに分けてください。
+
+サンプルは拡張機能に同梱されます。CDN を設定した場合、一覧を開くとカタログとプレビューを、インストールやバージョン変更時に原画像を取得します。認証情報、検索語、ポスト ID、個人画像は送信しません。パックは端末に保存されます。
+
 ### 個人メモ
 
 双方の ID とユーザー名、メモ、グループ、リビジョン ID、更新日時はメモの削除または拡張機能のアンインストールまで端末の IndexedDB に保存されます。数字の ID で区別するため、ユーザー名を変えても同じアカウントに紐づきます。メモの内容は拡張機能の専用画面だけに表示され、X への送信、フォローリストの出力、ブラウザー同期の対象外です。リストを消去してもメモは残ります。同じブラウザープロファイルの利用者が閲覧できます。
@@ -551,6 +615,22 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 ### 북마크 보관함
 
 직접 수집을 시작하면 본문, 작성자, 링크, 날짜, 그룹, 미디어 정보 및 로컬 작업 연결을 계정 숫자 ID별로 로컬 IndexedDB에 저장합니다. 미디어 주소는 한 시간 후 만료됩니다. 같은 브라우저 프로필을 사용하는 사람은 내용을 볼 수 있습니다. 브라우저 동기화, AI 전송, X 북마크 변경은 하지 않습니다. **설정 → 북마크 및 백업**에서 계정별로 지우거나 확장 프로그램을 삭제하세요. JSON은 개인 북마크가 포함된 평문입니다. 미디어 파일은 별도로 복사하세요. 내보내거나 다운로드한 파일은 유지됩니다.
+
+### 밈 보관함
+
+원본, 썸네일, 이름, 태그, 고정 상태, 그룹은 로컬 IndexedDB에 보관되며 같은 브라우저 프로필의 모든 X 계정이 공유합니다. 확장 프로그램은 업로드하거나 동기화하지 않습니다. 확장 프로그램을 삭제하면 보관함도 지워지므로 원본은 별도로 보관하세요.
+
+변환 탭을 닫을 때까지 해당 GIF를 메모리에 최대 32 MiB 보관합니다. 저장을 선택할 때만 사본과 원본 게시물 ID를 보관함에 기록합니다.
+
+저장할 때 쿠키와 참조 페이지 정보 없이 pbs.twimg.com에 원본을 요청하며 해당 크기가 없으면 더 작은 크기를 시도합니다. 권한을 기다리는 동안 이미지 주소와 게시물 ID를 브라우저 세션에 임시 저장합니다. 보관함에 원본 게시물 ID가 남습니다. 비공개 창에서는 사용할 수 없습니다.
+
+선택 창에서 가져온 파일은 기기에 저장되며 첨부할 때 X에 전달됩니다.
+
+별칭, 사용 횟수, 마지막 미리보기 확인 시각은 기기에 저장됩니다. 선택한 원본은 X에 전달되어 즉시 업로드될 수 있습니다. 확장 프로그램은 게시하지 않습니다.
+
+암호화되지 않은 ZIP에 원본, 이름, 태그, 별칭, 그룹, 고정 상태와 생성 시간이 포함됩니다. 출처 게시물 ID와 사용 기록은 제외합니다. 파일을 안전하게 보관하세요. 이미지 최대 5,000장, 매니페스트 4 MiB, 압축 해제 후 합계 256 MiB까지 지원합니다. 큰 보관함은 그룹별로 내보내세요.
+
+샘플은 확장 프로그램에 포함됩니다. CDN을 설정한 경우 목록을 열 때 카탈로그와 미리보기를, 설치하거나 버전을 변경할 때 원본을 요청합니다. 인증 정보, 검색어, 게시물 ID, 개인 사진은 전송하지 않습니다. 팩은 로컬에 캐시됩니다.
 
 ### 개인 메모
 

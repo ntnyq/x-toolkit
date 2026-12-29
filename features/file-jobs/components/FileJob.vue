@@ -20,6 +20,7 @@ const {
   start,
   retry,
   cancelJob,
+  collectGif,
 } = useFileJobRunner()
 </script>
 
@@ -154,6 +155,32 @@ const {
             )
           }}
         </p>
+        <div
+          v-if="
+            item.state.status === 'complete'
+            && (item.state.gif || item.state.collection)
+          "
+          class="mt-2 flex flex-wrap items-center gap-2"
+        >
+          <Button
+            @click="collectGif(index, $event)"
+            v-if="item.state.gif"
+            :disabled="item.state.collection === 'busy'"
+            size="sm"
+            variant="outline"
+            >{{ i18n.t('memes.collect') }}</Button
+          >
+          <span
+            v-if="item.state.collection"
+            role="status"
+            class="text-xs text-muted-foreground"
+            >{{
+              item.state.collection === 'busy'
+                ? i18n.t('common.loading')
+                : i18n.t(`memes.${item.state.collection}`)
+            }}</span
+          >
+        </div>
       </li>
     </ul>
     <template

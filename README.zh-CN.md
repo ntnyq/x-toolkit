@@ -45,6 +45,7 @@
 - 👁️ **[账号可见性](https://x-toolkit-docs.ntnyq.dev/zh/guide/visibility)** — 在个人主页面板自定义帖子数和回复数，启动后台检测并查看搜索与回复可见性结果，支持读取已打开的标签页、手动补充、可选的官方 API 查询和月报对比。
 - 👥 **[关注关系](https://x-toolkit-docs.ntnyq.dev/zh/guide/relationships)** — 在帖子、引用帖、用户列表和悬停资料卡中查看关注关系和粉丝数。支持按关注关系筛选用户列表。完整同步关注名单后，可筛选和排序名单，批量管理白名单，查看关系变化，并导出 CSV 或 JSON。可核对名单后批量取关未回关用户，每次最多 10 人。未回关名单支持按回关历史筛选。
 - 🔖 **[书签库](https://x-toolkit-docs.ntnyq.dev/zh/guide/bookmarks)** — 检索 X 书签并批量分组，导出 JSON 备份，单独下载媒体。
+- 🖼️ **[表情包](https://x-toolkit-docs.ntnyq.dev/zh/guide/memes)** — 在选图弹窗导入图片和动态 GIF，输入冒号和关键词选图，离线使用精选包，通过 ZIP 备份图库。
 - 📝 **[私人备注](https://x-toolkit-docs.ntnyq.dev/zh/guide/notes)** — 在时间线、个人主页和用户悬停卡片中查看和编辑账号身份、关注原因和自定义分组。
 - 🔗 **[分享帖子链接](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#share-links)** — 从帖子操作栏、帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown、FXTwitter 或 VXTwitter 链接。
 - 📷 **[分享卡片](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#post-card)** — 从帖子操作栏打开编辑器，将单帖或已加载的串帖生成分享卡片，复制当前图片或下载 PNG、整组 ZIP。

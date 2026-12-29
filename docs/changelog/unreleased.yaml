@@ -344,3 +344,78 @@ changes:
       - features/visibility/utils/automatic.ts
       - features/visibility/background.ts
     commits: []
+  - id: meme-library
+    type: changelog.feature
+    messages:
+      en: Save photos from X posts or import local images. Organize your library with groups, tags and pins, then search by name or pinyin.
+      zh_CN: 收藏推文图片或导入本地图片，按分组、标签和置顶状态管理表情包，支持名称和拼音搜索。
+      zh_TW: 收藏貼文圖片或匯入本機圖片，依群組、標籤和置頂狀態管理表情包，支援名稱和拼音搜尋。
+      ja: ポストの写真や端末の画像を保存し、グループ、タグ、ピン留めで整理して、名前やピンインで検索できます。
+      ko: 게시물 사진이나 기기 이미지를 저장하고 그룹, 태그, 고정으로 정리한 뒤 이름이나 병음으로 검색할 수 있습니다.
+    paths:
+      - features/memes/components/MemeSettings.vue
+      - features/memes/components/PhotoAction.vue
+      - features/memes/utils/library.ts
+    commits: []
+  - id: meme-picker
+    type: changelog.feature
+    messages:
+      en: Search by group or import an image in the composer picker and attach it to a post or reply. Recently used images appear first after pins.
+      zh_CN: 在发帖或回复工具栏中按分组选图或导入新图片，选中后添加为附件。置顶图片之后优先显示最近使用的图片。
+      zh_TW: 在發文或回覆工具列依群組選圖或匯入新圖片，選取後加入附件。置頂圖片後優先顯示最近使用的圖片。
+      ja: ポストや返信のツールバーでグループから画像を選ぶか、新しく読み込んで添付できます。ピン留めの次に最近使った画像が表示されます。
+      ko: 게시물이나 답글 도구 모음에서 그룹별로 이미지를 찾거나 새로 가져와 첨부할 수 있습니다. 고정한 이미지 다음에 최근 사용한 이미지가 표시됩니다.
+    paths:
+      - features/memes/components/MemePicker.vue
+      - features/memes/components/MemeToolbar.vue
+      - features/memes/utils/attachment.ts
+    commits: []
+  - id: meme-backup
+    type: changelog.feature
+    messages:
+      en: Export your library or one group as a ZIP. Review duplicates and damaged files before merging a backup.
+      zh_CN: 将全部表情包或单个分组导出为 ZIP，恢复前可预览重复图片和损坏文件。
+      zh_TW: 將全部表情包或單一群組匯出為 ZIP，還原前可預覽重複圖片和損壞檔案。
+      ja: ライブラリ全体またはグループ単位で ZIP に書き出し、復元前に重複画像や破損ファイルを確認できます。
+      ko: 보관함 전체 또는 한 그룹을 ZIP으로 내보내고 복원 전에 중복 이미지와 손상된 파일을 확인할 수 있습니다.
+    paths:
+      - features/memes/components/MemeBackup.vue
+      - features/memes/utils/backup.ts
+    commits: []
+  - id: meme-packs
+    type: changelog.feature
+    messages:
+      en: Install the Developer life pack for offline use. Switch versions or save personal copies that remain after removing the pack.
+      zh_CN: 安装“程序员日常”精选包后可离线选图、切换版本。保存到个人图库的副本在移除精选包后仍会保留。
+      zh_TW: 安裝「工程師日常」精選包後可離線選圖、切換版本。移除精選包後仍會保留個人圖庫中的副本。
+      ja: 「開発者の日常」をインストールしてオフラインで使い、バージョンを切り替えられます。個別に保存したコピーはパック削除後も残ります。
+      ko: 개발자의 일상 팩을 설치해 오프라인에서 사용하거나 버전을 변경하세요. 팩을 삭제해도 개인 사본은 남습니다.
+    paths:
+      - features/memes/components/MemePack.vue
+      - features/memes/utils/pack.ts
+    commits: []
+  - id: meme-shortcuts
+    type: changelog.feature
+    messages:
+      en: Type a colon and a keyword in a post or reply to see up to four local images. Use the arrow keys and Enter to attach one.
+      zh_CN: 在发帖或回复框中输入中英文冒号和关键词，最多显示四张本地图片。用方向键选择，按回车添加附件。
+      zh_TW: 在發文或回覆框中輸入全形或半形冒號和關鍵字，最多顯示四張本機圖片。用方向鍵選擇，按 Enter 加入附件。
+      ja: ポストや返信で全角または半角のコロンに続けてキーワードを入力すると、端末内の画像が最大 4 件表示されます。矢印キーと Enter で添付できます。
+      ko: 게시물이나 답글에 콜론과 검색어를 입력하면 기기 이미지가 최대 4개 표시됩니다. 방향키로 선택하고 Enter로 첨부하세요.
+    paths:
+      - features/memes/components/MemeSuggestions.vue
+      - features/memes/utils/shortcut.ts
+    commits: []
+  - id: meme-gif
+    type: changelog.feature
+    messages:
+      en: Import animated GIFs, control playback and keep the original files in attachments and ZIP backups. Save completed GIF conversions directly to the library.
+      zh_CN: 支持导入动态 GIF、控制播放，插入附件和 ZIP 备份时保留原文件。转换完成的 GIF 可直接收藏为表情包。
+      zh_TW: 支援匯入動態 GIF、控制播放，插入附件和 ZIP 備份時保留原檔。轉換完成的 GIF 可直接收藏為表情包。
+      ja: アニメーション GIF を読み込んで再生を制御し、添付や ZIP バックアップでは元のファイルを保持できます。変換した GIF も直接保存できます。
+      ko: 움직이는 GIF를 가져와 재생을 제어하고 첨부와 ZIP 백업에 원본을 유지할 수 있습니다. 변환한 GIF도 보관함에 바로 저장할 수 있습니다.
+    paths:
+      - features/memes/utils/gif.ts
+      - features/memes/components/MemeImage.vue
+      - features/file-jobs/composables/useFileJobRunner.ts
+    commits: []

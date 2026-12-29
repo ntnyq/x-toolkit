@@ -1247,6 +1247,79 @@ keywords:
   text: 回复正文
   title: 评论区关键词过滤
   word: 完整单词
+memes:
+  added: 已导入
+  aliases: 别名，用逗号分隔
+  all: 全部
+  backup: ZIP 备份与恢复
+  backupError: 无法处理备份，请检查 ZIP 文件和版本。
+  backupHelp: 卸载前请备份。ZIP 包含未加密的原图和分类信息，省略来源和使用记录。搜索条件不影响导出。
+  backupLimit: 备份超限，请分组导出。最多 5,000 张图片，清单不超过 4 MiB，解压后合计不超过 256 MiB。
+  blocked: 请检查目标编辑器并移除已有附件，再重新选择。
+  collect: 收藏为表情包
+  confirm: 确认删除
+  conflicts: 重复图片（备份 → 本机）
+  count: 共 $1 张
+  create: 创建
+  damaged: 跳过以下缺失或损坏的图片
+  down: 下移
+  drop: 拖放或粘贴图片到这里
+  duplicate: 图片已存在
+  edit: 编辑表情包
+  empty: 导入第一张图片，建立个人表情库。
+  exportAll: 导出全部
+  exportGroup: 导出「$1」
+  failed: 读取或保存失败，请重试
+  groups: 分组管理
+  hint: 静态 PNG、JPEG、WebP 或 GIF，单张最多 10 MiB、1600 万像素。GIF 最多 350 帧，累计 1 亿像素
+  importImage: 导入图片
+  importZip: 导入 ZIP
+  insert: 插入表情包
+  invalid: 格式不支持或图片损坏
+  keep: 删除分组会保留组内图片。
+  limit: 超出大小或像素限制
+  local: 图片仅保存在当前浏览器配置文件中，所有 X 账号共用。卸载扩展会清空图库。
+  manual: 下载图片
+  merge: 确认合并
+  mergeHelp: 相同图片保留本机名称和置顶状态，合并标签、别名和分组。不会删除本机图片。
+  more: 显示更多
+  name: 名称
+  newGroup: 新分组名称
+  noMatch: 没有匹配的图片
+  pack: 官方精选
+  packBusy: 处理中…
+  packError: 无法加载或保存精选包，请检查网络和存储空间后重新展开。
+  packHint: 安装后可在选图面板离线使用。保存到个人图库的图片会在移除精选包后保留。
+  packInstall: 安装
+  packInstalled: 已安装
+  packRemove: 移除精选包
+  packRemoved: 已移除精选包，个人副本已保留。
+  packRollback: 回退至
+  packSave: 保存副本
+  packTitle: 程序员日常
+  packUpdate: 更新至
+  permission: 请在新标签页授权后保存图片。
+  permissionHelp: 允许访问 pbs.twimg.com，将这张图片和来源帖子 ID 保存到本地表情库。
+  pin: 置顶
+  playGif: 播放 GIF
+  preview: 预览备份
+  quota: 存储空间不足，请清理后重试
+  remove: 删除
+  report: 导入结果
+  restored: 已新增 $1 张 · 合并 $2 张 · 跳过 $3 张
+  save: 保存
+  search: 搜索名称、标签、拼音或首字母
+  shortcut: ↑↓ 选择 · 回车插入 · Esc 关闭
+  source: 查看来源帖子
+  stopGif: 停止播放 GIF
+  summary: 新增 $1 张 · 重复 $2 张 · 损坏 $3 张
+  tags: 标签，用逗号分隔
+  title: 表情包
+  ungrouped: 未分组
+  unknown: 未确认添加成功，请先检查 X 的附件预览。
+  up: 上移
+  upload: 选图后 X 可能立即上传图片，发布需你手动确认。
+  working: 正在处理 ZIP…
 notes:
   account: X 账号
   all: 全部分组

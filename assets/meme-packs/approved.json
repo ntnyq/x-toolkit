@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ship",
+    "zh": "上线",
+    "en": "Deploy",
+    "ja": "公開",
+    "ko": "배포",
+    "rights": {
+      "author": "X Toolkit (Codex)",
+      "source": "assets/meme-packs/build.mjs#ship",
+      "license": "MIT",
+      "evidence": "LICENSE",
+      "attribution": "Retain the project MIT notice"
+    },
+    "hash": "840d8ec8518f01d7b638c5591be747f420357b02242732d7adc86e0e5a5b798b",
+    "preview": "bf3aac18d9c24e7fc7cba4bc7cd5d42915fd6e85071f643ee4e50df0b802496b"
+  },
+  {
+    "id": "undo",
+    "zh": "回滚",
+    "en": "Rollback",
+    "ja": "ロールバック",
+    "ko": "롤백",
+    "rights": {
+      "author": "X Toolkit (Codex)",
+      "source": "assets/meme-packs/build.mjs#undo",
+      "license": "MIT",
+      "evidence": "LICENSE",
+      "attribution": "Retain the project MIT notice"
+    },
+    "hash": "4c4286314f37d88e7e8938d673e27e5379eb73d5f5ccbc9055647b44a37ff32e",
+    "preview": "a77cf94b3f90e823566e0c242a4a5f91a584b7f3fd32b34661ac76c1a4bd79ff"
+  },
+  {
+    "id": "fix",
+    "zh": "修复",
+    "en": "Fixed",
+    "ja": "修正",
+    "ko": "수정",
+    "rights": {
+      "author": "X Toolkit (Codex)",
+      "source": "assets/meme-packs/build.mjs#fix",
+      "license": "MIT",
+      "evidence": "LICENSE",
+      "attribution": "Retain the project MIT notice"
+    },
+    "hash": "0f83efee5d741c51b84cfd45ee3504ba6ab2d5521a21f2063f4a2c5d6932d3ea",
+    "preview": "5ee829c5ab94122e1da027fce86bcbecf4a376cfc32cdf7435b807500ab51279"
+  }
+]

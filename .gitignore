@@ -45,3 +45,6 @@ site/.data/
 
 # Wrangler local state
 .wrangler/
+
+# Dev meme packs
+public/meme-packs

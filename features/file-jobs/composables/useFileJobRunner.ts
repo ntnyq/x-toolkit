@@ -1,8 +1,9 @@
-import { isString } from '@ntnyq/utils'
+import { convertToBytes, isString } from '@ntnyq/utils'
 import { useEventListener } from '@vueuse/core'
 import { computed, onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { MAX_BYTES } from '~/features/memes/constants'
 import {
   BlobSaveCancelledError,
   BlobSaveError,
@@ -30,6 +31,21 @@ type FileJobItemState =
       bytes: number
       savedId?: number
       savedPath?: string
+      /**
+       * Temporary access to this tab's already encoded GIF.
+       */
+      gif?: Blob
+      /**
+       * Local collection status independent of download completion.
+       */
+      collection?:
+        | 'busy'
+        | 'added'
+        | 'duplicate'
+        | 'failed'
+        | 'invalid'
+        | 'limit'
+        | 'quota'
     }
   | { status: 'active'; progress: FileJobProgress }
 
@@ -76,6 +92,87 @@ export function useFileJobRunner() {
   const pageError = shallowRef('')
   const active = shallowRef<{ id: number; controller: AbortController }>()
 
+  /**
+   * Keep at most 32 MiB in this tab for optional collection after conversion.
+   * The saved files remain available to import after older entries expire.
+   * @param gif - Completed conversion, never sent through extension messages.
+   */
+  function retainGif(gif?: Blob) {
+    if (
+      !gif
+      || gif.size > MAX_BYTES
+      || browser.extension?.inIncognitoContext
+      || isDisposed
+    ) {
+      return
+    }
+
+    let remaining = convertToBytes(32, 'MB') - gif.size
+
+    for (const { state } of items.value.toReversed()) {
+      if (state.status === 'complete' && state.gif) {
+        if (state.gif.size > remaining) {
+          state.gif = undefined
+        } else {
+          remaining -= state.gif.size
+        }
+      }
+    }
+
+    return gif
+  }
+
+  /**
+   * Save a completed conversion on explicit activation without fetching it again.
+   * @param index - Row in the restored job.
+   * @param event - Trusted activation of the collection action.
+   */
+  async function collectGif(index: number, event: MouseEvent) {
+    const item = items.value[index]
+    const state = item?.state
+
+    if (
+      !event.isTrusted
+      || isDisposed
+      || !item
+      || state?.status !== 'complete'
+      || !state.gif
+      || state.collection === 'busy'
+      || browser.extension?.inIncognitoContext
+    ) {
+      return
+    }
+
+    const file = new File(
+      [state.gif],
+      `X-${item.request.postId}-${item.request.mediaIndex}.gif`,
+      { type: 'image/gif' },
+    )
+
+    state.collection = 'busy'
+
+    try {
+      const { storeImage } = await import('~/features/memes/utils/images')
+
+      if (isDisposed) {
+        return
+      }
+
+      const { status } = await storeImage(file, item.request.postId)
+
+      state.collection = status
+
+      if (status === 'added' || status === 'duplicate') {
+        state.gif = undefined
+      }
+    } catch (error) {
+      state.collection =
+        error instanceof DOMException && error.name === 'QuotaExceededError'
+          ? 'quota'
+          : 'failed'
+    }
+  }
+
   async function run(item: FileJobItem, controller: AbortController) {
     if (!job) {
       return
@@ -113,7 +210,7 @@ export function useFileJobRunner() {
       })
 
       signal.throwIfAborted()
-      item.state = result
+      item.state = { ...result, gif: retainGif(result.gif) }
     } catch (error) {
       if (signal.aborted || error instanceof BlobSaveCancelledError) {
         item.state = { status: 'cancelled' }
@@ -292,6 +389,13 @@ export function useFileJobRunner() {
     }
 
     isDisposed = true
+
+    for (const { state } of items.value) {
+      if (state.status === 'complete') {
+        state.gif = undefined
+      }
+    }
+
     stopListening?.()
     cancelJob()
 
@@ -362,5 +466,6 @@ export function useFileJobRunner() {
     start,
     retry,
     cancelJob,
+    collectGif,
   }
 }

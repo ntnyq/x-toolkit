@@ -1247,6 +1247,79 @@ keywords:
   text: 返信本文
   title: キーワードで返信を絞り込む
   word: 単語単位
+memes:
+  added: 追加済み
+  aliases: 別名（カンマ区切り）
+  all: すべて
+  backup: ZIP バックアップと復元
+  backupError: バックアップを処理できません。ZIP とバージョンを確認してください。
+  backupHelp: 削除前にバックアップしてください。ZIP には暗号化されていない原画像と分類情報が含まれます。参照元と使用履歴は除外し、検索条件は適用しません。
+  backupLimit: グループごとに分けてください。画像は最大 5,000 枚、メタデータは 4 MiB、展開後の合計は 256 MiB までです。
+  blocked: 入力欄を確認し、添付済みのファイルを削除してから再度選択してください。
+  collect: ミーム画像に保存
+  confirm: 削除を確定
+  conflicts: 重複画像（バックアップ → 端末）
+  count: $1 枚
+  create: 作成
+  damaged: 欠落または破損のためスキップ
+  down: 下へ
+  drop: 画像をドロップまたは貼り付け
+  duplicate: 保存済み
+  edit: 画像情報の編集
+  empty: 最初の画像を追加してください。
+  exportAll: すべて書き出す
+  exportGroup: 「$1」を書き出す
+  failed: 読み込みまたは保存に失敗しました。再試行してください。
+  groups: グループ管理
+  hint: 静止画 PNG・JPEG・WebP または GIF。1 枚 10 MiB、1600 万画素まで。GIF は最大 350 フレーム、合計 1 億画素
+  importImage: 画像を読み込む
+  importZip: ZIP を読み込む
+  insert: ミーム画像を挿入
+  invalid: 非対応形式または破損した画像
+  keep: グループを削除しても画像は残ります。
+  limit: 容量または画素数の上限を超えています
+  local: このブラウザープロファイルにのみ保存され、すべての X アカウントで共有されます。拡張機能を削除すると画像も消えます。
+  manual: 画像をダウンロード
+  merge: 統合を確認
+  mergeHelp: 同じ画像は端末の名前と固定状態を保持し、タグ、別名、グループを統合します。端末の画像は削除しません。
+  more: もっと見る
+  name: 名前
+  newGroup: 新しいグループ名
+  noMatch: 該当する画像がありません
+  pack: 公式パック
+  packBusy: 処理中…
+  packError: 読み込みまたは保存に失敗しました。接続と空き容量を確認し、再度開いてください。
+  packHint: インストールするとオフラインで選べます。個人ライブラリに保存した画像はパック削除後も残ります。
+  packInstall: インストール
+  packInstalled: インストール済み
+  packRemove: パックを削除
+  packRemoved: 個人のコピーを残して削除しました。
+  packRollback: 元に戻す
+  packSave: コピーを保存
+  packTitle: 開発者の日常
+  packUpdate: 更新
+  permission: 新しいタブでアクセスを許可してください。
+  permissionHelp: pbs.twimg.com へのアクセスを許可して、この画像と元のポスト ID をローカルに保存します。
+  pin: 固定
+  playGif: GIF を再生
+  preview: バックアップの確認
+  quota: 空き容量を増やして再試行してください。
+  remove: 削除
+  report: 読み込み結果
+  restored: 追加 $1 件 · 統合 $2 件 · スキップ $3 件
+  save: 保存
+  search: 名前、タグ、ピンイン、頭文字で検索
+  shortcut: ↑↓ 選択 · Enter 挿入 · Esc 閉じる
+  source: 元のポストを表示
+  stopGif: GIF を停止
+  summary: 新規 $1 件 · 重複 $2 件 · 破損 $3 件
+  tags: タグ（カンマ区切り）
+  title: ミーム画像
+  ungrouped: 未分類
+  unknown: 再試行する前に X のプレビューを確認してください。
+  up: 上へ
+  upload: 選択した画像は X にアップロードされる場合があります。投稿は手動で行ってください。
+  working: ZIP を処理中…
 notes:
   account: X アカウント
   all: すべてのグループ

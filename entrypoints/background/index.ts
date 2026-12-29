@@ -21,6 +21,7 @@ import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
+import { MEME_MESSAGES } from '~/features/memes/constants'
 import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
 import {
@@ -87,6 +88,7 @@ import {
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
+import { getMemeKey, handleMeme } from './memes'
 import {
   DefaultsSchema,
   PostBarUpdateSchema,
@@ -101,6 +103,11 @@ import type { HlsVideoIdentity } from '~/schemas/replay/video'
  * Logger for extension lifecycle, runtime messages, and background operations.
  */
 const log = logger.withTag('background')
+
+/**
+ * Route only known library requests to the sender and payload checks.
+ */
+const MEME_MESSAGE_TYPES = new Set<string>(Object.values(MEME_MESSAGES))
 
 /**
  * Payloads accepted from the popup or an X content script. Tab-bound job
@@ -449,6 +456,7 @@ export default defineBackground(() => {
   const replayPageUrl = browser.runtime.getURL('/replay.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
+    browser.storage.session.remove(getMemeKey(tabId)).catch(() => undefined)
     removeRecovery(RECOVERY_PREFIX + tabId).catch(() => undefined)
     archive.pauseDisconnectedTasks(tabId)
     browser.storage.session
@@ -503,6 +511,22 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
+
+      if (typeof type === 'string' && MEME_MESSAGE_TYPES.has(type)) {
+        handleMeme(message, sender)
+          .then(sendResponse)
+          .catch(error =>
+            sendResponse({
+              status:
+                error instanceof DOMException
+                && error.name === 'QuotaExceededError'
+                  ? 'quota'
+                  : 'failed',
+            }),
+          )
+
+        return true
+      }
 
       if (
         typeof type === 'string'

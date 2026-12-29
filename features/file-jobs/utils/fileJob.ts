@@ -86,6 +86,8 @@ export async function downloadFileJobItem(
 
   return {
     status: 'complete',
+    // Keep this tab-local. Queue updates only receive download metadata.
+    gif: output.file,
     savedId: saved?.id,
     bytes: output.file.size,
     filename: saved?.filename ?? filename,

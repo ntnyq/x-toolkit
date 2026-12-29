@@ -182,3 +182,49 @@ test('permission denial leaves conversion pending and disposal ignores later sta
   scope.stop()
   expect(action(-1, 'start')).toBe(false)
 })
+
+test('collects a completed GIF only on a trusted action and keeps bytes out of queue updates', async ({
+  onTestFinished,
+}) => {
+  const scope = effectScope()
+  const store = vi.fn().mockResolvedValue({ status: 'added' })
+
+  onTestFinished(() => {
+    scope.stop()
+    vi.doUnmock('../../features/memes/utils/images')
+  })
+  vi.doMock('../../features/memes/utils/images', () => ({
+    storeImage: store,
+  }))
+  const gif = new Blob(['encoded'], { type: 'image/gif' })
+
+  save.mockResolvedValueOnce({
+    status: 'complete',
+    filename: 'sample.gif',
+    bytes: gif.size,
+    gif,
+  })
+  const job = scope.run(() => useFileJobRunner())
+
+  expect.assert(job)
+  await mount()
+  expect(action(-1, 'start')).toBe(true)
+  await vi.waitFor(() =>
+    expect(job.items.value[0]?.state.status).toBe('complete'),
+  )
+  expect(report.mock.calls.at(-1)?.[2]).not.toHaveProperty('gif')
+  await job.collectGif(0, createClick(false))
+  expect(store).not.toHaveBeenCalled()
+  await Promise.all([job.collectGif(0, click), job.collectGif(0, click)])
+  expect(store).toHaveBeenCalledOnce()
+  const [file, postId] = store.mock.calls[0]!
+
+  expect(postId).toBe('123')
+  expect(file.name).toBe('X-123-1.gif')
+  expect(await file.text()).toBe('encoded')
+  expect(job.items.value[0]?.state).toMatchObject({
+    status: 'complete',
+    collection: 'added',
+    gif: undefined,
+  })
+})

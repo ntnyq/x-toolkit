@@ -26,6 +26,8 @@ Allow access to `pbs.twimg.com` when prompted. Photos and covers then download i
 
 Compare MP4 and HLS by resolution and bitrate. Choose the highest quality, prefer 1080p or 720p, save space, or select a version manually. Save animations as GIF or MP4.
 
+After saving an X animation as GIF, select **Save as meme** on the conversion page. If the button is unavailable, import the saved file in the [meme library](./memes.md).
+
 ![Default video quality menu and filename preview](/screenshots/en/downloads.webp)
 
 Manual quality choices apply to both individual and batch downloads. Portrait resolution is measured by the shorter edge. Live replays use a dedicated download tab with its own quality selector.

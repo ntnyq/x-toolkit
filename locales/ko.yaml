@@ -1247,6 +1247,79 @@ keywords:
   text: 답글 본문
   title: 키워드로 답글 필터링
   word: 단어 단위
+memes:
+  added: 추가됨
+  aliases: 별칭(쉼표로 구분)
+  all: 전체
+  backup: ZIP 백업 및 복원
+  backupError: 백업을 처리할 수 없습니다. ZIP과 버전을 확인하세요.
+  backupHelp: 삭제 전에 백업하세요. ZIP에는 암호화되지 않은 원본과 분류 정보가 포함됩니다. 출처와 사용 기록은 제외하며 검색 조건은 적용되지 않습니다.
+  backupLimit: 그룹별로 나누어 내보내세요. 최대 5,000장, 메타데이터 4 MiB, 압축 해제 후 총 256 MiB까지 가능합니다.
+  blocked: 입력란을 확인하고 기존 첨부 파일을 삭제한 후 다시 선택하세요.
+  collect: 밈으로 저장
+  confirm: 삭제 확인
+  conflicts: 중복 이미지(백업 → 기기)
+  count: $1장
+  create: 만들기
+  damaged: 누락 또는 손상으로 건너뛴 이미지
+  down: 아래로
+  drop: 이미지를 끌어 놓거나 붙여 넣으세요
+  duplicate: 이미 저장됨
+  edit: 이미지 정보 편집
+  empty: 첫 이미지를 가져와 보관함을 만드세요.
+  exportAll: 전체 내보내기
+  exportGroup: $1 내보내기
+  failed: 읽거나 저장할 수 없습니다. 다시 시도하세요.
+  groups: 그룹 관리
+  hint: 정적 PNG, JPEG, WebP 또는 GIF · 장당 최대 10 MiB, 1,600만 화소 · GIF 최대 350프레임, 총 1억 화소
+  importImage: 이미지 가져오기
+  importZip: ZIP 가져오기
+  insert: 밈 삽입
+  invalid: 지원하지 않는 형식 또는 손상된 이미지
+  keep: 그룹을 삭제해도 이미지는 유지됩니다.
+  limit: 용량 또는 화소 제한 초과
+  local: 현재 브라우저 프로필에만 저장되며 모든 X 계정이 공유합니다. 확장 프로그램을 삭제하면 보관함도 삭제됩니다.
+  manual: 이미지 다운로드
+  merge: 병합 확인
+  mergeHelp: 같은 이미지는 기존 이름과 고정 상태를 유지하고 태그, 별칭, 그룹을 합칩니다. 기존 이미지를 삭제하지 않습니다.
+  more: 더 보기
+  name: 이름
+  newGroup: 새 그룹 이름
+  noMatch: 검색 결과 없음
+  pack: 공식 팩
+  packBusy: 처리 중…
+  packError: 팩을 불러오거나 저장할 수 없습니다. 네트워크와 저장 공간을 확인하고 다시 열어 주세요.
+  packHint: 설치하면 오프라인에서도 선택할 수 있습니다. 개인 보관함에 저장한 사본은 팩을 삭제해도 유지됩니다.
+  packInstall: 설치
+  packInstalled: 설치됨
+  packRemove: 팩 삭제
+  packRemoved: 개인 사본을 유지하고 팩을 삭제했습니다.
+  packRollback: 이전 버전 복원
+  packSave: 사본 저장
+  packTitle: 개발자의 일상
+  packUpdate: 업데이트
+  permission: 새 탭에서 접근을 허용하세요.
+  permissionHelp: pbs.twimg.com 접근을 허용하여 이 이미지와 원본 게시물 ID를 로컬 밈 보관함에 저장합니다.
+  pin: 고정
+  playGif: GIF 재생
+  preview: 백업 미리보기
+  quota: 저장 공간을 확보한 후 다시 시도하세요.
+  remove: 삭제
+  report: 가져오기 결과
+  restored: 추가 $1장 · 병합 $2장 · 건너뜀 $3장
+  save: 저장
+  search: 이름, 태그, 병음 또는 첫 글자로 검색
+  shortcut: ↑↓ 선택 · Enter 삽입 · Esc 닫기
+  source: 원본 게시물 보기
+  stopGif: GIF 정지
+  summary: 신규 $1장 · 중복 $2장 · 손상 $3장
+  tags: 태그를 쉼표로 구분
+  title: 밈 보관함
+  ungrouped: 미분류
+  unknown: 다시 시도하기 전에 X 첨부 미리보기를 확인하세요.
+  up: 위로
+  upload: 이미지를 선택하면 X에 업로드될 수 있습니다. 게시는 직접 진행하세요.
+  working: ZIP 처리 중…
 notes:
   account: X 계정
   all: 모든 그룹
