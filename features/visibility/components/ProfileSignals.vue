@@ -1,11 +1,15 @@
 <script lang="ts" setup>
+import { User } from '@lucide/vue'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import StatusBadge from '~/components/StatusBadge.vue'
 import { Button } from '~/components/ui/button'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { VISIBILITY_MESSAGES } from '../constants/checks'
 import { RECOVERY_PREFIX } from '../constants/report'
 import { getSampleKey, SnapshotSchema } from '../utils/profile'
+import { getProfileFlags } from '../utils/profileFlags'
 import { createRecovery, mergeScanRows, readRecovery } from '../utils/recovery'
 import { removeRecovery, updateRecovery } from '../utils/recoveryStorage'
 import VisibilityChecks from './VisibilityChecks.vue'
@@ -27,6 +31,11 @@ const isPending = shallowRef(false)
 const recovery = shallowRef<Recovery>()
 
 /**
+ * Missing flags must stay neutral regardless of the field's polarity.
+ */
+const profileFlags = computed(() => getProfileFlags(snapshot.value?.signals))
+
+/**
  * Only the source tab identifier travels in the fragment.
  */
 const source = location.hash.slice(1)
@@ -34,25 +43,6 @@ const source = location.hash.slice(1)
  * Key shared with the background expiry alarm.
  */
 const key = RECOVERY_PREFIX + source
-
-/**
- * Account flags displayed separately from sampled posts.
- */
-const FIELDS = ['protected', 'sensitive', 'warning', 'graduated'] as const
-
-/**
- * @param flag - Optional account flag.
- * @returns A localized tri-state value.
- */
-function formatFlag(flag?: boolean) {
-  return i18n.t(
-    flag === undefined
-      ? 'visibility.unknown'
-      : flag
-        ? 'visibility.yes'
-        : 'visibility.no',
-  )
-}
 
 /**
  * Reject updates from a report opened for a different profile or sample.
@@ -276,12 +266,18 @@ onMounted(() => {
   <section
     class="rounded-xl border border-border p-4 space-y-3 bg-card text-card-foreground"
   >
-    <header class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold wrap-anywhere">
-        {{ i18n.t('visibility.profile') }}
+    <header class="flex items-center justify-between gap-2">
+      <h2
+        class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-lg font-semibold wrap-anywhere"
+      >
+        <User
+          class="size-5 shrink-0"
+          aria-hidden="true"
+        />
+        <span>{{ i18n.t('visibility.profile') }}</span>
         <span
           v-if="snapshot"
-          class="text-foreground"
+          class="text-base font-medium text-muted-foreground"
           >@{{ snapshot.author }}</span
         >
       </h2>
@@ -291,32 +287,59 @@ onMounted(() => {
         :disabled="isPending"
         variant="outline"
         size="sm"
-        ><UiIcon name="refresh" />{{ i18n.t('visibility.refresh') }}</Button
+        class="max-sm:size-9 max-sm:px-0"
+        ><UiIcon name="refresh" /><span class="max-sm:sr-only">{{
+          i18n.t('visibility.refresh')
+        }}</span></Button
       >
     </header>
     <template v-if="snapshot">
-      <dl class="grid divide-y">
-        <div
-          v-for="field in FIELDS"
-          :key="field"
-          class="flex items-center justify-between gap-2 py-2"
-        >
-          <dt>{{ i18n.t(`visibility.${field}`) }}</dt>
-          <dd class="font-medium shrink-0">
-            {{ formatFlag(snapshot.signals[field]) }}
-          </dd>
+      <div class="grid gap-4 sm:grid-cols-2 sm:gap-5">
+        <dl class="grid divide-y sm:border-e sm:pe-5">
+          <div
+            v-for="field in profileFlags"
+            :key="field.key"
+            class="flex items-center justify-between gap-2 py-2"
+          >
+            <dt>{{ i18n.t(`visibility.${field.key}`) }}</dt>
+            <dd class="max-w-[55%] text-end">
+              <StatusBadge :variant="field.variant">{{
+                i18n.t(field.label)
+              }}</StatusBadge>
+            </dd>
+          </div>
+        </dl>
+        <div class="rounded-lg bg-[light-dark(#f0f5fb,#111c2a)] p-4">
+          <h3 class="text-muted-foreground">
+            {{ i18n.t('visibility.samples') }}
+          </h3>
+          <p class="mt-1 mb-3 text-3xl font-semibold tabular-nums">
+            {{
+              i18n.t('visibility.sampleCount', [
+                snapshot.signals.samples.length,
+              ])
+            }}
+          </p>
+          <dl class="space-y-2 border-t pt-2">
+            <div class="flex justify-between gap-3">
+              <dt class="shrink-0">{{ i18n.t('visibility.postSensitive') }}</dt>
+              <dd class="text-end">{{ summarize('sensitive') }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="shrink-0">{{ i18n.t('visibility.age') }}</dt>
+              <dd class="text-end">{{ summarize('age') }}</dd>
+            </div>
+          </dl>
         </div>
-      </dl>
-      <h3 class="font-medium">
-        {{ i18n.t('visibility.samples', [snapshot.signals.samples.length]) }}
-      </h3>
-      <div class="flex flex-wrap gap-x-6 gap-y-2">
-        <span
-          >{{ i18n.t('visibility.postSensitive') }} ·
-          {{ summarize('sensitive') }}</span
-        ><span>{{ i18n.t('visibility.age') }} · {{ summarize('age') }}</span>
       </div>
-      <p class="text-muted-foreground">{{ i18n.t('visibility.note') }}</p>
+      <CollapsibleSection
+        class="border-t pt-3"
+        trigger-class="font-medium"
+        content-class="pt-2 text-muted-foreground wrap-anywhere"
+      >
+        <template #title>{{ i18n.t('visibility.method') }}</template>
+        {{ i18n.t('visibility.note') }}
+      </CollapsibleSection>
     </template>
     <p
       v-else

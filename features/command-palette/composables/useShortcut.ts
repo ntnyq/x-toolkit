@@ -1,5 +1,5 @@
 import { storage } from '#imports'
-import { DEFAULT_SHORTCUT } from '../constants'
+import { DEFAULT_SHORTCUT } from '../constants/shortcuts'
 import { isShortcut } from '../utils/shortcut'
 
 /**

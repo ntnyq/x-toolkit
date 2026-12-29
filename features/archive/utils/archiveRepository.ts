@@ -18,7 +18,11 @@ import type {
   ArchiveTask,
   StoredArchivePost,
 } from '~/schemas/archive/model'
-import type { ArchiveDatabase, ArchiveDatabaseSchema } from '../types'
+import type {
+  ArchiveDatabase,
+  ArchiveDatabaseSchema,
+  ArchiveOutputs,
+} from '../types'
 
 /**
  * Opens the archive database and upgrades existing post selection indexes.
@@ -197,9 +201,7 @@ export async function ingestArchivePosts(
   db: ArchiveDatabase,
   task: ArchiveTask,
   posts: ArchivePost[],
-  storeSessionSources: (
-    rows: Awaited<ReturnType<typeof projectPost>>['outputs'],
-  ) => Promise<void>,
+  storeSessionSources: (rows: ArchiveOutputs) => Promise<void>,
 ) {
   const bounds = getDateBounds(task.options.scope)
   const captured = posts.filter(post => post.userId === task.profile.userId)

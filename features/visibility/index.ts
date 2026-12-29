@@ -1,4 +1,6 @@
 export { default as ReportHistory } from './components/ReportHistory.vue'
+export { default as AutomaticCheck } from './components/AutomaticCheck.vue'
 export { default as ProfileSignals } from './components/ProfileSignals.vue'
 export { default as VisibilityButton } from './components/VisibilityButton.vue'
 export type { Signals } from './utils/profile'
+export type { Snapshot as VisibilitySnapshot } from './types'

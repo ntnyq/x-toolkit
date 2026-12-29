@@ -2,14 +2,15 @@
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import StatusBadge from '~/components/StatusBadge.vue'
 import { Button } from '~/components/ui/button'
 import { activeLocale } from '~/utils/language'
 import { LOCAL_WINDOW_MS, VISIBILITY_MESSAGES } from '../constants/checks'
-import { getSearchNote } from '../utils/checks'
 import { LocalResponseSchema, summarizeLocal } from '../utils/local'
 import { getParents } from '../utils/profile'
 import { restoreSorts } from '../utils/recovery'
 import ReplyDiagnostics from './ReplyDiagnostics.vue'
+import VisibilityResult from './VisibilityResult.vue'
 import type { Snapshot } from '../types'
 import type { Recovery } from '../utils/recovery'
 
@@ -54,6 +55,15 @@ const isRestored = shallowRef(!!props.rows?.length)
  * Distinguish unavailable browser operations from empty results.
  */
 const hasFailed = shallowRef(false)
+
+/**
+ * Distinguish a missing direct parent ID from a conversation that has not been loaded.
+ */
+const missingParentReason = computed(() =>
+  getParents(props.snapshot.signals.samples).length
+    ? 'hybrid.noParents'
+    : 'automatic.noReplies',
+)
 
 /**
  * Remove both the displayed results and the local recovery copy.
@@ -180,40 +190,30 @@ async function scan() {
     isPending.value = false
   }
 }
-
-/**
- * @param flag - Exact username appearance when a suggestion response was observed.
- * @returns Positive, negative or insufficient evidence.
- */
-function formatSuggestion(flag?: boolean) {
-  return i18n.t(
-    flag === undefined
-      ? 'hybrid.insufficient'
-      : flag
-        ? 'checks.visible'
-        : 'checks.missing',
-  )
-}
 </script>
 
 <template>
   <div class="space-y-3">
-    <p class="text-muted-foreground">{{ i18n.t('hybrid.local') }}</p>
-    <div class="flex flex-wrap items-center gap-2">
-      <Button
-        @click="scan"
-        :disabled="isPending"
-        ><UiIcon name="search" />{{
-          i18n.t(isPending ? 'hybrid.busy' : 'hybrid.scan')
-        }}</Button
-      >
-      <Button
-        @click="clearResults"
-        v-if="results"
-        variant="ghost"
-        size="sm"
-        >{{ i18n.t('checks.clear') }}</Button
-      >
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="min-w-0 flex-[1_1_18rem] text-muted-foreground">
+        {{ i18n.t('hybrid.local') }}
+      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          @click="scan"
+          :disabled="isPending"
+          variant="outline"
+          ><UiIcon name="search" />{{
+            i18n.t(isPending ? 'hybrid.busy' : 'hybrid.scan')
+          }}</Button
+        >
+        <Button
+          @click="clearResults"
+          v-if="results"
+          variant="outline"
+          >{{ i18n.t('checks.clear') }}</Button
+        >
+      </div>
     </div>
     <p
       v-if="isRestored"
@@ -226,7 +226,9 @@ function formatSuggestion(flag?: boolean) {
       v-if="hasFailed"
       role="alert"
     >
-      {{ i18n.t('errors.actionFailed') }}
+      <StatusBadge variant="danger">{{
+        i18n.t('errors.actionFailed')
+      }}</StatusBadge>
     </p>
     <p
       v-if="results && !results.length"
@@ -235,61 +237,27 @@ function formatSuggestion(flag?: boolean) {
     >
       {{ i18n.t('hybrid.empty') }}
     </p>
-    <article
+    <VisibilityResult
       v-for="row in results"
       :key="row.key"
-      class="rounded-lg bg-muted/50 p-4 space-y-3 wrap-anywhere"
+      :row
+      :missing-parent-reason
     >
-      <header class="flex flex-wrap items-center justify-between gap-2">
-        <strong>{{
-          row.viewer ? `@${row.viewer}` : i18n.t('checks.unknownViewer')
-        }}</strong>
-        <span class="text-muted-foreground">{{
-          new Date(row.at).toLocaleTimeString(activeLocale)
-        }}</span>
-      </header>
-      <dl class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt class="text-muted-foreground">
-            {{ i18n.t('checks.suggestion') }}
-          </dt>
-          <dd>{{ formatSuggestion(row.suggested) }}</dd>
-        </div>
-        <div>
-          <dt class="text-muted-foreground">{{ i18n.t('hybrid.posts') }}</dt>
-          <dd v-if="row.latest && row.total">
-            {{ i18n.t('checks.hits', [row.hits, row.total]) }} ·
-            {{
-              i18n.t(getSearchNote(row.hits, row.total, row.latest.complete))
-            }}
-          </dd>
-          <dd v-else>{{ i18n.t('hybrid.insufficient') }}</dd>
-        </div>
-        <div>
-          <dt class="text-muted-foreground">{{ i18n.t('hybrid.direct') }}</dt>
-          <dd>
-            {{
-              row.knownReplies
-                ? i18n.t('checks.hits', [row.visibleReplies, row.knownReplies])
-                : i18n.t('hybrid.insufficient')
-            }}
-          </dd>
-        </div>
-        <div>
-          <dt class="text-muted-foreground">{{ i18n.t('hybrid.order') }}</dt>
-          <dd>
-            {{
-              row.comparableReplies
-                ? i18n.t('hybrid.compared', [row.comparableReplies])
-                : i18n.t('hybrid.insufficient')
-            }}
-          </dd>
-        </div>
-      </dl>
+      <template #meta>
+        <span
+          class="flex items-center gap-1.5 text-muted-foreground tabular-nums"
+        >
+          <UiIcon
+            name="clock"
+            class="size-4"
+          />
+          {{ new Date(row.at).toLocaleTimeString(activeLocale) }}
+        </span>
+      </template>
       <div
         v-for="reply in row.replies"
         :key="reply.id"
-        class="flex flex-wrap justify-between gap-1"
+        class="flex flex-wrap justify-between gap-1 border-t p-3 sm:px-4"
       >
         <a
           :href="`https://x.com/i/status/${reply.id}`"
@@ -312,6 +280,6 @@ function formatSuggestion(flag?: boolean) {
           :viewers="reply.viewers"
         />
       </div>
-    </article>
+    </VisibilityResult>
   </div>
 </template>

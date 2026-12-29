@@ -7,13 +7,8 @@ import {
   MAX_LOCAL_CHECKS,
   VISIBILITY_MESSAGES,
 } from '../constants/checks'
-import {
-  CheckSchema,
-  getCheck,
-  getReplyPositions,
-  getReplyStatus,
-  getViewerComparison,
-} from './checks'
+import { CheckSchema, getCheck, getViewerComparison } from './checks'
+import { getReplyResult, summarizeResults } from './results'
 import type { Check } from './checks'
 import type { Signals } from './profile'
 
@@ -292,27 +287,13 @@ export function summarizeLocal(
         return []
       }
 
-      const status: ReturnType<typeof getReplyStatus> = getReplyStatus(
-        check,
-        id,
-      )
-
-      const positions = getReplyPositions(check, id)
-
       return [
         {
-          id,
-          status,
-          positions,
+          ...getReplyResult(check, id),
           viewers: getViewerComparison(
             check,
             ordered.slice(ordered.indexOf(entry) + 1).map(row => row.check),
           ),
-          check,
-          visible: status !== 'checks.partial' && status !== 'checks.absent',
-          comparable:
-            !!positions
-            || (!!check.relevance?.complete && !!check.recency?.complete),
         } as const,
       ]
     })
@@ -322,14 +303,7 @@ export function summarizeLocal(
       viewer: first?.check.viewer?.handle,
       at: first?.at ?? 0,
       suggested,
-      latest,
-      hits: posts.filter(post => latest?.ids.includes(post.id)).length,
-      total: posts.length,
-      knownReplies: replies.filter(reply => reply.status !== 'checks.partial')
-        .length,
-      visibleReplies: replies.filter(reply => reply.visible).length,
-      comparableReplies: replies.filter(reply => reply.comparable).length,
-      replies,
+      ...summarizeResults(posts, latest, replies),
     }
   })
 }

@@ -2,6 +2,8 @@
 
 Open an X profile and choose **Account visibility** in the floating panel or extension popup. The popup shows this button only on X profiles, including the Replies and Media tabs. Refresh after more posts load. The tool samples up to 100 distinct posts by this account, excluding reposts. Each count covers only posts with a known flag. Missing fields appear as unknown. Graduated access is inferred from `has_graduated_access`.
 
+Expand **How checks work and their limits** to review the sampling rules. Automatic checks and open-tab checks use the same summary. Each segment represents one sampled post, with up to 20 per row. Blue segments count matches in the loaded Latest results. Gray segments count samples still missing from those results. The reply summary excludes replies whose visibility is still unknown.
+
 Once you open a report, the extension saves matching reply pages and scroll progress in the same window before you read the results. After a reload, refresh the same X conversation tab to load more replies. For the same identified viewer, the other sort stays available. When the reported total is unchanged, the longer saved list remains visible while X reloads earlier pages. The new list replaces it when it catches up, reaches the end or shows a restriction.
 
 Reopen the report from the same profile tab in the same window after reloading the extension. In normal windows the extension temporarily saves profile flags, viewer and account names and IDs, sample and reply IDs, positions, list sources and diagnostics for up to 12 recent observations per mode. Recovery expires 15 minutes after the last update or when the profile tab closes. Reply excerpts and API data are excluded.
@@ -10,11 +12,23 @@ Use **Profile & checks** for current signals and **Monthly report** to import an
 
 ## Search and reply visibility
 
-### Run local check
+### Check automatically
 
-Each open X tab keeps up to 12 observations of search suggestions, Latest results and direct replies in memory. The default check reads matching data from the last 15 minutes in the current window without network requests. Clearing the results clears the display. Close the source tabs to discard the observations.
+On an X profile, select **Background check** in the floating panel, set the sample sizes and select **Check automatically**. View results in the panel. Close and reopen the panel to check progress. Leaving or reloading the profile stops the check and clears the results.
 
-Choose **Run local check**. The tool groups results by viewer. If a sample is missing, keep the relevant X tabs open and use manual checks below.
+Choose 1–500 posts (default 100) and 1–50 replies (default 5) independently. Only the latest reply to each distinct parent is sampled. The report shows actual and requested counts. Larger samples may take longer. Starting a check saves both counts on this device.
+
+If you start from the report, choose **Check automatically** and keep the report open. You can use other tabs while the extension opens muted background tabs one at a time. X receives requests for the profile, Replies, Latest search, username suggestions and the sampled parent conversations. The check compares distinct recent posts and advances Latest until all samples match, the list ends or a limit is reached. For each parent it checks Relevant and Recent, attempts to expand probable spam and reports observed positions and sources.
+
+Each list is limited to 500 results. Each step waits up to 30 seconds, or 8 seconds for suggestions. Pagination stops after 5 seconds without new results or downward scroll progress. If the menu does not load Recent within 5 seconds, the check retries once using the direct Recent link in the same tab. Missing samples are explained by step and parent ID. This uses your current X session without the official API. Finishing, cancelling or closing the report closes the temporary tab. Selecting that tab stops the check and leaves it open. Results stay in the panel or report that started the check.
+
+If the post sample is short, the Replies feed keeps loading after the reply target is reached. Only exact account matches count as suggestions. The Go to shortcut is excluded.
+
+### Read open tabs
+
+Each open X tab keeps up to 12 observations of search suggestions, Latest results and direct replies in memory. This check reads matching data from the last 15 minutes in the current window without network requests. Clearing the results clears the display. Close the source tabs to discard the observations.
+
+Choose **Read open tabs**. The tool groups results by viewer. If a sample is missing, keep the relevant X tabs open and use manual checks below.
 
 ### Manual checks
 

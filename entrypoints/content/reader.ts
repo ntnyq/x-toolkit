@@ -25,7 +25,7 @@ import {
 } from './articleMedia'
 import { isTimelineArticle } from './browsingHistory'
 import type { ContentScriptContext } from '#imports'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 import type { ReaderPost } from '~/features/reader'
 import type { createPageMedia } from './pageMedia'
 
@@ -46,7 +46,7 @@ const batch = v.object({
  */
 export function createReaderCache(
   ctx: ContentScriptContext,
-  settings: ReturnType<typeof useReadingPreferences>,
+  settings: ReadingPreferences,
 ) {
   const posts = new Map<string, ReaderPost>()
   const revision = shallowRef(0)
@@ -192,7 +192,7 @@ export function observeReader(
   ctx: ContentScriptContext,
   page: ReturnType<typeof createPageMedia>,
   cache: ReturnType<typeof createReaderCache>,
-  settings: ReturnType<typeof useReadingPreferences>,
+  settings: ReadingPreferences,
   getViewer: () => string | undefined,
 ) {
   const { posts, revision } = cache

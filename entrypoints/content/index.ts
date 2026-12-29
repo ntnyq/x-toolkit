@@ -27,10 +27,17 @@ import { observeRelationships } from '~/features/relationships/utils/sync'
 import { UnfollowRequestSchema } from '~/features/relationships/utils/unfollow'
 import { observeUnfollow } from '~/features/relationships/utils/unfollowBridge'
 import {
+  AUTO_FRAGMENT,
   MAX_RESULTS,
   VISIBILITY_MESSAGES,
 } from '~/features/visibility/constants/checks'
 import { CheckSchema, getCheck } from '~/features/visibility/utils/checks'
+import {
+  advancePage,
+  AdvanceSchema,
+  hasAccountSuggestion,
+  includeRenderedPosts,
+} from '~/features/visibility/utils/controls'
 import {
   createLocalCache,
   getInitialTarget,
@@ -91,6 +98,7 @@ export default defineContentScript({
     const notes = browser.extension?.inIncognitoContext
       ? undefined
       : createPageNotes(ctx, () => viewer?.(), archive.getCurrentProfile)
+    const automatic = globalThis.location?.hash === AUTO_FRAGMENT
     const target = getCheck(globalThis.location?.href)
     const initialTarget = getInitialTarget(globalThis.location?.href)
     let capturedInitial = false
@@ -106,7 +114,8 @@ export default defineContentScript({
       const active = viewer?.()
 
       if (
-        check.kind === 'thread'
+        !automatic
+        && check.kind === 'thread'
         && !ctx.isInvalid
         && (!active
           || !check.viewer
@@ -493,6 +502,56 @@ export default defineContentScript({
       }
 
       if (
+        automatic
+        && (sender.url?.split('#')[0]
+          === browser.runtime.getURL('/visibility.html')
+          || (!sender.tab
+            && (!sender.url
+              || sender.url === browser.runtime.getURL('/background.js')
+              || sender.url
+                === new URL(
+                  '/_generated_background_page.html',
+                  browser.runtime.getURL('/background.js'),
+                ).href)))
+        && v.is(AdvanceSchema, message)
+      ) {
+        const { action } = message
+        const active = viewer?.()
+        const mismatch =
+          active
+          && observation?.viewer
+          && active.viewerId !== observation.viewer.viewerId
+        const loaded =
+          observation?.kind === 'thread'
+          && (action === 'recency' || action === 'relevance')
+          && !!observation[action]
+
+        const profile =
+          action === 'profile' || action === 'replies'
+            ? archive.getVisibility()
+            : null
+        const snapshot =
+          profile && profile.author.toLowerCase() === message.author
+            ? includeRenderedPosts(profile)
+            : profile
+
+        respond({
+          status: mismatch ? 'interrupted' : advancePage(message, loaded),
+          scrollTop: window.scrollY,
+          snapshot,
+          check: mismatch
+            ? undefined
+            : action === 'suggest'
+                && observation?.kind === 'search'
+                && hasAccountSuggestion(message.author)
+              ? { ...observation, suggested: true }
+              : observation,
+        })
+
+        return
+      }
+
+      if (
         v.is(LocalRequestSchema, message)
         && sender.url?.split('#')[0]
           === browser.runtime.getURL('/visibility.html')
@@ -742,6 +801,7 @@ export default defineContentScript({
               replies: replies.value,
               snapshot: pageMedia.snapshot.value,
               profile: route.value,
+              getVisibility: archive.getVisibility,
               pageUrl: pageUrl.value,
               getViewerId: () => viewer?.()?.viewerId,
               viewerId: viewerId.value,

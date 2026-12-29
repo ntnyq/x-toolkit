@@ -8,7 +8,7 @@ import { Switch } from '~/components/ui/switch'
 import { getBinding } from '~/features/ai'
 import { useFrequency } from '../composables/useFrequency'
 import { useShortcut } from '../composables/useShortcut'
-import { DEFAULT_SHORTCUT } from '../constants'
+import { DEFAULT_SHORTCUT } from '../constants/shortcuts'
 import { getShortcutError } from '../utils/shortcut'
 
 /**

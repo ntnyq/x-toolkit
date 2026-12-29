@@ -2,7 +2,7 @@ import { browser } from '#imports'
 import { normalizeImageUrl } from '~/utils/video/images'
 import { getSourceKey } from './archiveScheduler'
 import type { ArchiveMediaRecord } from '~/schemas/archive/model'
-import type { projectPost } from './archiveFilter'
+import type { ArchiveOutputs } from '../types'
 
 // Leave room for the shared queue's own GIF and image sources.
 /**
@@ -109,7 +109,7 @@ async function initialize() {
  * @param options.disposable - Cache skipped files only while both budgets are below half capacity.
  */
 export async function storeSessionSources(
-  rows: Awaited<ReturnType<typeof projectPost>>['outputs'],
+  rows: ArchiveOutputs,
   { disposable = false }: { disposable?: boolean } = {},
 ) {
   if (!rows.length) {

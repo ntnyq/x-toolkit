@@ -11,8 +11,7 @@ import type {
   StoredBookmark,
 } from '~/schemas/bookmarks/model'
 import type { Viewer } from '~/schemas/browsing-history/model'
-import type { Link } from '../types'
-import type { createFilters } from './query'
+import type { BookmarkFilters, BookmarkIndex, Link } from '../types'
 
 /**
  * All per-post keys start with the numeric viewer ID.
@@ -31,7 +30,7 @@ interface Library extends DBSchema {
    */
   search: {
     key: [string, string]
-    value: ReturnType<typeof buildIndex> & {
+    value: BookmarkIndex & {
       viewer: string
       recent: number
       memberships: string[]
@@ -321,7 +320,7 @@ export async function readRows(account: Account, ids?: string[]) {
  */
 export async function queryLibrary(
   account: Account,
-  filters: ReturnType<typeof createFilters>,
+  filters: BookmarkFilters,
   saved: Map<string, number>,
   signal: AbortSignal,
 ) {

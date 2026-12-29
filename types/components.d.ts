@@ -109,6 +109,7 @@ declare module 'vue' {
     Slider: typeof import('./../components/ui/slider/Slider.vue')['default']
     Sonner: typeof import('./../components/ui/sonner/Sonner.vue')['default']
     Spinner: typeof import('./../components/ui/spinner/Spinner.vue')['default']
+    StatusBadge: typeof import('./../components/StatusBadge.vue')['default']
     SurfaceHeader: typeof import('./../components/shared/SurfaceHeader.vue')['default']
     Switch: typeof import('./../components/ui/switch/Switch.vue')['default']
     Tabs: typeof import('./../components/ui/tabs/Tabs.vue')['default']

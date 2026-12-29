@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { DEFAULT_SHORTCUT } from '~/features/command-palette/constants'
+import { DEFAULT_SHORTCUT } from '~/features/command-palette/constants/shortcuts'
 import { getCommandPalette } from '~/features/command-palette/utils/commands'
 import {
   findMatch,

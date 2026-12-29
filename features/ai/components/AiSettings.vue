@@ -42,7 +42,7 @@ import Personalization from './Personalization.vue'
 import PreferenceGroup from './PreferenceGroup.vue'
 import ShortcutFields from './ShortcutFields.vue'
 import WritingFields from './WritingFields.vue'
-import type { Credentials, Provider } from '../types'
+import type { AiUsage, Credentials, Provider } from '../types'
 
 /**
  * Keep the privacy panel accessible from the first-use prompt.
@@ -229,7 +229,7 @@ function handleUsage(
   if (area === 'local' && aiUsage) {
     usage.value = {
       ...createUsage(),
-      ...(aiUsage.newValue as ReturnType<typeof createUsage>),
+      ...(aiUsage.newValue as AiUsage),
     }
   }
 }

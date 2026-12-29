@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
-import { CHECK_FRAGMENT, MAX_RESULTS } from '../constants/checks'
+import { AUTO_FRAGMENT, CHECK_FRAGMENT, MAX_RESULTS } from '../constants/checks'
 
 /**
  * Bounded evidence retained across pages without storing X cursor values.
@@ -110,7 +110,7 @@ export function getCheck(href: unknown): Check | undefined {
 
   const url = new URL(href)
 
-  if (url.hash !== CHECK_FRAGMENT) {
+  if (url.hash !== CHECK_FRAGMENT && url.hash !== AUTO_FRAGMENT) {
     return
   }
 

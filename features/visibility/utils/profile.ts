@@ -9,25 +9,34 @@ import { isPostId } from '~/utils/video/identity'
 const FlagSchema = v.optional(v.boolean())
 
 /**
- * Bound the page bridge to 100 original posts without retaining their contents.
+ * Validate both single page messages and bounded, multi-page automatic snapshots.
+ * @param maxSamples - Maximum distinct posts allowed at this boundary.
+ * @returns Account flags and post metadata without post contents.
  */
-export const SignalsSchema = v.object({
-  protected: FlagSchema,
-  sensitive: FlagSchema,
-  warning: FlagSchema,
-  graduated: FlagSchema,
-  samples: v.pipe(
-    v.array(
-      v.object({
-        id: PostIdSchema,
-        parent: v.optional(PostIdSchema),
-        sensitive: FlagSchema,
-        age: FlagSchema,
-      }),
+export function createSignalsSchema(maxSamples: number) {
+  return v.object({
+    protected: FlagSchema,
+    sensitive: FlagSchema,
+    warning: FlagSchema,
+    graduated: FlagSchema,
+    samples: v.pipe(
+      v.array(
+        v.object({
+          id: PostIdSchema,
+          parent: v.optional(PostIdSchema),
+          sensitive: FlagSchema,
+          age: FlagSchema,
+        }),
+      ),
+      v.maxLength(maxSamples),
     ),
-    v.maxLength(100),
-  ),
-})
+  })
+}
+
+/**
+ * Keep ordinary capture messages and saved profile snapshots bounded to 100 posts.
+ */
+export const SignalsSchema = createSignalsSchema(100)
 
 /**
  * Snapshot sent only to the extension's visibility page.
@@ -145,15 +154,20 @@ export function readSample(id: string, raw: unknown) {
  *
  * @param current - Already observed signals for this user.
  * @param incoming - Validated response for the same user.
- * @returns Combined flags and the first 100 distinct authored posts.
+ * @param maxSamples - Accumulation limit for this document, normally 100.
+ * @returns Combined flags and the first distinct authored posts within the limit.
  */
-export function mergeSignals(current: Signals, incoming: Signals): Signals {
+export function mergeSignals(
+  current: Signals,
+  incoming: Signals,
+  maxSamples = 100,
+): Signals {
   const samples = new Map(current.samples.map(sample => [sample.id, sample]))
 
   for (const sample of incoming.samples) {
     const previous = samples.get(sample.id)
 
-    if (previous || samples.size < 100) {
+    if (previous || samples.size < maxSamples) {
       samples.set(sample.id, {
         id: sample.id,
         parent: sample.parent ?? previous?.parent,

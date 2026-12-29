@@ -13,7 +13,7 @@ import {
 } from '~/components/ui/select'
 import { FOLD_FILTERS, REPLY_PREVIEWS } from '../constants/report'
 import { filterViewerReplies } from '../utils/rankFilters'
-import type { getViewerComparison } from '../utils/checks'
+import type { ViewerComparison } from '../types'
 
 /**
  * Both viewers have loaded the same conversation in both sorts.
@@ -22,7 +22,7 @@ const props = defineProps<{
   /**
    * Identified viewers and the direct replies they loaded.
    */
-  viewers: NonNullable<ReturnType<typeof getViewerComparison>>
+  viewers: NonNullable<ViewerComparison>
   /**
    * A union has no display order and cannot supply ranks.
    */

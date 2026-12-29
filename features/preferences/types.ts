@@ -5,6 +5,7 @@ import type {
   GifDownloadFormatSchema,
 } from '~/schemas/preference/download'
 import type { PostBarSchema } from '~/schemas/preference/postBar'
+import type { useReadingPreferences } from './composables/useReadingPreferences'
 import type { CLEANUP_GROUPS } from './constants/cleanup'
 import type { CLEANUP_FIELDS } from './constants/cleanupFields'
 import type { PREFERENCE_SECTIONS } from './constants/sections'
@@ -55,3 +56,8 @@ export type CleanupRule = Exclude<CleanupField, 'enabled'>
  * Selected editor and its corresponding preview scene.
  */
 export type CleanupGroup = (typeof CLEANUP_GROUPS)[number]
+
+/**
+ * Live reading preferences and actions shared by settings and content tools.
+ */
+export type ReadingPreferences = ReturnType<typeof useReadingPreferences>

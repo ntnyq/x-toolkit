@@ -24,7 +24,7 @@ import {
 } from './renderer'
 import { readRelationships } from './storage'
 import type { ContentScriptContext } from '#imports'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { Relationship } from './model'
 
@@ -53,7 +53,7 @@ const CaptureSchema = v.variant('type', [
  */
 export function observeRelationships(
   ctx: ContentScriptContext,
-  settings: ReturnType<typeof useReadingPreferences>,
+  settings: ReadingPreferences,
 ) {
   const startedAt = Date.now()
   const renderer = createRelationshipRenderer()

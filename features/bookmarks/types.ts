@@ -1,4 +1,5 @@
 import type { DownloadState } from '~/features/downloads'
+import type { buildIndex, createFilters } from './utils/query'
 
 /**
  * Queue associations survive library closure and never contain source URLs.
@@ -22,3 +23,13 @@ export type MediaLink = Link & {
    */
   needsImagePermission?: boolean
 }
+
+/**
+ * Filter and sort choices for the active account.
+ */
+export type BookmarkFilters = ReturnType<typeof createFilters>
+
+/**
+ * Searchable bookmark fields without the full saved post.
+ */
+export type BookmarkIndex = ReturnType<typeof buildIndex>

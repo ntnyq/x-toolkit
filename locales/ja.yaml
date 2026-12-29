@@ -410,6 +410,33 @@ archive:
   video: 動画
   waiting: 待機中
   windows: 完了した期間
+automatic:
+  background: バックグラウンドチェック
+  backgroundHint: このプロフィールを開いたままにしてください。パネルを閉じても再度開けば進捗と結果を確認できます。一時的なバックグラウンドタブから X にリクエストを送信します。
+  coverage: 返信 $1/$2 件の表示状況を判定し、$3 件で両方の順位を記録しました。
+  hint: レポートを開いたままにしてください。一時的なバックグラウンドタブから X にプロフィール、検索、会話のリクエストを送ります。結果はこのページのみで表示します。
+  identity: 対象または閲覧アカウントが変わりました。
+  interrupted: 一時タブが選択、終了、またはリダイレクトされました。
+  limited: 取得上限の 500 件に達しました。
+  loaded: $1 件を読み込み済み
+  login: X でログインまたはアカウントの確認が必要です。
+  noPosts: このアカウントのポストを取得できませんでした。
+  noReplies: 元のポスト ID を含む直接の返信がありません。
+  noSort: 指定順の返信が届きませんでした。
+  noSuggestion: 完全なユーザー名に対する検索候補の応答がありません。
+  postCount: ポスト数（1～$1）
+  private: 非公開アカウントです。
+  profile: プロフィール
+  recency: 新着順
+  relevance: 関連性順
+  replies: プロフィールの返信
+  replyCount: 返信数（1～$1）
+  sampleCounts: ポスト $1/$2 件、返信 $3/$4 件を取得しました。親ポストごとに最新の返信のみを使用します。
+  search: 最新の検索結果
+  stalled: 5 秒間新しい結果がなく、読み込みが完了していません。
+  start: 自動確認
+  suggest: アカウント候補
+  timeout: 有効なデータの受信がタイムアウトしました。
 bookmarks:
   accountId: アカウント ID $1
   again: 保存済みも再ダウンロード
@@ -1166,11 +1193,15 @@ hybrid:
   local: このウィンドウで開いている X タブの直近 15 分間のデータを使います。新たな通信は行いません。
   manual: 手動で追加確認
   more: 続きがあります。最初のページのみ取得しました。
+  noLatest: このアカウントの最新の検索結果がありません。
+  noParents: 対象の親ポストの返信一覧がありません。
+  noPositions: 同じ返信の両方の順位が揃っていません。
   order: 返信の順序
+  partialReplies: 返信一覧の読み込みが不完全で、対象の返信が見つかりません。
   posts: 最新の検索結果
   rate: X API の利用制限に達しました。時間をおいてお試しください。
   returned: 取得 $1 件 · プロフィールと一致 $2 件
-  scan: 端末内で一括確認
+  scan: 開いているタブを読み込む
 image:
   download: 原寸画像を保存
   failed: 画像を取得できません。ポストを再読み込みして再試行してください。
@@ -1764,28 +1795,36 @@ visibility:
   downloadReport: X で月次レポートをダウンロード
   empty: X のプロフィールで投稿を読み込んでから開いてください。データがない場合はプロフィールを再読み込みしてください。
   failed: ローカルストレージが利用できないか、空き容量が不足しています。
-  graduated: 段階的アクセス許可
+  flagged: マークあり
+  graduated: 段階的アクセス
   guide: X からダウンロードした JSON（最大 2 MiB）を選択します。同じ別名で月ごとに比較できます。
+  hasWarning: 警告あり
   history: 保存したレポート
   impersonation: なりすましの疑いがあります。
   invalid: 有効な Under the Hood 月次 JSON（最大 2 MiB）を選択してください。
   legal: 法令または著作権による制限です。対象地域は X の原文をご覧ください。
   link: 有害なリンクの疑いでおすすめが制限される場合があります。
   local: 端末内で解析します。ローカル確認の結果は 15 分間復元できます。
-  no: いいえ
+  method: 判定方法と制限
+  noWarning: 警告なし
+  notPassed: 未許可
   note: リポストを除く最大 100 件を集計します。欠落は不明と表示します。段階的アクセスは has_graduated_access からの推定で、これらの情報だけでは表示制限を判定できません。
   other: このラベルは X の説明をご覧ください。
+  passed: 許可
   postSensitive: センシティブな内容
   posts: 投稿 · $1 件
+  privatePosts: 非公開
   profile: プロフィールのフラグ
   protected: ポストを非公開
+  publicPosts: 公開
   readonly: アカウントは読み取り専用です。
   refresh: 更新
   remove: 概要を削除
   replace: 同月の概要を上書き
   report: 月次レポート
   restored: 前回のローカル確認結果を表示しています。新しい結果を取得するには X のタブを再読み込みしてください。
-  samples: 読み込んだ本人の投稿 · $1 件
+  sampleCount: $1 件
+  samples: 読み込んだ本人の投稿
   save: 概要を保存
   saved: この端末に保存しました。
   sensitive: センシティブなアカウント
@@ -1793,9 +1832,9 @@ visibility:
   spamRisk: スパムの疑いによりおすすめが制限される場合があります。
   title: アカウントの表示状況
   total: 対象の投稿 $1 件
+  unflagged: マークなし
   unknown: 不明
   violence: 暴力的な内容には警告やおすすめの制限が適用される場合があります。
   warning: プロフィールの警告
-  yes: はい
 welcome:
   intro: X ツールキットをインストールしました。開いている X のページを再読み込みして始めましょう。

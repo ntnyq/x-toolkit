@@ -22,7 +22,7 @@ import type {
   ReadingSchema,
   TimelineIdentity,
 } from '~/features/browsing'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 import type { createPageMedia } from './pageMedia'
 
 /**
@@ -243,7 +243,7 @@ export function observeDuplicates(
   page: ReturnType<typeof createPageMedia>,
   getViewer: () => string | undefined,
   identities: Map<string, TimelineIdentity>,
-  preferences: ReturnType<typeof useReadingPreferences>['preferences'],
+  preferences: ReadingPreferences['preferences'],
 ) {
   const rows = new Map<HTMLElement, Row>()
   const timelines = new Map<

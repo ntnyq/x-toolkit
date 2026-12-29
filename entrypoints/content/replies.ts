@@ -11,7 +11,7 @@ import { isTimelineArticle } from './browsingHistory'
 import { readBody } from './duplicates'
 import type { ContentScriptContext } from '#imports'
 import type { TimelineIdentity } from '~/features/browsing'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { createPageMedia } from './pageMedia'
 
@@ -56,7 +56,7 @@ export function observeReplies(
   page: ReturnType<typeof createPageMedia>,
   viewer: () => Viewer | undefined,
   identities: Map<string, TimelineIdentity>,
-  settings: ReturnType<typeof useReadingPreferences>,
+  settings: ReadingPreferences,
 ) {
   const count = shallowRef(0)
   const selection = shallowRef('')

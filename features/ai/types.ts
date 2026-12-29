@@ -3,6 +3,7 @@ import type {
   createPreferences,
   createProvider,
   createSettings,
+  createUsage,
 } from './utils/model'
 
 /**
@@ -69,3 +70,8 @@ export type Excerpt = {
  * Composer actions and availability exposed to the post action bar.
  */
 export type EditorController = ReturnType<typeof observeEditors>
+
+/**
+ * Usage counters shared by the background service and settings page.
+ */
+export type AiUsage = ReturnType<typeof createUsage>

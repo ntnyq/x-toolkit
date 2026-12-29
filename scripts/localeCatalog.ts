@@ -1,6 +1,6 @@
 import { generateChromeMessages, parseMessagesText } from '@wxt-dev/i18n/build'
 import { pinyin } from 'pinyin-pro'
-import { COMMAND_LABELS } from '../features/command-palette/constants.ts'
+import { COMMAND_LABELS } from '../features/command-palette/constants/catalog.ts'
 import { PREFERENCE_SECTIONS } from '../features/preferences/constants/sections.ts'
 
 /**

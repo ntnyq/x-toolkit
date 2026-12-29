@@ -1,5 +1,6 @@
 import type { InferOutput } from 'valibot'
 import type { ArchiveManifestSchema } from '../utils/archiveExport'
+import type { projectPost } from '../utils/archiveFilter'
 import type { readLocalArchive } from '../utils/sources/localArchive'
 
 export type { ArchiveDatabase, ArchiveDatabaseSchema } from './database'
@@ -30,3 +31,8 @@ export interface ArchiveExportFailure {
   saved: Record<string, string>
   updated: number
 }
+
+/**
+ * Media rows selected from one post before session or database storage.
+ */
+export type ArchiveOutputs = Awaited<ReturnType<typeof projectPost>>['outputs']

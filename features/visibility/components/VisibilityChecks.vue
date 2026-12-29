@@ -18,6 +18,7 @@ import { LocalResponseSchema } from '../utils/local'
 import { getParents, getSampleKey } from '../utils/profile'
 import { restoreSorts } from '../utils/recovery'
 import ApiCheck from './ApiCheck.vue'
+import AutomaticCheck from './AutomaticCheck.vue'
 import LocalCheck from './LocalCheck.vue'
 import ReplyDiagnostics from './ReplyDiagnostics.vue'
 import type { Snapshot } from '../types'
@@ -359,11 +360,9 @@ provide(REPLY_PREVIEWS, previews)
 </script>
 
 <template>
-  <section
-    class="rounded-xl border border-border p-4 space-y-4 bg-card text-card-foreground"
-  >
+  <section class="space-y-4 pt-2 wrap-anywhere">
     <header class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold">{{ i18n.t('checks.title') }}</h2>
+      <h2 class="text-xl font-semibold">{{ i18n.t('checks.title') }}</h2>
       <Button
         @click="refreshChecks"
         v-if="runs.length"
@@ -379,6 +378,7 @@ provide(REPLY_PREVIEWS, previews)
       {{ i18n.t('checks.private') }}
     </p>
     <template v-else>
+      <AutomaticCheck :snapshot />
       <LocalCheck
         @save="saveScan"
         :key="`LocalCheck-${sampleKey}`"

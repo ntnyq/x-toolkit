@@ -17,7 +17,7 @@ import {
 } from './articleMedia'
 import { canRecord, canTrackReading } from './browsingHistory'
 import type { ContentScriptContext } from '#imports'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 import type { createPageMedia } from './pageMedia'
 
 /**
@@ -62,7 +62,7 @@ export function observeReading(
   ctx: ContentScriptContext,
   page: ReturnType<typeof createPageMedia>,
   getViewer: () => string | undefined,
-  preferences: ReturnType<typeof useReadingPreferences>['preferences'],
+  preferences: ReadingPreferences['preferences'],
 ) {
   const isActive = shallowRef(false)
   const isRevealed = shallowRef(false)

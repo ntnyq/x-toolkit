@@ -1,12 +1,11 @@
 import type { FOLD_FILTERS } from '../constants/report'
-import type { getViewerComparison, ReplyPreview } from './checks'
+import type { ViewerComparison } from '../types'
+import type { ReplyPreview } from './checks'
 
 /**
  * One sort's original positions and available public text.
  */
-type RankedReply = NonNullable<
-  ReturnType<typeof getViewerComparison>
->['relevance']['replies'][number]
+type RankedReply = NonNullable<ViewerComparison>['relevance']['replies'][number]
 
 /**
  * Keep original ranks and ordering while narrowing the displayed shared IDs.

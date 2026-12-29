@@ -2,7 +2,7 @@
 
 X Toolkit / X 工具箱
 
-Last updated / 最后更新：2026-12-28
+Last updated / 最后更新：2026-12-30
 
 ## English
 
@@ -34,7 +34,9 @@ Reopen the report from the same profile tab in the same window after reloading t
 
 Reports are parsed locally without uploads. Saving keeps the alias, period, counts and label descriptions in extension storage until you select a saved summary and delete it. The original file and post IDs are excluded.
 
-Each open X tab keeps up to 12 observations of search suggestions, Latest results and direct replies in memory. The default check reads matching data from the last 15 minutes in the current window without network requests. Clearing the results clears the display. Close the source tabs to discard the observations.
+Automatic visibility checks use your current X session to request profiles, search results, suggestions and conversations in temporary background tabs. The extension saves the requested post and reply counts on this device. Results stay in the panel or report where you started the check.
+
+Each open X tab keeps up to 12 observations of search suggestions, Latest results and direct replies in memory. The Read open tabs option uses matching data from the last 15 minutes in the current window without network requests. Clearing the results clears the display. Close the source tabs to discard the observations.
 
 Manual checks open normal X pages. X receives the searches and page requests. Clear results in the tool and close the check tabs to discard them.
 
@@ -170,7 +172,9 @@ This policy may be updated when the extension's behavior changes. The revision d
 
 报告在本机解析，无需上传。主动保存后，扩展在本地保留别名、报告周期、统计数和标签说明，直至你选中已保存的摘要并删除。原始文件和帖子 ID 不会保存。
 
-每个 X 标签页在内存中保留最多 12 组搜索建议、最新搜索结果和直接回复记录。默认检测仅读取当前窗口近 15 分钟的匹配数据，不发起网络请求。清空结果会清除当前显示，关闭来源标签页可释放对应记录。
+自动检测使用当前 X 会话，通过临时后台标签页向 X 请求个人主页、搜索结果、搜索建议和对话数据。扩展在本机保存设定的帖子数和回复数。结果仅在启动检测的面板或报告页中显示。
+
+每个 X 标签页在内存中保留最多 12 组搜索建议、最新搜索结果和直接回复记录。读取已打开的标签页时仅读取当前窗口近 15 分钟的匹配数据，不发起网络请求。清空结果会清除当前显示，关闭来源标签页可释放对应记录。
 
 手动补充检测会打开普通 X 页面，搜索和页面请求由 X 接收。清空检查结果并关闭检查标签页即可释放这些数据。
 
@@ -302,7 +306,9 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 個人檔案標記僅保留在記憶體。報告在本機解析，無需上傳。主動儲存後，擴充功能會在本機保留別名、報告期間、統計數和標籤說明，直到你選取已儲存的摘要並刪除。原始檔案和貼文 ID 不會儲存。
 
-每個 X 分頁在記憶體中保留最多 12 組搜尋建議、最新搜尋結果和直接回覆紀錄。預設檢查僅讀取目前視窗近 15 分鐘內符合的資料，不發送網路請求。清除結果會清除目前顯示，關閉來源分頁可釋放對應紀錄。
+自動檢查會使用目前的 X 工作階段，透過暫時的背景分頁向 X 請求個人檔案、搜尋結果、搜尋建議和對話資料。擴充功能會在本機儲存設定的貼文和回覆數量。結果只會顯示在啟動檢查的面板或報告頁。
+
+每個 X 分頁在記憶體中保留最多 12 組搜尋建議、最新搜尋結果和直接回覆紀錄。讀取已開啟的分頁時僅讀取目前視窗近 15 分鐘內符合的資料，不發送網路請求。清除結果會清除目前顯示，關閉來源分頁可釋放對應紀錄。
 
 手動補充檢查會開啟一般 X 頁面，搜尋和頁面請求由 X 接收。工具僅在記憶體中保留檢視帳號的名稱和 ID、貼文 ID 和排序位置。清除結果並關閉檢查分頁即可釋放這些資料。
 
@@ -434,7 +440,9 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 プロフィールのフラグはメモリ内のみで扱います。レポートは端末内で解析し、アップロードしません。保存すると別名、期間、集計値とラベルの説明を端末内に保持します。保存した概要を選んで削除できます。元ファイルと投稿 ID は保存しません。
 
-各 X タブは検索候補、最新の検索結果、直接の返信を最大 12 組までメモリ内に保持します。既定の確認では現在のウィンドウから直近 15 分間の対象データを通信なしで読み取ります。消去すると表示が消え、元のタブを閉じるとデータが破棄されます。
+自動確認では現在の X セッションを使い、一時的なバックグラウンドタブから X にプロフィール、検索結果、検索候補、会話をリクエストします。設定したポストと返信の件数は端末に保存されます。結果は確認を開始したパネルまたはレポートにのみ表示されます。
+
+各 X タブは検索候補、最新の検索結果、直接の返信を最大 12 組までメモリ内に保持します。開いているタブの読み込みでは現在のウィンドウから直近 15 分間の対象データを通信なしで読み取ります。消去すると表示が消え、元のタブを閉じるとデータが破棄されます。
 
 手動確認には通常の X ページを開き、検索とページのリクエストは X に送られます。閲覧アカウント名と ID、投稿 ID と順位はメモリ内だけに保持します。結果を消去して確認用のタブを閉じるとデータは破棄されます。
 
@@ -562,7 +570,9 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 
 프로필 표시는 메모리에만 유지합니다. 보고서는 업로드 없이 기기에서 분석합니다. 직접 저장하면 별칭, 기간, 집계 수와 라벨 설명이 기기에 보관됩니다. 저장한 요약을 선택해 삭제할 수 있습니다. 원본 파일과 게시물 ID는 저장하지 않습니다.
 
-각 X 탭은 검색 제안, 최신 검색 결과와 직접 답글 기록을 최대 12건까지 메모리에 보관합니다. 기본 검사는 네트워크 요청 없이 현재 창의 최근 15분 데이터만 읽습니다. 결과 지우기는 화면을 비우며 원본 탭을 닫으면 기록이 삭제됩니다.
+자동 검사는 현재 X 세션을 사용해 임시 백그라운드 탭에서 X에 프로필, 검색 결과, 검색 제안 및 대화 데이터를 요청합니다. 설정한 게시물 수와 답글 수는 기기에 저장됩니다. 결과는 검사를 시작한 패널이나 보고서에만 표시됩니다.
+
+각 X 탭은 검색 제안, 최신 검색 결과와 직접 답글 기록을 최대 12건까지 메모리에 보관합니다. 열려 있는 탭 읽기는 네트워크 요청 없이 현재 창의 최근 15분 데이터만 읽습니다. 결과 지우기는 화면을 비우며 원본 탭을 닫으면 기록이 삭제됩니다.
 
 수동 검사는 일반 X 페이지를 열며 검색과 페이지 요청은 X로 전송됩니다. 확인 계정의 사용자명과 ID, 게시물 ID와 순위는 메모리에만 보관합니다. 결과를 지우고 검사 탭을 닫으면 데이터가 삭제됩니다.
 

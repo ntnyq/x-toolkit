@@ -8,7 +8,7 @@ import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
 import { KEYWORD_MATCH_MODES, KEYWORD_TARGETS } from '../constants'
 import { KeywordFilterSchema } from '../utils/keywords'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 import type { KeywordRule } from '../utils/keywords'
 
 /**
@@ -18,7 +18,7 @@ const props = defineProps<{
   /**
    * Local settings and storage writer.
    */
-  settings: ReturnType<typeof useReadingPreferences>
+  settings: ReadingPreferences
   /**
    * Selected reply text when launched from X.
    */

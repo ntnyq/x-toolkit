@@ -18,7 +18,7 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { KeywordEditor, KeywordFilterSchema } from '~/features/browsing'
-import type { useReadingPreferences } from '../composables/useReadingPreferences'
+import type { ReadingPreferences } from '../types'
 
 /**
  * Inputs supplied by the settings page or content panel.
@@ -27,7 +27,7 @@ const props = defineProps<{
   /**
    * Preferences shared with the other reading controls.
    */
-  settings: ReturnType<typeof useReadingPreferences>
+  settings: ReadingPreferences
 }>()
 
 /**

@@ -42,7 +42,7 @@ After installing or updating, **reload any open X pages**.
 - 📥 **Batch downloads** — Select up to 100 items across posts and run up to six transfers at once.
 - 🔎 **Download history** — Search by author, filename or post ID and get a reminder before saving a duplicate.
 - 🗂️ **Profile archives** — Filter posts by date and media type, then browse the exported index offline.
-- 👁️ **[Account visibility](https://x-toolkit-docs.ntnyq.dev/guide/visibility)** — Run local visibility checks, supplement them manually or through the optional X API, and compare monthly reports.
+- 👁️ **[Account visibility](https://x-toolkit-docs.ntnyq.dev/guide/visibility)** — Set post and reply counts, start background checks and read results from the profile panel, read open tabs, run manual or optional X API checks, and compare monthly reports.
 - 👥 **[Follow relationships](https://x-toolkit-docs.ntnyq.dev/guide/relationships)** — Check follow relationships and follower counts on posts, quoted posts, user lists and hover cards. Filter user lists by follow relationship. Sync your full following list, filter and sort it, manage the allowlist in bulk, review relationship changes and export CSV or JSON. Review and unfollow up to 10 non-followers at a time. Filter non-followers by follow-back history.
 - 🔖 **[Bookmark library](https://x-toolkit-docs.ntnyq.dev/guide/bookmarks)** — Search and group X bookmarks, export JSON backups and save media separately.
 - 📝 **[Private notes](https://x-toolkit-docs.ntnyq.dev/guide/notes)** — View and edit identities, follow reasons and groups on the timeline, profiles and hover cards.

@@ -410,6 +410,33 @@ archive:
   video: Videos
   waiting: Waiting
   windows: Completed intervals
+automatic:
+  background: Background check
+  backgroundHint: Keep this profile open. You can close the panel and reopen it to read progress and results. X receives requests in temporary background tabs.
+  coverage: Visibility determined for $1/$2 sampled replies. Both positions recorded for $3.
+  hint: Keep this report open. X receives profile, search and conversation requests in temporary background tabs. Results stay on this page.
+  identity: The profile or viewer changed.
+  interrupted: The temporary tab was activated, closed or redirected.
+  limited: Reached the 500-result limit.
+  loaded: 'Results loaded: $1'
+  login: X requires sign-in or account verification.
+  noPosts: No authored posts were available.
+  noReplies: No loaded reply had a direct parent ID.
+  noSort: X did not return the requested reply order.
+  noSuggestion: No exact username suggestion response was received.
+  postCount: Posts (1–$1)
+  private: The account is protected.
+  profile: Profile
+  recency: Recent replies
+  relevance: Relevant replies
+  replies: Profile replies
+  replyCount: Replies (1–$1)
+  sampleCounts: Sampled $1/$2 posts and $3/$4 replies. Only the newest reply per parent is used.
+  search: Latest search
+  stalled: No new results for 5 seconds. Pagination is incomplete.
+  start: Check automatically
+  suggest: Account suggestions
+  timeout: No usable response before the timeout.
 bookmarks:
   accountId: Account ID $1
   again: Download saved files again
@@ -1166,11 +1193,15 @@ hybrid:
   local: Use data loaded in open X tabs in this window within the last 15 minutes. No new requests are sent.
   manual: Manual checks
   more: More results exist. Only the first page was requested.
+  noLatest: No Latest results for this account were loaded.
+  noParents: No reply list was loaded for the sampled parents.
+  noPositions: No sampled reply has positions in both orders.
   order: Reply order
+  partialReplies: The loaded lists are incomplete and the sampled replies are missing.
   posts: Latest search
   rate: X API rate limit reached. Try again later.
   returned: Returned $1 · Matched $2 profile samples
-  scan: Run local check
+  scan: Read open tabs
 image:
   download: Download original
   failed: Could not load the image. Refresh the post and try again.
@@ -1764,28 +1795,36 @@ visibility:
   downloadReport: Download monthly report on X
   empty: 'Open this tool from an X profile after posts load. If data is missing, reload the profile and try again.'
   failed: Local storage unavailable or full.
-  graduated: Graduated access granted
+  flagged: Flagged
+  graduated: Graduated access
   guide: 'Download your JSON from X, then select it here (up to 2 MiB). Use the same local alias to compare months.'
+  hasWarning: Warning present
   history: Saved reports
   impersonation: Possible impersonation.
   invalid: Choose a valid Under the Hood monthly JSON file up to 2 MiB.
   legal: Legal or copyright restriction. Check the region in X’s description.
   link: Potentially harmful link. Recommendations may be limited.
   local: Analysis stays on this device. Local checks can be restored for 15 minutes.
-  no: No
+  method: How checks work and their limits
+  noWarning: No warning
+  notPassed: Not granted
   note: 'Up to 100 posts, excluding reposts. Missing fields are unknown. Graduated access is inferred from has_graduated_access. These signals alone do not establish a reach restriction.'
   other: See X’s description for this label.
+  passed: Granted
   postSensitive: Sensitive content
   posts: Posts · $1
+  privatePosts: Protected
   profile: Profile signals
   protected: Protected posts
+  publicPosts: Unprotected
   readonly: Account in read-only mode.
   refresh: Refresh
   remove: Delete summary
   replace: Replace this month
   report: Monthly report
   restored: Showing a saved local check. Refresh X tabs to collect new results.
-  samples: Authored posts loaded · $1
+  sampleCount: $1
+  samples: Authored posts loaded
   save: Save summary
   saved: Saved on this device.
   sensitive: Sensitive account
@@ -1793,9 +1832,9 @@ visibility:
   spamRisk: Possible spam. Recommendations may be limited.
   title: Account visibility
   total: $1 posts in report
+  unflagged: Not flagged
   unknown: Unknown
   violence: Violent content may trigger warnings or recommendation limits.
   warning: Profile warning
-  yes: Yes
 welcome:
   intro: X Toolkit is installed. Reload any open X pages to get started.

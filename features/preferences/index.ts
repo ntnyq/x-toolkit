@@ -23,5 +23,6 @@ export type {
   GifDownloadFormat,
   MixedMediaPriority,
   PostBarPreferences,
+  ReadingPreferences,
   Section,
 } from './types'

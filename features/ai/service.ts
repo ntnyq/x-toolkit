@@ -11,7 +11,7 @@ import {
   parseCandidates,
   RequestSchema,
 } from './utils/model'
-import type { Provider, Settings } from './types'
+import type { AiUsage, Provider, Settings } from './types'
 import type { RequestData } from './utils/model'
 
 /**
@@ -112,7 +112,7 @@ function recordUsage(provider: string, model: string, tokens: number) {
 
       const usage = {
         ...createUsage(),
-        ...(aiUsage as ReturnType<typeof createUsage>),
+        ...(aiUsage as AiUsage),
       }
       const row = usage.models.find(
         m => m.provider === provider && m.model === model,

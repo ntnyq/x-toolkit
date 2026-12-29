@@ -18,6 +18,7 @@ import {
   savePage,
 } from '~/features/bookmarks/utils/repository'
 import 'fake-indexeddb/auto'
+import type { BookmarkFilters } from '~/features/bookmarks/types'
 import type {
   Observation,
   Page,
@@ -292,7 +293,7 @@ test('search, date and group filters share a stable 63-item selection across pag
     { ...createAccount({ viewerId: '35', handle: 'tester' }), groups: [group] },
     rows,
   )
-  const query = (overrides: Partial<ReturnType<typeof createFilters>> = {}) =>
+  const query = (overrides: Partial<BookmarkFilters> = {}) =>
     queryLibrary(
       account,
       { ...createFilters(), ...overrides },

@@ -410,6 +410,33 @@ archive:
   video: 影片
   waiting: 等待中
   windows: 已完成區間
+automatic:
+  background: 背景檢測
+  backgroundHint: 請保留目前的個人檔案頁面。可以收合面板，再次開啟查看進度和結果。擴充功能會透過暫時的背景分頁向 X 傳送請求。
+  coverage: 已判斷 $1/$2 則樣本回覆的可見性，其中 $3 則有兩種排序的排名。
+  hint: 請保留報告頁。擴充功能會在暫時的背景分頁向 X 請求個人檔案、搜尋和對話資料。自動檢查結果僅在本頁顯示。
+  identity: 目標帳號或觀察帳號已變更。
+  interrupted: 暫時分頁已切到前景、關閉或重新導向。
+  limited: 已達 500 筆擷取上限。
+  loaded: 已載入 $1 筆結果
+  login: X 要求登入或驗證帳號。
+  noPosts: 未取得該帳號發佈的貼文。
+  noReplies: 已載入的貼文中沒有附原貼文 ID 的直接回覆。
+  noSort: 未收到此排序的回覆清單。
+  noSuggestion: 未收到完整使用者名稱的搜尋建議資料。
+  postCount: 貼文數（1–$1）
+  private: 目標帳號已保護貼文。
+  profile: 個人檔案
+  recency: 最新排序
+  relevance: 相關性排序
+  replies: 個人檔案回覆
+  replyCount: 回覆數（1–$1）
+  sampleCounts: 已擷取貼文 $1/$2 則、回覆 $3/$4 則。每則原貼文只取最近一則回覆。
+  search: 最新搜尋
+  stalled: 連續 5 秒沒有新增結果，分頁尚未完成。
+  start: 一鍵自動檢查
+  suggest: 帳號搜尋建議
+  timeout: 等待有效頁面資料逾時。
 bookmarks:
   accountId: 帳號 ID $1
   again: 重新下載已儲存項目
@@ -1166,11 +1193,15 @@ hybrid:
   local: 彙整目前視窗中已開啟的 X 分頁近 15 分鐘載入的資料，不發送網路請求。
   manual: 手動補充檢查
   more: 還有更多結果，本次僅查詢第一頁。
+  noLatest: 未讀取到該帳號的最新搜尋結果。
+  noParents: 未讀取到樣本對應的原貼文回覆清單。
+  noPositions: 缺少同一則回覆在兩種排序下的排名。
   order: 回覆排序
+  partialReplies: 已載入的回覆清單不完整，尚未找到樣本。
   posts: 最新搜尋結果
   rate: 已達 X API 請求頻率上限，請稍後重試。
   returned: 傳回 $1 則，符合 $2 則個人檔案樣本
-  scan: 本機一鍵檢查
+  scan: 讀取已開啟的分頁
 image:
   download: 下載原圖
   failed: 無法取得圖片，請重新整理貼文後再試。
@@ -1757,35 +1788,43 @@ visibility:
   compare: 括號內為相對 $1（$2 則貼文）的變化量。
   compromised: X 懷疑帳號遭盜用。
   confirm: 刪除本機上的這份月報摘要？
-  coverage: 已知 $2 則，其中 $1 則有標記
+  coverage: 已知 $2 則，標記 $1 則
   days: 帳號 · $1 天
   deleted: 已刪除摘要。
   details: X 原文及影響說明
   downloadReport: 前往 X 下載月報
   empty: 請在 X 個人檔案載入貼文後開啟此工具。若缺少資料，請重新載入個人檔案再試。
   failed: 本機儲存空間不足或無法使用。
-  graduated: 已通過分階段存取檢查
+  flagged: 有標記
+  graduated: 分階段存取檢查
   guide: 從 X 下載 JSON 後在此選擇檔案（最大 2 MiB）。使用相同的本機別名比較不同月份。
+  hasWarning: 有警告
   history: 已儲存的報告
   impersonation: 疑似冒充他人。
   invalid: 請選擇有效的 Under the Hood 月報 JSON 檔案，最大 2 MiB。
   legal: 法律或著作權限制，適用地區見 X 原文。
   link: 疑似惡意連結，可能限制推薦。
   local: 所有分析均在本機完成，本機檢查結果可在 15 分鐘內復原。
-  no: 否
+  method: 檢測依據與限制
+  noWarning: 無警告
+  notPassed: 未通過
   note: 最多統計 100 則，排除轉發。缺少欄位時顯示未知。分階段存取依 has_graduated_access 推測，僅憑頁面標記無法判定限流。
   other: 此標籤的具體含義見 X 原文。
+  passed: 已通過
   postSensitive: 敏感內容
   posts: 貼文 · $1 則
+  privatePosts: 已受保護
   profile: 個人檔案標記
   protected: 貼文受保護
+  publicPosts: 未受保護
   readonly: 帳號處於唯讀模式。
   refresh: 重新整理
   remove: 刪除摘要
   replace: 覆蓋當月摘要
   report: 月度報告
   restored: 目前顯示上次本機檢查結果。重新載入 X 分頁後可再次收集。
-  samples: 已載入的自行發布貼文 · $1 則
+  sampleCount: $1 則
+  samples: 已載入的自行發布貼文
   save: 儲存摘要
   saved: 已儲存到本機。
   sensitive: 帳號敏感標記
@@ -1793,9 +1832,9 @@ visibility:
   spamRisk: 疑似垃圾訊息，可能影響推薦。
   title: 帳號可見性
   total: 報告包含 $1 則貼文
+  unflagged: 無標記
   unknown: 未知
   violence: 暴力內容可能觸發警告或限制推薦。
   warning: 個人檔案警告
-  yes: 是
 welcome:
   intro: X 工具箱已安裝。重新整理已開啟的 X 頁面，即可開始。

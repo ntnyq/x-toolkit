@@ -30,6 +30,7 @@ import {
 import { UpdateSchema } from '~/features/relationships/utils/model'
 import { saveRelationships } from '~/features/relationships/utils/storage'
 import { readVideoTitlePreferences } from '~/features/video-title/utils/preferences'
+import { registerVisibilityService } from '~/features/visibility/background'
 import { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks'
 import { RECOVERY_PREFIX } from '~/features/visibility/constants/report'
 import { CheckSchema } from '~/features/visibility/utils/checks'
@@ -188,6 +189,7 @@ function resolveFileRetry(
  */
 export default defineBackground(() => {
   registerAiService()
+  registerVisibilityService()
   const expiryAlarm = 'expire-browsing-history'
 
   function expireHistory() {

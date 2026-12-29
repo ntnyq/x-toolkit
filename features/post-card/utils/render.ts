@@ -1,7 +1,6 @@
 import { i18n } from '#i18n'
 import { THEMES } from '../constants'
-import type { Content, Images, Settings } from '../types'
-import type { layoutCards } from './layout'
+import type { CardLayout, Content, Images, Settings } from '../types'
 
 /**
  * Decode only X image resources with anonymous CORS. Failed images never touch
@@ -67,7 +66,7 @@ export async function loadImages(
  */
 export function drawCard(
   canvas: HTMLCanvasElement,
-  layout: ReturnType<typeof layoutCards>,
+  layout: CardLayout,
   index: number,
   s: Settings,
   images: Images,

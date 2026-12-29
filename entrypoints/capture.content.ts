@@ -40,8 +40,13 @@ import {
 } from '~/features/relationships/utils/following'
 import { parseRelationships } from '~/features/relationships/utils/model'
 import { getUnfollowEvidence } from '~/features/relationships/utils/unfollow'
-import { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks'
+import {
+  AUTO_FRAGMENT,
+  SPAM_LABEL,
+  VISIBILITY_MESSAGES,
+} from '~/features/visibility/constants/checks'
 import { getCheck } from '~/features/visibility/utils/checks'
+import { enableBackgroundFrames } from '~/features/visibility/utils/frames'
 import { getInitialTarget } from '~/features/visibility/utils/local'
 import { createPassiveObserver } from '~/features/visibility/utils/passive'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
@@ -85,6 +90,16 @@ export default defineContentScript({
    * Native fetch promises and XHR receivers are preserved while capture remains best-effort.
    */
   main() {
+    const automatic = location.hash === AUTO_FRAGMENT
+
+    if (
+      automatic
+      && document.hidden
+      && typeof window.requestAnimationFrame === 'function'
+    ) {
+      enableBackgroundFrames()
+    }
+
     const target = getCheck(location.href)
     const observeCheck = createPassiveObserver(target)
     const postById = new Map<string, MediaPost>()
@@ -104,7 +119,7 @@ export default defineContentScript({
     let responseViewer: Viewer | undefined
     // Request sequence breaks ties when multiple viewer requests start in one millisecond.
     let requestSequence = 0
-    // Keep only the thread and request boundary of a user-initiated expansion.
+    // Keep only the thread and request boundary of a manual or automatic expansion.
     let expansion:
       | { target: string; sequence: number; time: number }
       | undefined
@@ -129,7 +144,11 @@ export default defineContentScript({
         return
       }
 
-      if (!event.isTrusted || !(event.target instanceof Element)) {
+      if (
+        (!event.isTrusted
+          && (!automatic || !document.hidden || event.type !== 'click'))
+        || !(event.target instanceof Element)
+      ) {
         return
       }
 
@@ -140,13 +159,7 @@ export default defineContentScript({
         button
         && (button.getAttribute('aria-label') || button.textContent)?.trim()
 
-      if (
-        target
-        && label
-        && /^(?:Show probable spam|显示可能的垃圾信息|显示疑似垃圾回复|顯示可能的垃圾訊息|顯示疑似垃圾回覆|スパムの可能性がある返信を表示|스팸일 가능성이 있는 답글 보기)$/i.test(
-          label,
-        )
-      ) {
+      if (target && label && SPAM_LABEL.test(label)) {
         expansion = { target, sequence: requestSequence, time: Date.now() }
       }
     }

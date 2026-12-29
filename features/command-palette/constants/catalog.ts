@@ -253,8 +253,3 @@ export const COMMAND_LABELS = {
    */
   website: 'about.website',
 } as const
-
-/**
- * Physical letter K also works when Option produces a different character.
- */
-export const DEFAULT_SHORTCUT = 'Alt+K'

@@ -4,7 +4,7 @@ import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { READER_CHOICES, READER_TOGGLES } from '../constants'
-import type { useReadingPreferences } from '~/features/preferences'
+import type { ReadingPreferences } from '~/features/preferences'
 
 /**
  * Use the parent subscription in both options and the reader.
@@ -13,7 +13,7 @@ const props = defineProps<{
   /**
    * Validated preferences with a local storage writer.
    */
-  settings: ReturnType<typeof useReadingPreferences>
+  settings: ReadingPreferences
 }>()
 
 /**

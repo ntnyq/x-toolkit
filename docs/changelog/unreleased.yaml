@@ -319,3 +319,28 @@ changes:
       - features/command-palette/utils/commands.ts
       - components/changelog/ReleaseHistory.vue
     commits: []
+  - id: visibility-results
+    type: changelog.improvement
+    messages:
+      en: Review profile signals and read open X tabs to see which sampled posts appeared in Latest. The reply summary excludes replies with unknown visibility.
+      zh_CN: 查看账号状态并读取已打开的 X 标签页，核对样本帖子在最新搜索结果中的显示情况。回复统计会排除可见性未知的样本。
+      zh_TW: 查看帳號狀態並讀取已開啟的 X 分頁，核對樣本貼文在最新搜尋結果中的顯示情況。回覆統計會排除可見性未知的樣本。
+      ja: アカウントの状態を確認し、開いている X タブから最新の検索結果とサンプルの一致状況を確認できます。表示の有無が不明な返信は集計から除外されます。
+      ko: 계정 상태를 확인하고 열린 X 탭을 읽어 최신 검색 결과에 표시된 표본 게시물을 확인할 수 있습니다. 표시 여부를 알 수 없는 답글은 집계에서 제외됩니다.
+    paths:
+      - features/visibility/components/VisibilityResult.vue
+      - features/visibility/components/ProfileSignals.vue
+    commits: []
+  - id: visibility-automatic
+    type: changelog.feature
+    messages:
+      en: Set post and reply sample sizes in the profile panel or visibility report. Temporary background tabs automatically check Latest results, account suggestions and reply positions.
+      zh_CN: 在个人主页悬浮面板或可见性报告中设置帖子和回复样本数，通过临时后台标签页自动核对最新搜索结果、账号搜索建议和回复排名。
+      zh_TW: 在個人檔案浮動面板或可見性報告中設定貼文和回覆樣本數，透過暫時的背景分頁自動核對最新搜尋結果、帳號搜尋建議和回覆排名。
+      ja: プロフィールのパネルまたは可視性レポートでポストと返信の件数を設定すると、一時的なバックグラウンドタブで最新の検索結果、アカウント候補、返信の順位を自動確認できます。
+      ko: 프로필 패널이나 공개 상태 보고서에서 게시물과 답글 표본 수를 설정하면 임시 백그라운드 탭에서 최신 검색 결과, 계정 추천 및 답글 순위를 자동으로 확인합니다.
+    paths:
+      - features/visibility/components/AutomaticCheck.vue
+      - features/visibility/utils/automatic.ts
+      - features/visibility/background.ts
+    commits: []

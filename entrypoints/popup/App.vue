@@ -58,7 +58,9 @@ provideOverlayTarget(overlayRef)
       :request-error
       :can-reload-tab="isDisconnected"
     >
-      <template #actions><SupportLink /></template>
+      <template #actions>
+        <SupportLink />
+      </template>
     </DownloadWorkspace>
     <div ref="overlayRef" />
   </main>

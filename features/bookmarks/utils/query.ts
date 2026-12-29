@@ -1,6 +1,7 @@
 import { NOTE_LIMITS } from '~/features/notes/constants'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import type { Account, StoredBookmark } from '~/schemas/bookmarks/model'
+import type { BookmarkFilters, BookmarkIndex } from '../types'
 
 /**
  * Normalize for matching while retaining original spelling for display.
@@ -59,7 +60,7 @@ export function buildIndex(row: StoredBookmark) {
  */
 export function createMatcher(
   account: Account,
-  filters: ReturnType<typeof createFilters>,
+  filters: BookmarkFilters,
   saved: Map<string, number>,
 ) {
   const query = normalize(filters.query)
@@ -73,7 +74,7 @@ export function createMatcher(
     ? new Date(`${filters.to}T23:59:59.999`).getTime()
     : Infinity
 
-  return (item: ReturnType<typeof buildIndex>) => {
+  return (item: BookmarkIndex) => {
     const date = filters.date === 'first' ? item.first : item.published
 
     if ((from || filters.to) && (!date || date < from || date > to)) {
@@ -165,11 +166,8 @@ export function createMatcher(
  * Preserve first-seen order within a run and place unknown dates last.
  */
 export function sortMatches(
-  matches: Pick<
-    ReturnType<typeof buildIndex>,
-    'id' | 'first' | 'published' | 'order'
-  >[],
-  filters: ReturnType<typeof createFilters>,
+  matches: Pick<BookmarkIndex, 'id' | 'first' | 'published' | 'order'>[],
+  filters: BookmarkFilters,
 ) {
   const query = normalize(filters.query)
 

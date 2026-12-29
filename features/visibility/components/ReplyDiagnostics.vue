@@ -3,7 +3,8 @@ import { i18n } from '#i18n'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { getReplyComparison } from '../utils/checks'
 import ViewerRanks from './ViewerRanks.vue'
-import type { Check, getViewerComparison } from '../utils/checks'
+import type { ViewerComparison } from '../types'
+import type { Check } from '../utils/checks'
 
 /**
  * Thread observations and optional cross-viewer evidence.
@@ -16,7 +17,7 @@ interface Props {
   /**
    * Independent ID comparisons for two identified viewers of this parent.
    */
-  viewers?: ReturnType<typeof getViewerComparison>
+  viewers?: ViewerComparison
 }
 
 /**

@@ -1,6 +1,10 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MAX_CACHED_POSTS } from '~/constants/video'
+import {
+  AUTO_FRAGMENT,
+  MAX_RESULTS,
+} from '~/features/visibility/constants/checks'
 import { mergeSignals } from '~/features/visibility/utils/profile'
 import { Binding, CapturedProfile } from '~/schemas/archive/messages'
 import {
@@ -18,6 +22,9 @@ import type { ArchivePost, ArchiveProfile } from '~/schemas/archive/model'
  * @returns Handlers for embedded data, current profile lookup and scan binding.
  */
 export function observeProfile(ctx: ContentScriptContext) {
+  // Only the temporary automatic page needs to accumulate more than one hundred posts.
+  const sampleLimit =
+    globalThis.location?.hash === AUTO_FRAGMENT ? MAX_RESULTS : undefined
   const cached = new Map<string, ArchivePost>()
   let signals: Signals = { samples: [] }
   let profile: ArchiveProfile | undefined
@@ -108,7 +115,7 @@ export function observeProfile(ctx: ContentScriptContext) {
     profile = result.profile
 
     if (result.signals) {
-      signals = mergeSignals(signals, result.signals)
+      signals = mergeSignals(signals, result.signals, sampleLimit)
     }
 
     const posts = result.posts.filter(

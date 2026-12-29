@@ -20,13 +20,14 @@ import { findPlayerActions } from '~/features/player'
 import { CardDialog } from '~/features/post-card'
 import { ReaderDialog } from '~/features/reader'
 import { ShareDialog } from '~/features/sharing'
-import { VisibilityButton } from '~/features/visibility'
+import { AutomaticCheck, VisibilityButton } from '~/features/visibility'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
 import type { CommandContext } from '~/features/command-palette'
 import type { useCleanupPreferences } from '~/features/preferences'
 import type { ShareLinks } from '~/features/sharing'
+import type { VisibilitySnapshot } from '~/features/visibility'
 import type { PageMediaSnapshot } from '~/types/video'
 import type { CardSource } from './postCard'
 import type { observeReader } from './reader'
@@ -89,6 +90,10 @@ interface Props {
    * Public profile handle on supported routes.
    */
   profile?: string
+  /**
+   * Read the current account only when a check starts.
+   */
+  getVisibility?: () => VisibilitySnapshot | null
   /**
    * Videos associated with posts on the current page.
    */
@@ -180,6 +185,15 @@ const overlayRef = useTemplateRef('overlayRef')
  * Localized feedback when the extension settings page cannot be opened.
  */
 const settingsError = shallowRef('')
+
+/**
+ * Retain the task and results across panel toggles until the profile changes.
+ */
+const backgroundProfile = shallowRef('')
+/**
+ * Hide the mounted check without closing its connection.
+ */
+const isCheckOpen = shallowRef(false)
 
 /**
  * Stable ID linking the panel to its controlling button.
@@ -322,12 +336,28 @@ function getCommandContext(): CommandContext {
   }
 }
 
+/**
+ * Reopen the same check after the user collapses the panel.
+ */
+function openBackgroundCheck() {
+  backgroundProfile.value = props.profile ?? ''
+  isCheckOpen.value = true
+}
+
 watch(isPaletteOpen, open => {
   readPlayer = open ? findPlayerActions() : undefined
   collectPhoto = open ? photoActionRef.value?.getPhotoAction() : undefined
   reply = open ? props.getReplyAction() : undefined
   emit('paletteChange', open)
 })
+
+watch(
+  () => props.profile,
+  () => {
+    backgroundProfile.value = ''
+    isCheckOpen.value = false
+  },
+)
 
 // Include the launcher and portalled menus in the same outside-click boundary.
 onClickOutside(surfaceRef, () => {
@@ -447,6 +477,13 @@ watch(
             icon="close"
           />
         </SurfaceHeader>
+        <Button
+          @click="openBackgroundCheck"
+          v-if="profile && getVisibility"
+          variant="outline"
+          class="mx-4 my-2 shrink-0"
+          >{{ i18n.t('automatic.background') }}</Button
+        >
         <p
           v-if="settingsError"
           role="alert"
@@ -512,6 +549,22 @@ watch(
         />
       </section>
     </FloatingDownloadLauncher>
+    <section
+      v-if="profile && backgroundProfile === profile && getVisibility"
+      v-show="isOpen && isCheckOpen"
+      :key="profile"
+      class="pointer-events-auto fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[94vw] max-w-2xl -translate-1/2 overflow-y-auto overscroll-contain rounded-xl border bg-background p-4 text-sm shadow-lg"
+    >
+      <header class="mb-3 flex items-center justify-between gap-2">
+        <strong>{{ i18n.t('automatic.background') }} · @{{ profile }}</strong>
+        <IconButton
+          @click="isCheckOpen = false"
+          :label="i18n.t('panel.close')"
+          icon="close"
+        />
+      </header>
+      <AutomaticCheck :get-snapshot="getVisibility" />
+    </section>
     <div
       ref="overlayRef"
       data-post-overlays

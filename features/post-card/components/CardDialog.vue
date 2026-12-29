@@ -47,6 +47,7 @@ import { createSettings, layoutCards } from '../utils/layout'
 import { drawCard, loadImages } from '../utils/render'
 import CardSections from './CardSections.vue'
 import type { CardSource } from '~/entrypoints/content/postCard'
+import type { CardLayout } from '../types'
 
 /**
  * Snapshot captured by the selected More action.
@@ -130,7 +131,7 @@ const isLoading = ref(true)
 /**
  * Measured pages for the current selection and settings.
  */
-const layout = shallowRef<ReturnType<typeof layoutCards>>()
+const layout = shallowRef<CardLayout>()
 /**
  * A single encoded image shared by copy and download.
  */
