@@ -61,5 +61,15 @@ X で `Alt + K` を押すとコマンドパレットが開きます。「設定 
 
 ![ようこそ画面の主な機能](/screenshots/ja/welcome.webp)
 
+## プロジェクトを支援 {#support}
+
+ツールバーのポップアップで「プロジェクトを支援」を選ぶか、「設定 → この拡張機能について」を開きます。支援は任意で、すべてのローカル機能は無料です。
+
+設定画面上部や現在のバージョンの更新内容の下からも開けます。コマンドパレットで「支援」を検索できます。画面が狭い場合は「支援」と表示されます。表示されない場合は設定から開いてください。
+
+![プロジェクトを支援](/support/ja.png)
+
+Patreon ショップのデジタル商品は買い切りです。月額支援は毎月自動更新され、ショップ商品は含まれません。支払い前に合計金額をご確認ください。拡張機能を削除しても解約されないため、Patreon で解約してください。
+
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/ja/firefox/addon/x-toolkit-ntnyq/

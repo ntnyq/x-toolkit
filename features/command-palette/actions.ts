@@ -9,7 +9,10 @@ import type { Section } from '~/features/preferences/sectionOrder'
  */
 export async function openPage(
   request:
-    | { type: 'open-settings'; section?: Section['id'] | 'changelog' }
+    | {
+        type: 'open-settings'
+        section?: Section['id'] | 'changelog' | 'support'
+      }
     | { type: 'open-profile-note'; author: string },
 ) {
   v.parse(AcknowledgementSchema, await browser.runtime.sendMessage(request))

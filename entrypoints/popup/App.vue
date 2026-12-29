@@ -11,6 +11,7 @@ import BrowsingHistoryButton from '~/features/browsing-history/components/Browsi
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import NoteButton from '~/features/notes/NoteButton.vue'
 import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
+import SupportLink from './SupportLink.vue'
 import { useCurrentTabMedia } from './useCurrentTabMedia'
 
 const {
@@ -56,7 +57,9 @@ provideOverlayTarget(overlayRef)
       :is-loading
       :request-error
       :can-reload-tab="isDisconnected"
-    />
+    >
+      <template #actions><SupportLink /></template>
+    </DownloadWorkspace>
     <div ref="overlayRef" />
   </main>
 </template>

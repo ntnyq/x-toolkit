@@ -61,5 +61,15 @@ X에서 `Alt + K`를 눌러 명령 팔레트를 엽니다. 설정 → 단축키�
 
 ![시작 화면의 주요 기능](/screenshots/ko/welcome.webp)
 
+## 프로젝트 후원 {#support}
+
+도구 모음 팝업에서 ‘프로젝트 후원’을 선택하거나 설정 → 정보를 여세요. 후원은 선택 사항이며 모든 로컬 기능은 무료입니다.
+
+설정 상단과 현재 버전 업데이트 내역 아래에서도 열 수 있습니다. 명령 팔레트에서 ‘후원’을 검색하세요. 좁은 화면에서는 ‘후원’으로 표시됩니다. 공간이 부족하면 설정에서 열 수 있습니다.
+
+![프로젝트 후원](/support/ko.png)
+
+Patreon 상점의 디지털 상품은 한 번만 결제합니다. 정기 후원은 매월 자동 결제되며 상점 상품은 포함되지 않습니다. 결제 전 총액을 확인하세요. 확장 프로그램을 삭제해도 정기 후원은 유지되므로 Patreon에서 취소하세요.
+
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/ko/firefox/addon/x-toolkit-ntnyq/

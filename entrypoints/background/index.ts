@@ -114,6 +114,7 @@ const popupAndContentSchemas = {
       v.picklist([
         ...PREFERENCE_SECTIONS.map(section => section.id),
         'changelog',
+        'support',
       ]),
     ),
     force: ForceSchema,

@@ -56,6 +56,64 @@ test('only shows actions for current targets and enabled features in group order
   expect(sendMessage).not.toHaveBeenCalled()
 })
 
+test('support searches reuse About without promoting it for empty or ordinary settings queries', async () => {
+  sendMessage.mockResolvedValue({ ok: true })
+
+  try {
+    for (const [locale, query] of [
+      ['zh-CN', '赞助'],
+      ['zh-CN', 'zan zhu'],
+      ['zh-TW', '贊助'],
+      ['ja', '支援'],
+      ['ko', '후원'],
+      ['en', 'Support the project'],
+      ['en', 'Sponsor'],
+      ['en', 'PATREON'],
+    ] as const) {
+      activeLocale.value = locale
+      const matches = getCommandGroups(page, query).flatMap(
+        group => group.items,
+      )
+
+      expect(matches.map(item => item.id)).toEqual(['settings-about'])
+      expect(matches[0]?.label).toContain(' · ')
+      await matches[0]?.run(new Event('click'))
+      expect(sendMessage).toHaveBeenLastCalledWith({
+        type: 'open-settings',
+        section: 'support',
+      })
+    }
+
+    const about = getCommandGroups(page, 'about')
+      .flatMap(group => group.items)
+      .find(item => item.id === 'settings-about')
+
+    await about?.run(new Event('click'))
+    expect(sendMessage).toHaveBeenLastCalledWith({
+      type: 'open-settings',
+      section: 'about',
+    })
+    expect(
+      getCommandGroups(page, 'pa')
+        .flatMap(group => group.items)
+        .some(item => item.id === 'settings-about'),
+    ).toBe(false)
+    expect(
+      getCommandGroups(page, 'settings')
+        .flatMap(group => group.items)
+        .find(item => item.id === 'settings-about')?.label,
+    ).toBe('About')
+    expect(
+      getCommandGroups(page, '', { 'settings-about': 99 })
+        .flatMap(group => group.items)
+        .some(item => item.id === 'settings-about'),
+    ).toBe(false)
+  } finally {
+    activeLocale.value = 'zh-CN'
+    sendMessage.mockClear()
+  }
+})
+
 test('matches generated Chinese syllables, initials and mixed prefixes with character offsets', () => {
   for (const locale of ['zh-CN', 'zh-TW']) {
     activeLocale.value = locale

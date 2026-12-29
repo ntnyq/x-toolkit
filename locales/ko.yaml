@@ -1597,6 +1597,21 @@ sharing:
   privacy: 외부 링크를 열거나 미리 보면 해당 서비스에 게시물 주소가 전송됩니다.
   thirdParty: 외부 미리보기 링크
   title: 형식을 선택해 게시물 링크 복사
+sponsor:
+  description: 자율 후원금은 X Toolkit 유지 관리와 호환성 테스트에 사용됩니다. 모든 로컬 기능은 계속 무료입니다.
+  membership: 유지 관리를 후원합니다. 상점 상품은 별도 구매이며 Patreon에서 후원을 취소할 수 있습니다.
+  monthly: 정기 후원
+  noRenewal: 자동 갱신 없음
+  notice: Patreon이 새 탭에서 열립니다. 결제 전 총액을 확인하세요. 확장 프로그램을 삭제해도 정기 후원은 유지됩니다.
+  once: 일회성 후원
+  open: 새 탭에서 X Toolkit 후원 방법 보기
+  products: 디지털 감사 카드, 배경 화면 또는 둘 다 포함한 묶음 상품을 선택하세요.
+  renews: 매월 자동 결제
+  shop: Patreon 상점 보기
+  short: 후원
+  tiers: Patreon 월간 요금제 보기
+  title: 프로젝트 후원
+  updates: 이번 업데이트가 도움이 되었나요?
 theme:
   amber: 앰버
   apply: 색상 적용

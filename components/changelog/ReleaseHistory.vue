@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Heart } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Badge } from '~/components/ui/badge'
@@ -42,45 +43,63 @@ const currentVersion = browser.runtime.getManifest().version
       {{ i18n.t('changelog.installedVersion', [currentVersion]) }}
     </p>
     <div class="mt-8 space-y-6">
-      <section
+      <template
         v-for="entry in entries"
         :key="entry.version"
-        :aria-labelledby="`release-${entry.version}`"
-        class="rounded-xl border border-border p-5 sm:p-6"
       >
-        <div class="flex flex-wrap items-center gap-3">
-          <h3
-            :id="`release-${entry.version}`"
-            class="text-lg font-semibold"
-          >
-            v{{ entry.version }}
-          </h3>
-          <Badge
-            v-if="entry.version === currentVersion"
-            variant="secondary"
-            >{{ i18n.t('changelog.currentVersion') }}</Badge
-          >
-          <time
-            :datetime="entry.date"
-            class="text-xs text-muted-foreground"
-            >{{ entry.formattedDate }}</time
-          >
-        </div>
-        <ul class="mt-5 space-y-4">
-          <li
-            v-for="change in entry.changes"
-            :key="change.key"
-            class="flex flex-col items-start gap-2 text-sm/relaxed sm:flex-row sm:gap-3"
-          >
-            <Badge
-              variant="outline"
-              class="rounded-sm text-muted-foreground"
-              >{{ i18n.t(change.type) }}</Badge
+        <section
+          :aria-labelledby="`release-${entry.version}`"
+          class="rounded-xl border border-border p-5 sm:p-6"
+        >
+          <div class="flex flex-wrap items-center gap-3">
+            <h3
+              :id="`release-${entry.version}`"
+              class="text-lg font-semibold"
             >
-            <span>{{ i18n.t(change.key) }}</span>
-          </li>
-        </ul>
-      </section>
+              v{{ entry.version }}
+            </h3>
+            <Badge
+              v-if="entry.version === currentVersion"
+              variant="secondary"
+              >{{ i18n.t('changelog.currentVersion') }}</Badge
+            >
+            <time
+              :datetime="entry.date"
+              class="text-xs text-muted-foreground"
+              >{{ entry.formattedDate }}</time
+            >
+          </div>
+          <ul class="mt-5 space-y-4">
+            <li
+              v-for="change in entry.changes"
+              :key="change.key"
+              class="flex flex-col items-start gap-2 text-sm/relaxed sm:flex-row sm:gap-3"
+            >
+              <Badge
+                variant="outline"
+                class="rounded-sm text-muted-foreground"
+                >{{ i18n.t(change.type) }}</Badge
+              >
+              <span>{{ i18n.t(change.key) }}</span>
+            </li>
+          </ul>
+        </section>
+        <p
+          v-if="entry.version === currentVersion"
+          class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground wrap-anywhere"
+        >
+          {{ i18n.t('sponsor.updates') }}
+          <a
+            href="/options.html#support"
+            class="inline-flex min-h-9 items-center gap-2 rounded-sm font-semibold text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
+          >
+            <Heart
+              class="size-4 shrink-0"
+              aria-hidden="true"
+            />{{ i18n.t('sponsor.title') }}
+          </a>
+        </p>
+      </template>
     </div>
   </div>
 </template>

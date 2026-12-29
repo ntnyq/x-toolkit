@@ -240,6 +240,7 @@ const questions = [
   { key: 'api', link: 'guide/archives' },
   { key: 'ai', link: 'guide/ai' },
   { key: 'privacy', link: 'guide/permissions' },
+  { key: 'support', link: 'guide/getting-started#support' },
 ]
 </script>
 

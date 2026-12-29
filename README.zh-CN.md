@@ -95,6 +95,10 @@
 
 [观看操作演示](./screenshots/chrome-store/zh-CN/demo.mp4)
 
+## 支持项目
+
+点击工具栏弹窗的「支持项目」，或前往「设置 → 关于」。赞助完全自愿，所有本地功能继续免费。 [如何支持 X Toolkit？](./docs/zh/guide/getting-started.md#support)
+
 ## 📄 许可证
 
 [MIT](./LICENSE) © 2026 至今 [ntnyq](https://github.com/ntnyq)

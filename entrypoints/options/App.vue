@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { Heart } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { i18n } from '#i18n'
 import ExtensionHelp from '~/components/shared/ExtensionHelp.vue'
@@ -60,11 +61,22 @@ if (noteSource.value) {
 const hash = shallowRef(location.hash)
 
 /**
+ * Resolve supported subviews to their parent settings sections.
+ */
+const sectionHash = computed(() => {
+  if (hash.value === '#support') {
+    return '#about'
+  }
+
+  return hash.value
+})
+
+/**
  * Active category with the post action bar as the fallback for unknown fragments.
  */
 const section = computed(
   () =>
-    PREFERENCE_SECTIONS.find(item => `#${item.id}` === hash.value)
+    PREFERENCE_SECTIONS.find(item => `#${item.id}` === sectionHash.value)
     ?? PREFERENCE_SECTIONS[0],
 )
 
@@ -94,6 +106,16 @@ function changeSection(value: unknown) {
     location.hash = nextSection.id
   }
 }
+
+// Wait for About to mount before focusing a direct link or a history navigation.
+watchPostEffect(() => {
+  if (hash.value === '#support') {
+    const heading = document.querySelector<HTMLElement>('#support')
+
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start' })
+  }
+})
 </script>
 
 <template>
@@ -103,8 +125,18 @@ function changeSection(value: unknown) {
   >
     <SurfaceHeader
       :title="t('extension.name')"
-      class="border-b p-4 sm:px-8"
+      class="flex-wrap border-b p-4 sm:px-8"
     >
+      <a
+        v-if="section.id !== 'about'"
+        href="#support"
+        class="inline-flex min-h-8 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11 max-[350px]:max-w-32 text-center wrap-anywhere"
+      >
+        <Heart
+          aria-hidden="true"
+          class="size-4 shrink-0 max-[380px]:hidden"
+        />{{ t('sponsor.title') }}
+      </a>
       <HintTooltip :text="t('guide.title')"
         ><a
           :aria-label="t('guide.title')"

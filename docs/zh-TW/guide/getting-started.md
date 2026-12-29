@@ -69,5 +69,15 @@
 
 ![歡迎頁中的下載、瀏覽紀錄和個人檔案封存入口](/screenshots/zh-TW/welcome.webp)
 
+## 支持專案 {#support}
+
+點選工具列彈出視窗中的「支持專案」，或前往「設定 → 關於」。贊助完全自願，所有本機功能維持免費。
+
+也可點選設定頁頂端或目前版本更新說明下方的「支持專案」，或在命令面板搜尋「贊助」。窄螢幕會顯示「贊助」，空間不足時可從設定進入。
+
+![支持專案](/support/zh-TW.png)
+
+在 Patreon 商店購買數位商品只需付款一次。月費方案每月自動續訂，不含商店商品。付款前請確認總額。移除擴充功能不會取消訂閱，請在 Patreon 管理會籍。
+
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/zh-TW/firefox/addon/x-toolkit-ntnyq/

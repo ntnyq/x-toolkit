@@ -1662,7 +1662,7 @@ test('only trusted top frames edit the bar and only options can clear AI usage',
 test('opens only registered command destinations from the content script', async () => {
   const background = await createBackground()
 
-  for (const section of ['shortcuts', 'help', 'changelog']) {
+  for (const section of ['shortcuts', 'help', 'support', 'changelog']) {
     expect(
       await background.send(
         { type: 'open-settings', section },
@@ -1674,6 +1674,7 @@ test('opens only registered command destinations from the content script', async
   expect(background.openedUrls).toEqual([
     'chrome-extension://test/options.html#shortcuts',
     'chrome-extension://test/options.html#help',
+    'chrome-extension://test/options.html#support',
     'chrome-extension://test/changelog.html',
   ])
 })

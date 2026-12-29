@@ -1597,6 +1597,21 @@ sharing:
   privacy: Opening or previewing a third-party link sends the post URL to that service.
   thirdParty: Third-party previews
   title: Copy post link as…
+sponsor:
+  description: Help maintain X Toolkit and test browser compatibility. Support is optional. All local features stay free.
+  membership: Fund ongoing maintenance. Shop items are separate. Cancel on Patreon.
+  monthly: Monthly support
+  noRenewal: No renewal
+  notice: Patreon opens in a new tab. Check the total before paying. Removing the extension won’t cancel a subscription.
+  once: One-time support
+  open: Support X Toolkit. View options in a new tab
+  products: Choose a digital thank-you card, wallpapers or a bundle that includes both.
+  renews: Auto-renews monthly
+  shop: View Patreon shop
+  short: Sponsor
+  tiers: View Patreon tiers
+  title: Support the project
+  updates: Did these updates help you?
 theme:
   amber: Amber
   apply: Apply color

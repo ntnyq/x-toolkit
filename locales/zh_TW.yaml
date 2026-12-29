@@ -1597,6 +1597,21 @@ sharing:
   privacy: 開啟或預覽第三方連結時，該服務會收到貼文網址。
   thirdParty: 第三方預覽連結
   title: 選擇連結格式並複製
+sponsor:
+  description: 支持 X Toolkit 的日常維護與相容性測試。贊助完全自願，所有本機功能維持免費。
+  membership: 不含商店商品，可隨時在 Patreon 取消。
+  monthly: 每月支持
+  noRenewal: 不續訂
+  notice: Patreon 將在新分頁開啟，付款前請確認金額。移除擴充功能不會取消訂閱。
+  once: 單次支持
+  open: 支持 X Toolkit，在新分頁查看支持方式
+  products: 選擇數位感謝卡、桌布，或包含兩者的合輯。
+  renews: 每月自動續訂
+  shop: 查看 Patreon 商店
+  short: 贊助
+  tiers: 查看 Patreon 月費方案
+  title: 支持專案
+  updates: 這些更新對你有幫助嗎？
 theme:
   amber: 琥珀
   apply: 套用顏色

@@ -69,5 +69,15 @@ Version updates open the bundled changelog in a new tab. You can also open it fr
 
 ![Welcome page with downloads, browsing history and profile archives](/screenshots/en/welcome.webp)
 
+## Support the project {#support}
+
+Choose Support the project in the toolbar popup or open Settings → About. Support is optional. All local features remain free.
+
+The settings header and current release notes also link to About. In the command palette, search for “Patreon”. If the popup is too narrow for “Sponsor”, use Settings → About.
+
+![Support the project](/support/en.png)
+
+On Patreon, choose a one-time digital purchase or a monthly membership that renews automatically. Shop items are sold separately. Check your total before paying. Cancel on Patreon, even if you remove the extension.
+
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/firefox/addon/x-toolkit-ntnyq/

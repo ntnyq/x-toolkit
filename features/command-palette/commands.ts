@@ -337,10 +337,10 @@ function getPageCommands(context: CommandContext) {
 
 /**
  * Keep secondary settings destinations hidden until the user searches.
- * @param searching - Whether the query contains non-space characters.
+ * @param query - Normalized input used to distinguish support from ordinary settings searches.
  * @returns Extension navigation commands.
  */
-function getLinks(searching: boolean) {
+function getLinks(query: string) {
   const items: Command[] = []
 
   if (!browser.extension?.inIncognitoContext) {
@@ -390,19 +390,51 @@ function getLinks(searching: boolean) {
     },
   )
 
-  if (searching) {
+  if (query) {
+    // Two-letter Latin prefixes such as "pa" also match common page commands.
+    const supportTerms =
+      query.length < 2 || /^[a-z]{2}$/.test(query)
+        ? []
+        : [
+            i18n.t('sponsor.title'),
+            i18n.t('sponsor.short'),
+            'patreon',
+            'sponsor',
+            'support',
+            '赞助',
+            '贊助',
+            '支援',
+            '후원',
+            'zanzhu',
+            'zhichixiangmu',
+          ]
+
     for (const { id, label } of PREFERENCE_SECTIONS) {
       if (id === 'shortcuts' || id === 'help') {
         continue
       }
 
+      // Keep the ordinary About result for general settings searches.
+      const support =
+        id === 'about'
+        && supportTerms.some(term => normalizeQuery(term).startsWith(query))
+
       items.push({
         id: `settings-${id}`,
-        label: i18n.t(label),
-        keywords: [id, 'settings', `${id.replaceAll('-', ' ')} settings`],
+        label: support
+          ? `${i18n.t('sponsor.title')} · ${i18n.t(label)}`
+          : i18n.t(label),
+        keywords: support
+          ? supportTerms
+          : [id, 'settings', `${id.replaceAll('-', ' ')} settings`],
         isSettings: true,
         icon: Settings,
-        run: () => openPage({ type: 'open-settings', section: id }),
+        run() {
+          return openPage({
+            type: 'open-settings',
+            section: support ? 'support' : id,
+          })
+        },
       })
     }
   }
@@ -467,7 +499,7 @@ export function getCommandGroups(
     })
   }
 
-  const links = getLinks(!!query)
+  const links = getLinks(query)
 
   links.unshift({
     id: 'downloads',

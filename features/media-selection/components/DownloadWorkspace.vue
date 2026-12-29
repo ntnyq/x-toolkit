@@ -9,6 +9,7 @@ import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { DownloadHistory } from '~/features/downloads/components'
 import DownloadPanel from './DownloadPanel.vue'
+import type { VNode } from 'vue'
 import type { PageMediaSnapshot } from '~/types/video'
 
 /**
@@ -58,6 +59,16 @@ const emit = defineEmits<{
 }>()
 
 /**
+ * Compact the tabs only when the host provides additional actions.
+ */
+const slots = defineSlots<{
+  /**
+   * Optional popup navigation outside the media tab list.
+   */
+  actions?: () => VNode[]
+}>()
+
+/**
  * Active tab, reset to the media list when the focused post changes.
  */
 const view = shallowRef<'videos' | 'history'>('videos')
@@ -95,10 +106,14 @@ defineExpose({
     v-model="view"
     class="min-h-0 flex-auto"
   >
-    <div class="shrink-0 border-b border-border px-3.5">
+    <div class="flex shrink-0 items-center gap-3 border-b border-border px-3.5">
       <TabsList
         :aria-label="i18n.t('panel.views')"
-        class="h-9.75"
+        :class="{
+          'max-[330px]:gap-3 max-[330px]:[&_svg]:hidden pointer-coarse:h-11':
+            slots.actions,
+        }"
+        class="h-9.75 w-auto shrink-0"
       >
         <TabsTrigger value="videos">
           <UiIcon
@@ -118,6 +133,7 @@ defineExpose({
           />{{ i18n.t('history.tab') }}</TabsTrigger
         >
       </TabsList>
+      <slot name="actions" />
     </div>
     <TabsContent
       value="history"

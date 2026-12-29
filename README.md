@@ -95,6 +95,10 @@ Choose one of five interface languages in Appearance or follow your browser lang
 
 [Watch the walkthrough](./screenshots/chrome-store/en/demo.mp4)
 
+## Support the project
+
+Choose Support the project in the toolbar popup or open Settings → About. Support is optional. All local features remain free. [How can I support X Toolkit?](./docs/guide/getting-started.md#support)
+
 ## 📄 License
 
 [MIT](./LICENSE) License © 2026 to PRESENT [ntnyq](https://github.com/ntnyq)

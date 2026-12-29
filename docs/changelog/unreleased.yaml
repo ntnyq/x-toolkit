@@ -240,3 +240,18 @@ changes:
       - features/ai/client.ts
       - features/ai/editor.ts
     commits: []
+  - id: project-support
+    type: changelog.feature
+    messages:
+      en: Open Support the project from the toolbar popup, settings, command palette or changelog to compare one-time purchases and monthly memberships on Patreon. All local features remain free.
+      zh_CN: 从工具栏弹窗、设置、命令面板或更新日志进入「支持项目」，了解 Patreon 一次性购买和月付会籍的区别。所有本地功能继续免费。
+      zh_TW: 從工具列彈出視窗、設定、命令面板或更新日誌進入「支持專案」，瞭解 Patreon 單次購買與月費會員方案的差異。所有本機功能持續免費。
+      ja: ツールバーのポップアップ、設定、コマンドパレット、更新履歴から、Patreon での単発購入と月額メンバーシップの違いを確認できます。ローカル機能は引き続きすべて無料です。
+      ko: 도구 모음 팝업, 설정, 명령 팔레트 또는 업데이트 내역에서 Patreon 일회성 구매와 월간 멤버십을 비교할 수 있습니다. 모든 로컬 기능은 계속 무료입니다.
+    paths:
+      - entrypoints/options/ProjectSupport.vue
+      - entrypoints/options/App.vue
+      - entrypoints/popup/SupportLink.vue
+      - features/command-palette/commands.ts
+      - components/changelog/ReleaseHistory.vue
+    commits: []

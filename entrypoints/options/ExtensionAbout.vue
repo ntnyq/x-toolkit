@@ -8,6 +8,7 @@ import { Separator } from '~/components/ui/separator'
 import { getDocsUrl, getSiteUrl } from '~/constants/languages'
 import { REPOSITORY_URL } from '~/constants/project'
 import { activeLocale } from '~/utils/language'
+import ProjectSupport from './ProjectSupport.vue'
 
 /**
  * Project resources and author profiles localized with the interface.
@@ -73,6 +74,7 @@ const version = browser.runtime.getManifest().version
       }}</strong>
       <span class="mt-1 text-muted-foreground">v{{ version }}</span>
     </div>
+    <ProjectSupport />
     <div
       v-for="group in groups"
       :key="group.title"

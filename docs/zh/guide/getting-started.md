@@ -69,5 +69,15 @@
 
 ![欢迎页中的下载、浏览历史和主页归档入口](/screenshots/zh-CN/welcome.webp)
 
+## 支持项目 {#support}
+
+点击工具栏弹窗的「支持项目」，或前往「设置 → 关于」。赞助完全自愿，所有本地功能继续免费。
+
+也可以点击设置页顶部、当前版本更新说明下方的「支持项目」，或在命令面板搜索「赞助」。窄屏下入口会缩短为「赞助」，空间不足时可通过设置进入。
+
+![支持项目](/support/zh-CN.png)
+
+在 Patreon 商店购买数字商品只付款一次。月付会籍每月自动续费，不含商店商品。付款前请核对总额。卸载插件不会取消月付，请在 Patreon 管理会籍。
+
 [chrome-store]: https://chromewebstore.google.com/detail/jpialchpmmppdegagfhibhmpfaocjiep
 [firefox-store]: https://addons.mozilla.org/zh-CN/firefox/addon/x-toolkit-ntnyq/

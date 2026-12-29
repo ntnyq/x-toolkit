@@ -1597,6 +1597,21 @@ sharing:
   privacy: 外部リンクを開くかプレビューすると、投稿の URL がそのサービスに送信されます。
   thirdParty: 外部サービスのプレビューリンク
   title: 形式を選んで投稿リンクをコピー
+sponsor:
+  description: 任意の支援は X Toolkit の保守と互換性テストに役立ちます。ローカル機能はすべて無料です。
+  membership: 日々の保守を支援します。ショップ商品は別売りです。Patreon で解約できます。
+  monthly: 月額支援
+  noRenewal: 自動更新なし
+  notice: Patreon が新しいタブで開きます。決済前に金額をご確認ください。拡張機能を削除しても月額支援は解約されません。
+  once: 1回限りの支援
+  open: X Toolkit の支援方法を新しいタブで確認
+  products: デジタルお礼カード、壁紙、または両方を含むセットを選べます。
+  renews: 毎月自動更新
+  shop: Patreon ショップを見る
+  short: 支援
+  tiers: Patreon の月額プランを見る
+  title: プロジェクトを支援
+  updates: 今回の更新は役に立ちましたか？
 theme:
   amber: アンバー
   apply: 色を適用
