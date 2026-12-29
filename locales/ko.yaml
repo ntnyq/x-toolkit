@@ -107,7 +107,9 @@ ai:
   changed: 초안이 변경되었습니다. 교체 전에 확인하세요.
   clearData: 사용량 및 최근 언어 삭제
   cleared: 삭제됨
+  confirmAction: 교체 확인
   confirmEach: 생성할 때마다 대상 확인
+  confirmReplace: 초안이 변경되었습니다. 교체 확인을 누르면 최신 수정 내용을 덮어씁니다.
   connect: 연결 테스트 및 모델 가져오기
   connectOnly: 연결만 확인
   connected: 연결됨

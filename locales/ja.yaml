@@ -107,7 +107,9 @@ ai:
   changed: 下書きが変更されました。置換前に確認してください。
   clearData: 利用集計と最近の言語を消去
   cleared: 消去しました
+  confirmAction: 置換を確定
   confirmEach: 毎回送信先を確認
+  confirmReplace: 下書きが変更されました。「置換を確定」を押すと最新の編集内容を上書きします。
   connect: 接続テストとモデル取得
   connectOnly: 接続のみテスト
   connected: 接続しました

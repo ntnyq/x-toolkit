@@ -7,6 +7,7 @@ import {
   readContext,
   replaceDraft,
 } from '~/features/ai/editor'
+import type { ReaderPost } from '~/features/reader/posts'
 
 vi.mock('#imports', () => ({
   browser: {},
@@ -113,4 +114,77 @@ test('article text replaces short links and excludes style content and embedded 
   expect(readContext(editor, new Map(), article).chain[0]?.text).toBe(
     'Title\n\nSummary',
   )
+})
+
+test('a missing media target never borrows a visible comment or its quotation', () => {
+  const { editor } = setup(
+    '<article><a href="https://x.com/a/status/9"><time></time></a><div data-testid="tweetText" lang="ko">comment</div><div data-testid="quoteTweet"><div data-testid="tweetText">quote</div></div></article>',
+  )
+
+  for (const kind of ['video', 'photo']) {
+    vi.stubGlobal('location', new URL(`https://x.com/a/status/42/${kind}/1`))
+    expect(readContext(editor, new Map())).toMatchObject({
+      composition: 'reply',
+      chain: [{ id: '42', text: '', language: '' }],
+      quoted: '',
+    })
+  }
+})
+
+test('standalone reply links use the original post even with a translated preview', () => {
+  const { editor } = setup(
+    '<div dir="auto" lang="zh" class="whitespace-pre-wrap">译文</div>',
+    '?in_reply_to=123',
+  )
+
+  editor.closest('[role="dialog"]')!.removeAttribute('role')
+  const posts = new Map([
+    [
+      '123',
+      { id: '123', text: 'こんにちは', partial: false, note: false, tags: [] },
+    ],
+  ])
+
+  expect(readContext(editor, posts).chain[0]).toEqual({
+    id: '123',
+    text: 'こんにちは',
+    language: '',
+  })
+  expect(readContext(editor, new Map()).chain[0]?.text).toBe('译文')
+})
+
+test('custom context adds visible related posts without expanding the automatic two-parent scope', () => {
+  const { editor, document } = setup('', '?in_reply_to=4')
+  const posts = new Map<string, ReaderPost>(
+    ['1', '2', '3', '4', '5', '6', '7', '8'].map((id, i) => {
+      const article = document.createElement('article')
+
+      article.innerHTML = `<a href="https://x.com/a/status/${id}"><time></time></a>`
+
+      if (id === '6') {
+        article.setAttribute('aria-hidden', 'true')
+      }
+
+      document.body.append(article)
+
+      return [
+        id,
+        {
+          id,
+          conversation: id === '7' ? '7' : '1',
+          quote: id === '4' ? '8' : undefined,
+          parent: i ? String(i) : undefined,
+          text: id,
+          partial: false,
+          note: false,
+          tags: [],
+        },
+      ]
+    }),
+  )
+  const result = readContext(editor, posts)
+
+  expect(result.chain.map(p => p.id)).toEqual(['4', '3', '2'])
+  expect(result.custom.map(p => p.id)).toEqual(['4', '3', '2', '1', '5'])
+  expect(result.quoted).toBe('8')
 })

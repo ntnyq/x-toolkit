@@ -95,3 +95,50 @@ export function languageName(code: string) {
     return code
   }
 }
+
+/**
+ * Match language codes, native names and both Chinese scripts. Exact tag matches
+ * take priority over substrings in unrelated language names.
+ * @param query - Search text entered in the language picker.
+ * @param codes - Built-in, recent and user-defined targets in display order.
+ * @returns Matching tags without duplicates.
+ */
+export function findLanguages(query: string, codes: string[]) {
+  const term = query.trim().toLowerCase()
+  const names = ['zh-CN', 'zh-TW'].map(
+    locale => new Intl.DisplayNames([locale], { type: 'language' }),
+  )
+  const aliases: Record<string, string[]> = {
+    'zh-CN': ['简体中文', '簡體中文', '简中', '簡中'],
+    'zh-TW': ['繁体中文', '繁體中文', '繁中'],
+    en: ['英文'],
+    ja: ['日文'],
+    ko: ['韩文', '韓文'],
+  }
+  const matches = [...new Set(codes.filter(Boolean))].filter(code => {
+    if (!term) {
+      return true
+    }
+
+    const labels = [
+      code,
+      languageName(code),
+      ...(Object.hasOwn(aliases, code) ? aliases[code]! : []),
+    ]
+
+    try {
+      for (const name of names) {
+        labels.push(name.of(code) || '')
+      }
+    } catch {
+      // Custom targets may be free-form descriptions instead of language tags.
+    }
+
+    return labels.some(item => item.toLowerCase().includes(term))
+  })
+
+  return matches.sort(
+    (a, b) =>
+      Number(b.toLowerCase() === term) - Number(a.toLowerCase() === term),
+  )
+}

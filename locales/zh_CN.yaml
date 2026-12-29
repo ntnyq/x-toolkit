@@ -107,7 +107,9 @@ ai:
   changed: 草稿已更改，请确认后再替换。
   clearData: 清除用量记录和最近使用的语言
   cleared: 已清除
+  confirmAction: 确认替换
   confirmEach: 每次生成前确认发送目标
+  confirmReplace: 草稿已更改。点击“确认替换”将覆盖最新编辑。
   connect: 测试连接并获取模型
   connectOnly: 单独测试连接
   connected: 连接成功

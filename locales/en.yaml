@@ -107,7 +107,9 @@ ai:
   changed: Draft changed. Review before replacing.
   clearData: Clear usage and recent languages
   cleared: Cleared
+  confirmAction: Confirm replacement
   confirmEach: Confirm the destination before every generation
+  confirmReplace: The draft changed. Select Confirm replacement to overwrite your edits.
   connect: Test connection and list models
   connectOnly: Check connection
   connected: Connected

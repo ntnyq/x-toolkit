@@ -12,9 +12,11 @@ If Ollama returns 403, check authentication and add the exact extension origin s
 
 The default output limit is 512 tokens. For longer translations or several candidates, increase it in provider settings (for example, to 2048) and check the model’s limits and cost before retrying.
 
-In a reply, quote or new post, type a draft or select part of it. Press **Alt + Enter** (Option on Mac). Open the assistant with ▾ to use your saved preferences. Use **Reply preferences** at the top right to change the model, language, profile, style or candidate count (1–3). Review the request and confirm the destination on first use. Adjustments are local to this editor unless saved as defaults. You can set defaults by X handle, customize templates and list glossary rules one per line.
+In a reply, quote or new post, type a draft or select part of it. Press **Alt + Enter** (Option on Mac). Click ▾ to open reply preferences and change the model, language, profile, style or candidate count (1–3). Review the request and confirm the destination on first use. Adjustments are local to this editor unless saved as defaults. You can set defaults by X handle, customize templates and list glossary rules one per line.
 
-The target follows the direct post, then available parents, then English by default. Override it or keep the input language. Context defaults to the direct post. Choose input only, up to two visible ancestors or individual posts. Quotes are optional. Translation and summary are separate actions using the post or up to 40 additional loaded conversation posts. They omit your draft. Review the preview before generating.
+If you edit the draft during generation, the result stays in preview. Choose **Replace**, then **Confirm replacement** to overwrite those edits. Restore brings back the text from immediately before replacement. If the text around a selection changes, select it again and regenerate. Clearing the draft resets temporary preferences and history.
+
+The target follows the direct post, then available parents, then English by default. Override it or keep the input language. Context defaults to the direct post. Choose input only, up to two visible ancestors or individual posts. Custom context lets you select visible posts in the same conversation. Quotes are optional. Translation and summary are separate actions using the post or up to 40 additional loaded conversation posts. They omit your draft. Review the preview before generating.
 
 Expand **Conversation** to choose posts for the summary. The count excludes the current post. The extension matches posts by conversation ID or loaded reply links and lists them in chronological order. Unchecking a post removes its text from the **Request preview**.
 

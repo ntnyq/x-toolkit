@@ -186,3 +186,17 @@ changes:
       - package.json
       - wxt.config.ts
     commits: []
+  - id: ai-reply-context-and-drafts
+    type: changelog.improvement
+    messages:
+      en: Open reply preferences from the AI dropdown, search for a language and select visible posts from the same conversation. If you edit your draft during generation, the assistant asks before replacing your changes.
+      zh_CN: 从 AI 下拉菜单直接打开回复偏好，搜索目标语言，勾选同一对话中的可见帖子。生成期间修改草稿后，助手会在覆盖最新编辑前再次请求确认。
+      zh_TW: 從 AI 下拉選單直接開啟回覆偏好，搜尋目標語言，勾選同一對話中的可見貼文。產生回覆期間若修改草稿，助手會在覆蓋最新編輯前再次請你確認。
+      ja: AI のドロップダウンから返信設定を開き、言語を検索して、同じ会話に表示されている投稿を選べます。生成中に下書きを編集した場合は、上書きの前に確認を求めます。
+      ko: AI 드롭다운에서 답글 설정을 열고 언어를 검색하거나 같은 대화에서 화면에 표시된 게시물을 선택할 수 있습니다. 생성 중에 초안을 수정하면 덮어쓰기 전에 다시 확인합니다.
+    paths:
+      - features/ai/Assistant.vue
+      - features/ai/WritingFields.vue
+      - features/ai/client.ts
+      - features/ai/editor.ts
+    commits: []

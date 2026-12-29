@@ -40,7 +40,12 @@ export function findToolbar(editor: HTMLElement) {
       ?? composer?.querySelector('[data-truncated-list]')
 
     // Leave the native overflow list in charge of hiding its own actions.
-    return list?.parentElement
+    return (
+      list?.parentElement
+      ?? composer?.querySelector<HTMLElement>(
+        '[data-testid="toolBar"],[data-testid="toolbar"]',
+      )
+    )
   }
 
   for (
@@ -130,7 +135,7 @@ function readArticleText(root: Element | null) {
  * Recover conversation membership when X supplies only reply parent IDs.
  * @param posts - Public posts captured on this page.
  * @param id - Direct post, already included separately in the preview.
- * @returns Up to 40 additional posts in chronological order.
+ * @returns Related posts in chronological order, before applying task-specific limits.
  */
 function getConversationPosts(
   posts: Map<string, ReaderPost>,
@@ -191,7 +196,6 @@ function getConversationPosts(
       )
       // Captures may arrive in reverse order. Compare decimal snowflakes without rounding.
       .sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))
-      .slice(-40)
       .map(post => ({
         text: post.text,
         id: post.id,
@@ -220,7 +224,7 @@ export function readContext(
   // X omits lang on very short posts. Embedded cards have their own article.
   const composerBody = 'div[dir].whitespace-pre-wrap'
   const replyDialog =
-    dialog && composer === dialog && !!editor.closest('[data-compose-post-id]')
+    !!dialog && !!composer && !!editor.closest('[data-compose-post-id]')
   const route = extractPostIdFromUrl(location.href)
   const media = /\/(?:photo|video)\/\d+/.test(location.pathname)
   const articles = [
@@ -233,14 +237,17 @@ export function readContext(
   )
   const clickedId = clicked && resolveArticlePostId(clicked, route)
   // A direct /compose/post link has no preceding timeline click.
-  const replyId = replyDialog
-    ? new URL(location.href).searchParams.get('in_reply_to')
-    : null
-  const target = dialog
-    ? replyId && /^\d+$/.test(replyId)
+  const composePage = /^\/compose\/(?:post|tweet)\/?$/.test(location.pathname)
+  const replyId =
+    composePage || dialog
+      ? new URL(location.href).searchParams.get('in_reply_to')
+      : null
+  const target =
+    replyId && /^\d+$/.test(replyId)
       ? replyId
-      : clickedId || (media ? route : undefined)
-    : route
+      : dialog
+        ? clickedId || (media ? route : undefined)
+        : route
   const matched =
     target && articles.find(a => resolveArticlePostId(a, route) === target)
   const article = quotedArticle
@@ -249,15 +256,22 @@ export function readContext(
       || matched
       || (dialog
         ? (clickedId === target ? clicked : undefined)
-          || (replyDialog ? undefined : articles.at(-1))
+          || (target || replyDialog ? undefined : articles.at(-1))
         : undefined)
   const quoteSelector =
     '[data-testid="quoteTweet"],[data-slot="embedded-tweet-frame"]'
   const quoteRoot =
     quotedArticle
-    ?? (article || dialog)?.querySelector(quoteSelector)
-    ?? (replyDialog ? dialog.querySelector('article') : null)
+    ?? (article || (articles.length ? null : dialog))?.querySelector(
+      quoteSelector,
+    )
+    ?? (replyDialog && !article && !media
+      ? articles.find(
+          item => item !== article && !item.closest('[data-compose-post-id]'),
+        )
+      : null)
   const hasQuote = !article && !!quoteRoot && (!replyDialog || !!quotedArticle)
+  const preview = dialog || (composePage ? composer : null)
   const body = quotedArticle
     ? undefined
     : article
@@ -270,7 +284,7 @@ export function readContext(
           b => b.closest('article') === article && !b.closest(quoteSelector),
         ))
       : [
-          ...(dialog?.querySelectorAll(
+          ...(preview?.querySelectorAll(
             composer
               ? `${POST_BODY_SELECTOR}, ${composerBody}`
               : POST_BODY_SELECTOR,
@@ -278,7 +292,7 @@ export function readContext(
         ].find(
           b =>
             !b.closest(quoteSelector)
-            && (!replyDialog || !b.closest('article'))
+            && !b.closest('article,[contenteditable="true"]')
             && !b.closest('[data-compose-post-id]'),
         )
   const quoteOnly = hasQuote && !body
@@ -286,11 +300,16 @@ export function readContext(
     ? ''
     : (article && resolveArticlePostId(article, route)) || target || ''
   const original = posts.get(id)
-  const prose = readArticleText(article || dialog)
+  // A media viewer may contain visible replies even when the target is absent.
+  const root = article || (articles.length ? null : dialog)
+  const prose = readArticleText(root)
   const language =
     original?.language
-    || readPostLanguage(body)
-    || (article || dialog)
+    // A translated DOM body can carry the interface language.
+    || (!original?.text || !body || readText(body) === original.text
+      ? readPostLanguage(body)
+      : '')
+    || root
       ?.querySelector(
         '[data-testid="twitterArticleReadView"],[data-testid="articleBody"],[data-article-part="body"]',
       )
@@ -306,18 +325,21 @@ export function readContext(
   ]
   let parent = original?.parent
 
-  if (parent) {
-    const visible = new Set(
-      [...document.querySelectorAll('article')]
-        .filter(
-          a =>
-            !a.closest(
-              '[hidden],[aria-hidden="true"],[data-testid="quoteTweet"]',
-            ),
-        )
-        .map(a => resolveArticlePostId(a)),
-    )
+  const conversation = getConversationPosts(posts, id)
+  const visible = new Set(
+    parent || conversation.length
+      ? [...document.querySelectorAll('article')]
+          .filter(
+            a =>
+              !a.closest(
+                '[hidden],[aria-hidden="true"],[data-testid="quoteTweet"],[data-slot="embedded-tweet-frame"]',
+              ),
+          )
+          .map(a => resolveArticlePostId(a))
+      : [],
+  )
 
+  if (parent) {
     while (
       parent
       && visible.has(parent)
@@ -337,9 +359,7 @@ export function readContext(
 
   const quotedBody =
     quoteRoot?.querySelector(`${POST_BODY_SELECTOR}, ${composerBody}`)
-    || (article ?? dialog)?.querySelector(
-      '[role="link"] [data-testid="tweetText"]',
-    )
+    || root?.querySelector('[role="link"] [data-testid="tweetText"]')
   const quoted =
     (original?.quote && posts.get(original.quote)?.text)
     || (quotedBody && readText(quotedBody))
@@ -352,18 +372,29 @@ export function readContext(
         ? 'reply'
         : 'post'
 
-  if (quoteOnly && quoted) {
+  if (quoteOnly) {
+    const quoteId = quoteRoot && resolveArticlePostId(quoteRoot)
+    const source = quoteId ? posts.get(quoteId) : undefined
+
     chain[0] = {
-      text: quoted,
-      id: '',
-      language: readPostLanguage(quotedBody) || '',
+      text: source?.text || quoted,
+      id: quoteId || '',
+      language: source?.language || readPostLanguage(quotedBody) || '',
     }
   }
 
   return {
     chain,
     quoted: quoteOnly ? '' : quoted,
-    thread: getConversationPosts(posts, id),
+    // Keep the summary bounded while allowing explicit selection of older visible replies.
+    thread: conversation.slice(-40),
+    custom: [
+      ...chain,
+      ...conversation.filter(
+        post =>
+          visible.has(post.id) && !chain.some(item => item.id === post.id),
+      ),
+    ],
     composition,
   }
 }

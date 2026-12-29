@@ -5,6 +5,7 @@ import {
   getRefinement,
   selectContext,
 } from '~/features/ai/actions'
+import { findLanguages, LANGUAGES } from '~/features/ai/client'
 import { buildDraft, getWeight, readDraft } from '~/features/ai/draft'
 import { readContext } from '~/features/ai/editor'
 import {
@@ -198,5 +199,31 @@ test('media viewers resolve the route post ahead of other rendered replies and s
     id: '2',
     text: '記事',
     language: 'ja',
+  })
+})
+
+test('language search ranks exact tags first and accepts native and Chinese names', () => {
+  expect(findLanguages('IT', LANGUAGES)[0]).toBe('it')
+  expect(findLanguages('日本語', LANGUAGES)).toContain('ja')
+  expect(findLanguages('繁體中文', LANGUAGES)).toContain('zh-TW')
+  expect(findLanguages('简体中文', LANGUAGES)).toContain('zh-CN')
+  expect(
+    findLanguages('test', ['test custom', 'test custom', 'constructor']),
+  ).toEqual(['test custom'])
+})
+
+test('emoji and media links ignore incidental language metadata before checking visible parents', () => {
+  const prefs = createPreferences()
+
+  prefs.fallback = 'fr'
+  const media = { ...direct, text: '@name 🎬 https://t.co/video' }
+
+  expect(resolveLanguage(prefs, [media, parent])).toEqual({
+    target: 'ja',
+    fallback: false,
+  })
+  expect(resolveLanguage(prefs, [media])).toEqual({
+    target: 'fr',
+    fallback: true,
   })
 })

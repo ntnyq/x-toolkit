@@ -33,6 +33,7 @@ import {
   getPermissions,
   PRESETS,
   REGIONS,
+  resolveLanguage,
   resolveSettings,
   SYSTEM_PROMPT,
 } from './model'
@@ -133,12 +134,12 @@ const selectedModel = computed(() => {
 const prompt = computed(() =>
   buildPrompt(prefs.value, {
     input: sample.value,
-    targetLanguage:
-      prefs.value.language === 'auto'
-        ? detectLanguage(samplePost.value) || prefs.value.fallback
-        : prefs.value.language,
-    post: samplePost.value,
-    postLanguage: samplePost.value ? detectLanguage(samplePost.value) : '',
+    targetLanguage: resolveLanguage(prefs.value, [
+      { id: '', language: '', text: samplePost.value },
+    ]).target,
+    post: prefs.value.context === 'input' ? '' : samplePost.value,
+    postLanguage:
+      prefs.value.context === 'input' ? '' : detectLanguage(samplePost.value),
     conversation: [],
     quotedPost: '',
     profile:
@@ -418,8 +419,8 @@ async function testProvider(provider: Provider, model?: string, probe = false) {
       model: model || '',
       provider: provider.id,
       destination: provider.url,
-      prompt: prompt.value,
-      count: 1,
+      prompt: model ? prompt.value : '',
+      count: model ? prefs.value.count : 1,
     }
 
     if (probe) {
@@ -431,7 +432,8 @@ async function testProvider(provider: Provider, model?: string, probe = false) {
         controller.signal,
       )
 
-      status.value = result[0]?.text || label('empty')
+      status.value =
+        result.map(item => item.text).join('\n\n') || label('empty')
     } else {
       const result = await runRequest<string[]>(
         { ...request, action: 'models' },
@@ -1074,7 +1076,7 @@ onUnmounted(() => {
         <Textarea v-model="prefs.template" /><Button
           @click="prefs.template = DEFAULT_TEMPLATE"
           variant="outline"
-          >{{ label('restore') }}</Button
+          >{{ label('reset') }}</Button
         >
         <LabeledField
           v-slot="{ id }"

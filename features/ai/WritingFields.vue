@@ -3,7 +3,7 @@ import LabeledField from '~/components/shared/LabeledField.vue'
 import { Input } from '~/components/ui/input'
 import { Textarea } from '~/components/ui/textarea'
 import AiSelect from './AiSelect.vue'
-import { label, languageName, LANGUAGES } from './client'
+import { findLanguages, label, languageName, LANGUAGES } from './client'
 import { CONTEXTS, getModels, getRegion, REGIONS, STYLES } from './model'
 import type { Preferences, Settings } from './model'
 
@@ -52,19 +52,6 @@ const query = shallowRef('')
 const search = shallowRef('')
 
 /**
- * Include Chinese names, native names and codes in the search index.
- */
-const languages = computed(() => {
-  const zh = new Intl.DisplayNames(['zh'], { type: 'language' })
-
-  return LANGUAGES.filter(code =>
-    [code, languageName(code), zh.of(code)]
-      .join(' ')
-      .toLowerCase()
-      .includes(query.value.trim().toLowerCase()),
-  )
-})
-/**
  * Active models matching the search string.
  */
 const models = computed(() =>
@@ -79,6 +66,16 @@ const groups = computed(() => ({
   recent: props.recent || [],
   favorite: prefs.value.favorites.split(/[,，\s]+/),
 }))
+/**
+ * Apply the same filter to all groups, including manual targets.
+ */
+const languages = computed(() =>
+  findLanguages(query.value, [
+    ...LANGUAGES,
+    ...groups.value.recent,
+    ...groups.value.favorite,
+  ]),
+)
 /**
  * Keep a single entry per language across custom, recent and favorite groups.
  */
@@ -97,14 +94,20 @@ const languageOptions = computed(() => {
   const seen = new Set(options.map(item => item.value))
   const custom = query.value.trim()
 
-  if (custom && !seen.has(custom)) {
+  if (
+    custom
+    && !seen.has(custom)
+    && !languages.value.some(
+      code => code.toLowerCase() === custom.toLowerCase(),
+    )
+  ) {
     seen.add(custom)
     options.push({ value: custom, label: `${label('custom')} · ${custom}` })
   }
 
   for (const [key, codes] of Object.entries(groups.value)) {
     for (const code of codes) {
-      if (code && !seen.has(code)) {
+      if (languages.value.includes(code) && !seen.has(code)) {
         seen.add(code)
         options.push({
           value: code,
@@ -175,7 +178,10 @@ function selectLanguage(event: KeyboardEvent) {
   }
 
   event.preventDefault()
-  prefs.value.language = languages.value[0] || query.value.trim() || 'auto'
+
+  if (query.value.trim()) {
+    prefs.value.language = languages.value[0] || query.value.trim()
+  }
 }
 </script>
 

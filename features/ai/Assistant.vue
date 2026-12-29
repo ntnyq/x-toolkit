@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { SlidersHorizontal, X } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
+import { toRaw } from 'vue'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { Checkbox, CheckboxGroup } from '~/components/ui/checkbox'
@@ -120,19 +121,21 @@ const resultsRef = useTemplateRef('resultsRef')
 provideOverlayTarget(panelRef)
 
 /**
- * Temporary controls start collapsed each time the assistant opens.
+ * The split button opens preferences directly. Generation starts with them collapsed.
  */
 const isPreferencesOpen = shallowRef(false)
 
 /**
  * Each editor receives a private copy of the chosen defaults.
  */
-const prefs = ref(
-  structuredClone(
-    props.settings.accounts.find(a => a.account === props.handle)?.preferences
-      ?? props.settings.defaults,
-  ),
+const defaults = shallowRef(
+  props.settings.accounts.find(a => a.account === props.handle)?.preferences
+    ?? props.settings.defaults,
 )
+/**
+ * Unsaved changes belong only to this draft.
+ */
+const prefs = ref(structuredClone(toRaw(defaults.value)))
 /**
  * Source material is only read from the current page.
  */
@@ -140,7 +143,7 @@ const context = shallowRef(props.readContext())
 /**
  * Explicit selection for custom context.
  */
-const selected = ref([0])
+const selected = ref([context.value.chain[0]?.id ?? ''])
 /**
  * Quoted opinions require separate opt-in.
  */
@@ -165,6 +168,14 @@ const original = ref('')
  * Only treat an unchanged replacement as assistant-authored.
  */
 const applied = ref('')
+/**
+ * Only a second explicit action on the same candidate may overwrite newer edits.
+ */
+const replacement = shallowRef<{
+  draft: string
+  version: number
+  index: number
+}>()
 /**
  * Stable text boundaries survive X rebuilding its Draft.js spans.
  */
@@ -282,7 +293,24 @@ const batch = computed(() => history.value[version.value])
 /**
  * Selected plain-text result.
  */
-const current = computed(() => batch.value?.items[index.value])
+const current = computed(() =>
+  batch.value?.mode === mode.value ? batch.value.items[index.value] : undefined,
+)
+/**
+ * Resolve checked IDs against the refreshed list, never against stale row positions.
+ */
+const choices = computed(() =>
+  prefs.value.context === 'custom' ? context.value.custom : context.value.chain,
+)
+/**
+ * Only warn about missing source text for tasks that request post context.
+ */
+const isPostMissing = computed(
+  () =>
+    !context.value.chain[0]?.text
+    && context.value.composition !== 'post'
+    && (mode.value !== 'rewrite' || prefs.value.context !== 'input'),
+)
 /**
  * The context preview uses the same payload as the backend.
  */
@@ -291,9 +319,11 @@ const sources = computed(() =>
     mode: mode.value,
     scope: prefs.value.context,
     input: input.value,
-    chain: context.value.chain,
+    chain: choices.value,
     thread: context.value.thread,
-    selected: selected.value,
+    selected: choices.value.flatMap((post, i) =>
+      selected.value.includes(post.id) ? [i] : [],
+    ),
     included: included.value,
     quoted: quoted.value ? context.value.quoted : '',
   }),
@@ -319,11 +349,11 @@ const target = computed(() =>
 /**
  * Build the actual payload for the preview and provider.
  */
-const prompt = computed(() => {
+const promptData = computed(() => {
   const part = selectedFragment.value
   const refinement = getRefinement(task.value, adjustment.value)
 
-  return buildPrompt(prefs.value, {
+  return {
     ...sources.value,
     targetLanguage: target.value,
     composition: context.value.composition,
@@ -347,8 +377,12 @@ const prompt = computed(() => {
         ? current.value?.text || ''
         : '',
     locale: activeLocale.value,
-  })
+  }
 })
+/**
+ * Render the same fields shown to the user before sending.
+ */
+const prompt = computed(() => buildPrompt(prefs.value, promptData.value))
 /**
  * Editor and menu surfaces share translation and summary commands.
  */
@@ -416,24 +450,69 @@ function handleThreadFocus(event: FocusEvent) {
  * Invalidate stale selections on native input.
  */
 function handleInput() {
+  replacement.value = undefined
   draft.value = readDraft(props.editor)
   fragment.value = undefined
 
   // X can reuse an emptied composer after publishing.
-  if (!draft.value.trim() && !pending.value && history.value.length) {
-    close()
-    history.value = []
-    original.value = ''
-    applied.value = ''
-    appliedFragment.value = undefined
-    version.value = -1
-    adjustment.value = ''
-    instruction.value = ''
+  if (!draft.value && !composing) {
+    resetDraft()
+
+    return
   }
 
   if (pending.value || current.value) {
     status.value = 'changed'
   }
+}
+
+/**
+ * Some reply and quote previews lack a permalink. Bind those results to their text.
+ * @param snapshot - Public context for the active composer.
+ * @returns An editor-local key, never sent to the provider.
+ */
+function getTargetKey(snapshot: ReturnType<typeof readPostContext>) {
+  const direct = snapshot.chain[0]
+
+  return JSON.stringify([snapshot.composition, direct?.id || direct?.text])
+}
+
+/**
+ * Discard temporary preferences and results when X reuses an editor.
+ */
+function resetDraft() {
+  close()
+  prefs.value = structuredClone(toRaw(defaults.value))
+  selected.value = [context.value.chain[0]?.id ?? '']
+  quoted.value = false
+  history.value = []
+  original.value = ''
+  applied.value = ''
+  fragment.value = undefined
+  appliedFragment.value = undefined
+  version.value = -1
+  index.value = 0
+  adjustment.value = ''
+  instruction.value = ''
+  status.value = ''
+}
+
+/**
+ * Open the language, style and model controls from the toolbar arrow.
+ */
+function togglePreferences() {
+  if (open.value && isPreferencesOpen.value) {
+    close()
+
+    return
+  }
+
+  if (!open.value) {
+    capture()
+    open.value = true
+  }
+
+  isPreferencesOpen.value = true
 }
 
 /**
@@ -449,6 +528,13 @@ function handleComposition(event: Event) {
  * @param value - Explicitly chosen action.
  */
 function selectMode(value: string) {
+  replacement.value = undefined
+
+  if (batch.value?.mode !== value) {
+    version.value = history.value.findLastIndex(item => item.mode === value)
+    index.value = 0
+  }
+
   mode.value = value
   task.value = value
   consent.value = false
@@ -459,6 +545,10 @@ function selectMode(value: string) {
  * @param value - Candidate index.
  */
 function selectCandidate(value: number) {
+  if (index.value !== value) {
+    replacement.value = undefined
+  }
+
   index.value = value
   resultsRef.value?.focus({ preventScroll: true })
 }
@@ -543,24 +633,27 @@ function capture() {
   const old = context.value.chain[0]
   const direct = next.chain[0]
 
-  if (direct && old?.text === direct.text && old.language && !direct.language) {
+  if (
+    direct
+    && old?.id === direct.id
+    && old.text === direct.text
+    && old.language
+    && !direct.language
+  ) {
     direct.language = old.language
   }
 
-  if (direct?.id !== old?.id) {
-    selected.value = [0]
-    quoted.value = false
-    history.value = []
-    original.value = ''
-    applied.value = ''
-    appliedFragment.value = undefined
-    version.value = -1
-    adjustment.value = ''
-    instruction.value = ''
+  if (getTargetKey(next) !== getTargetKey(context.value)) {
+    context.value = next
+    resetDraft()
   }
 
-  if (!open.value) {
+  if (!open.value && !history.value.some(item => item.mode === 'summary')) {
     included.value = next.thread.map(post => post.id)
+  } else {
+    included.value = included.value.filter(id =>
+      next.thread.some(item => item.id === id),
+    )
   }
 
   context.value = next
@@ -589,9 +682,12 @@ async function detectPostLanguage() {
     && detection?.isReliable
     && context.value.chain[0] === post
   ) {
+    const direct = { ...post, language: code }
+
     context.value = {
       ...context.value,
-      chain: [{ ...post, language: code }, ...context.value.chain.slice(1)],
+      chain: [direct, ...context.value.chain.slice(1)],
+      custom: [direct, ...context.value.custom.slice(1)],
     }
   }
 }
@@ -611,6 +707,7 @@ function cancelGeneration() {
  * @param dispose - Skip the parent callback while already unmounting.
  */
 function close(dispose = false) {
+  replacement.value = undefined
   cancelGeneration()
   isPreferencesOpen.value = false
   open.value = false
@@ -659,12 +756,16 @@ async function saveDefaults() {
     settings.defaults = next
   }
 
-  status.value = (await props.persistDefaults(
+  const saved = await props.persistDefaults(
     settings,
     typeof aiRevision === 'string' ? aiRevision : '',
-  ))
-    ? 'saved'
-    : 'settingsChanged'
+  )
+
+  if (saved) {
+    defaults.value = next
+  }
+
+  status.value = saved ? 'saved' : 'settingsChanged'
 }
 
 /**
@@ -679,6 +780,7 @@ function apply(restore = false) {
     || composing
     || pending.value
     || props.readOnly
+    || mode.value !== 'rewrite'
     || batch.value?.mode !== 'rewrite'
   ) {
     return
@@ -687,7 +789,7 @@ function apply(restore = false) {
   const before = readDraft(props.editor)
   const part = restore ? undefined : batch.value?.selection
 
-  if (batch.value.targetId !== (props.readContext().chain[0]?.id || '')) {
+  if (batch.value.targetId !== getTargetKey(props.readContext())) {
     status.value = 'changed'
 
     return
@@ -696,10 +798,7 @@ function apply(restore = false) {
   // Never turn a stale selection into a whole-post edit.
   const range = part ? findExcerptRange(props.editor, part) : undefined
 
-  if (
-    part
-    && (!range || (before !== batch.value.source && before !== applied.value))
-  ) {
+  if (part && !range) {
     status.value = 'changed'
 
     return
@@ -711,6 +810,25 @@ function apply(restore = false) {
     return
   }
 
+  if (
+    !restore
+    && before !== batch.value.source
+    && before !== applied.value
+    && (replacement.value?.draft !== before
+      || replacement.value.version !== version.value
+      || replacement.value.index !== index.value)
+  ) {
+    replacement.value = {
+      draft: before,
+      version: version.value,
+      index: index.value,
+    }
+    status.value = 'confirmReplace'
+
+    return
+  }
+
+  replacement.value = undefined
   const expected = buildDraft(value, part)
 
   if (
@@ -722,18 +840,31 @@ function apply(restore = false) {
     return
   }
 
-  if (!restore && before !== applied.value) {
-    original.value = before
-  }
-
   draft.value = expected
-  applied.value = restore ? '' : expected
-  appliedFragment.value = part
 
   if (restore) {
+    fragment.value = appliedFragment.value
+    appliedFragment.value = undefined
     original.value = ''
-    fragment.value = batch.value.selection
+    applied.value = ''
   } else {
+    // Keep the first source across repeated refinements of the same selection.
+    if (
+      before !== applied.value
+      || part?.prefix !== appliedFragment.value?.prefix
+      || part?.suffix !== appliedFragment.value?.suffix
+    ) {
+      original.value = before
+      appliedFragment.value = part && {
+        ...part,
+        text: before.slice(
+          part.prefix.length,
+          before.length - part.suffix.length,
+        ),
+      }
+    }
+
+    applied.value = expected
     fragment.value = undefined
   }
 
@@ -767,10 +898,14 @@ async function generate(action = mode.value, confirmed = false) {
 
   open.value = true
 
-  if (['translate', 'summary', 'rewrite'].includes(action)) {
-    mode.value = props.readOnly && action === 'rewrite' ? 'translate' : action
+  if (
+    ['translate', 'summary', 'rewrite'].includes(action)
+    && action !== mode.value
+  ) {
+    selectMode(props.readOnly && action === 'rewrite' ? 'translate' : action)
   }
 
+  replacement.value = undefined
   task.value = action
   const chosen = model.value
 
@@ -793,7 +928,8 @@ async function generate(action = mode.value, confirmed = false) {
   const before = props.readOnly ? '' : readDraft(props.editor)
   const selection =
     mode.value === 'rewrite' ? selectedFragment.value : undefined
-  const targetId = context.value.chain[0]?.id || ''
+  const targetId = getTargetKey(context.value)
+  const snapshot = promptData.value
   let usedModel = chosen.label
   const destination = chosen.provider.url
   const key = `aiConsent:${chosen.provider.id}`
@@ -808,7 +944,12 @@ async function generate(action = mode.value, confirmed = false) {
       return
     }
 
-    const source = prompt.value
+    // Detection may finish after a new keystroke. Only update the inferred language.
+    const source = buildPrompt(prefs.value, {
+      ...snapshot,
+      targetLanguage: target.value,
+      postLanguage: snapshot.post ? sources.value.postLanguage : '',
+    })
 
     if (source.length > MAX_PROMPT_SIZE) {
       throw new Error('tooLarge')
@@ -857,7 +998,7 @@ async function generate(action = mode.value, confirmed = false) {
 
     if (
       !props.editor.isConnected
-      || props.readContext().chain[0]?.id !== targetId
+      || getTargetKey(props.readContext()) !== targetId
     ) {
       status.value = 'changed'
 
@@ -893,6 +1034,12 @@ async function generate(action = mode.value, confirmed = false) {
       return
     }
 
+    if (getTargetKey(props.readContext()) !== targetId) {
+      resetDraft()
+
+      return
+    }
+
     history.value = [
       ...history.value,
       {
@@ -921,7 +1068,6 @@ async function generate(action = mode.value, confirmed = false) {
       (!props.readOnly && before !== readDraft(props.editor))
       || composing
       || status.value === 'changed'
-      || props.readContext().chain[0]?.id !== targetId
     ) {
       status.value = 'changed'
     } else if (
@@ -1004,6 +1150,7 @@ function handleKey(event: KeyboardEvent) {
     if (command === 'replace') {
       apply()
     } else {
+      replacement.value = undefined
       index.value =
         (index.value + batch.value.items.length + (command === 'next' ? 1 : -1))
         % batch.value.items.length
@@ -1036,7 +1183,7 @@ function handleKey(event: KeyboardEvent) {
  * Regenerate the selected version with the currently selected model.
  */
 function regenerate() {
-  const last = batch.value
+  const last = batch.value?.mode === mode.value ? batch.value : undefined
 
   if (last) {
     selectMode(last.mode)
@@ -1119,7 +1266,8 @@ onUnmounted(() => {
     >
       {{ pending ? '◼' : '✦' }}<span> AI</span></Button
     ><Button
-      @click="open ? close() : (open = true)"
+      @click="togglePreferences"
+      :aria-expanded="open && isPreferencesOpen"
       :aria-label="label('title')"
       variant="ghost"
       size="sm"
@@ -1193,9 +1341,6 @@ onUnmounted(() => {
             )
           "
         />
-        <small v-if="mode === 'rewrite' && language.fallback"
-          >{{ label('fallback') }} · {{ languageName(language.target) }}</small
-        >
         <div class="actions">
           <Button
             @click="configure()"
@@ -1213,10 +1358,10 @@ onUnmounted(() => {
           </Button>
         </div>
       </div>
-      <small
-        v-if="!context.chain[0]?.text && (readOnly || isPreferencesOpen)"
-        >{{ label('missing') }}</small
+      <small v-if="mode === 'rewrite' && language.fallback"
+        >{{ label('fallback') }} · {{ languageName(language.target) }}</small
       >
+      <small v-if="isPostMissing">{{ label('missing') }}</small>
       <CollapsibleSection v-if="mode === 'summary' && context.thread.length">
         <template #title>
           {{ label('conversation') }} · {{ included.length }} /
@@ -1237,10 +1382,11 @@ onUnmounted(() => {
         <CheckboxGroup
           v-model="selected"
           :aria-label="label('context')"
+          class="conversation-list"
           ><Label
-            v-for="(post, i) in context.chain"
+            v-for="post in choices"
             :key="post.id"
-            ><Checkbox :value="i" />{{ post.text }}</Label
+            ><Checkbox :value="post.id" />{{ post.text }}</Label
           ></CheckboxGroup
         >
       </div>
@@ -1317,7 +1463,7 @@ onUnmounted(() => {
     >
       <b>{{ model.label }}</b>
       <small>{{ model.provider.url }}</small>
-      {{ label('privacy') }}
+      {{ label('disclosure') }}
       <div class="actions">
         <Button
           @click="configure(true)"
@@ -1365,6 +1511,23 @@ onUnmounted(() => {
     >
       {{ label('retryNow') }}
     </Button>
+    <Button
+      @click="configure()"
+      v-if="
+        model
+        && [
+          'permission',
+          'key',
+          'address',
+          'localDenied',
+          'params',
+          'limit',
+        ].includes(status)
+      "
+      variant="ghost"
+      size="sm"
+      >{{ label('providers') }}</Button
+    >
     <article v-if="current && batch && !pending">
       <small>{{ batch.model }}</small>
       <div class="actions">
@@ -1426,7 +1589,13 @@ onUnmounted(() => {
               size="sm"
               class="primary"
             >
-              {{ label('replace') }}
+              {{
+                label(
+                  replacement && replacement.index === i
+                    ? 'confirmAction'
+                    : 'replace',
+                )
+              }}
             </Button>
           </div>
         </div>
@@ -1476,7 +1645,7 @@ onUnmounted(() => {
           size="sm"
           class="primary"
         >
-          {{ label('replace') }}
+          {{ label(replacement ? 'confirmAction' : 'replace') }}
         </Button>
       </div>
       <div class="actions">
