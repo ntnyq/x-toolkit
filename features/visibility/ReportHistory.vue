@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import * as v from 'valibot'
 import { i18n } from '#i18n'
+import JsonFilePicker from '~/components/shared/JsonFilePicker.vue'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +29,10 @@ import type { Report } from './report'
  * A file remains in memory until the user chooses to save its summary.
  */
 const report = shallowRef<Report>()
+/**
+ * Filename for the current import only, never persisted with a summary.
+ */
+const fileName = shallowRef('')
 /**
  * Explicit grouping key because the file has no verified account identity.
  */
@@ -98,17 +103,16 @@ function refresh() {
 /**
  * Validate a selected download locally and allow reselecting the same file.
  *
- * @param event - File input change.
+ * @param files - Selected monthly report.
  */
-async function handleFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
+async function handleFile(files: File[]) {
+  const [file] = files
 
   if (!file) {
     return
   }
 
-  input.value = ''
+  fileName.value = file.name
   pending.value = true
   report.value = undefined
   alias.value = ''
@@ -149,6 +153,7 @@ function updateHistory(action: 'save' | 'delete') {
 
       localStorage.removeItem(key)
       selected.value = ''
+      fileName.value = ''
       report.value = undefined
       status.value = 'visibility.deleted'
     } else {
@@ -169,6 +174,7 @@ function updateHistory(action: 'save' | 'delete') {
  * @param entry - Locally validated account and month.
  */
 function openEntry(entry: ReturnType<typeof readHistory>[number]) {
+  fileName.value = ''
   selected.value = getReportKey(entry)
   report.value = entry.report
   alias.value = entry.alias
@@ -187,20 +193,20 @@ onMounted(() => {
       <Button
         as="a"
         href="https://x.com/i/jf/under_the_hood"
+        class="h-auto whitespace-normal text-center"
         target="_blank"
         rel="noreferrer"
         variant="outline"
         size="sm"
-        >Under the Hood <UiIcon name="external"
+        >{{ i18n.t('visibility.downloadReport') }} <UiIcon name="external"
       /></Button>
     </header>
     <p class="text-muted-foreground">{{ i18n.t('visibility.guide') }}</p>
-    <Input
-      @change="handleFile"
+    <JsonFilePicker
+      @select="handleFile"
       :disabled="pending"
-      :aria-label="i18n.t('visibility.report')"
-      type="file"
-      accept=".json,application/json"
+      :file-name
+      :label="i18n.t('visibility.report')"
     />
     <p
       v-if="status"

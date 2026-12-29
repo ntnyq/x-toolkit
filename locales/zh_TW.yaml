@@ -88,11 +88,14 @@ ai:
   abbreviations: 縮寫
   account: X 帳號
   add: 新增
+  addModel: 新增模型 ID
   addProvider: 新增服務商
   address: 請使用 HTTPS 或本機回送 HTTP 位址。
   adjustment: 想如何調整這則候選回覆？
   advanced: 進階設定
   allAccounts: 所有 X 帳號
+  apiBaseUrl: API 基礎網址
+  apiKey: API 金鑰
   auto: 跟隨原帖
   avoid: 避免使用
   backup: 備用模型 ID
@@ -159,9 +162,11 @@ ai:
   localOffline: 請啟動本機模型服務並檢查位址。
   lowercase: 優先小寫
   match: 跟隨原帖語氣
+  maxTokens: 輸出 Token 上限
   meaning: 釋義
   missing: 未取得原帖內文
   model: 選擇可用模型
+  modelId: 模型 ID
   moderate: 適度使用
   more: 更多調整
   name: 顯示名稱
@@ -204,6 +209,7 @@ ai:
   recent: 最近使用
   regenerate: 重新產生
   region: 地區或語體
+  regionHint: 例如 en-US、en-GB、敬語
   remember: 記住最近使用的目標語言
   remove: 刪除
   rephrase: 換個說法
@@ -232,6 +238,7 @@ ai:
   summary: 摘要已載入的對話
   summaryTab: 摘要
   tactful: 委婉表達
+  temperature: 取樣溫度
   template: 提示詞範本
   term: 原始詞語
   terms: 保留術語
@@ -818,6 +825,7 @@ cleanup:
     photography: 海岸攝影分享
     replies: 回覆
     search: 搜尋
+    space: 音訊空間
     studio: 最新一期海岸攝影集已發布。
   searchReplyAds: 隱藏搜尋結果和回覆中的推廣貼文
   showAll: 全部顯示
@@ -839,10 +847,14 @@ cleanup:
   views: 觀看次數
   whole: 整欄隱藏
 common:
+  bearerToken: X API Bearer 權杖
   cancel: 取消
+  chooseFile: 選擇檔案
+  chooseFiles: 選擇多個檔案
   dismiss: 略過
   loading: 正在載入…
   more: 更多操作
+  noFile: 未選擇檔案
   openX: 開啟 X
   pause: 暫停
   refresh: 重新偵測
@@ -1668,6 +1680,7 @@ visibility:
   days: 帳號 · $1 天
   deleted: 已刪除摘要。
   details: X 原文及影響說明
+  downloadReport: 前往 X 下載月報
   empty: 請在 X 個人檔案載入貼文後開啟此工具。若缺少資料，請重新載入個人檔案再試。
   failed: 本機儲存空間不足或無法使用。
   graduated: 已通過分階段存取檢查

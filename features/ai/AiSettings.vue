@@ -624,7 +624,7 @@ onUnmounted(() => {
         </div>
         <LabeledField
           v-slot="{ id }"
-          label="API Base URL"
+          :label="label('apiBaseUrl')"
           ><Input
             @input="resetCredentials(p)"
             v-model.trim="p.url"
@@ -632,15 +632,15 @@ onUnmounted(() => {
         /></LabeledField>
         <LabeledField
           v-slot="{ id }"
-          label="API Key"
+          :label="label('apiKey')"
         >
           <AiSelect
             v-model="p.storage"
             :options="
               STORAGE_MODES.map(value => ({ value, label: label(value) }))
             "
+            :label="label('apiKey')"
             :id="p.storage === 'none' ? id : undefined"
-            label="API Key"
           />
           <Input
             v-model="secrets[p.id]!.key"
@@ -658,7 +658,7 @@ onUnmounted(() => {
           <div class="ai-fields">
             <LabeledField
               v-slot="{ id }"
-              label="Temperature"
+              :label="label('temperature')"
               ><Input
                 v-model="p.temperature"
                 :id
@@ -666,7 +666,7 @@ onUnmounted(() => {
             /></LabeledField>
             <LabeledField
               v-slot="{ id }"
-              label="Max tokens"
+              :label="label('maxTokens')"
               ><Input
                 v-model="p.tokens"
                 :id
@@ -748,7 +748,7 @@ onUnmounted(() => {
               })
             "
             variant="secondary"
-            >+ Model ID</Button
+            >+ {{ label('addModel') }}</Button
           >
         </div>
         <AiSelect
@@ -781,7 +781,7 @@ onUnmounted(() => {
           <div class="ai-fields">
             <Input
               v-model.trim="m.id"
-              placeholder="Model ID"
+              :placeholder="label('modelId')"
             /><Input
               v-model="m.name"
               :placeholder="label('name')"
@@ -915,8 +915,8 @@ onUnmounted(() => {
               >
                 <ComboboxInput
                   v-model="prefs.region"
+                  :placeholder="label('regionHint')"
                   id="ai-region"
-                  placeholder="en-US, en-GB, 敬語…"
                 />
               </ComboboxAnchor>
               <ComboboxList>

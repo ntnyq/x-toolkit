@@ -61,6 +61,7 @@ declare module 'vue' {
     InputGroupAddon: typeof import('./../components/ui/input-group/InputGroupAddon.vue')['default']
     InputGroupInput: typeof import('./../components/ui/input-group/InputGroupInput.vue')['default']
     Item: typeof import('./../components/ui/item/Item.vue')['default']
+    JsonFilePicker: typeof import('./../components/shared/JsonFilePicker.vue')['default']
     Kbd: typeof import('./../components/ui/kbd/Kbd.vue')['default']
     KbdGroup: typeof import('./../components/ui/kbd/KbdGroup.vue')['default']
     Label: typeof import('./../components/ui/label/Label.vue')['default']

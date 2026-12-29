@@ -88,11 +88,14 @@ ai:
   abbreviations: 略語
   account: X アカウント
   add: 追加
+  addModel: モデル ID を追加
   addProvider: プロバイダーを追加
   address: HTTPS またはローカル HTTP を使用してください。
   adjustment: この候補をどう変えますか？
   advanced: 詳細設定
   allAccounts: すべての X アカウント
+  apiBaseUrl: API ベース URL
+  apiKey: API キー
   auto: 投稿に合わせる
   avoid: 使用しない
   backup: 予備モデル ID
@@ -159,9 +162,11 @@ ai:
   localOffline: ローカルサーバーを起動してアドレスを確認してください。
   lowercase: 小文字優先
   match: 投稿の口調
+  maxTokens: 最大出力トークン数
   meaning: 解説
   missing: 投稿本文なし
   model: 利用可能なモデルを選択
+  modelId: モデル ID
   moderate: 控えめ
   more: その他の調整
   name: 表示名
@@ -204,6 +209,7 @@ ai:
   recent: 最近使用
   regenerate: 再生成
   region: 地域・敬語
+  regionHint: 例：en-US、en-GB、敬語
   remember: 最近の言語を記憶
   remove: 削除
   rephrase: 言い換える
@@ -232,6 +238,7 @@ ai:
   summary: 読み込み済み会話を要約
   summaryTab: 要約
   tactful: 婉曲
+  temperature: サンプリング温度
   template: プロンプトテンプレート
   term: 原語
   terms: 専門用語を維持
@@ -818,6 +825,7 @@ cleanup:
     photography: 海辺の写真を語る
     replies: 返信
     search: 検索
+    space: スペース
     studio: 海岸の新しい写真集を公開しました。
   searchReplyAds: 検索結果と返信の広告ポストを隠す
   showAll: すべて表示
@@ -839,10 +847,14 @@ cleanup:
   views: 表示回数
   whole: 全体を非表示
 common:
+  bearerToken: X API ベアラートークン
   cancel: キャンセル
+  chooseFile: ファイルを選択
+  chooseFiles: 複数のファイルを選択
   dismiss: 閉じる
   loading: 読み込み中…
   more: その他の操作
+  noFile: ファイル未選択
   openX: X を開く
   pause: 一時停止
   refresh: 再検出
@@ -1668,6 +1680,7 @@ visibility:
   days: アカウント · $1 日
   deleted: 概要を削除しました。
   details: X の説明と影響の原文
+  downloadReport: X で月次レポートをダウンロード
   empty: X のプロフィールで投稿を読み込んでから開いてください。データがない場合はプロフィールを再読み込みしてください。
   failed: ローカルストレージが利用できないか、空き容量が不足しています。
   graduated: 段階的アクセス許可

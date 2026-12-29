@@ -254,7 +254,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
         <component
           :is="cleanupIcons.homeSpaces"
           class="size-4"
-        />{{ name }} · Space
+        />{{ name }} · {{ i18n.t('cleanup.sample.space') }}
       </span>
     </div>
     <div
@@ -316,7 +316,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
               <component
                 :is="cleanupIcons.spaceCards"
                 class="size-4"
-              />Space · Orbit
+              />{{ i18n.t('cleanup.sample.space') }} · Orbit
             </div>
             <strong class="block text-sm">{{
               i18n.t('cleanup.sample.photography')

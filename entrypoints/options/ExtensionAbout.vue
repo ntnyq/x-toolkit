@@ -6,6 +6,7 @@ import { Card } from '~/components/ui/card'
 import { Item } from '~/components/ui/item'
 import { Separator } from '~/components/ui/separator'
 import { getDocsUrl, getSiteUrl } from '~/constants/languages'
+import { REPOSITORY_URL } from '~/constants/project'
 import { activeLocale } from '~/utils/language'
 
 /**
@@ -23,7 +24,7 @@ const groups = computed(() => [
       {
         logo: "mask-[url('../assets/images/github.svg')]",
         label: i18n.t('about.repository'),
-        href: 'https://github.com/ntnyq/x-toolkit',
+        href: REPOSITORY_URL,
       },
       {
         icon: BookOpen,

@@ -2,6 +2,7 @@
 import { ChevronRightIcon } from '@lucide/vue'
 import { reactiveOmit } from '@vueuse/core'
 import { PaginationNext, useForwardProps } from 'reka-ui'
+import { i18n } from '#i18n'
 import { buttonVariants } from '~/components/ui/button'
 import { cn } from '~/lib/utils'
 import type { PaginationNextProps } from 'reka-ui'
@@ -38,7 +39,7 @@ const forwarded = useForwardProps(delegatedProps)
     v-bind="forwarded"
   >
     <slot>
-      <span class="hidden sm:block">Next</span>
+      <span class="hidden sm:block">{{ i18n.t('archive.nextPage') }}</span>
       <ChevronRightIcon />
     </slot>
   </PaginationNext>

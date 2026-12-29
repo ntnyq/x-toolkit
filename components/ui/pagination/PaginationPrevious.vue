@@ -2,6 +2,7 @@
 import { ChevronLeftIcon } from '@lucide/vue'
 import { reactiveOmit } from '@vueuse/core'
 import { PaginationPrev, useForwardProps } from 'reka-ui'
+import { i18n } from '#i18n'
 import { buttonVariants } from '~/components/ui/button'
 import { cn } from '~/lib/utils'
 import type { PaginationPrevProps } from 'reka-ui'
@@ -39,7 +40,7 @@ const forwarded = useForwardProps(delegatedProps)
   >
     <slot>
       <ChevronLeftIcon />
-      <span class="hidden sm:block">Previous</span>
+      <span class="hidden sm:block">{{ i18n.t('archive.prevPage') }}</span>
     </slot>
   </PaginationPrev>
 </template>

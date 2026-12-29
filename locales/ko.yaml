@@ -88,11 +88,14 @@ ai:
   abbreviations: 약어
   account: X 계정
   add: 추가
+  addModel: 모델 ID 추가
   addProvider: 제공업체 추가
   address: HTTPS 또는 로컬 루프백 HTTP를 사용하세요.
   adjustment: 이 후보를 어떻게 바꿀까요?
   advanced: 고급 설정
   allAccounts: 모든 X 계정
+  apiBaseUrl: API 기본 URL
+  apiKey: API 키
   auto: 게시물 언어
   avoid: 사용 안 함
   backup: 예비 모델 ID
@@ -159,9 +162,11 @@ ai:
   localOffline: 로컬 서버를 시작하고 주소를 확인하세요.
   lowercase: 소문자 우선
   match: 게시물 어조
+  maxTokens: 최대 출력 토큰 수
   meaning: 풀이
   missing: 게시물 본문 없음
   model: 사용 가능한 모델 선택
+  modelId: 모델 ID
   moderate: 적당히
   more: 추가 조정
   name: 표시 이름
@@ -204,6 +209,7 @@ ai:
   recent: 최근 사용
   regenerate: 다시 생성
   region: 지역 또는 말투
+  regionHint: 예시 — en-US, en-GB, 존댓말
   remember: 최근 대상 언어 기억
   remove: 삭제
   rephrase: 다르게 표현
@@ -232,6 +238,7 @@ ai:
   summary: 불러온 대화 요약
   summaryTab: 요약
   tactful: 부드럽게
+  temperature: 샘플링 온도
   template: 프롬프트 템플릿
   term: 원문 용어
   terms: 전문 용어 유지
@@ -818,6 +825,7 @@ cleanup:
     photography: 해안 사진 이야기
     replies: 답글
     search: 검색
+    space: 스페이스
     studio: 새로운 해안 사진집을 공개합니다.
   searchReplyAds: 검색 결과와 답글의 광고 게시물 숨기기
   showAll: 모두 표시
@@ -839,10 +847,14 @@ cleanup:
   views: 조회수
   whole: 전체 숨김
 common:
+  bearerToken: X API Bearer 토큰
   cancel: 취소
+  chooseFile: 파일 선택
+  chooseFiles: 여러 파일 선택
   dismiss: 닫기
   loading: 불러오는 중…
   more: 추가 작업
+  noFile: 선택한 파일 없음
   openX: X 열기
   pause: 일시 정지
   refresh: 다시 검색
@@ -1668,6 +1680,7 @@ visibility:
   days: 계정 · $1일
   deleted: 요약을 삭제했습니다.
   details: X 원문 및 영향 설명
+  downloadReport: X에서 월간 보고서 다운로드
   empty: X 프로필에서 게시물이 로드된 후 이 도구를 여세요. 데이터가 없으면 프로필을 새로고침하세요.
   failed: 로컬 저장소를 사용할 수 없거나 공간이 부족합니다.
   graduated: 단계적 접근 허용

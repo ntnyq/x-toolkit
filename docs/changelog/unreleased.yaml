@@ -155,3 +155,34 @@ changes:
       - features/bookmarks/collect.ts
       - entrypoints/background/index.ts
     commits: []
+  - id: localized-report-and-import-controls
+    type: changelog.fix
+    messages:
+      en: The monthly report link and file pickers for reports and bookmark backups now follow the extension language. Added missing translations for AI settings, API token fields, pagination and the interface cleanup preview.
+      zh_CN: 月报下载链接、月报导入和书签恢复的文件选择控件现已跟随扩展语言。补齐了 AI 设置、API 令牌字段、分页和界面清理预览的翻译。
+      zh_TW: 月報下載連結、月報匯入和書籤還原的檔案選擇器現已跟隨擴充功能的語言設定。補齊了 AI 設定、API 權杖欄位、分頁和介面清理預覽的翻譯。
+      ja: 月次レポートのダウンロードリンクと、レポートの読み込みやブックマークの復元に使うファイル選択欄が拡張機能の表示言語に従うようになりました。AI 設定、API トークン欄、ページ送り、画面整理のプレビューにも翻訳を追加しました。
+      ko: 월간 보고서 다운로드 링크와 보고서 가져오기 및 북마크 복원용 파일 선택 영역에 확장 프로그램의 표시 언어가 적용됩니다. AI 설정, API 토큰 입력란, 페이지 이동 버튼과 화면 정리 미리보기의 누락된 번역도 추가했습니다.
+    paths:
+      - features/visibility/ReportHistory.vue
+      - components/shared/JsonFilePicker.vue
+      - entrypoints/bookmark-library/App.vue
+      - features/ai/AiSettings.vue
+      - features/visibility/ApiCheck.vue
+      - features/archive/components/ArchiveSource.vue
+      - components/ui/pagination/PaginationNext.vue
+      - components/ui/pagination/PaginationPrevious.vue
+      - features/preferences/components/CleanupFeedPreview.vue
+    commits: []
+  - id: extension-homepage
+    type: changelog.improvement
+    messages:
+      en: The extension homepage link in your browser now opens the official X Toolkit website.
+      zh_CN: 浏览器中的扩展主页链接现已指向 X Toolkit 官网。
+      zh_TW: 瀏覽器中的擴充功能首頁連結現在會開啟 X Toolkit 官網。
+      ja: ブラウザーの拡張機能のホームページリンクから X Toolkit の公式サイトを開けるようになりました。
+      ko: 이제 브라우저에서 확장 프로그램의 홈페이지 링크를 클릭하면 X Toolkit 공식 웹사이트가 열립니다.
+    paths:
+      - package.json
+      - wxt.config.ts
+    commits: []

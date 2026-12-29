@@ -88,11 +88,14 @@ ai:
   abbreviations: Abbreviations
   account: X account
   add: Add
+  addModel: Add model ID
   addProvider: Add provider
   address: Use HTTPS or local loopback HTTP.
   adjustment: How should this candidate change?
   advanced: Advanced
   allAccounts: All X accounts
+  apiBaseUrl: API base URL
+  apiKey: API key
   auto: Follow post
   avoid: Avoid
   backup: Backup model ID
@@ -159,9 +162,11 @@ ai:
   localOffline: Start the local model server and check its address.
   lowercase: Prefer lowercase
   match: Match post
+  maxTokens: Max output tokens
   meaning: Explanation
   missing: No post text available
   model: Select an available model
+  modelId: Model ID
   moderate: Moderate
   more: More adjustments
   name: Display name
@@ -204,6 +209,7 @@ ai:
   recent: Recent
   regenerate: Regenerate
   region: Region or register
+  regionHint: en-US, en-GB, formal…
   remember: Remember recent target languages
   remove: Remove
   rephrase: Rephrase
@@ -232,6 +238,7 @@ ai:
   summary: Summarize loaded conversation
   summaryTab: Summarize
   tactful: Tactful
+  temperature: Temperature
   template: Prompt template
   term: Original term
   terms: Preserve terminology
@@ -818,6 +825,7 @@ cleanup:
     photography: Coastal photography
     replies: Replies
     search: Search
+    space: Space
     studio: A new series from the coast.
   searchReplyAds: Hide promoted posts in search and replies
   showAll: Show all
@@ -839,10 +847,14 @@ cleanup:
   views: View count
   whole: Entire sidebar
 common:
+  bearerToken: X API Bearer Token
   cancel: Cancel
+  chooseFile: Choose file
+  chooseFiles: Choose files
   dismiss: Dismiss
   loading: Loading…
   more: More actions
+  noFile: No file selected
   openX: Open X
   pause: Pause
   refresh: Scan again
@@ -1668,6 +1680,7 @@ visibility:
   days: Account · $1 days
   deleted: Summary deleted.
   details: Original description and effect from X
+  downloadReport: Download monthly report on X
   empty: 'Open this tool from an X profile after posts load. If data is missing, reload the profile and try again.'
   failed: Local storage unavailable or full.
   graduated: Graduated access granted

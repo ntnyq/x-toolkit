@@ -139,7 +139,7 @@ onUnmounted(() => {
       <p class="text-muted-foreground">{{ i18n.t('hybrid.cost', [limit]) }}</p>
       <LabeledField
         v-slot="{ id }"
-        label="X API Bearer Token"
+        :label="i18n.t('common.bearerToken')"
         class="block space-y-1"
         ><Input
           v-model="access"

@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import vueComponents from 'unplugin-vue-components/vite'
 import { defineConfig } from 'wxt'
 import { REPLAY_HOST_PERMISSIONS, X_MATCHES } from './constants/video'
+import pkg from './package.json'
 import { buildLicenseAssets } from './scripts/licenses'
 import { localeCatalog } from './scripts/localeCatalog'
 import { resolveProjectPath } from './scripts/utils'
@@ -65,7 +66,7 @@ export default defineConfig({
         : { minimum_chrome_version: '111' }),
       default_locale: 'en',
       description: '__MSG_extension_description__',
-      homepage_url: 'https://github.com/ntnyq/x-toolkit',
+      homepage_url: pkg.homepage,
       host_permissions: [],
       name: '__MSG_extension_name__',
       commands: {

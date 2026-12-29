@@ -5,6 +5,7 @@ import {
   LANGUAGE_NAMES,
   LOCALES,
 } from '../../constants/languages.ts'
+import { REPOSITORY_URL } from '../../constants/project.ts'
 import labels from './labels.json' with { type: 'json' }
 import type { DefaultTheme } from 'vitepress'
 import type { Locale } from '../../constants/languages.ts'
@@ -137,9 +138,7 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: '/toolkit.svg',
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/ntnyq/x-toolkit' },
-    ],
+    socialLinks: [{ icon: 'github', link: REPOSITORY_URL }],
     search: {
       provider: 'local',
       options: {

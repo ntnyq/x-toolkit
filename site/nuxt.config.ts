@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import { getSiteCode, LANGUAGE_NAMES, LOCALES } from '../constants/languages.ts'
+import { SITE_URL } from '../constants/project.ts'
 
-const SITE_URL = 'https://x-toolkit.ntnyq.dev'
 const SHARE_IMAGE = `${SITE_URL}/og-image.png`
 
 export default defineNuxtConfig({

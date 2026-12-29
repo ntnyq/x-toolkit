@@ -43,6 +43,7 @@ import {
   LOCALES,
   resolveSiteLocale,
 } from '../../../constants/languages'
+import { REPOSITORY_URL } from '../../../constants/project'
 import { version } from '../../../package.json'
 
 definePageMeta({
@@ -70,11 +71,6 @@ definePageMeta({
     )
   },
 })
-
-/**
- * Project links for the source code and published release notes.
- */
-const repository = 'https://github.com/ntnyq/x-toolkit'
 
 /**
  * Follow the system theme until the visitor picks an appearance.
@@ -344,7 +340,7 @@ const questions = [
           />
         </div>
         <a
-          :href="`${repository}/releases`"
+          :href="`${REPOSITORY_URL}/releases`"
           target="_blank"
           rel="noopener noreferrer"
           class="group hero-link mx-auto w-fit gap-2 border-line bg-surface py-1 pr-2.5 pl-1.25 text-[13px] font-[550] hover:border-brand/40 hover:text-accent"
@@ -417,7 +413,7 @@ const questions = [
             {{ t('installFirefox') }}
           </a>
           <a
-            :href="repository"
+            :href="REPOSITORY_URL"
             target="_blank"
             rel="noopener noreferrer"
             class="hero-action border-[#aab8c2] bg-surface hover:border-ink/60 hover:bg-hover"
@@ -551,7 +547,7 @@ const questions = [
         >{{ t('privacy') }}</a
       >
       <a
-        :href="repository"
+        :href="REPOSITORY_URL"
         target="_blank"
         rel="noopener noreferrer"
         class="nav-link"

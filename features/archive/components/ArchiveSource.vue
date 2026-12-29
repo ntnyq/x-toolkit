@@ -146,7 +146,8 @@ const apiOptions = getArchiveChoices(['timeline', 'search'] as const)
           label="X API"
       /></Label>
       <Label
-        >Bearer Token<Input
+        >{{ i18n.t('common.bearerToken')
+        }}<Input
           v-model.trim="access"
           type="password"
           autocomplete="off"

@@ -14,6 +14,7 @@ import * as v from 'valibot'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import JsonFilePicker from '~/components/shared/JsonFilePicker.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -95,6 +96,11 @@ const controls = ref<ReturnType<typeof createControls>>()
  * Avoid repeated launches during the login check.
  */
 const busy = shallowRef(false)
+
+/**
+ * Keep the selected filenames visible when backup validation fails.
+ */
+const backupFileName = shallowRef('')
 
 /**
  * Query inputs reset selection whenever the scope changes.
@@ -612,17 +618,11 @@ async function deleteGroup() {
 
 /**
  * Load all local records for the backup owner before offering a switch and merge.
+ *
+ * @param files - Backup volumes in selection order.
  */
-async function inspect(event: Event) {
-  const input = event.target
-
-  if (!(input instanceof HTMLInputElement) || !input.files?.length) {
-    return
-  }
-
-  const files = Array.from(input.files)
-
-  input.value = ''
+async function inspect(files: File[]) {
+  backupFileName.value = files.map(file => file.name).join(', ')
 
   try {
     const data = await parseBackup(files)
@@ -862,9 +862,12 @@ function openSave(range: 'all' | 'filtered') {
 
 /**
  * Read selected backup volumes under the dialog busy guard.
+ *
+ * @param files - Selected JSON volumes.
+ * @returns Completion of the guarded import.
  */
-function handleFile(event: Event) {
-  return perform(() => inspect(event))
+function handleFile(files: File[]) {
+  return perform(() => inspect(files))
 }
 
 /**
@@ -874,6 +877,7 @@ watch(mode, value => {
   requestError.value = ''
 
   if (!value) {
+    backupFileName.value = ''
     preview.value = undefined
     target.value = []
     backup.value = undefined
@@ -1689,15 +1693,16 @@ onUnmounted(() => {
               variant="outline"
               >{{ i18n.t('bookmarks.filtered') }} · {{ ids.length }}</Button
             >
-            <Label class="space-y-2"
-              >{{ i18n.t('bookmarks.restore')
-              }}<Input
-                @change="handleFile"
+            <div class="min-w-0 space-y-2">
+              <p>{{ i18n.t('bookmarks.restore') }}</p>
+              <JsonFilePicker
+                @select="handleFile"
                 :disabled="busy"
-                type="file"
-                accept=".json,application/json"
+                :file-name="backupFileName"
+                :label="i18n.t('bookmarks.restore')"
                 multiple
-            /></Label>
+              />
+            </div>
           </template>
           <template v-else-if="restore && backup && preview">
             <p>

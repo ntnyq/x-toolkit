@@ -6,6 +6,7 @@ import {
   resolveSiteLocale,
 } from '../../constants/languages'
 import { i18n } from '../../locales/index'
+import pkg from '../../package.json'
 import {
   activeLocale,
   languagePreference,
@@ -107,7 +108,7 @@ test.each([
   'links %s to matching guides and website assets',
   (locale, code, path) => {
     expect(getDocsUrl(locale)).toBe(`https://x-toolkit-docs.ntnyq.dev/${path}`)
-    expect(getSiteUrl(locale)).toBe(`https://x-toolkit.ntnyq.dev/${code}`)
+    expect(getSiteUrl(locale)).toBe(new URL(code, pkg.homepage).href)
     expect(resolveSiteLocale(code)).toBe(locale)
   },
 )

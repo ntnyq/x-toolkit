@@ -19,6 +19,11 @@
     "wxt",
     "x"
   ],
+  "homepage": "https://x-toolkit.ntnyq.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ntnyq/x-toolkit.git"
+  },
   "scripts": {
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",

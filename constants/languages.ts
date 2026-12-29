@@ -1,3 +1,5 @@
+import { SITE_URL } from './project.ts'
+
 /* eslint-disable perfectionist/sort-objects -- Preserve the language menu order. */
 /**
  * Supported interface locales and their names in those languages.
@@ -69,5 +71,5 @@ export function getDocsUrl(locale: Locale) {
  * @returns Localized website entry URL.
  */
 export function getSiteUrl(locale: Locale) {
-  return `https://x-toolkit.ntnyq.dev/${getSiteCode(locale)}`
+  return `${SITE_URL}/${getSiteCode(locale)}`
 }
