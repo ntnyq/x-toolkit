@@ -10,8 +10,7 @@ import { getSidebarSelectors } from './sidebar'
 import { getSpaceSelectors } from './spaces'
 import { getHiddenRows } from './timeline'
 import type { ContentScriptContext } from '#imports'
-import type { AdCounter } from '~/features/ad-stats/model'
-import type { StructureCounts } from '~/features/ad-stats/structure'
+import type { AdCounter, StructureCounts } from '~/features/ad-stats'
 import type { CleanupPreferences } from './types'
 
 /**

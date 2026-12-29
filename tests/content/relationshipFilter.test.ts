@@ -4,8 +4,8 @@ import {
   createListSession,
   findUserList,
   getListKey,
-} from '~/features/relationships/list'
-import type { Relationship } from '~/features/relationships/model'
+} from '~/features/relationships/utils/list'
+import type { Relationship } from '~/features/relationships/utils/model'
 
 function row(handle: string, id: string) {
   return `<div data-testid="cellInnerDiv"><button data-testid="UserCell" data-user-id="${id}"><a href="/${handle}" data-testid="UserAvatar-Container-${handle}">@${handle}</a><a href="/unrelated">@unrelated</a></button></div>`

@@ -3,14 +3,14 @@ import {
   buildDirectoryExport,
   filterDirectory,
   getDirectoryRows,
-} from '~/features/relationships/directory'
-import { parseFollowingPage } from '~/features/relationships/following'
+} from '~/features/relationships/utils/directory'
+import { parseFollowingPage } from '~/features/relationships/utils/following'
 import {
   readSnapshots,
   updateSnapshot,
-} from '~/features/relationships/followingStore'
+} from '~/features/relationships/utils/followingStore'
 import 'fake-indexeddb/auto'
-import type { FollowingSnapshot } from '~/features/relationships/followingStore'
+import type { FollowingSnapshot } from '~/features/relationships/types/following'
 
 function snapshot(): FollowingSnapshot {
   return {

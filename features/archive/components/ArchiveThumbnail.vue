@@ -79,7 +79,7 @@ const entry = computed(() => {
 /**
  * Whether the local attachment should use the video player.
  */
-const video = computed(() => /\.mp4$/i.test(entry.value?.name ?? ''))
+const isVideo = computed(() => /\.mp4$/i.test(entry.value?.name ?? ''))
 
 /**
  * Fallback icons for media without a loadable preview.
@@ -95,11 +95,11 @@ const icons = {
 watch(
   [visible, entry, () => props.url],
   async ([show, file, url], _, cleanup) => {
-    let disposed = false
+    let isDisposed = false
     let blob = ''
 
     cleanup(() => {
-      disposed = true
+      isDisposed = true
 
       if (blob) {
         URL.revokeObjectURL(blob)
@@ -122,7 +122,7 @@ watch(
     // Keep local videos and files over 12 MiB out of the thumbnail grid.
     if (
       !file
-      || (!props.large && (video.value || file.size > 12 * 1024 * 1024))
+      || (!props.large && (isVideo.value || file.size > 12 * 1024 * 1024))
     ) {
       return
     }
@@ -130,7 +130,7 @@ watch(
     try {
       const data = await file.read()
 
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 
@@ -152,7 +152,7 @@ watch(
   >
     <video
       @error="src = ''"
-      v-if="src && video"
+      v-if="src && isVideo"
       :src
       class="max-h-[55dvh]"
       controls

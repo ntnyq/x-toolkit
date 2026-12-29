@@ -17,7 +17,7 @@ import {
 import {
   initializeReadPosts,
   updateActivity,
-} from '~/features/browsing/repository'
+} from '~/features/browsing/utils/repository'
 import 'fake-indexeddb/auto'
 import type { DownloadRecord } from '~/features/downloads/types'
 import type {

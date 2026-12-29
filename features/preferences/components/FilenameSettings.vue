@@ -13,13 +13,13 @@ import {
 } from '~/components/ui/collapsible'
 import { Field } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
-import VideoTitleSettings from '~/features/video-title/VideoTitleSettings.vue'
+import { VideoTitleSettings } from '~/features/video-title'
 import {
   DEFAULT_FILENAME_TEMPLATE,
   FILENAME_PREVIEW_REQUEST,
   FILENAME_TOKEN_NAMES,
   MAX_FILENAME_TEMPLATE_LENGTH,
-} from '../constants'
+} from '../constants/filename'
 import { filenameTemplateSetting } from '../utils/downloadPreferences'
 import { buildFilename, validateFilenameTemplate } from '../utils/filename'
 

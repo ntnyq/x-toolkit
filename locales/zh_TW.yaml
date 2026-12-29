@@ -856,6 +856,7 @@ commandPalette:
   authorHistory: 依作者篩選瀏覽紀錄
   authorPosts: 搜尋此作者的貼文
   authorProfile: 複製作者個人檔案連結
+  available: 共 $1 個可用命令
   card: 製作分享卡片
   changes: 查看追蹤關係變化
   clean: 複製貼文連結
@@ -868,6 +869,7 @@ commandPalette:
   enabled: 啟用命令面板
   features: 已啟用的功能
   feedback: 回報問題
+  focusedPost: 已聚焦的貼文
   following: 查看追蹤名單
   frequency: 依使用頻率排序
   frequencyHint: 僅在本機記錄各命令的使用次數。常用命令在群組內優先顯示，搜尋時優先考慮符合程度。關閉後停止計數並恢復預設順序。
@@ -880,6 +882,7 @@ commandPalette:
   markdown: 複製 Markdown 連結
   media: 查看目前頁面的媒體
   notes: 編輯帳號備註
+  openAuthor: 開啟作者個人檔案
   page: 目前頁面
   pageMode: 外觀跟隨 X
   pauseCleanup: 暫停介面精簡

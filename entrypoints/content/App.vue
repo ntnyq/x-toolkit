@@ -9,25 +9,24 @@ import { Button } from '~/components/ui/button'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useSurfaceMode } from '~/composables/useSurfaceMode'
 import { useTheme } from '~/composables/useTheme'
-import { ArchiveButton } from '~/features/archive/components'
-import BookmarkButton from '~/features/bookmarks/BookmarkButton.vue'
-import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
-import ClearActivity from '~/features/browsing/ClearActivity.vue'
-import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
-import { useCommandPalette } from '~/features/command-palette/useCommandPalette'
-import { DownloadWorkspace } from '~/features/media-selection/components'
-import NoteButton from '~/features/notes/NoteButton.vue'
-import { findPlayerActions } from '~/features/player/commands'
-import CardDialog from '~/features/post-card/CardDialog.vue'
-import ReaderDialog from '~/features/reader/ReaderDialog.vue'
-import ShareDialog from '~/features/sharing/ShareDialog.vue'
-import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
+import { ArchiveButton } from '~/features/archive'
+import { BookmarkButton } from '~/features/bookmarks'
+import { ClearActivity, KeywordEditor } from '~/features/browsing'
+import { BrowsingHistoryButton } from '~/features/browsing-history'
+import { useCommandPalette } from '~/features/command-palette'
+import { DownloadWorkspace } from '~/features/media-selection'
+import { NoteButton } from '~/features/notes'
+import { findPlayerActions } from '~/features/player'
+import { CardDialog } from '~/features/post-card'
+import { ReaderDialog } from '~/features/reader'
+import { ShareDialog } from '~/features/sharing'
+import { VisibilityButton } from '~/features/visibility'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
-import type { CommandContext } from '~/features/command-palette/commands'
-import type { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
-import type { ShareLinks } from '~/features/sharing/links'
+import type { CommandContext } from '~/features/command-palette'
+import type { useCleanupPreferences } from '~/features/preferences'
+import type { ShareLinks } from '~/features/sharing'
 import type { PageMediaSnapshot } from '~/types/video'
 import type { CardSource } from './postCard'
 import type { observeReader } from './reader'
@@ -227,7 +226,7 @@ let reply: CommandContext['reply']
  * Defer command UI setup until the first invocation.
  */
 const CommandPalette = defineAsyncComponent(
-  () => import('~/features/command-palette/CommandPalette.vue'),
+  () => import('~/features/command-palette/components/CommandPalette.vue'),
 )
 
 /**
@@ -273,11 +272,11 @@ function getCommandContext(): CommandContext {
           }
         : undefined,
     ads:
-      adsConfigured || reviewing || cleanup.observing.value
+      adsConfigured || reviewing || cleanup.isObserving.value
         ? {
             reviewing,
             canReview:
-              adsConfigured && rules.enabled && !cleanup.observing.value,
+              adsConfigured && rules.enabled && !cleanup.isObserving.value,
           }
         : undefined,
     releaseFocus,

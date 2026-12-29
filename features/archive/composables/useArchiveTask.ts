@@ -194,8 +194,10 @@ export function useArchiveTask() {
     const id = current.id
 
     return perform(async () => {
-      const attach = name === 'resume' || name === 'refill'
-      const credential = attach ? await authorize(current.source) : undefined
+      const shouldAttach = name === 'resume' || name === 'refill'
+      const credential = shouldAttach
+        ? await authorize(current.source)
+        : undefined
 
       if (['cancel', 'pause', 'suspend', 'finish'].includes(name)) {
         abortControllerByTaskId.get(id)?.abort()
@@ -220,7 +222,7 @@ export function useArchiveTask() {
         selectedTaskId.value = ''
       } else if (
         result.task
-        && (attach || name === 'start' || name === 'retry')
+        && (shouldAttach || name === 'start' || name === 'retry')
       ) {
         selectAndRunLocalTask(result.task)
       }

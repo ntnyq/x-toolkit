@@ -13,19 +13,19 @@ import {
 import {
   matchDuplicate,
   readTimelineIdentity,
-} from '~/features/browsing/duplicates'
+} from '~/features/browsing/utils/duplicates'
 import {
   compareDuplicates,
   expireDuplicates,
-} from '~/features/browsing/duplicateStore'
-import { ReadingSchema } from '~/features/browsing/model'
+} from '~/features/browsing/utils/duplicateStore'
+import { ReadingSchema } from '~/features/browsing/utils/model'
 import { createContentScriptContext } from '../helpers/contentScript'
 import 'fake-indexeddb/auto'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
 import type {
   Fingerprint,
   TimelineIdentity,
-} from '~/features/browsing/duplicates'
+} from '~/features/browsing/utils/duplicates'
 
 const session = vi.hoisted(() => ({}))
 

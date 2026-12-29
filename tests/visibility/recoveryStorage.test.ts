@@ -1,11 +1,11 @@
 import { beforeEach, expect, test, vi } from 'vitest'
-import { LOCAL_WINDOW_MS } from '~/features/visibility/local'
-import { RECOVERY_PREFIX } from '~/features/visibility/recovery'
+import { LOCAL_WINDOW_MS } from '~/features/visibility/constants/checks'
+import { RECOVERY_PREFIX } from '~/features/visibility/constants/report'
 import {
   removeRecovery,
   restoreRecoveryAlarms,
   updateRecovery,
-} from '~/features/visibility/recoveryStorage'
+} from '~/features/visibility/utils/recoveryStorage'
 
 const { local, alarms, tabs } = vi.hoisted(() => ({
   local: { get: vi.fn(), set: vi.fn(), remove: vi.fn() },

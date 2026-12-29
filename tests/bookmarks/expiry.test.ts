@@ -1,9 +1,7 @@
 import { expect, test, vi } from 'vitest'
-import {
-  scheduleSourceExpiry,
-  SOURCE_EXPIRY_ALARM,
-} from '~/features/bookmarks/expiry'
-import { openLibrary } from '~/features/bookmarks/repository'
+import { SOURCE_EXPIRY_ALARM } from '~/features/bookmarks/constants'
+import { scheduleSourceExpiry } from '~/features/bookmarks/utils/expiry'
+import { openLibrary } from '~/features/bookmarks/utils/repository'
 import 'fake-indexeddb/auto'
 
 const alarms = vi.hoisted(() => ({

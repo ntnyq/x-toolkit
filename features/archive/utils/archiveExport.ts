@@ -19,7 +19,7 @@ import type { ArchiveExportFailure } from '../types'
 /**
  * Exported task fields with live scan and retry state removed.
  */
-const publicTask = v.omit(ArchiveTaskSchema, [
+const PublicTaskSchema = v.omit(ArchiveTaskSchema, [
   'run',
   'retrySort',
   'tabId',
@@ -28,7 +28,7 @@ const publicTask = v.omit(ArchiveTaskSchema, [
 /**
  * Manifest media fields independent of the current download queue.
  */
-const publicItem = v.omit(ArchiveMediaRecordSchema, [
+const PublicItemSchema = v.omit(ArchiveMediaRecordSchema, [
   'queueId',
   'submission',
   'force',
@@ -41,7 +41,7 @@ const publicItem = v.omit(ArchiveMediaRecordSchema, [
 export const ArchiveManifestSchema = v.pipe(
   v.object({
     schemaVersion: v.literal(1),
-    task: publicTask,
+    task: PublicTaskSchema,
     coverage: v.object({
       earliest: v.optional(v.string()),
       latest: v.optional(v.string()),
@@ -49,7 +49,7 @@ export const ArchiveManifestSchema = v.pipe(
       windows: v.number(),
     }),
     posts: v.pipe(v.array(StoredArchivePostSchema), v.maxLength(250000)),
-    media: v.pipe(v.array(publicItem), v.maxLength(500000)),
+    media: v.pipe(v.array(PublicItemSchema), v.maxLength(500000)),
   }),
   v.check(value => {
     const ids = new Set(value.posts.map(post => post.id))
@@ -97,7 +97,7 @@ export async function exportTask(
   }
   const manifest = [
     '{"schemaVersion":1,"task":',
-    JSON.stringify(v.parse(publicTask, task)),
+    JSON.stringify(v.parse(PublicTaskSchema, task)),
     ',"coverage":',
     JSON.stringify(coverage),
     ',"media":[',
@@ -154,7 +154,7 @@ export async function exportTask(
         failed.push(row)
       }
 
-      const projected = v.parse(publicItem, item)
+      const projected = v.parse(PublicItemSchema, item)
 
       if (projected.file) {
         delete projected.file.nativeId

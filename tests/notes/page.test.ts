@@ -4,8 +4,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { createNoteDialog } from '~/entrypoints/content/noteDialog'
 import { createPageNotes } from '~/entrypoints/content/notes'
-import { PostAuthorsSchema, readPostAuthor } from '~/features/notes/authors'
-import { NoteFrameRequestSchema } from '~/features/notes/frame'
+import {
+  PostAuthorsSchema,
+  readPostAuthor,
+} from '~/features/notes/utils/authors'
+import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import { createContentScriptContext } from '../helpers/contentScript'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
 

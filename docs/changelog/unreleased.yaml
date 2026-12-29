@@ -11,8 +11,8 @@ changes:
     paths:
       - entrypoints/content/shareMenu.ts
       - entrypoints/content/postCard.ts
-      - features/post-card/CardDialog.vue
-      - features/post-card/export.ts
+      - features/post-card/components/CardDialog.vue
+      - features/post-card/utils/export.ts
     commits: []
   - id: post-action-bar
     type: changelog.feature
@@ -52,7 +52,7 @@ changes:
       ja: ワンクリックでコピーする既定の形式を選べます。クリーンなリンク、Markdown、FXTwitter、VXTwitter をアイコンで見分けられます。
       ko: 한 번에 복사할 기본 링크 형식을 지정하고 아이콘으로 추적 정보가 없는 링크, Markdown, FXTwitter, VXTwitter를 구분할 수 있습니다.
     paths:
-      - features/sharing/ShareDialog.vue
+      - features/sharing/components/ShareDialog.vue
       - entrypoints/content/shareMenu.ts
       - features/preferences/components/PostBarSettings.vue
     commits: []
@@ -65,8 +65,8 @@ changes:
       ja: X が会話 ID を返さない場合に AI 要約から読み込み済みの返信が抜ける問題を修正しました。送信前に投稿順で確認し、対象を選べます。
       ko: X에서 대화 ID를 제공하지 않을 때 AI 요약에서 불러온 답글이 누락되던 문제를 수정했습니다. 전송 전에 작성 시간순으로 게시물을 확인하고 선택할 수 있습니다.
     paths:
-      - features/ai/editor.ts
-      - features/ai/Assistant.vue
+      - features/ai/utils/editor.ts
+      - features/ai/components/Assistant.vue
       - features/ai/panel.css
     commits: []
   - id: reader-outline-layout
@@ -78,8 +78,8 @@ changes:
       ja: リーダーモードに読書の進捗を表示します。広い画面ではスレッドの目次の開閉状態を記憶し、狭い画面では閉じた状態で開きます。
       ko: 읽기 모드에 진행률을 표시합니다. 넓은 화면에서는 스레드 목차의 열림 상태를 기억하고 좁은 화면에서는 목차를 접은 상태로 시작합니다.
     paths:
-      - features/reader/ReaderDialog.vue
-      - features/reader/settings.ts
+      - features/reader/components/ReaderDialog.vue
+      - features/reader/utils/settings.ts
     commits: []
   - id: offline-archive-formats
     type: changelog.improvement
@@ -102,8 +102,8 @@ changes:
       ja: 古い設定タブで削除済みの API キーが復元される問題を修正しました。保存先の変更時に書き込みが失敗しても元のキーを保持します。
       ko: 이전 설정 탭에서 삭제한 API 키가 복원되는 문제를 수정했습니다. 저장 위치를 변경할 때 쓰기에 실패하면 기존 키를 유지합니다.
     paths:
-      - features/ai/storage.ts
-      - features/ai/AiSettings.vue
+      - features/ai/utils/storage.ts
+      - features/ai/components/AiSettings.vue
       - entrypoints/background/preferences.ts
     commits: []
   - id: ai-history-and-response-limits
@@ -116,7 +116,7 @@ changes:
       ko: 삭제한 AI 사용량과 최근 사용 언어가 다시 나타나는 문제를 수정했습니다. 비스트리밍 응답, 모델 목록 또는 오류 세부 정보가 4 MiB를 초과하면 읽기를 중단합니다.
     paths:
       - features/ai/service.ts
-      - features/ai/Assistant.vue
+      - features/ai/components/Assistant.vue
     commits: []
   - id: post-bar-concurrent-edits
     type: changelog.fix
@@ -128,7 +128,7 @@ changes:
       ko: 여러 탭에서 게시물 작업 표시줄의 서로 다른 설정을 변경해도 각 변경 사항이 유지됩니다. 이전 사이드바에서는 작업 표시줄이 다운로드 설정 옆에 추가됩니다.
     paths:
       - entrypoints/background/preferences.ts
-      - features/preferences/sectionOrder.ts
+      - features/preferences/utils/sectionOrder.ts
     commits: []
   - id: archive-source-priority
     type: changelog.fix
@@ -151,8 +151,8 @@ changes:
       ja: ブックマークのメディア URL は 1 時間の有効期限に合わせて削除を予約し、ブラウザー起動時にも期限切れの URL を削除します。
       ko: 북마크 미디어 주소는 한 시간 후에 삭제되도록 예약하며 브라우저를 시작할 때 만료된 주소도 삭제합니다.
     paths:
-      - features/bookmarks/expiry.ts
-      - features/bookmarks/collect.ts
+      - features/bookmarks/utils/expiry.ts
+      - features/bookmarks/utils/collect.ts
       - entrypoints/background/index.ts
     commits: []
   - id: localized-report-and-import-controls
@@ -164,11 +164,11 @@ changes:
       ja: 月次レポートのダウンロードリンクと、レポートの読み込みやブックマークの復元に使うファイル選択欄が拡張機能の表示言語に従うようになりました。AI 設定、API トークン欄、ページ送り、画面整理のプレビューにも翻訳を追加しました。
       ko: 월간 보고서 다운로드 링크와 보고서 가져오기 및 북마크 복원용 파일 선택 영역에 확장 프로그램의 표시 언어가 적용됩니다. AI 설정, API 토큰 입력란, 페이지 이동 버튼과 화면 정리 미리보기의 누락된 번역도 추가했습니다.
     paths:
-      - features/visibility/ReportHistory.vue
+      - features/visibility/components/ReportHistory.vue
       - components/shared/JsonFilePicker.vue
       - entrypoints/bookmark-library/App.vue
-      - features/ai/AiSettings.vue
-      - features/visibility/ApiCheck.vue
+      - features/ai/components/AiSettings.vue
+      - features/visibility/components/ApiCheck.vue
       - features/archive/components/ArchiveSource.vue
       - components/ui/pagination/PaginationNext.vue
       - components/ui/pagination/PaginationPrevious.vue
@@ -196,9 +196,21 @@ changes:
       ko: X에서 Alt + K를 눌러 현재 페이지의 작업, 사용 중인 기능과 설정 항목을 검색하세요. 설정 → 단축키에서 키를 변경하거나 끌 수 있습니다. 중국어 화면에서는 병음과 첫 글자로도 검색할 수 있습니다. 패널 너비는 최대 640px이며 목록 높이는 최대 560px입니다.
     paths:
       - entrypoints/content/App.vue
-      - features/command-palette/CommandPalette.vue
-      - features/command-palette/ShortcutSettings.vue
-      - features/command-palette/commands.ts
+      - features/command-palette/components/CommandPalette.vue
+      - features/command-palette/components/ShortcutSettings.vue
+      - features/command-palette/utils/commands.ts
+    commits: []
+  - id: command-palette-defaults
+    type: changelog.improvement
+    messages:
+      en: The command palette shows up to 12 commands by default, with post and page actions before quick links. The footer shows the total available on this page. Search to see all matches.
+      zh_CN: 命令面板默认最多显示 12 条命令，优先显示帖子和当前页面操作，其次是快捷入口。底栏显示当前页面的可用命令总数，搜索时显示全部匹配项。
+      zh_TW: 命令面板預設最多顯示 12 個命令，優先顯示貼文和目前頁面的操作，其次是快速入口。底部顯示目前頁面可用的命令總數，搜尋時顯示所有相符項目。
+      ja: コマンドパレットの初期表示は最大 12 件で、クイックリンクよりもポストと現在のページの操作を優先します。下部に利用可能なコマンドの総数が表示され、検索すると一致するコマンドがすべて表示されます。
+      ko: 명령 팔레트는 기본으로 최대 12개를 표시하며 게시물과 현재 페이지 작업을 바로가기보다 먼저 보여 줍니다. 하단에서 사용 가능한 명령의 총개수를 확인할 수 있으며 검색하면 일치하는 명령이 모두 표시됩니다.
+    paths:
+      - features/command-palette/utils/commands.ts
+      - features/command-palette/components/CommandPalette.vue
     commits: []
   - id: command-palette-actions
     type: changelog.improvement
@@ -209,9 +221,9 @@ changes:
       ja: コマンドパレットで本文やリンクのコピー、閲覧、共有カードの作成、AI 翻訳と要約、メディアのダウンロード、既読の切り替えができます。返信の表示と折りたたみ、ダウンロード履歴の表示、画面の整理や閲覧履歴の記録の一時停止と再開にも対応。「キーボードショートカット」でグループ内の使用頻度順を有効にできます。
       ko: 명령 팔레트에서 게시물 본문과 링크 복사, 읽기, 공유 카드 만들기, AI 번역과 요약, 미디어 다운로드, 읽음 상태 변경을 할 수 있습니다. 필터링된 답글을 표시하거나 접고 다운로드 기록을 확인하며 화면 정리와 방문 기록 저장을 일시 중지하거나 재개할 수 있습니다. 단축키에서 그룹별 사용 빈도순 정렬을 켤 수 있습니다.
     paths:
-      - features/command-palette/commands.ts
-      - features/command-palette/ShortcutSettings.vue
-      - features/command-palette/useFrequency.ts
+      - features/command-palette/utils/commands.ts
+      - features/command-palette/components/ShortcutSettings.vue
+      - features/command-palette/composables/useFrequency.ts
       - entrypoints/content/index.ts
     commits: []
   - id: command-palette-author
@@ -223,10 +235,22 @@ changes:
       ja: コマンドパレットで「ポスト ID」を検索すると元のポストの ID をコピーできます。ポスト詳細やプロフィールで「投稿者」を検索すると、ユーザー名やプロフィールリンクのコピー、投稿の検索、閲覧履歴・ダウンロード履歴・ブックマークの絞り込みができます。
       ko: 명령 팔레트에서 “게시물 ID”를 검색하면 원본 게시물의 ID를 복사할 수 있습니다. 게시물 상세 페이지나 프로필에서 “작성자”를 검색하면 아이디나 프로필 링크를 복사하고 작성자의 게시물을 검색하거나 방문 기록, 다운로드 기록과 북마크를 작성자별로 볼 수 있습니다.
     paths:
-      - features/command-palette/commands.ts
+      - features/command-palette/utils/commands.ts
       - entrypoints/bookmark-library/App.vue
       - features/browsing-history/composables/useBrowsingHistory.ts
       - features/media-selection/components/DownloadWorkspace.vue
+    commits: []
+  - id: command-palette-focused-post
+    type: changelog.improvement
+    messages:
+      en: Focus a timeline post or one of its buttons, then open the command palette to use post actions, open the original post or visit the author’s profile.
+      zh_CN: 将焦点移到时间线中的帖子或其操作按钮上，再打开命令面板，即可对该帖执行操作、打开原帖或访问作者主页。
+      zh_TW: 將焦點移到時間軸上的貼文或其操作按鈕，再開啟命令面板，即可對該貼文執行操作、開啟原貼文或前往作者的個人檔案。
+      ja: タイムラインのポストや操作ボタンにフォーカスしてコマンドパレットを開くと、そのポストを操作したり、元のポストや投稿者のプロフィールを開いたりできます。
+      ko: 타임라인의 게시물이나 작업 버튼에 포커스를 옮긴 후 명령 팔레트를 열면 해당 게시물에 작업을 실행하거나 원본 게시물과 작성자 프로필을 열 수 있습니다.
+    paths:
+      - entrypoints/content/commandPost.ts
+      - features/command-palette/utils/commands.ts
     commits: []
   - id: command-palette-player
     type: changelog.improvement
@@ -237,9 +261,9 @@ changes:
       ja: コマンドパレットでピクチャーインピクチャーの切り替え、フレームの保存、再生速度の変更、動画やカバーのダウンロードができます。AI 返信アシスタントを開いたり、選択した画像をミームに保存したり、「プロジェクト」で公式サイト、GitHub、問題報告を検索したりできます。
       ko: 명령 팔레트에서 화면 속 화면 전환, 현재 프레임 저장, 배속 조절, 동영상이나 표지 다운로드가 가능합니다. AI 답글 도우미를 열거나 선택한 사진을 밈으로 저장할 수 있습니다. “프로젝트”를 검색해 공식 사이트, GitHub 저장소 또는 문제 신고 페이지를 열 수 있습니다.
     paths:
-      - features/command-palette/commands.ts
-      - features/player/commands.ts
-      - features/ai/Assistant.vue
+      - features/command-palette/utils/commands.ts
+      - features/player/utils/commands.ts
+      - features/ai/components/Assistant.vue
     commits: []
   - id: command-palette-browsing
     type: changelog.improvement
@@ -250,7 +274,7 @@ changes:
       ja: コマンドパレットから、読み込み済みのポストの一括既読、全ポストや広告の一時表示、広告統計・フォロー一覧・操作履歴の確認、拡張機能の外観の変更ができます。
       ko: 명령 팔레트에서 불러온 게시물을 모두 읽음으로 표시하거나, 모든 게시물이나 광고를 일시적으로 표시하거나, 광고 통계와 팔로잉 목록 및 활동 기록을 확인하거나, 확장 프로그램의 모양을 변경할 수 있습니다.
     paths:
-      - features/command-palette/commands.ts
+      - features/command-palette/utils/commands.ts
       - composables/useSurfaceMode.ts
       - entrypoints/content/reading.ts
     commits: []
@@ -275,10 +299,10 @@ changes:
       ja: AI のドロップダウンから返信設定を開き、言語を検索して、同じ会話に表示されている投稿を選べます。生成中に下書きを編集した場合は、上書きの前に確認を求めます。
       ko: AI 드롭다운에서 답글 설정을 열고 언어를 검색하거나 같은 대화에서 화면에 표시된 게시물을 선택할 수 있습니다. 생성 중에 초안을 수정하면 덮어쓰기 전에 다시 확인합니다.
     paths:
-      - features/ai/Assistant.vue
-      - features/ai/WritingFields.vue
+      - features/ai/components/Assistant.vue
+      - features/ai/components/WritingFields.vue
       - features/ai/client.ts
-      - features/ai/editor.ts
+      - features/ai/utils/editor.ts
     commits: []
   - id: project-support
     type: changelog.feature
@@ -292,6 +316,6 @@ changes:
       - entrypoints/options/ProjectSupport.vue
       - entrypoints/options/App.vue
       - entrypoints/popup/SupportLink.vue
-      - features/command-palette/commands.ts
+      - features/command-palette/utils/commands.ts
       - components/changelog/ReleaseHistory.vue
     commits: []

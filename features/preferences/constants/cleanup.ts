@@ -35,12 +35,7 @@ import {
   Zap,
 } from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
-import type { CleanupField } from '../composables/useCleanupPreferences'
-
-/**
- * Individual hide rules, independent of the global pause state.
- */
-export type CleanupRule = Exclude<CleanupField, 'enabled'>
+import type { CleanupRule } from '../types'
 
 /**
  * Additive preset keeps search, profile information and promoted content untouched.
@@ -196,8 +191,3 @@ export const CLEANUP_GROUPS = [
   },
   { icon: MessageCircle, id: 'actions', keys: ['postGrok', 'views'] },
 ] as const
-
-/**
- * Selected editor and its corresponding preview scene.
- */
-export type CleanupGroup = (typeof CLEANUP_GROUPS)[number]

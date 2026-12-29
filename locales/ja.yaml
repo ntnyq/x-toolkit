@@ -856,6 +856,7 @@ commandPalette:
   authorHistory: 投稿者で閲覧履歴を絞り込む
   authorPosts: この投稿者のポストを検索
   authorProfile: 投稿者のプロフィールリンクをコピー
+  available: 利用可能なコマンド $1 件
   card: 共有カードを作成
   changes: フォロー関係の変化を表示
   clean: ポストのリンクをコピー
@@ -868,6 +869,7 @@ commandPalette:
   enabled: コマンドパレットを有効にする
   features: 有効な機能
   feedback: 問題を報告
+  focusedPost: フォーカス中のポスト
   following: フォロー一覧を表示
   frequency: 使用頻度順に並べる
   frequencyHint: 使用回数を端末内に記録し、グループ内でよく使うコマンドを上に表示します。検索時は一致度を優先します。オフにすると集計を停止し、既定の順序に戻ります。
@@ -880,6 +882,7 @@ commandPalette:
   markdown: Markdown リンクをコピー
   media: ページのメディアを表示
   notes: アカウントのメモを編集
+  openAuthor: 投稿者のプロフィールを開く
   page: 現在のページ
   pageMode: X の外観に合わせる
   pauseCleanup: 画面の整理を一時停止

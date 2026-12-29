@@ -4,9 +4,9 @@ import {
   MAX_OUTSTANDING_DOWNLOADS,
   MAX_TERMINAL_RECORDS,
 } from '~/features/downloads/constants'
-import { DEFAULT_FILENAME_TEMPLATE } from '~/features/preferences/constants'
+import { DEFAULT_FILENAME_TEMPLATE } from '~/features/preferences/constants/filename'
 import { buildFilename } from '~/features/preferences/utils/filename'
-import { createVideoTitleResolver } from '~/features/video-title/filename'
+import { createVideoTitleResolver } from '~/features/video-title/utils/filename'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
 import {
   BlobSaveCancelledError,

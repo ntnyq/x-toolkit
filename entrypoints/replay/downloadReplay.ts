@@ -8,7 +8,7 @@ import {
 } from '~/utils/replay/storage'
 import { assembleReplay } from './assembleReplay'
 import { stageReplay } from './stageReplay'
-import type { DownloadSaveOptions } from '~/features/downloads/types'
+import type { DownloadSaveOptions } from '~/features/downloads'
 import type { HlsSource } from '~/schemas/replay/video'
 import type { ReplaySelectionOptions } from '~/utils/replay/playlist'
 import type { ReplayFetchingProgress } from './stageReplay'

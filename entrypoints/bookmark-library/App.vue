@@ -36,40 +36,34 @@ import {
 import { Toaster } from '~/components/ui/sonner'
 import { useTheme } from '~/composables/useTheme'
 import {
-  getPostUrl,
-  parseBackup,
-  planRestore,
-} from '~/features/bookmarks/backup'
-import Choice from '~/features/bookmarks/Choice.vue'
-import {
+  Choice,
   collect,
-  createControls,
-  identifyViewer,
-  refreshSources,
-} from '~/features/bookmarks/collect'
-import { scheduleSourceExpiry } from '~/features/bookmarks/expiry'
-import { readLinks } from '~/features/bookmarks/media'
-import {
-  createFilters,
-  KINDS,
-  normalize,
-  planGroups,
-  STATES,
-} from '~/features/bookmarks/query'
-import {
   commit,
   createAccount,
+  createControls,
+  createFilters,
+  getPostUrl,
+  identifyViewer,
+  KINDS,
+  normalize,
   onLibraryChange,
   openLibrary,
+  parseBackup,
+  planGroups,
+  planRestore,
   queryLibrary,
+  readLinks,
   readRows,
+  refreshSources,
+  SavePanel,
+  scheduleSourceExpiry,
+  STATES,
   withAccountLock,
-} from '~/features/bookmarks/repository'
-import SavePanel from '~/features/bookmarks/SavePanel.vue'
-import { DOWNLOAD_STATE_LABELS } from '~/features/downloads/constants'
+} from '~/features/bookmarks'
+import { DOWNLOAD_STATE_LABELS } from '~/features/downloads'
 import { GroupNameSchema } from '~/schemas/bookmarks/model'
 import { activeLocale } from '~/utils/language'
-import type { MediaLink } from '~/features/bookmarks/media'
+import type { MediaLink } from '~/features/bookmarks'
 import type { Account, Group, StoredBookmark } from '~/schemas/bookmarks/model'
 
 /**

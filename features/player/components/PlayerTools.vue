@@ -17,17 +17,17 @@ import { Switch } from '~/components/ui/switch'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { usePageTheme } from '~/entrypoints/content/usePageTheme'
-import { createImageDownloadRequest } from '~/features/downloads/utils/requests'
-import { useQuickDownload } from '~/features/media-selection/composables/useQuickDownload'
-import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
+import { createImageDownloadRequest } from '~/features/downloads'
+import { useQuickDownload } from '~/features/media-selection'
+import { useDownloadPreferences } from '~/features/preferences'
 import { PLAYER_RATES } from '~/schemas/preference/player'
-import { playerActions } from '../commands'
-import { saveFrame } from '../frame'
-import { findPictureInPictureButton, isPlaybackSurface } from '../native'
-import { findNextRate, findPlayerKey, findSeekTarget } from '../playback'
+import { playerActions } from '../utils/commands'
+import { saveFrame } from '../utils/frame'
+import { findPictureInPictureButton, isPlaybackSurface } from '../utils/native'
+import { findNextRate, findPlayerKey, findSeekTarget } from '../utils/playback'
 import type { PlayerPreferences } from '~/schemas/preference/player'
 import type { MediaPost } from '~/types/video'
-import type { bindPlayback } from '../playback'
+import type { bindPlayback } from '../utils/playback'
 
 /**
  * Inputs scoped to the lifetime of a single video source.
@@ -128,7 +128,7 @@ provideOverlayTarget(panelRef)
 /**
  * Pointer or keyboard presence in the native controls.
  */
-const visible = shallowRef(props.player.matches(':hover,:focus-within'))
+const isVisible = shallowRef(props.player.matches(':hover,:focus-within'))
 /**
  * Short-lived, non-interactive result shown over the current video.
  */
@@ -376,7 +376,7 @@ playerActions.set(media, () => {
     ? (findNextRate(current.rate, 'increase') ?? PLAYER_RATES[0])
     : undefined
   const index = props.index
-  const available = !!index && !isPending.value && isReady.value
+  const isAvailable = !!index && !isPending.value && isReady.value
 
   return {
     floating: current.pip,
@@ -389,10 +389,10 @@ playerActions.set(media, () => {
       && !media.mediaKeys
         ? event => execute('s', event)
         : undefined,
-    video: available ? event => execute('d', event) : undefined,
+    video: isAvailable ? event => execute('d', event) : undefined,
     postId: props.post?.id,
     poster:
-      available && props.post && createImageDownloadRequest(props.post, index)
+      isAvailable && props.post && createImageDownloadRequest(props.post, index)
         ? () => download(true)
         : undefined,
     rate,
@@ -496,7 +496,7 @@ for (const name of [
   props.player.addEventListener(
     name,
     () => {
-      visible.value = name !== 'pointerleave' && name !== 'focusout'
+      isVisible.value = name !== 'pointerleave' && name !== 'focusout'
     },
     { signal: props.signal },
   )
@@ -633,7 +633,7 @@ watch(
       :title="t('player.tools')"
       :aria-expanded="expanded"
       :class="
-        visible || expanded
+        isVisible || expanded
           ? 'pointer-events-auto'
           : 'pointer-events-none opacity-0'
       "

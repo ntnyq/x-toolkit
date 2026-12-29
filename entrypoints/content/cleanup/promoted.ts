@@ -1,4 +1,4 @@
-import type { AdMatch } from '~/features/ad-stats/model'
+import type { AdMatch } from '~/features/ad-stats'
 
 /**
  * Match exact header labels in the five supported interface languages.

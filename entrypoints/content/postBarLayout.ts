@@ -1,4 +1,4 @@
-import type { PostBarPreferences } from '~/features/preferences/types'
+import type { PostBarPreferences } from '~/features/preferences'
 
 /**
  * Measured widths in CSS pixels for one indivisible action and its optional arrow.

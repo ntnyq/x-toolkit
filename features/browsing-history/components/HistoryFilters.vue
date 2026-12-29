@@ -38,7 +38,7 @@ const filters = defineModel<VisitFilters>({ required: true })
 /**
  * Switches to the filter dialog below the desktop toolbar breakpoint.
  */
-const narrow = useMediaQuery('(max-width: 699px)')
+const isNarrow = useMediaQuery('(max-width: 699px)')
 
 /**
  * Whether the narrow-screen filter dialog is open.
@@ -69,7 +69,7 @@ const count = computed(
 /**
  * Whether the inclusive custom date range can be applied.
  */
-const valid = computed(
+const isValid = computed(
   () =>
     period.value !== 'custom'
     || (!!draft.value.from
@@ -138,7 +138,7 @@ function updateQuery(value: string | number) {
 function updateDate(from: string, to: string) {
   Object.assign(draft.value, { from, to })
 
-  if (!narrow.value) {
+  if (!isNarrow.value) {
     apply()
   }
 }
@@ -156,7 +156,7 @@ function reset() {
  * Publishes a valid draft without overwriting a newer search.
  */
 function apply() {
-  if (valid.value) {
+  if (isValid.value) {
     filters.value = { ...draft.value, query: filters.value.query }
   }
 
@@ -195,7 +195,7 @@ function updateFilter(key: 'period' | 'kind' | 'behavior', selected: unknown) {
     Object.assign(draft.value, { [key]: value })
   }
 
-  if (!narrow.value) {
+  if (!isNarrow.value) {
     apply()
   }
 }
@@ -210,7 +210,7 @@ watch(filters, value => {
   savedPeriod.value = period.value
 })
 watch(isFilterDialogOpen, show => {
-  if (show || narrow.value) {
+  if (show || isNarrow.value) {
     draft.value = { ...filters.value }
     period.value = savedPeriod.value
   }
@@ -234,7 +234,7 @@ watch(isFilterDialogOpen, show => {
     </InputGroup>
     <Button
       @click="isFilterDialogOpen = true"
-      v-if="narrow"
+      v-if="isNarrow"
       variant="outline"
       class="h-10"
       ><SlidersHorizontal />{{ t('browsingHistory.filters') }}
@@ -242,15 +242,15 @@ watch(isFilterDialogOpen, show => {
     >
     <component
       @update:open="isFilterDialogOpen = $event"
-      :is="narrow ? Dialog : 'div'"
+      :is="isNarrow ? Dialog : 'div'"
       :open="isFilterDialogOpen"
       class="contents"
     >
       <component
-        :is="narrow ? DialogContent : 'div'"
-        :class="narrow ? 'rounded-2xl' : 'contents'"
+        :is="isNarrow ? DialogContent : 'div'"
+        :class="isNarrow ? 'rounded-2xl' : 'contents'"
       >
-        <template v-if="narrow"
+        <template v-if="isNarrow"
           ><DialogTitle>{{ t('browsingHistory.filters') }}</DialogTitle
           ><DialogDescription class="sr-only">{{
             t('browsingHistory.search')
@@ -299,7 +299,7 @@ watch(isFilterDialogOpen, show => {
           />
         </div>
         <div
-          v-if="narrow"
+          v-if="isNarrow"
           class="flex flex-wrap justify-end gap-2"
         >
           <Button
@@ -309,7 +309,7 @@ watch(isFilterDialogOpen, show => {
           >
           <Button
             @click="apply"
-            :disabled="!valid"
+            :disabled="!isValid"
             >{{ t('browsingHistory.apply') }}</Button
           >
         </div>

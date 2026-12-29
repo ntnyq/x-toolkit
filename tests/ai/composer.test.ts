@@ -1,13 +1,14 @@
 import { parseHTML } from 'linkedom'
 import { expect, test, vi } from 'vitest'
-import { findExcerptRange, readDraft, readExcerpt } from '~/features/ai/draft'
 import {
-  EDITORS,
-  findToolbar,
-  readContext,
+  findExcerptRange,
+  readDraft,
+  readExcerpt,
   replaceDraft,
-} from '~/features/ai/editor'
-import type { ReaderPost } from '~/features/reader/posts'
+} from '~/features/ai/utils/draft'
+import { readContext } from '~/features/ai/utils/editor'
+import { EDITORS, findToolbar } from '~/utils/ui/composer'
+import type { ReaderPost } from '~/features/reader/utils/posts'
 
 vi.mock('#imports', () => ({
   browser: {},

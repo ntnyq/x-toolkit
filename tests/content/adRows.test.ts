@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { filterAdRows, formatFieldPath } from '~/features/ad-stats/rows'
+import { filterAdRows, formatFieldPath } from '~/features/ad-stats/utils/rows'
 
 test('ranks nonzero counters before pagination and retains session-only values', () => {
   const rows = [0, 1, 2, 3].map(session => ({

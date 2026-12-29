@@ -3,7 +3,7 @@ import { PREFERENCE_SECTIONS } from '../../features/preferences/constants/sectio
 import {
   getOrderedSections,
   moveSection,
-} from '../../features/preferences/sectionOrder'
+} from '../../features/preferences/utils/sectionOrder'
 
 test('restores defaults for missing or invalid order preferences', () => {
   for (const value of [undefined, null, {}, 'about', [], [false, 'obsolete']]) {

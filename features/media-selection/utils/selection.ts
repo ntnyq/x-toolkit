@@ -14,11 +14,8 @@ import {
   selectVariantFromSortedList,
   sortVariants,
 } from '~/utils/video/variants'
-import type {
-  DownloadRequest,
-  DownloadStatus,
-} from '~/features/downloads/types'
-import type { MixedMediaPriority } from '~/features/preferences/types'
+import type { DownloadRequest, DownloadStatus } from '~/features/downloads'
+import type { MixedMediaPriority } from '~/features/preferences'
 import type { MediaPost, QualityPreference } from '~/types/video'
 import type { ReplayRendition } from '~/utils/replay/playlist'
 import type {

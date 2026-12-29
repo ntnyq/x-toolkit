@@ -9,10 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
-import {
-  changeHistory,
-  requestHistory,
-} from '~/features/browsing-history/utils/client'
+import { changeHistory, requestHistory } from '~/features/browsing-history'
 import type { DownloadStatus } from '../types'
 
 /**

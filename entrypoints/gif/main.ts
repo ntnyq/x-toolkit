@@ -1,6 +1,6 @@
 import '~/assets/tailwind.css'
 import { i18n } from '#i18n'
-import App from '~/features/file-jobs/components/FileJob.vue'
+import { FileJob as App } from '~/features/file-jobs'
 import { initializeLocalizedDocument } from '~/utils/i18n'
 
 await initializeLocalizedDocument(

@@ -7,14 +7,14 @@ import {
   requestHistory,
 } from '~/features/browsing-history/utils/client'
 import { getSource } from '~/features/browsing-history/utils/viewer'
-import { ReaderPositionSchema } from '~/features/browsing/model'
+import { ReaderPositionSchema } from '~/features/browsing/utils/model'
 import {
   buildThread,
   indexReplies,
   mergeReaderPost,
   ReaderPostSchema,
   readReaderPost,
-} from '~/features/reader/posts'
+} from '~/features/reader/utils/posts'
 import {
   closePostMenu,
   findMenuArticle,
@@ -25,8 +25,8 @@ import {
 } from './articleMedia'
 import { isTimelineArticle } from './browsingHistory'
 import type { ContentScriptContext } from '#imports'
-import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
-import type { ReaderPost } from '~/features/reader/posts'
+import type { useReadingPreferences } from '~/features/preferences'
+import type { ReaderPost } from '~/features/reader'
 import type { createPageMedia } from './pageMedia'
 
 /**

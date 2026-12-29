@@ -1,4 +1,4 @@
-import { buildThread, indexReplies } from '~/features/reader/posts'
+import { buildThread, indexReplies } from '~/features/reader/utils/posts'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
   findPostBody,
@@ -8,7 +8,7 @@ import {
   resolveArticlePermalink,
 } from './articleMedia'
 import { readText } from './reader'
-import type { ReaderPost } from '~/features/reader/posts'
+import type { ReaderPost } from '~/features/reader'
 import type { MediaItem } from '~/types/video'
 
 /**

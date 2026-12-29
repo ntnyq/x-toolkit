@@ -16,10 +16,10 @@ export function useHlsChoices(getPosts: () => MediaPost[]) {
 
   const pending = new Map<string, HlsVideoIdentity>()
   const active = new Set<string>()
-  let disposed = false
+  let isDisposed = false
 
   function loadNext() {
-    if (disposed) {
+    if (isDisposed) {
       return
     }
 
@@ -38,7 +38,7 @@ export function useHlsChoices(getPosts: () => MediaPost[]) {
         active.delete(key)
 
         if (
-          !disposed
+          !isDisposed
           && listHlsSources(getPosts()).some(item => getHlsKey(item) === key)
         ) {
           choices.value = new Map(choices.value).set(key, items)
@@ -75,7 +75,7 @@ export function useHlsChoices(getPosts: () => MediaPost[]) {
     { immediate: true },
   )
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
   })
 
   return choices

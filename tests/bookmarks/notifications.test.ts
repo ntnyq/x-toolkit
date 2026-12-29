@@ -17,7 +17,7 @@ test('notifies other library pages after writes and clears, skipping unchanged o
     },
   )
   const { commit, createAccount, onLibraryChange } =
-    await import('~/features/bookmarks/repository')
+    await import('~/features/bookmarks/utils/repository')
   const refresh = vi.fn()
   const stop = onLibraryChange(refresh)
   const account = createAccount({ viewerId: '42', handle: 'alice' })

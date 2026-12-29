@@ -11,39 +11,39 @@ import {
 import {
   AdSubscriptionSchema,
   claimAdPublisher,
-} from '~/features/ad-stats/bridge'
-import { readRequestFlags } from '~/features/ad-stats/diagnostics'
-import { readAdTimeline } from '~/features/ad-stats/signals'
+} from '~/features/ad-stats/utils/bridge'
+import { readRequestFlags } from '~/features/ad-stats/utils/diagnostics'
+import { readAdTimeline } from '~/features/ad-stats/utils/signals'
 import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from '~/features/archive/utils/sources/pageCapture'
-import { parseBookmarkPage } from '~/features/bookmarks/capture'
-import { BOOKMARK_FRAGMENT, isBookmarkPath } from '~/features/bookmarks/routes'
+import { BOOKMARK_FRAGMENT } from '~/features/bookmarks/constants'
+import { parseBookmarkPage } from '~/features/bookmarks/utils/capture'
+import { isBookmarkPath } from '~/features/bookmarks/utils/routes'
 import {
   findGraphqlViewer,
   findResponseViewer,
   findViewer,
 } from '~/features/browsing-history/utils/viewer'
-import { readTimelineIdentity } from '~/features/browsing/duplicates'
-import { readPostAuthor } from '~/features/notes/authors'
-import { readReaderPost } from '~/features/reader/posts'
+import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
+import { readPostAuthor } from '~/features/notes/utils/authors'
+import { readReaderPost } from '~/features/reader/utils/posts'
+import {
+  RELATIONSHIP_PATH,
+  SYNC_FRAGMENT,
+  UNFOLLOW_FRAGMENT,
+} from '~/features/relationships/constants/sync'
 import {
   parseFollowingPage,
   readFollowingTotal,
-  SYNC_FRAGMENT,
-} from '~/features/relationships/following'
-import {
-  parseRelationships,
-  RELATIONSHIP_PATH,
-} from '~/features/relationships/model'
-import {
-  getUnfollowEvidence,
-  UNFOLLOW_FRAGMENT,
-} from '~/features/relationships/unfollow'
-import { getCheck } from '~/features/visibility/checks'
-import { getInitialTarget } from '~/features/visibility/local'
-import { createPassiveObserver } from '~/features/visibility/passive'
+} from '~/features/relationships/utils/following'
+import { parseRelationships } from '~/features/relationships/utils/model'
+import { getUnfollowEvidence } from '~/features/relationships/utils/unfollow'
+import { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks'
+import { getCheck } from '~/features/visibility/utils/checks'
+import { getInitialTarget } from '~/features/visibility/utils/local'
+import { createPassiveObserver } from '~/features/visibility/utils/passive'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import {
   createBroadcastCapture,
@@ -53,9 +53,9 @@ import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
 import { observeEmbeddedPosts } from './content/embeddedPosts'
-import type { TimelineIdentity } from '~/features/browsing/duplicates'
-import type { PostAuthor } from '~/features/notes/authors'
-import type { ReaderPost } from '~/features/reader/posts'
+import type { TimelineIdentity } from '~/features/browsing/utils/duplicates'
+import type { PostAuthor } from '~/features/notes/utils/authors'
+import type { ReaderPost } from '~/features/reader/utils/posts'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
 
@@ -190,7 +190,7 @@ export default defineContentScript({
             window.postMessage(
               {
                 channel: MEDIA_CAPTURE_CHANNEL,
-                type: 'visibility-check',
+                type: VISIBILITY_MESSAGES.check,
                 check,
               },
               location.origin,
@@ -415,7 +415,11 @@ export default defineContentScript({
 
         if (check) {
           window.postMessage(
-            { channel: MEDIA_CAPTURE_CHANNEL, type: 'visibility-check', check },
+            {
+              channel: MEDIA_CAPTURE_CHANNEL,
+              type: VISIBILITY_MESSAGES.check,
+              check,
+            },
             location.origin,
           )
         }

@@ -1,6 +1,6 @@
 import { createApp, h, shallowReactive, watch, watchEffect } from 'vue'
 import { i18n } from '#i18n'
-import { DEFAULT_DOWNLOAD_BUTTON_POSITION } from '~/features/preferences/constants'
+import { DEFAULT_DOWNLOAD_BUTTON_POSITION } from '~/features/preferences/constants/download'
 import {
   downloadButtonPositionSetting,
   toolbarButtonSetting,
@@ -23,8 +23,8 @@ import InlineDownloadButton from './InlineDownloadButton.vue'
 import { createDisposableShadowRootUi } from './shadowUi'
 import ToolbarDownloadButton from './ToolbarDownloadButton.vue'
 import type { ContentScriptContext } from '#imports'
-import type { observeEditors } from '~/features/ai/editor'
-import type { DownloadButtonPosition } from '~/features/preferences/types'
+import type { EditorController } from '~/features/ai'
+import type { DownloadButtonPosition } from '~/features/preferences'
 import type { createPageMedia } from './pageMedia'
 import type { observeReader } from './reader'
 import type { observeReading } from './reading'
@@ -104,7 +104,7 @@ export async function observeArticleControls(
   open: (postId?: string) => void,
   actions: {
     sharing: ReturnType<typeof observeShareMenu>
-    assistant: ReturnType<typeof observeEditors>
+    assistant: EditorController
     reading?: ReturnType<typeof observeReading>
   },
   reader?: ReturnType<typeof observeReader>,

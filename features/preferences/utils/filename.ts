@@ -4,8 +4,8 @@ import {
   FILENAME_TOKENS,
   MAX_FILENAME_STEM_BYTES,
   MAX_FILENAME_TEMPLATE_LENGTH,
-} from '../constants'
-import type { DownloadRequest } from '~/features/downloads/types'
+} from '../constants/filename'
+import type { DownloadRequest } from '~/features/downloads'
 import type { VideoVariant } from '~/types/video'
 
 /**

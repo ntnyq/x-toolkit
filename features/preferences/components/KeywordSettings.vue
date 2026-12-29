@@ -17,8 +17,7 @@ import { Card } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
-import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
-import { KeywordFilterSchema } from '~/features/browsing/keywords'
+import { KeywordEditor, KeywordFilterSchema } from '~/features/browsing'
 import type { useReadingPreferences } from '../composables/useReadingPreferences'
 
 /**

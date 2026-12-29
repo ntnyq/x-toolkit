@@ -6,10 +6,10 @@ import { THEME_PRESETS } from '../../constants/theme'
 import { DOWNLOAD_STATE_LABELS } from '../../features/downloads/constants'
 import {
   DOWNLOAD_BUTTON_POSITION_OPTIONS,
-  FILENAME_TOKEN_NAMES,
   MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
-} from '../../features/preferences/constants'
+} from '../../features/preferences/constants/download'
+import { FILENAME_TOKEN_NAMES } from '../../features/preferences/constants/filename'
 import { validateFilenameTemplate } from '../../features/preferences/utils/filename'
 import { formatBytes } from '../../utils/formatBytes'
 import { localizeDocument, localizeDownloadError } from '../../utils/i18n'

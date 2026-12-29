@@ -1,13 +1,14 @@
 import { parseHTML } from 'linkedom'
 import { expect, test, vi } from 'vitest'
+import { findLanguages } from '~/features/ai/client'
+import { LANGUAGES } from '~/features/ai/constants/regions'
 import {
   findCommand,
   getRefinement,
   selectContext,
-} from '~/features/ai/actions'
-import { findLanguages, LANGUAGES } from '~/features/ai/client'
-import { buildDraft, getWeight, readDraft } from '~/features/ai/draft'
-import { readContext } from '~/features/ai/editor'
+} from '~/features/ai/utils/actions'
+import { buildDraft, getWeight, readDraft } from '~/features/ai/utils/draft'
+import { readContext } from '~/features/ai/utils/editor'
 import {
   buildPrompt,
   createPreferences,
@@ -16,7 +17,7 @@ import {
   getRegion,
   resolveLanguage,
   resolveSettings,
-} from '~/features/ai/model'
+} from '~/features/ai/utils/model'
 
 vi.mock('#imports', () => ({
   browser: {},

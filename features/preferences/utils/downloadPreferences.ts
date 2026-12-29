@@ -4,10 +4,10 @@ import { storage } from '#imports'
 import {
   DEFAULT_CONCURRENCY,
   DEFAULT_DOWNLOAD_BUTTON_POSITION,
-  DEFAULT_FILENAME_TEMPLATE,
   DEFAULT_MIXED_MEDIA_PRIORITY,
   DEFAULT_QUALITY,
-} from '../constants'
+} from '../constants/download'
+import { DEFAULT_FILENAME_TEMPLATE } from '../constants/filename'
 import { normalizePreferences } from './preferences'
 import type { QualityPreference } from '~/types/video'
 import type {

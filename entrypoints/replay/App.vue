@@ -13,8 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
-import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
-import { QUALITY_OPTIONS } from '~/features/preferences/constants'
+import { QUALITY_OPTIONS, useDownloadPreferences } from '~/features/preferences'
 import {
   BroadcastReplayResponseSchema,
   HlsVideoResponseSchema,

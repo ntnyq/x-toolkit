@@ -2,7 +2,7 @@ import { getRange, openHistory } from './database'
 import { createDownloadLink, resolveLinkedTask } from './downloadLinks'
 import { formatDay } from './filters'
 import type { IDBPDatabase, IDBPTransaction } from 'idb'
-import type { DownloadRecord } from '~/features/downloads/types'
+import type { DownloadRecord } from '~/features/downloads'
 import type { VisitMedia } from '~/schemas/browsing-history/messages'
 import type {
   BrowsingHistoryPreferences,
@@ -12,7 +12,7 @@ import type {
   Visit,
   VisitRange,
 } from '~/schemas/browsing-history/model'
-import type { HistoryDatabase } from './database'
+import type { HistoryDatabase } from '../types'
 
 export { queryVisits } from './query'
 export { openHistory } from './database'
@@ -156,17 +156,19 @@ export async function recordVisit(event: Observation) {
   const key: [string, string, string] = [viewerId, day, postId]
   const visits = tx.objectStore('visits')
   const previous = await visits.get(key)
-  const newer = !previous || previous.last <= at
+  const isNewer = !previous || previous.last <= at
   const visit: Visit = {
-    ...(newer ? post : previous),
+    ...(isNewer ? post : previous),
     day,
     first: Math.min(previous?.first ?? at, at),
     last: Math.max(previous?.last ?? at, at),
-    author: newer ? (post.author ?? previous?.author) : previous.author,
+    author: isNewer ? (post.author ?? previous?.author) : previous.author,
     media:
-      newer && post.media.length ? post.media : (previous?.media ?? post.media),
+      isNewer && post.media.length
+        ? post.media
+        : (previous?.media ?? post.media),
     excerpt:
-      newer && prefs.excerpts
+      isNewer && prefs.excerpts
         ? (post.excerpt ?? previous?.excerpt)
         : previous?.excerpt,
     opened:
@@ -181,7 +183,7 @@ export async function recordVisit(event: Observation) {
 
   await visits.put(visit)
 
-  if (center && newer && source !== 'detail') {
+  if (center && isNewer && source !== 'detail') {
     const positions = tx.objectStore('positions')
     const old = await positions.get([viewerId, source])
 

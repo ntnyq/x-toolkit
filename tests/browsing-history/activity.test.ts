@@ -4,11 +4,11 @@ import {
   ActivitySchema,
   canResume,
   ReadingSchema,
-} from '~/features/browsing/model'
+} from '~/features/browsing/utils/model'
 import {
   readActivityAccounts,
   updateActivity,
-} from '~/features/browsing/repository'
+} from '~/features/browsing/utils/repository'
 import 'fake-indexeddb/auto'
 
 afterEach(() => vi.useRealTimers())

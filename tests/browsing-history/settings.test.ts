@@ -18,6 +18,9 @@ const runtime = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('~/features/downloads/utils/downloadRecords', () => ({
+  downloadRecords: { watch: vi.fn() },
+}))
 vi.mock('#imports', () => ({
   browser: { runtime },
 }))

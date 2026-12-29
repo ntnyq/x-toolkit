@@ -3,13 +3,13 @@ import {
   createFollowingScan,
   parseFollowingPage,
   readFollowingTotal,
-} from '~/features/relationships/following'
+} from '~/features/relationships/utils/following'
 import {
   getFollowingSummary,
   readSnapshots,
   updateSnapshot,
-} from '~/features/relationships/followingStore'
-import { runFollowing } from '~/features/relationships/runFollowing'
+} from '~/features/relationships/utils/followingStore'
+import { runFollowing } from '~/features/relationships/utils/runFollowing'
 import 'fake-indexeddb/auto'
 
 const tabs = vi.hoisted(() => ({

@@ -5,14 +5,14 @@ import {
   getSampleKey,
   mergeSignals,
   SignalsSchema,
-} from '~/features/visibility/profile'
+} from '~/features/visibility/utils/profile'
 import {
   compareReports,
   getLabelHint,
   getReportKey,
   readHistory,
   ReportSchema,
-} from '~/features/visibility/report'
+} from '~/features/visibility/utils/report'
 
 test('resets checks for changed posts, order or parents but retains results for flag updates', () => {
   const first = { id: '101', parent: '100' }

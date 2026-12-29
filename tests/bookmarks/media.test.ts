@@ -1,16 +1,16 @@
 import { expect, test, vi } from 'vitest'
-import { refreshSources } from '~/features/bookmarks/collect'
+import { refreshSources } from '~/features/bookmarks/utils/collect'
 import {
   planMedia,
   readLinks,
   readSources,
   submitBatch,
-} from '~/features/bookmarks/media'
+} from '~/features/bookmarks/utils/media'
 import {
   commit,
   createAccount,
   describeMedia,
-} from '~/features/bookmarks/repository'
+} from '~/features/bookmarks/utils/repository'
 import { normalizePreferences } from '~/features/preferences/utils/preferences'
 import 'fake-indexeddb/auto'
 import type { Observation, StoredBookmark } from '~/schemas/bookmarks/model'

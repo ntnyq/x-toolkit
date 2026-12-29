@@ -13,7 +13,7 @@ import { Spinner } from '~/components/ui/spinner'
 import MediaActions from './MediaActions.vue'
 import QualityOptions from './QualityOptions.vue'
 import type { VNode } from 'vue'
-import type { GifDownloadFormat } from '~/features/preferences/types'
+import type { GifDownloadFormat } from '~/features/preferences'
 import type { MediaSelectionRow, MediaSelectionScope } from '../types'
 
 /**

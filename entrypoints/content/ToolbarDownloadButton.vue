@@ -9,9 +9,9 @@ import {
 } from '~/components/ui/popover'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
-import { DuplicateDownloadNotice } from '~/features/downloads/components'
-import { useQuickDownload } from '~/features/media-selection/composables'
-import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
+import { DuplicateDownloadNotice } from '~/features/downloads'
+import { useQuickDownload } from '~/features/media-selection'
+import { useDownloadPreferences } from '~/features/preferences'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
 

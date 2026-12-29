@@ -18,7 +18,7 @@ import {
   ReplayStalledError,
 } from './replayErrors'
 import type { Ref } from 'vue'
-import type { DownloadSaveOptions } from '~/features/downloads/types'
+import type { DownloadSaveOptions } from '~/features/downloads'
 import type { HlsSource } from '~/schemas/replay/video'
 import type {
   ReplayQualityPreference,

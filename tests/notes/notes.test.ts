@@ -1,14 +1,14 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
+import { NOTE_LIMITS } from '~/features/notes/constants'
 import {
   filterNotes,
-  NOTE_LIMITS,
   NoteFieldsSchema,
   NoteTargetSchema,
   parseGroups,
   parseNoteSource,
-} from '~/features/notes/model'
-import { readNotes, updateNote } from '~/features/notes/storage'
+} from '~/features/notes/utils/model'
+import { readNotes, updateNote } from '~/features/notes/utils/storage'
 import 'fake-indexeddb/auto'
 
 const target = {

@@ -4,7 +4,7 @@ import { i18n } from '#i18n'
 import lighthouse from '~/assets/images/lighthouse.svg'
 import mountain from '~/assets/images/mountain.svg'
 import { cleanupIcons, SIDEBAR_MODULES } from '../constants/cleanup'
-import type { CleanupRule } from '../constants/cleanup'
+import type { CleanupRule } from '../types'
 
 /**
  * Keep each module independent while the parent controls the whole sidebar.

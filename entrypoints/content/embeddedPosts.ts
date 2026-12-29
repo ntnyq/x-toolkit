@@ -1,5 +1,6 @@
 import { isString, safeParse } from '@ntnyq/utils'
-import { BOOKMARK_FRAGMENT, isBookmarkPath } from '~/features/bookmarks/routes'
+import { BOOKMARK_FRAGMENT } from '~/features/bookmarks/constants'
+import { isBookmarkPath } from '~/features/bookmarks/utils/routes'
 import { isRecord } from '~/utils/isRecord'
 import { extractMediaPosts } from '~/utils/video/posts'
 import type { MediaPost } from '~/types/video'

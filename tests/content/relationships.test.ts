@@ -1,23 +1,23 @@
 import { parseHTML } from 'linkedom'
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
+import { ROOTS } from '~/features/relationships/constants/renderer'
+import { MAX_AGE_MS } from '~/features/relationships/constants/sync'
 import {
   expireRelationship,
-  MAX_AGE_MS,
   mergeRelationship,
   parseRelationships,
   UpdateSchema,
-} from '~/features/relationships/model'
+} from '~/features/relationships/utils/model'
 import {
   createRelationshipRenderer,
   getBadge,
   readFollowButton,
-  ROOTS,
-} from '~/features/relationships/renderer'
+} from '~/features/relationships/utils/renderer'
 import {
   readRelationships,
   saveRelationships,
-} from '~/features/relationships/storage'
+} from '~/features/relationships/utils/storage'
 
 const storage = vi.hoisted(() => ({
   relationships: [] as unknown[],

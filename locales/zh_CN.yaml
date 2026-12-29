@@ -856,6 +856,7 @@ commandPalette:
   authorHistory: 按作者筛选浏览历史
   authorPosts: 搜索该作者的帖子
   authorProfile: 复制作者主页链接
+  available: 共 $1 条可用命令
   card: 生成分享卡片
   changes: 查看关注关系变化
   clean: 复制帖子链接
@@ -868,6 +869,7 @@ commandPalette:
   enabled: 启用命令面板
   features: 已启用的功能
   feedback: 反馈问题
+  focusedPost: 已聚焦的帖子
   following: 查看关注名单
   frequency: 按使用频率排序
   frequencyHint: 仅在本机记录各命令的使用次数。常用命令在组内优先显示，搜索时优先考虑匹配度。关闭后停止计数并恢复默认顺序。
@@ -880,6 +882,7 @@ commandPalette:
   markdown: 复制 Markdown 链接
   media: 查看当前页面媒体
   notes: 编辑账号备注
+  openAuthor: 打开作者主页
   page: 当前页面
   pageMode: 外观跟随 X
   pauseCleanup: 暂停界面精简

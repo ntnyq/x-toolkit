@@ -28,6 +28,10 @@ Files go to your browser's download folder by default. Enable **Choose a save lo
 
 Press `Alt + K` on X to search the command palette. Change or disable the shortcut in Settings → Keyboard shortcuts. Press Alt with a letter, or Alt + Shift with a letter or digit. Alt + D, E, F, O and Alt + digits are reserved.
 
+The palette shows up to 12 commands by default. Search to see all matches. Post and page actions come first. Quick access fills any remaining slots with history, downloads, bookmarks and settings when available. The footer counts all commands available on this page, including those shown only in search.
+
+Use `Tab` to focus a timeline post or one of its buttons, then press `Alt + K`. Check the handle or post ID in the group heading. You can open the original post or search for “author” to open the author’s profile. The palette skips embedded quotes and never selects a post based on its position on screen.
+
 On a post detail page, copy the main post’s text or link. Search for “copy” to choose Markdown, FXTwitter or VXTwitter. Depending on the post and your settings, you can open reader mode, create a share card, translate the post or summarize the conversation with AI, download the post’s media, mark it read or unread, and show or collapse filtered replies. You can also open download history and pause or resume interface cleanup and browsing history recording.
 
 On a post detail page, search for “post ID” to copy the main post’s numeric ID. On a profile or when the main author is known, search for “author” or type their @handle to copy the handle or profile link, search their posts on X, or filter your browsing history, downloads and local bookmarks by author. Browsing history must be enabled for the current account. Private windows omit history and bookmark commands.

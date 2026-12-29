@@ -1,12 +1,12 @@
 import * as v from 'valibot'
 import { afterEach, expect, test, vi } from 'vitest'
-import { saveFrame } from '../../features/player/frame'
+import { saveFrame } from '../../features/player/utils/frame'
 import {
   bindPlayback,
   findNextRate,
   findPlayerKey,
   findSeekTarget,
-} from '../../features/player/playback'
+} from '../../features/player/utils/playback'
 import {
   PlayerPreferencesSchema,
   PlayerVolumeSchema,

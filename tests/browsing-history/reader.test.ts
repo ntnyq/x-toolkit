@@ -4,9 +4,9 @@ import {
   getReaderRuns,
   mergeReaderPost,
   readReaderPost,
-} from '~/features/reader/posts'
+} from '~/features/reader/utils/posts'
 import { extractMediaPosts } from '~/utils/video/posts'
-import type { ReaderPost } from '~/features/reader/posts'
+import type { ReaderPost } from '~/features/reader/utils/posts'
 
 function post(id: string, parent?: string, authorId = '7'): ReaderPost {
   return {

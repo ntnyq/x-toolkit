@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
-import type { bindProgress } from '../progress'
+import type { bindProgress } from '../utils/progress'
 
 /**
  * One player binding owns both actions and the expiration timer.

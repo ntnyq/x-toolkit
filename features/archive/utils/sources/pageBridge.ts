@@ -1,14 +1,14 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MAX_CACHED_POSTS } from '~/constants/video'
-import { mergeSignals } from '~/features/visibility/profile'
+import { mergeSignals } from '~/features/visibility/utils/profile'
 import { Binding, CapturedProfile } from '~/schemas/archive/messages'
 import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from './pageCapture'
 import type { ContentScriptContext } from '#imports'
-import type { Signals } from '~/features/visibility/profile'
+import type { Signals } from '~/features/visibility'
 import type { ArchivePost, ArchiveProfile } from '~/schemas/archive/model'
 
 /**

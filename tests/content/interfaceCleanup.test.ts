@@ -6,9 +6,8 @@ import {
   createInterfaceCleanup,
 } from '~/entrypoints/content/cleanup'
 import { getAdEvidence } from '~/entrypoints/content/cleanup/promoted'
-import { readAdTimeline } from '~/features/ad-stats/signals'
+import { readAdTimeline } from '~/features/ad-stats/utils/signals'
 import {
-  CLEANUP_FIELDS,
   readCleanupPreferences,
   useCleanupPreferences,
 } from '~/features/preferences/composables/useCleanupPreferences'
@@ -16,6 +15,7 @@ import {
   CLEANUP_GROUPS,
   recommendedRules,
 } from '~/features/preferences/constants/cleanup'
+import { CLEANUP_FIELDS } from '~/features/preferences/constants/cleanupFields'
 import { createContentScriptContext } from '../helpers/contentScript'
 
 const storage = vi.hoisted(() => ({

@@ -12,12 +12,9 @@ const useDownloadSubmission = vi.hoisted(() => vi.fn())
 const sendMessage = vi.hoisted(() => vi.fn())
 const useDownloadPreferences = vi.hoisted(() => vi.fn())
 
-vi.mock(
-  '../../features/preferences/composables/useDownloadPreferences',
-  () => ({
-    useDownloadPreferences,
-  }),
-)
+vi.mock('../../features/preferences', () => ({
+  useDownloadPreferences,
+}))
 
 vi.mock('#imports', () => ({
   browser: { runtime: { sendMessage } },
@@ -33,9 +30,6 @@ vi.mock('vue', async importOriginal => ({
 vi.mock('../../components/shared/IconButton.vue', () => ({
   default: {},
 }))
-vi.mock('../../features/downloads/components', () => ({
-  DuplicateDownloadNotice: {},
-}))
 vi.mock('../../entrypoints/content/usePageTheme', () => ({
   usePageTheme: () => vue.shallowRef('light'),
 }))
@@ -49,7 +43,8 @@ vi.mock('../../composables/useTheme', () => ({
     }
   },
 }))
-vi.mock('../../features/downloads/composables', () => ({
+vi.mock('../../features/downloads', () => ({
+  DuplicateDownloadNotice: {},
   useDownloadSubmission,
 }))
 

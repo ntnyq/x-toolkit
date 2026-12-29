@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { onScopeDispose, shallowRef } from 'vue'
 import { browser } from '#imports'
-import { ReadingSchema } from '~/features/browsing/model'
+import { ReadingSchema } from '~/features/browsing'
 import { stopExtensionListener } from '~/utils/extension/context'
 
 /**

@@ -145,19 +145,19 @@ const phase = computed(() => getArchivePhase(props.task))
 /**
  * Whether collection is ongoing or paused.
  */
-const collecting = computed(() =>
+const isCollecting = computed(() =>
   ['scanning', 'paused'].includes(props.task.scan),
 )
 /**
  * Whether a download run is active or suspended.
  */
-const running = computed(() =>
+const isRunning = computed(() =>
   ['downloading', 'paused'].includes(props.task.download),
 )
 /**
  * Whether collection, downloads and outstanding queue submissions are idle.
  */
-const inactive = computed(() => idle(props.task))
+const isInactive = computed(() => idle(props.task))
 /**
  * All tasks belonging to the current account, regardless of handle changes.
  */
@@ -192,8 +192,9 @@ const percent = computed(() =>
 /**
  * Offers follow-up actions after collection and downloads have stopped.
  */
-const more = computed(
-  () => props.task.scan !== 'cancelled' && !collecting.value && !running.value,
+const canCollectMore = computed(
+  () =>
+    props.task.scan !== 'cancelled' && !isCollecting.value && !isRunning.value,
 )
 /**
  * Indicates that the matching local package must be selected again.
@@ -204,12 +205,12 @@ const needsLocal = computed(
 /**
  * Shows a compact export action alongside other available task controls.
  */
-const showExportIcon = computed(
+const shouldShowExportIcon = computed(
   () =>
-    inactive.value
-    && (collecting.value
-      || running.value
-      || (more.value
+    isInactive.value
+    && (isCollecting.value
+      || isRunning.value
+      || (canCollectMore.value
         && (counts.value.waiting
           || phase.value === 'ready'
           || retryCount.value))),
@@ -381,21 +382,21 @@ watch(
       />
       <ArchiveIcon
         @click="emit('action', 'refill')"
-        v-if="more && task.source !== 'local'"
+        v-if="canCollectMore && task.source !== 'local'"
         :disabled="busy"
         :icon="RefreshCw"
         :label="i18n.t('archive.refill')"
       />
       <ArchiveIcon
         @click="emit('action', 'check')"
-        v-if="more && (counts.saved || counts.skipped)"
+        v-if="canCollectMore && (counts.saved || counts.skipped)"
         :disabled="busy"
         :icon="FileCheck2"
         :label="i18n.t('archive.check')"
       />
       <ArchiveIcon
         @click="modal = 'export'"
-        v-if="showExportIcon"
+        v-if="shouldShowExportIcon"
         :disabled="busy"
         :icon="FileOutput"
         :label="i18n.t('archive.export')"
@@ -424,7 +425,7 @@ watch(
           <DropdownMenuItem
             @select="emit('increment')"
             v-if="
-              more
+              canCollectMore
               && profile?.userId === task.profile.userId
               && task.source !== 'local'
             "
@@ -432,7 +433,7 @@ watch(
           >
           <DropdownMenuItem
             @select="emit('action', 'retry')"
-            v-if="more && retryCount && counts.waiting"
+            v-if="canCollectMore && retryCount && counts.waiting"
             :disabled="needsLocal"
             ><RotateCcw />{{ i18n.t('archive.retry') }} ({{
               retryCount
@@ -441,10 +442,10 @@ watch(
           <DropdownMenuSeparator />
           <DropdownMenuItem
             @select="danger = 'cancel'"
-            v-if="collecting || running || phase === 'ready'"
+            v-if="isCollecting || isRunning || phase === 'ready'"
             ><CircleX />{{ i18n.t('archive.cancel') }}</DropdownMenuItem
           >
-          <template v-if="inactive"
+          <template v-if="isInactive"
             ><DropdownMenuItem
               @select="danger = 'delete'"
               variant="destructive"
@@ -464,10 +465,10 @@ watch(
         @click="
           emit('action', task.download === 'paused' ? 'start' : 'suspend')
         "
-        v-if="running"
+        v-if="isRunning"
         :disabled="busy || (task.download === 'paused' && needsLocal)"
-        :class="{ primary: !collecting }"
-        :variant="collecting ? 'outline' : 'default'"
+        :class="{ primary: !isCollecting }"
+        :variant="isCollecting ? 'outline' : 'default'"
         :icon="task.download === 'paused' ? Play : Pause"
         :label="
           i18n.t(
@@ -479,7 +480,7 @@ watch(
       />
       <ArchiveIcon
         @click="emit('action', 'finish')"
-        v-if="collecting"
+        v-if="isCollecting"
         :disabled="busy"
         :icon="Square"
         :label="i18n.t('archive.finish')"
@@ -488,7 +489,7 @@ watch(
       />
       <ArchiveIcon
         @click="emit('action', 'start')"
-        v-else-if="more && (counts.waiting || phase === 'ready')"
+        v-else-if="canCollectMore && (counts.waiting || phase === 'ready')"
         :disabled="busy || needsLocal || !counts.waiting"
         :icon="Download"
         :label="i18n.t('download.selected', [counts.waiting])"
@@ -498,7 +499,7 @@ watch(
       />
       <ArchiveIcon
         @click="emit('action', 'retry')"
-        v-else-if="more && retryCount"
+        v-else-if="canCollectMore && retryCount"
         :disabled="busy || needsLocal"
         :icon="RotateCcw"
         :label="`${i18n.t('archive.retry')} (${retryCount})`"
@@ -508,7 +509,7 @@ watch(
       />
       <ArchiveIcon
         @click="modal = 'export'"
-        v-else-if="inactive && !running"
+        v-else-if="isInactive && !isRunning"
         :disabled="busy"
         :icon="FileOutput"
         :label="i18n.t('archive.export')"
@@ -518,7 +519,7 @@ watch(
     </div>
   </div>
   <div
-    v-if="collecting"
+    v-if="isCollecting"
     class="hint"
     role="status"
   >
@@ -541,11 +542,11 @@ watch(
       {{ i18n.t('archive.requests') }} {{ cp.used }} / {{ cp.budget }} ·
       {{ i18n.t('archive.windows') }} {{ cp.windows }}
     </p>
-    <slot v-if="task.scan === 'paused' || more" />
+    <slot v-if="task.scan === 'paused' || canCollectMore" />
   </template>
-  <slot v-if="needsLocal && inactive && phase !== 'cancelled'" />
+  <slot v-if="needsLocal && isInactive && phase !== 'cancelled'" />
   <div
-    v-if="running"
+    v-if="isRunning"
     class="meter"
   >
     <div>
@@ -643,7 +644,7 @@ watch(
             "
             ><Button
               @click="exportFiles"
-              :disabled="busy || !inactive"
+              :disabled="busy || !isInactive"
               ><RotateCcw v-if="exportFailure" /><Download v-else />
               {{
                 exportFailure

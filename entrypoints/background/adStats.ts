@@ -1,17 +1,16 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { addType } from '~/features/ad-stats/diagnostics'
-import { addField } from '~/features/ad-stats/fields'
 import {
   AD_STATS_KEY,
-  AdReportSchema,
   OPERATIONS,
-  readAdCounts,
-} from '~/features/ad-stats/model'
-import { STRUCTURE_KEYS } from '~/features/ad-stats/structure'
+} from '~/features/ad-stats/constants/counters'
+import { STRUCTURE_KEYS } from '~/features/ad-stats/constants/diagnostics'
+import { addType } from '~/features/ad-stats/utils/diagnostics'
+import { addField } from '~/features/ad-stats/utils/fields'
+import { AdReportSchema, readAdCounts } from '~/features/ad-stats/utils/model'
 import { isXUrl } from '~/utils/video/identity'
-import type { AdCounter, StructureTotals } from '~/features/ad-stats/model'
-import type { StructureCounts } from '~/features/ad-stats/structure'
+import type { AdCounter, StructureTotals } from '~/features/ad-stats/types'
+import type { StructureCounts } from '~/features/ad-stats/utils/structure'
 
 /**
  * Serialize writes from all X tabs, including resets from extension settings.

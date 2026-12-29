@@ -1,8 +1,14 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
-import { addType, readRequestFlags } from '~/features/ad-stats/diagnostics'
-import { AdTimelineSchema, readAdTimeline } from '~/features/ad-stats/signals'
-import type { TypeCounts } from '~/features/ad-stats/diagnostics'
+import {
+  addType,
+  readRequestFlags,
+} from '~/features/ad-stats/utils/diagnostics'
+import {
+  AdTimelineSchema,
+  readAdTimeline,
+} from '~/features/ad-stats/utils/signals'
+import type { TypeCounts } from '~/features/ad-stats/utils/diagnostics'
 
 function entry(id: string, extra: object = {}) {
   return {

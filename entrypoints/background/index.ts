@@ -1,41 +1,43 @@
 import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
+import { AI_MESSAGES } from '~/features/ai/constants/messages'
 import { registerAiService, updateAiHistory } from '~/features/ai/service'
 import { createArchiveManager } from '~/features/archive/utils/archiveManager'
 import {
-  scheduleSourceExpiry,
+  BOOKMARK_LIBRARY_PATH,
   SOURCE_EXPIRY_ALARM,
-} from '~/features/bookmarks/expiry'
-import { saveCompletedLinks } from '~/features/bookmarks/repository'
-import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/routes'
+} from '~/features/bookmarks/constants'
+import { scheduleSourceExpiry } from '~/features/bookmarks/utils/expiry'
+import { saveCompletedLinks } from '~/features/bookmarks/utils/repository'
 import {
   expireVisits,
   pruneDownloadLinks,
 } from '~/features/browsing-history/utils/repository'
-import { expireActivity } from '~/features/browsing/clear'
-import { expireDuplicates } from '~/features/browsing/duplicateStore'
+import { expireActivity } from '~/features/browsing/utils/clear'
+import { expireDuplicates } from '~/features/browsing/utils/duplicateStore'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
-import { NoteFrameRequestSchema } from '~/features/notes/frame'
+import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
 import {
   concurrencySetting,
   readDownloadPreferences,
 } from '~/features/preferences/utils/downloadPreferences'
-import { UpdateSchema } from '~/features/relationships/model'
-import { saveRelationships } from '~/features/relationships/storage'
-import { readVideoTitlePreferences } from '~/features/video-title/preferences'
-import { CheckSchema } from '~/features/visibility/checks'
-import { RECOVERY_PREFIX } from '~/features/visibility/recovery'
+import { UpdateSchema } from '~/features/relationships/utils/model'
+import { saveRelationships } from '~/features/relationships/utils/storage'
+import { readVideoTitlePreferences } from '~/features/video-title/utils/preferences'
+import { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks'
+import { RECOVERY_PREFIX } from '~/features/visibility/constants/report'
+import { CheckSchema } from '~/features/visibility/utils/checks'
 import {
   removeRecovery,
   restoreRecoveryAlarms,
   updateRecovery,
-} from '~/features/visibility/recoveryStorage'
+} from '~/features/visibility/utils/recoveryStorage'
 import {
   ClearDownloadsRequestSchema,
   DownloadActionRequestSchema,
@@ -504,9 +506,9 @@ export default defineBackground(() => {
         typeof type === 'string'
         && [
           'update-post-bar',
-          'clear-ai-history',
-          'remember-ai-language',
-          'save-ai-defaults',
+          AI_MESSAGES.clearHistory,
+          AI_MESSAGES.rememberLanguage,
+          AI_MESSAGES.saveDefaults,
         ].includes(type)
       ) {
         const options = browser.runtime.getURL('/options.html')
@@ -529,7 +531,7 @@ export default defineBackground(() => {
         } else if (
           isOptions
           && v.is(
-            v.strictObject({ type: v.literal('clear-ai-history') }),
+            v.strictObject({ type: v.literal(AI_MESSAGES.clearHistory) }),
             message,
           )
         ) {
@@ -538,7 +540,7 @@ export default defineBackground(() => {
           isContent
           && v.is(
             v.strictObject({
-              type: v.literal('remember-ai-language'),
+              type: v.literal(AI_MESSAGES.rememberLanguage),
               language: v.pipe(v.string(), v.nonEmpty(), v.maxLength(256)),
             }),
             message,
@@ -667,7 +669,7 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'capture-visibility-reply') {
+      if (type === VISIBILITY_MESSAGES.captureReply) {
         const tab = sender.tab
         const tabId = tab?.id
 
@@ -684,7 +686,7 @@ export default defineBackground(() => {
 
         const parsed = v.safeParse(
           v.strictObject({
-            type: v.literal('capture-visibility-reply'),
+            type: v.literal(VISIBILITY_MESSAGES.captureReply),
             check: CheckSchema,
           }),
           message,
@@ -709,14 +711,14 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'open-visibility') {
+      if (type === VISIBILITY_MESSAGES.open) {
         const popup = sender.url === popupUrl
 
         if (
           sender.id !== browser.runtime.id
           || (!popup && (!sender.tab || !isXUrl(sender.url)))
           || !v.is(
-            v.strictObject({ type: v.literal('open-visibility') }),
+            v.strictObject({ type: v.literal(VISIBILITY_MESSAGES.open) }),
             message,
           )
         ) {

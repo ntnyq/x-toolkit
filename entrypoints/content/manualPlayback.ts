@@ -1,5 +1,5 @@
 import { getPlaybackDelta } from '~/features/browsing-history/utils/visibility'
-import { PLAYER_GROUP } from '~/features/player/native'
+import { PLAYER_GROUP } from '~/features/player/constants'
 import { isQuotedContent } from './articleMedia'
 import type { ContentScriptContext } from '#imports'
 

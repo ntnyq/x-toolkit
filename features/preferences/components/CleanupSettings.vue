@@ -18,18 +18,16 @@ import { Card } from '~/components/ui/card'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import UiIcon from '~/components/UiIcon.vue'
-import AdStatistics from '~/features/ad-stats/AdStatistics.vue'
-import {
-  CLEANUP_FIELDS,
-  useCleanupPreferences,
-} from '../composables/useCleanupPreferences'
+import { AdStatistics } from '~/features/ad-stats'
+import { useCleanupPreferences } from '../composables/useCleanupPreferences'
 import {
   CLEANUP_GROUPS,
   cleanupIcons,
   recommendedRules,
 } from '../constants/cleanup'
+import { CLEANUP_FIELDS } from '../constants/cleanupFields'
 import CleanupPreview from './CleanupPreview.vue'
-import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
+import type { CleanupGroup, CleanupRule } from '../types'
 
 /**
  * Storage notifications also update the preview after edits in another tab.
@@ -37,7 +35,7 @@ import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
 const {
   preferences,
   reviewUntil,
-  observing,
+  isObserving,
   isPaused,
   isReady,
   hasError,
@@ -64,7 +62,7 @@ const selected = computed(() =>
 /**
  * Show the preset before the first action, then the user's actual configuration.
  */
-const suggest = computed(
+const shouldSuggestRules = computed(
   () => !group.value && !selected.value.length && !isPaused.value,
 )
 
@@ -78,7 +76,7 @@ const canApply = computed(() =>
 /**
  * Hiding the column preserves child selections until it is shown again.
  */
-const wholeSidebar = computed(
+const isSidebarHidden = computed(
   () => group.value?.id === 'rightColumn' && preferences.value.sidebar,
 )
 
@@ -86,15 +84,15 @@ const wholeSidebar = computed(
  * Avoid displaying inactive child switches behind a hidden sidebar.
  */
 const editableRules = computed<readonly CleanupRule[]>(() =>
-  wholeSidebar.value ? ['sidebar'] : (group.value?.keys ?? []),
+  isSidebarHidden.value ? ['sidebar'] : (group.value?.keys ?? []),
 )
 
 /**
  * The column switch alone already hides the whole category.
  */
-const allHidden = computed(
+const isGroupHidden = computed(
   () =>
-    wholeSidebar.value
+    isSidebarHidden.value
     || (!!group.value
       && countSelected(group.value) === group.value.keys.length),
 )
@@ -224,12 +222,12 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="font-semibold">{{ i18n.t('cleanup.items') }}</h3>
         <Button
-          @click="changeRules(group.keys, !allHidden)"
+          @click="changeRules(group.keys, !isGroupHidden)"
           :disabled="!isReady"
           size="sm"
           variant="ghost"
           >{{
-            i18n.t(allHidden ? 'cleanup.showAll' : 'cleanup.hideAll')
+            i18n.t(isGroupHidden ? 'cleanup.showAll' : 'cleanup.hideAll')
           }}</Button
         >
       </div>
@@ -262,7 +260,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           />
         </Label>
         <p
-          v-if="wholeSidebar"
+          v-if="isSidebarHidden"
           class="py-3 text-xs text-muted-foreground"
         >
           {{ i18n.t('cleanup.inherited') }}
@@ -309,13 +307,13 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
     <AdStatistics
       v-if="group?.id === 'promotions'"
       :review-until
-      :observing
+      :observing="isObserving"
       :enabled="preferences.enabled && group.keys.some(key => preferences[key])"
     />
     <CleanupPreview
       :group="group?.id"
       :preferences
-      :suggest
+      :suggest="shouldSuggestRules"
     />
     <AlertDialog v-if="!group && (selected.length || isPaused)">
       <HintTooltip :text="i18n.t('cleanup.resetHint')">

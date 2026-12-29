@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import {
   findPlayerActions,
   playerActions,
-} from '../../features/player/commands'
+} from '../../features/player/utils/commands'
 
 afterEach(() => {
   playerActions.clear()

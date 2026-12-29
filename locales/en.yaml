@@ -856,6 +856,7 @@ commandPalette:
   authorHistory: Filter browsing history by author
   authorPosts: Search posts by this author
   authorProfile: Copy author profile link
+  available: $1 commands available
   card: Create share card
   changes: View relationship changes
   clean: Copy post link
@@ -868,6 +869,7 @@ commandPalette:
   enabled: Enable command palette
   features: Enabled features
   feedback: Report an issue
+  focusedPost: Focused post
   following: View following list
   frequency: Sort by usage frequency
   frequencyHint: Count command uses locally and show frequent commands first within each group. Search relevance takes priority. Turning this off stops counting and restores the default order.
@@ -880,6 +882,7 @@ commandPalette:
   markdown: Copy Markdown link
   media: View page media
   notes: Edit account note
+  openAuthor: Open author profile
   page: Current page
   pageMode: Match X appearance
   pauseCleanup: Pause interface cleanup

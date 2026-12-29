@@ -2,14 +2,14 @@ import * as v from 'valibot'
 import {
   DEFAULT_CONCURRENCY,
   DEFAULT_DOWNLOAD_BUTTON_POSITION,
-  DEFAULT_FILENAME_TEMPLATE,
   DEFAULT_MIXED_MEDIA_PRIORITY,
   DEFAULT_QUALITY,
   DOWNLOAD_BUTTON_POSITION_OPTIONS,
   MAX_CONCURRENCY,
   MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
-} from '~/features/preferences/constants'
+} from '~/features/preferences/constants/download'
+import { DEFAULT_FILENAME_TEMPLATE } from '~/features/preferences/constants/filename'
 import { validateFilenameTemplate } from '~/features/preferences/utils/filename'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'

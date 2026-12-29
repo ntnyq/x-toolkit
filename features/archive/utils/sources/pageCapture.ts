@@ -1,5 +1,8 @@
 import * as v from 'valibot'
-import { readAccountFlags, readSample } from '~/features/visibility/profile'
+import {
+  readAccountFlags,
+  readSample,
+} from '~/features/visibility/utils/profile'
 import {
   ArchivePostSchema,
   ArchiveProfileSchema,

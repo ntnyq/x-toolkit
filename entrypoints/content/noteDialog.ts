@@ -1,8 +1,7 @@
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import type * as v from 'valibot'
-import type { NoteFrameRequestSchema } from '~/features/notes/frame'
-import type { NoteTarget } from '~/features/notes/model'
+import type { NoteFrameRequestSchema, NoteTarget } from '~/features/notes'
 import type { Viewer } from '~/schemas/browsing-history/model'
 
 /**

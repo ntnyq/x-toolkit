@@ -1,4 +1,4 @@
-import type { VideoDownloadRequest } from '~/features/downloads/types'
+import type { VideoDownloadRequest } from '~/features/downloads'
 
 /**
  * Filename template used when no valid custom template is stored.

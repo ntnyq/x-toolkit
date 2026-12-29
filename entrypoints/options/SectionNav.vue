@@ -2,9 +2,8 @@
 import { ArrowDownUp, Check, GripVertical } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
-import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
-import { moveSection } from '~/features/preferences/sectionOrder'
-import type { Section } from '~/features/preferences/sectionOrder'
+import { moveSection, useSectionOrder } from '~/features/preferences'
+import type { Section } from '~/features/preferences'
 
 defineProps<{
   /**

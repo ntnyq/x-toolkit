@@ -3,12 +3,12 @@ import { watch } from 'vue'
 import { i18n } from '#i18n'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { requestHistory } from '~/features/browsing-history/utils/client'
+import { DUPLICATE_RULES } from '~/features/browsing/constants'
 import {
-  DUPLICATE_RULES,
   matchDuplicate,
   TimelineIdentitySchema,
-} from '~/features/browsing/duplicates'
-import { getReadingSource } from '~/features/browsing/model'
+} from '~/features/browsing/utils/duplicates'
+import { getReadingSource } from '~/features/browsing/utils/model'
 import { sha256Hex } from '~/utils/sha256Hex'
 import {
   findPostBody,
@@ -19,10 +19,10 @@ import { isTimelineArticle } from './browsingHistory'
 import type { ContentScriptContext } from '#imports'
 import type {
   Fingerprint,
+  ReadingSchema,
   TimelineIdentity,
-} from '~/features/browsing/duplicates'
-import type { ReadingSchema } from '~/features/browsing/model'
-import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
+} from '~/features/browsing'
+import type { useReadingPreferences } from '~/features/preferences'
 import type { createPageMedia } from './pageMedia'
 
 /**

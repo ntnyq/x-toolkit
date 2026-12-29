@@ -1,5 +1,5 @@
 import { getAdPostId } from './promoted'
-import type { AdCounter, AdMatch } from '~/features/ad-stats/model'
+import type { AdCounter, AdMatch } from '~/features/ad-stats'
 
 /**
  * Separate review highlighting from the marker that hides ordinary cleanup rows.

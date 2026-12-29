@@ -15,23 +15,22 @@ import {
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
-import AiSettings from '~/features/ai/AiSettings.vue'
-import BookmarkSettings from '~/features/bookmarks/BookmarkSettings.vue'
-import ShortcutSettings from '~/features/command-palette/ShortcutSettings.vue'
-import { parseNoteSource } from '~/features/notes/model'
-import NoteSettings from '~/features/notes/NoteSettings.vue'
+import { AiSettings } from '~/features/ai'
+import { BookmarkSettings } from '~/features/bookmarks'
+import { ShortcutSettings } from '~/features/command-palette'
+import { NoteSettings, parseNoteSource } from '~/features/notes'
 import {
+  BrowsingHistorySettings,
+  CleanupSettings,
   DownloadSettings,
+  PlayerSettings,
+  PostBarSettings,
+  PREFERENCE_SECTIONS,
+  ReadingSettings,
   ThemeSettings,
-} from '~/features/preferences/components'
-import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
-import CleanupSettings from '~/features/preferences/components/CleanupSettings.vue'
-import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
-import PostBarSettings from '~/features/preferences/components/PostBarSettings.vue'
-import ReadingSettings from '~/features/preferences/components/ReadingSettings.vue'
-import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
-import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
-import RelationshipSettings from '~/features/relationships/RelationshipSettings.vue'
+  useSectionOrder,
+} from '~/features/preferences'
+import { RelationshipSettings } from '~/features/relationships'
 import ExtensionAbout from './ExtensionAbout.vue'
 import SectionNav from './SectionNav.vue'
 

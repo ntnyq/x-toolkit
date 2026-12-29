@@ -1,6 +1,8 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { isAllowedSender } from '~/utils/extension/sender'
+import { AI_PORT_NAME } from './constants/messages'
+import { SYSTEM_PROMPT } from './constants/prompts'
 import {
   createUsage,
   getEndpoint,
@@ -8,9 +10,9 @@ import {
   getPermissions,
   parseCandidates,
   RequestSchema,
-  SYSTEM_PROMPT,
-} from './model'
-import type { Provider, RequestData, Settings } from './model'
+} from './utils/model'
+import type { Provider, Settings } from './types'
+import type { RequestData } from './utils/model'
 
 /**
  * Serialize counter writes across simultaneous editors.
@@ -333,17 +335,17 @@ async function request(
     throw new Error('key')
   }
 
-  const gemini = provider.protocol === 'Gemini'
-  const claude = provider.protocol === 'Anthropic'
-  const list = data.action === 'models' || data.action === 'probe'
+  const isGemini = provider.protocol === 'Gemini'
+  const isClaude = provider.protocol === 'Anthropic'
+  const shouldListModels = data.action === 'models' || data.action === 'probe'
   const { stream } = provider
   const action = stream ? 'streamGenerateContent?alt=sse' : 'generateContent'
-  const path = list
+  const path = shouldListModels
     ? 'models'
     : provider.path
-      || (gemini
+      || (isGemini
         ? `models/${encodeURIComponent(data.model)}:${action}`
-        : claude
+        : isClaude
           ? 'messages'
           : 'chat/completions')
   const base = getEndpoint(provider.url)
@@ -359,14 +361,14 @@ async function request(
 
   headers.set('Content-Type', 'application/json')
 
-  if (claude) {
+  if (isClaude) {
     headers.set('anthropic-version', '2023-06-01')
   }
 
   if (secret.key) {
-    if (claude) {
+    if (isClaude) {
       headers.set('x-api-key', secret.key)
-    } else if (gemini) {
+    } else if (isGemini) {
       headers.set('x-goog-api-key', secret.key)
     } else if (provider.protocol === 'Azure OpenAI') {
       headers.set('api-key', secret.key)
@@ -379,9 +381,9 @@ async function request(
     provider.temperature === '' ? undefined : Number(provider.temperature)
   const tokens = Number(provider.tokens) || undefined
   const extra = JSON.parse(secret.params || '{}')
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+  const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   const localQwen =
-    loopback
+    isLoopback
     && provider.protocol === 'OpenAI'
     && /^qwen3(?:[:.-]|$)/i.test(data.model)
   // Include final usage metadata for endpoints known to support this stream option.
@@ -391,7 +393,7 @@ async function request(
       || ['api.openai.com', 'api.deepseek.com'].includes(url.hostname))
       ? { include_usage: true }
       : undefined
-  const body = gemini
+  const body = isGemini
     ? {
         ...extra,
         generationConfig: {
@@ -404,7 +406,7 @@ async function request(
       }
     : {
         temperature,
-        max_tokens: tokens ?? (claude ? 512 : undefined),
+        max_tokens: tokens ?? (isClaude ? 512 : undefined),
         stream_options: streamOptions,
         // Keep Qwen's reasoning from consuming the entire short reply budget.
         // Explicit provider parameters below can opt back into reasoning.
@@ -412,9 +414,9 @@ async function request(
         ...extra,
         model: data.model,
         stream,
-        system: claude ? SYSTEM_PROMPT : undefined,
+        system: isClaude ? SYSTEM_PROMPT : undefined,
         messages: [
-          ...(claude ? [] : [{ role: 'system', content: SYSTEM_PROMPT }]),
+          ...(isClaude ? [] : [{ role: 'system', content: SYSTEM_PROMPT }]),
           { role: 'user', content: data.prompt },
         ],
       }
@@ -428,8 +430,8 @@ async function request(
   try {
     const response = await fetch(url, {
       headers,
-      method: list ? 'GET' : 'POST',
-      body: list ? undefined : JSON.stringify(body),
+      method: shouldListModels ? 'GET' : 'POST',
+      body: shouldListModels ? undefined : JSON.stringify(body),
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       redirect: 'error',
@@ -442,14 +444,14 @@ async function request(
     }
 
     // Some compatible endpoints support generation but omit model discovery.
-    if (list && [404, 405, 501].includes(response.status)) {
+    if (shouldListModels && [404, 405, 501].includes(response.status)) {
       throw new Error('catalogUnavailable')
     }
 
     if (!response.ok) {
       const errors: Record<number, string> = {
         401: 'key',
-        403: loopback ? 'localDenied' : 'key',
+        403: isLoopback ? 'localDenied' : 'key',
         402: 'balance',
         404: 'model',
         429: 'rate',
@@ -485,7 +487,7 @@ async function request(
       throw new Error(errors[response.status] ?? 'network')
     }
 
-    if (list) {
+    if (shouldListModels) {
       const result = JSON.parse(await readResponseText(response))
       const models = v.parse(
         v.array(
@@ -536,7 +538,7 @@ async function request(
  */
 export function registerAiService() {
   browser.runtime.onConnect?.addListener(port => {
-    if (port.name !== 'ai-reply') {
+    if (port.name !== AI_PORT_NAME) {
       return
     }
 
@@ -565,14 +567,14 @@ export function registerAiService() {
       }
     }
 
-    let started = false
+    let hasStarted = false
 
     port.onMessage.addListener(async raw => {
-      if (started) {
+      if (hasStarted) {
         return
       }
 
-      started = true
+      hasStarted = true
 
       try {
         const data = v.parse(RequestSchema, raw)

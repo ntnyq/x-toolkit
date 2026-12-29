@@ -3,18 +3,17 @@ import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import { storage } from '#imports'
 import { PREFERENCE_SECTIONS } from '../constants/sections'
-import { getOrderedSections } from '../sectionOrder'
-import type { Section } from '../sectionOrder'
-
-/**
- * Only stable IDs are persisted, independently of language and theme.
- */
-const sectionOrder = storage.defineItem<string[]>('local:sectionOrder')
+import { getOrderedSections } from '../utils/sectionOrder'
+import type { Section } from '../types'
 
 /**
  * Shares the navigation order and reset state with the appearance panel.
  */
 export const useSectionOrder = createSharedComposable(() => {
+  /**
+   * Only stable IDs are persisted, independently of language and theme.
+   */
+  const sectionOrder = storage.defineItem<string[]>('local:sectionOrder')
   const orderedSections = shallowRef<Section[]>([...PREFERENCE_SECTIONS])
   const isBusy = shallowRef(true)
   const isDefaultOrder = computed(() =>

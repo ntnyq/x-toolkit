@@ -71,9 +71,9 @@ export async function runLocalArchiveTask(
     const { submission, index, format, postId } = item
     const post = posts.get(postId)
     const media = post?.media[index - 1]
-    const image = format === 'photo' || format === 'poster'
+    const isImage = format === 'photo' || format === 'poster'
     const variant =
-      !image && media
+      !isImage && media
         ? selectPreferredVariant(media.variants, task.settings.quality)
         : undefined
     const entry = data.attachments.get(
@@ -92,7 +92,7 @@ export async function runLocalArchiveTask(
 
         const filename = buildFilename(
           {
-            type: image ? 'download-image' : 'download-video',
+            type: isImage ? 'download-image' : 'download-video',
             postId,
             mediaIndex: index,
             createdAt: post.createdAt,

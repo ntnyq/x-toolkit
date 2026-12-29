@@ -22,7 +22,7 @@ export function usePlayerPreferences() {
   const hasError = shallowRef(false)
   const fields = Object.keys(preferences.value)
   const values: Record<string, unknown> = {}
-  let disposed = false
+  let isDisposed = false
 
   let pendingVolume: PlayerVolume | undefined
 
@@ -44,16 +44,16 @@ export function usePlayerPreferences() {
       return
     }
 
-    let dirty = false
+    let isDirty = false
 
     for (const [key, change] of Object.entries(changes)) {
       if (key.startsWith('player.')) {
         values[key] = change.newValue
-        dirty = true
+        isDirty = true
       }
     }
 
-    if (dirty) {
+    if (isDirty) {
       sync()
     }
   }
@@ -62,7 +62,7 @@ export function usePlayerPreferences() {
   browser.storage.local
     .get([...fields.map(key => `player.${key}`), 'player.volume'])
     .then(snapshot => {
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 
@@ -111,7 +111,7 @@ export function usePlayerPreferences() {
   }
 
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
     stopExtensionListener(() =>
       browser.storage.onChanged.removeListener(changed),
     )

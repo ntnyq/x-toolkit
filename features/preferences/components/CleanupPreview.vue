@@ -4,17 +4,16 @@ import { computed, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import mountain from '~/assets/images/mountain.svg'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
-import { CLEANUP_FIELDS } from '../composables/useCleanupPreferences'
 import {
   cleanupIcons,
   MORE_MENU_ITEMS,
   NAVIGATION_LINKS,
   recommendedRules,
 } from '../constants/cleanup'
+import { CLEANUP_FIELDS } from '../constants/cleanupFields'
 import CleanupFeedPreview from './CleanupFeedPreview.vue'
 import CleanupSidebarPreview from './CleanupSidebarPreview.vue'
-import type { CleanupField } from '../composables/useCleanupPreferences'
-import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
+import type { CleanupField, CleanupGroup, CleanupRule } from '../types'
 
 /**
  * A local illustration avoids loading any account information into settings.
@@ -47,7 +46,7 @@ const view = shallowRef('after')
 /**
  * Wider post details replace the sidebar when inspecting individual controls.
  */
-const overview = computed(() => !props.group || props.group === 'rightColumn')
+const isOverview = computed(() => !props.group || props.group === 'rightColumn')
 
 /**
  * Leave the More trigger in view below the popup in the shorter menu preview.
@@ -235,7 +234,7 @@ watch(
         </div>
         <template v-else>
           <div
-            v-if="overview"
+            v-if="isOverview"
             class="hidden shrink-0 flex-col items-center gap-3 px-3 py-2 @min-[480px]:flex"
           >
             <b class="text-base">𝕏</b>
@@ -265,7 +264,7 @@ watch(
               class="shrink-0 @min-[480px]:shrink"
             />
             <CleanupSidebarPreview
-              v-if="overview && visible.has('sidebar')"
+              v-if="isOverview && visible.has('sidebar')"
               :visible
             />
           </div>
@@ -273,7 +272,7 @@ watch(
       </div>
       <span
         v-if="
-          (overview || group === 'navigation') && visible.has('floatingGrok')
+          (isOverview || group === 'navigation') && visible.has('floatingGrok')
         "
         class="absolute right-2 bottom-2 rounded-full bg-foreground px-2 py-1 font-semibold text-background"
         >Grok</span

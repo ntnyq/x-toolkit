@@ -4,19 +4,20 @@ import { h, render, watch } from 'vue'
 import { i18n } from '#i18n'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
-import { PostAuthorsSchema, readPostAuthor } from '~/features/notes/authors'
-import { NoteTargetSchema } from '~/features/notes/model'
-import { RelationshipsSchema } from '~/features/relationships/model'
 import {
-  findRelationshipTargets,
-  HOVER_CARDS,
-} from '~/features/relationships/renderer'
+  PostAuthorsSchema,
+  readPostAuthor,
+} from '~/features/notes/utils/authors'
+import { NoteTargetSchema } from '~/features/notes/utils/model'
+import { HOVER_CARDS } from '~/features/relationships/constants/renderer'
+import { RelationshipsSchema } from '~/features/relationships/utils/model'
+import { findRelationshipTargets } from '~/features/relationships/utils/renderer'
 import { activeLocale } from '~/utils/language'
 import { isQuotedContent, resolveArticlePostId } from './articleMedia'
 import { createNoteDialog } from './noteDialog'
 import { usePageTheme } from './usePageTheme'
 import type { ContentScriptContext } from '#imports'
-import type { PostAuthor } from '~/features/notes/authors'
+import type { PostAuthor } from '~/features/notes'
 import type { ArchiveProfile } from '~/schemas/archive/model'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { createPageMedia } from './pageMedia'

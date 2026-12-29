@@ -39,8 +39,8 @@ export async function queryVisits(
   }
 
   const match = createVisitFilter(filters, getDownloadedPostIds(tasks))
-  const playing = filters.behavior === 'played'
-  const index = store.index(playing ? 'played' : 'recent')
+  const isPlayedFilter = filters.behavior === 'played'
+  const index = store.index(isPlayedFilter ? 'played' : 'recent')
   const visits: Visit[] = []
   const indexed = !(
     filters.query.trim()
@@ -48,14 +48,14 @@ export async function queryVisits(
     || filters.from
     || filters.to
     || filters.postId
-    || (filters.behavior && !playing)
+    || (filters.behavior && !isPlayedFilter)
   )
   const upper = [viewerId, Number.MAX_SAFE_INTEGER, '\u{FFFF}']
   const all = IDBKeyRange.bound([viewerId, 0], upper)
   let total = 0
   let more: boolean
   const timestamp = (visit: Visit) =>
-    playing ? (visit.played ?? visit.last) : visit.last
+    isPlayedFilter ? (visit.played ?? visit.last) : visit.last
 
   if (indexed) {
     // Most opens need one count and at most 51 cursor reads, regardless of retention.

@@ -7,13 +7,11 @@ import { ScrollArea } from '~/components/ui/scroll-area'
 import {
   DownloadProgress,
   DuplicateDownloadNotice,
-} from '~/features/downloads/components'
-import {
+  MAX_DOWNLOAD_BATCH_SIZE,
   useDownloadQueue,
   useDownloadSubmission,
-} from '~/features/downloads/composables'
-import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
-import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
+} from '~/features/downloads'
+import { useDownloadPreferences } from '~/features/preferences'
 import { useHlsChoices } from '../composables/useHlsChoices'
 import { usePageMediaSelection } from '../composables/usePageMediaSelection'
 import { matchRowDownloads } from '../utils/selection'
@@ -21,7 +19,7 @@ import BatchDownloadBar from './BatchDownloadBar.vue'
 import MediaPostCard from './MediaPostCard.vue'
 import MediaRow from './MediaRow.vue'
 import type { VNode } from 'vue'
-import type { DownloadAction } from '~/features/downloads/types'
+import type { DownloadAction } from '~/features/downloads'
 import type { MediaPost } from '~/types/video'
 import type { MediaSelectionScope } from '../types'
 

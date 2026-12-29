@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
-import { SignalsSchema } from '~/features/visibility/profile'
+import { SignalsSchema } from '~/features/visibility/utils/profile'
 import { ImageUrlSchema } from '~/schemas/shared/media'
 import {
   ArchiveMediaFormatSchema,

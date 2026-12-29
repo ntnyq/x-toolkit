@@ -4,7 +4,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
-import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
+import { IMAGE_PERMISSION } from '~/features/file-jobs'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 
 /**

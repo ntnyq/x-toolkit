@@ -1,6 +1,6 @@
 import { shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
-import { createKeywordMatcher } from '~/features/browsing/keywords'
+import { createKeywordMatcher } from '~/features/browsing/utils/keywords'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
   findPostBody,
@@ -10,8 +10,8 @@ import {
 import { isTimelineArticle } from './browsingHistory'
 import { readBody } from './duplicates'
 import type { ContentScriptContext } from '#imports'
-import type { TimelineIdentity } from '~/features/browsing/duplicates'
-import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
+import type { TimelineIdentity } from '~/features/browsing'
+import type { useReadingPreferences } from '~/features/preferences'
 import type { Viewer } from '~/schemas/browsing-history/model'
 import type { createPageMedia } from './pageMedia'
 

@@ -4,17 +4,17 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { effectScope, nextTick, shallowRef } from 'vue'
 import { canRecord } from '~/entrypoints/content/browsingHistory'
 import { observeReplies } from '~/entrypoints/content/replies'
-import { readTimelineIdentity } from '~/features/browsing/duplicates'
+import { DEFAULT_KEYWORD_FILTER } from '~/features/browsing/constants'
+import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
 import {
   createKeywordMatcher,
-  DEFAULT_KEYWORD_FILTER,
   KeywordFilterSchema,
-} from '~/features/browsing/keywords'
-import { ReadingSchema } from '~/features/browsing/model'
+} from '~/features/browsing/utils/keywords'
+import { ReadingSchema } from '~/features/browsing/utils/model'
 import { createContentScriptContext } from '../helpers/contentScript'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
-import type { TimelineIdentity } from '~/features/browsing/duplicates'
-import type { KeywordRule } from '~/features/browsing/keywords'
+import type { TimelineIdentity } from '~/features/browsing/utils/duplicates'
+import type { KeywordRule } from '~/features/browsing/utils/keywords'
 
 vi.mock('#imports', () => ({
   browser: {},

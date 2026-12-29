@@ -317,7 +317,7 @@ export function createArchiveManager(
       return pruneSessionSources(items).catch(warn)
     },
   })
-  let scheduled = false
+  let isScheduled = false
   const url = () => browser.runtime.getURL('/archive.html')
   const popup = () => browser.runtime.getURL('/popup.html')
 
@@ -334,13 +334,13 @@ export function createArchiveManager(
 
   // Coalesce queue updates into one pass after a short delay in milliseconds.
   function scheduleArchiveUpdate(delay = 20) {
-    if (scheduled || typeof indexedDB === 'undefined') {
+    if (isScheduled || typeof indexedDB === 'undefined') {
       return
     }
 
-    scheduled = true
+    isScheduled = true
     setTimeout(() => {
-      scheduled = false
+      isScheduled = false
       serial(async db => {
         await scheduler.tick(db)
 

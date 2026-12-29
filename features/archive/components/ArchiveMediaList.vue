@@ -142,7 +142,9 @@ const current = computed(() => rows.value[preview.value])
 /**
  * Enables the tile layout only on the media tab.
  */
-const tiles = computed(() => view.value === 'grid' && tab.value === 'media')
+const isTileView = computed(
+  () => view.value === 'grid' && tab.value === 'media',
+)
 /**
  * Unfiltered media count from the task or imported manifest.
  */
@@ -152,7 +154,7 @@ const mediaTotal = computed(() =>
 /**
  * Allows selection once collection has ended and downloads are neither active nor paused.
  */
-const editable = computed(
+const isEditable = computed(
   () =>
     props.task?.scan === 'completed'
     && !['downloading', 'paused'].includes(props.task.download),
@@ -160,9 +162,9 @@ const editable = computed(
 /**
  * Shows selection controls for editable tasks with waiting or excluded items.
  */
-const showSelection = computed(
+const shouldShowSelection = computed(
   () =>
-    editable.value
+    isEditable.value
     && (props.task?.counts.waiting || props.task?.counts.excluded),
 )
 /**
@@ -214,7 +216,7 @@ const types = getArchiveChoices([
  */
 function canSelect(item?: ArchiveMediaRecord) {
   return (
-    editable.value
+    isEditable.value
     && (item?.status === 'waiting' || item?.status === 'excluded')
   )
 }
@@ -366,7 +368,7 @@ defineExpose({
         v-if="tab === 'media'"
         class="bar"
       >
-        <template v-if="task && showSelection">
+        <template v-if="task && shouldShowSelection">
           <Label
             ><Checkbox
               @update:model-value="selectPage"
@@ -398,29 +400,29 @@ defineExpose({
       </div>
       <div
         v-if="rows.length"
-        :class="tiles ? 'tiles' : 'rows'"
+        :class="isTileView ? 'tiles' : 'rows'"
         :aria-busy="isLoading"
       >
         <section
           v-for="({ post, item, url }, index) in rows"
           :key="item?.sort ?? post.id"
           :class="[
-            tiles ? 'tile' : 'item',
+            isTileView ? 'tile' : 'item',
             { off: item?.status === 'excluded' },
           ]"
         >
-          <div :class="tiles ? 'photo' : 'contents'">
+          <div :class="isTileView ? 'photo' : 'contents'">
             <Checkbox
               @update:model-value="emit('select', item, 'toggle')"
               v-if="tab === 'media' && item && canSelect(item)"
-              :class="tiles ? 'tick' : ''"
+              :class="isTileView ? 'tick' : ''"
               :aria-label="`${i18n.t('archive.select')} ${shortCaption(post, item)}`"
               :model-value="item.status === 'waiting'"
               :disabled="busy || isLoading"
             />
             <Button
               @click="preview = index"
-              :class="tiles ? 'picture' : 'little'"
+              :class="isTileView ? 'picture' : 'little'"
               :aria-label="`${i18n.t('archive.preview')} ${shortCaption(post, item)}`"
               variant="ghost"
               class="h-auto p-0 has-[>svg]:px-0"
@@ -432,31 +434,31 @@ defineExpose({
               />
             </Button>
             <Badge
-              v-if="tiles && item && !canSelect(item)"
+              v-if="isTileView && item && !canSelect(item)"
               class="stamp"
               >{{ i18n.t(`archive.${item.status}`) }}</Badge
             >
             <ArchiveIcon
               @click="preview = index"
-              v-if="tiles"
+              v-if="isTileView"
               :label="i18n.t('archive.preview')"
               :icon="Expand"
               size="icon-sm"
               class="zoom"
             />
           </div>
-          <div :class="tiles ? 'tilefoot' : 'contents'">
-            <div :class="tiles ? '' : 'text'">
+          <div :class="isTileView ? 'tilefoot' : 'contents'">
+            <div :class="isTileView ? '' : 'text'">
               <b class="line-clamp-2">{{ shortCaption(post, item) }}</b>
               <p>
-                <ImageIcon v-if="tiles" />{{
+                <ImageIcon v-if="isTileView" />{{
                   i18n.t(
                     `archive.${tab === 'media' && item ? item.format : post.kind}`,
                   )
                 }}
                 ·
                 {{ post.createdAt?.slice(0, 10) ?? i18n.t('archive.undated') }}
-                <template v-if="tab === 'media' && !tiles && item">
+                <template v-if="tab === 'media' && !isTileView && item">
                   <span v-if="item.file">
                     · {{ formatBytes(item.file.bytes) }}</span
                   >
@@ -471,7 +473,7 @@ defineExpose({
             </div>
             <template v-if="tab === 'media' && item">
               <Badge
-                v-if="!tiles"
+                v-if="!isTileView"
                 :class="[item.status]"
                 variant="secondary"
                 class="status"
@@ -482,7 +484,7 @@ defineExpose({
               >
               <ArchiveIcon
                 @click="retry(item)"
-                v-if="editable && getMediaAction(item)"
+                v-if="isEditable && getMediaAction(item)"
                 :label="
                   i18n.t(
                     getMediaAction(item) === 'retry'
@@ -496,7 +498,7 @@ defineExpose({
               />
               <ArchiveIcon
                 @click="preview = index"
-                v-if="item.file && !tiles"
+                v-if="item.file && !isTileView"
                 :label="i18n.t('archive.path')"
                 :icon="FolderOpen"
                 size="icon-sm"

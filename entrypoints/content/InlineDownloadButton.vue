@@ -11,14 +11,16 @@ import {
 } from '~/components/ui/popover'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
-import { DuplicateDownloadNotice } from '~/features/downloads/components'
-import { useQuickDownload } from '~/features/media-selection/composables'
-import PostBarSettings from '~/features/preferences/components/PostBarSettings.vue'
-import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
-import { usePostBarPreferences } from '~/features/preferences/composables/usePostBarPreferences'
+import { DuplicateDownloadNotice } from '~/features/downloads'
+import { useQuickDownload } from '~/features/media-selection'
+import {
+  PostBarSettings,
+  useDownloadPreferences,
+  usePostBarPreferences,
+} from '~/features/preferences'
 import { resolvePostBarLayout } from './postBarLayout'
 import { usePageTheme } from './usePageTheme'
-import type { ShareLinks } from '~/features/sharing/links'
+import type { ShareLinks } from '~/features/sharing'
 import type { IconName } from '~/types/icon'
 import type { MediaPost } from '~/types/video'
 

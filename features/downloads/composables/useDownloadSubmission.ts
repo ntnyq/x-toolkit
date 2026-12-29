@@ -82,8 +82,8 @@ export function useDownloadSubmission({
   const readonlyDuplicates = readonly(duplicateRequests)
 
   let targets = new Map<DownloadRequest, string>()
-  let single = false
-  let disposed = false
+  let isSingleRequest = false
+  let isDisposed = false
 
   function dismissDuplicates() {
     duplicateRequests.value = []
@@ -121,13 +121,13 @@ export function useDownloadSubmission({
     { flush: 'sync' },
   )
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
   })
 
   async function send(input: Arrayable<DownloadRequest>, force: boolean) {
     const requests = toArray(input)
 
-    if (disposed || !requests.length || isPending.value) {
+    if (isDisposed || !requests.length || isPending.value) {
       return
     }
 
@@ -145,11 +145,11 @@ export function useDownloadSubmission({
     }
 
     targets = current
-    single = !isArray(input)
+    isSingleRequest = !isArray(input)
     isPending.value = true
     requestError.value = ''
     dismissDuplicates()
-    message.value = single
+    message.value = isSingleRequest
       ? i18n.t('download.startingSave')
       : requests.length > 1
         ? i18n.t('download.startingBatch', [requests.length])
@@ -159,7 +159,7 @@ export function useDownloadSubmission({
       const response = await submitDownloadRequests(input, force)
 
       // A newer submission can replace the target map before this reply arrives.
-      if (disposed || current !== targets || !current.size) {
+      if (isDisposed || current !== targets || !current.size) {
         return false
       }
 
@@ -183,7 +183,7 @@ export function useDownloadSubmission({
           duplicates.push(item.request)
         } else if (item.status === 'failed') {
           errors.push(
-            single
+            isSingleRequest
               ? item.error
                 ? localizeDownloadError(item.error)
                 : i18n.t('download.reload')
@@ -203,13 +203,13 @@ export function useDownloadSubmission({
       message.value =
         queued === 0
           ? ''
-          : single
+          : isSingleRequest
             ? i18n.t('download.queued')
             : i18n.t('download.created', [queued])
 
       return !errors.length && !duplicates.length
     } catch (error) {
-      if (!disposed && current === targets && current.size) {
+      if (!isDisposed && current === targets && current.size) {
         message.value = ''
         requestError.value =
           error instanceof Error
@@ -219,7 +219,7 @@ export function useDownloadSubmission({
 
       return false
     } finally {
-      if (!disposed && current === targets && current.size) {
+      if (!isDisposed && current === targets && current.size) {
         isPending.value = false
         onSubmitted?.()
       }
@@ -235,7 +235,7 @@ export function useDownloadSubmission({
     const [first] = duplicateRequests.value
 
     if (first) {
-      return send(single ? first : duplicateRequests.value, true)
+      return send(isSingleRequest ? first : duplicateRequests.value, true)
     }
   }
 

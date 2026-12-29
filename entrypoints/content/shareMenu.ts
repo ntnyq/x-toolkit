@@ -1,6 +1,6 @@
 import { shallowRef } from 'vue'
 import { i18n } from '#i18n'
-import { buildShareLinks } from '~/features/sharing/links'
+import { buildShareLinks } from '~/features/sharing/utils'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
   closePostMenu,
@@ -10,8 +10,8 @@ import {
 } from './articleMedia'
 import { createCardSource } from './postCard'
 import type { ContentScriptContext } from '#imports'
-import type { ReaderPost } from '~/features/reader/posts'
-import type { ShareLinks } from '~/features/sharing/links'
+import type { ReaderPost } from '~/features/reader'
+import type { ShareLinks } from '~/features/sharing'
 import type { createPageMedia } from './pageMedia'
 import type { CardSource } from './postCard'
 

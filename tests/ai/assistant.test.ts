@@ -1,7 +1,9 @@
 import { parseHTML } from 'linkedom'
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
-import { findToolbar, readContext, readDraft } from '~/features/ai/editor'
+import { readOutput, registerAiService } from '~/features/ai/service'
+import { readDraft } from '~/features/ai/utils/draft'
+import { readContext } from '~/features/ai/utils/editor'
 import {
   buildPrompt,
   createPreferences,
@@ -14,9 +16,9 @@ import {
   parseCandidates,
   RequestSchema,
   resolveLanguage,
-} from '~/features/ai/model'
-import { readOutput, registerAiService } from '~/features/ai/service'
-import { readReaderPost } from '~/features/reader/posts'
+} from '~/features/ai/utils/model'
+import { readReaderPost } from '~/features/reader/utils/posts'
+import { findToolbar } from '~/utils/ui/composer'
 
 const { connect, store } = vi.hoisted(() => ({
   connect: vi.fn(),

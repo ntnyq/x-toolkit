@@ -4,7 +4,7 @@ import {
   getAdEvidence,
   getAdPostId,
 } from './promoted'
-import type { AdMatch } from '~/features/ad-stats/model'
+import type { AdMatch } from '~/features/ad-stats'
 import type { createAdIndex } from './adIndex'
 import type { CleanupPreferences } from './types'
 

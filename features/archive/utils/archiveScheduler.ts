@@ -18,10 +18,7 @@ import {
   setMediaStatus,
 } from './archiveRepository'
 import type { createDownloadManager } from '~/entrypoints/background/downloadManager'
-import type {
-  DownloadRecord,
-  DownloadRequest,
-} from '~/features/downloads/types'
+import type { DownloadRecord, DownloadRequest } from '~/features/downloads'
 import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
 import type { ArchiveDatabase } from '../types'
 
@@ -200,7 +197,7 @@ export function createArchiveScheduler(
     const ack = new Set(records.keys())
     const activeKeys = new Set<string>()
     let active = 0
-    let gif = false
+    let isGif = false
 
     for (const task of tasks) {
       if (task.source === 'local') {
@@ -231,7 +228,7 @@ export function createArchiveScheduler(
               record.request.kind === 'animated_gif'
               && record.request.type === 'file-task'
             ) {
-              gif = true
+              isGif = true
             }
 
             continue
@@ -345,7 +342,7 @@ export function createArchiveScheduler(
         const position = `${request.postId}/${request.mediaIndex}`
 
         if (
-          (gif
+          (isGif
             && request.kind === 'animated_gif'
             && task.settings.gifDownloadFormat === 'gif')
           || positions.has(position)

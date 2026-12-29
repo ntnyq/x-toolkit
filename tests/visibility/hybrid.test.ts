@@ -1,22 +1,24 @@
 import { expect, test, vi } from 'vitest'
-import { queryVisibility } from '~/features/visibility/api'
-import { getReplyComparison } from '~/features/visibility/checks'
+import {
+  LOCAL_WINDOW_MS,
+  MAX_LOCAL_CHECKS,
+} from '~/features/visibility/constants/checks'
+import { queryVisibility } from '~/features/visibility/utils/api'
+import { getReplyComparison } from '~/features/visibility/utils/checks'
 import {
   createLocalCache,
   findLocalTarget,
-  LOCAL_WINDOW_MS,
-  MAX_LOCAL_CHECKS,
   summarizeLocal,
-} from '~/features/visibility/local'
-import { createPassiveObserver } from '~/features/visibility/passive'
-import { getParents } from '~/features/visibility/profile'
+} from '~/features/visibility/utils/local'
+import { createPassiveObserver } from '~/features/visibility/utils/passive'
+import { getParents } from '~/features/visibility/utils/profile'
 import {
   captureReply,
   createRecovery,
   mergeScanRows,
   readRecovery,
   restoreSorts,
-} from '~/features/visibility/recovery'
+} from '~/features/visibility/utils/recovery'
 
 const author = 'Example'
 const viewer = { viewerId: '11', handle: 'reader' }

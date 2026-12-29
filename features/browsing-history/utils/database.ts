@@ -1,52 +1,7 @@
 import { openDB } from 'idb'
-import type { DBSchema, IDBPDatabase } from 'idb'
-import type {
-  BrowsingHistoryPreferences,
-  DownloadLink,
-  Visit,
-  VisitRange,
-} from '~/schemas/browsing-history/model'
-
-/**
- * Keys include the viewer so a post can belong to multiple independent timelines.
- */
-export interface HistoryDatabase extends DBSchema {
-  /**
-   * One daily aggregate. The playback index omits unplayed posts.
-   */
-  visits: {
-    key: [string, string, string]
-    value: Visit
-    indexes: {
-      recent: [string, number, string]
-      played: [string, number, string]
-      post: [string, string]
-    }
-  }
-  /**
-   * Last centered daily key per source.
-   */
-  positions: {
-    key: [string, string]
-    value: {
-      key: [string, string, string]
-      source: Visit['source']
-      at: number
-    }
-  }
-  /**
-   * Consent and revision change atomically with destructive operations.
-   */
-  meta: { key: string; value: BrowsingHistoryPreferences }
-  /**
-   * Queue identities are detached when the last visit disappears.
-   */
-  downloadLinks: {
-    key: [string, number, number]
-    value: DownloadLink
-    indexes: { post: [string, string] }
-  }
-}
+import type { IDBPDatabase } from 'idb'
+import type { VisitRange } from '~/schemas/browsing-history/model'
+import type { HistoryDatabase } from '../types'
 
 /**
  * One connection per background lifetime.

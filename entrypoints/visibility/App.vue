@@ -3,8 +3,7 @@ import { i18n } from '#i18n'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { useTheme } from '~/composables/useTheme'
-import ProfileSignals from '~/features/visibility/ProfileSignals.vue'
-import ReportHistory from '~/features/visibility/ReportHistory.vue'
+import { ProfileSignals, ReportHistory } from '~/features/visibility'
 
 /**
  * Use the extension's own theme on the standalone page.

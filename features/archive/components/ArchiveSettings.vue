@@ -33,8 +33,7 @@ import {
 import { Label } from '~/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
-import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
-import { buildFilename } from '~/features/preferences/utils/filename'
+import { buildFilename, useDownloadPreferences } from '~/features/preferences'
 import {
   ARCHIVE_DIRECTORY_LAYOUTS,
   ARCHIVE_MEDIA_FORMATS,
@@ -169,7 +168,7 @@ const previous = computed(
 /**
  * Prevents creation without a ready account, valid selection or required base task.
  */
-const disabled = computed(
+const isDisabled = computed(
   () =>
     props.busy
     || !isReady.value
@@ -311,7 +310,7 @@ function submit() {
           ? { mode: 'incremental', previousTaskId: previous.value?.id ?? '' }
           : { mode: 'all' }
 
-  if (disabled.value) {
+  if (isDisabled.value) {
     return
   }
 
@@ -550,7 +549,7 @@ watch([source, () => props.profile?.userId], () => {
         >{{ i18n.t('common.cancel') }}</Button
       >
       <Button
-        :disabled
+        :disabled="isDisabled"
         type="submit"
         >{{
           i18n.t(source === 'local' ? 'archive.importLocal' : 'archive.create')

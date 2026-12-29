@@ -4,11 +4,8 @@ import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
-import {
-  DUPLICATE_RULES,
-  DUPLICATE_SCOPES,
-} from '~/features/browsing/duplicates'
-import ReaderSettings from '~/features/reader/ReaderSettings.vue'
+import { DUPLICATE_RULES, DUPLICATE_SCOPES } from '~/features/browsing'
+import { ReaderSettings } from '~/features/reader'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import ActivityRecords from './ActivityRecords.vue'
 import KeywordSettings from './KeywordSettings.vue'
@@ -18,6 +15,9 @@ import KeywordSettings from './KeywordSettings.vue'
  */
 const settings = useReadingPreferences()
 
+/**
+ * Read and update the shared reading preferences for this settings page.
+ */
 const { preferences, isReady, hasError, save } = settings
 
 /**

@@ -1,6 +1,6 @@
 import * as v from 'valibot'
-import { FingerprintSchema } from '~/features/browsing/duplicates'
-import { ActivitySchema } from '~/features/browsing/model'
+import { FingerprintSchema } from '~/features/browsing/utils/duplicates'
+import { ActivitySchema } from '~/features/browsing/utils/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import {

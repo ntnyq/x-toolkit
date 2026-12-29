@@ -36,8 +36,8 @@ import {
   ArchiveProgress,
   ArchiveSettings,
   ArchiveSource,
-} from '~/features/archive/components'
-import { useArchiveTask } from '~/features/archive/composables'
+  useArchiveTask,
+} from '~/features/archive'
 import type { ArchiveTask } from '~/schemas/archive/model'
 
 const { themeStyle } = useTheme()

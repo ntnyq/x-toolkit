@@ -23,11 +23,13 @@ import { Skeleton } from '~/components/ui/skeleton'
 import { Toaster } from '~/components/ui/sonner'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
-import HistoryAccount from '~/features/browsing-history/components/HistoryAccount.vue'
-import HistoryFilters from '~/features/browsing-history/components/HistoryFilters.vue'
-import HistoryItem from '~/features/browsing-history/components/HistoryItem.vue'
-import { useBrowsingHistory } from '~/features/browsing-history/composables/useBrowsingHistory'
-import { formatDay } from '~/features/browsing-history/utils/filters'
+import {
+  formatDay,
+  HistoryAccount,
+  HistoryFilters,
+  HistoryItem,
+  useBrowsingHistory,
+} from '~/features/browsing-history'
 import type { Visit } from '~/schemas/browsing-history/model'
 
 /**

@@ -1,7 +1,7 @@
 import { createDeferred } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
-import { ReadingSchema } from '~/features/browsing/model'
+import { ReadingSchema } from '~/features/browsing/utils/model'
 import { normalizeVideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import * as requests from '../../features/downloads/utils/requests'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
@@ -349,7 +349,7 @@ async function createBackground(
       },
     },
   }))
-  using _titles = vi.doMock('~/features/video-title/preferences', () => ({
+  using _titles = vi.doMock('~/features/video-title/utils/preferences', () => ({
     async readVideoTitlePreferences() {
       return normalizeVideoTitlePreferences({ enabled: enableTitles })
     },

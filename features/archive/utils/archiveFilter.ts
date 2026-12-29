@@ -5,7 +5,7 @@ import { DownloadRequestSchema } from '~/schemas/download/request'
 import { sha256Hex } from '~/utils/sha256Hex'
 import { normalizeMediaId } from '~/utils/video/identity'
 import { selectPreferredVariant } from '~/utils/video/variants'
-import type { DownloadRequest } from '~/features/downloads/types'
+import type { DownloadRequest } from '~/features/downloads'
 import type {
   ArchiveMediaRecord,
   ArchivePost,
@@ -168,22 +168,22 @@ export async function projectPost(
   const incremental = options.scope.mode === 'incremental'
   // Search moves the upper bound between pages. Keep the original cutoff for projection.
   const { after, before, upper } = task.checkpoint
-  const inRange = incremental
+  const isInRange = incremental
     ? date === undefined
       ? after === 0
       : date >= after && date < (upper ?? before)
     : options.scope.mode !== 'dateRange'
       || (date !== undefined && date >= bounds.after && date < bounds.before)
-  const eligible = options.kinds.includes(fields.kind) && inRange
+  const isEligible = options.kinds.includes(fields.kind) && isInRange
   const post: StoredArchivePost = {
     ...fields,
     schemaVersion: 1,
     taskId: task.id,
     sort: getPostSortKey(input),
-    eligible,
+    eligible: isEligible,
   }
 
-  if (!options.text || !eligible) {
+  if (!options.text || !isEligible) {
     delete post.text
     post.completeness = 'none'
   }
@@ -207,7 +207,7 @@ export async function projectPost(
     request?: unknown
     actual?: string
   }) {
-    if (!eligible || !options.formats.includes(format)) {
+    if (!isEligible || !options.formats.includes(format)) {
       return
     }
 
@@ -272,7 +272,7 @@ export async function projectPost(
       sourceAuthor: entry.sourceAuthor ?? base.sourceAuthor,
     }
     const id = normalizeMediaId(entry.id) ?? `${base.postId}/${index}`
-    const available = entry.unavailableReason === undefined
+    const isAvailable = entry.unavailableReason === undefined
 
     if (entry.kind !== 'photo') {
       const variant = selectPreferredVariant(
@@ -302,7 +302,7 @@ export async function projectPost(
         index,
         format: kind,
         id,
-        request: available ? request : undefined,
+        request: isAvailable ? request : undefined,
         actual: variant?.height
           ? `${variant.width}x${variant.height}`
           : undefined,
@@ -316,7 +316,7 @@ export async function projectPost(
         index,
         format: kind,
         id: entry.imageUrl ?? id,
-        request: available
+        request: isAvailable
           ? { ...common, type: 'download-image', kind, url: entry.imageUrl }
           : undefined,
       })

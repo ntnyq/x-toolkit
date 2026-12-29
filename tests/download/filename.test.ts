@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DEFAULT_FILENAME_TEMPLATE } from '../../features/preferences/constants'
+import { DEFAULT_FILENAME_TEMPLATE } from '../../features/preferences/constants/filename'
 import {
   buildFilename,
   validateFilenameTemplate,

@@ -15,7 +15,7 @@ import lighthouse from '~/assets/images/lighthouse.svg'
 import mountain from '~/assets/images/mountain.svg'
 import station from '~/assets/images/station.svg'
 import { cleanupIcons } from '../constants/cleanup'
-import type { CleanupGroup, CleanupRule } from '../constants/cleanup'
+import type { CleanupGroup, CleanupRule } from '../types'
 
 /**
  * Render only the parts of the timeline relevant to the selected editor.
@@ -39,7 +39,7 @@ const props = defineProps<Props>()
 /**
  * Home tabs anchor timeline content and the sidebar comparison.
  */
-const showHomeTabs = computed(
+const shouldShowHomeTabs = computed(
   () =>
     !props.group
     || ['timeline', 'spaces', 'rightColumn', 'navigation', 'moreMenu'].includes(
@@ -115,7 +115,7 @@ const postAuthors = computed(() => {
 /**
  * Compact feed rows keep replacement posts inside the fixed-height scenes.
  */
-const compact = computed(
+const isCompact = computed(
   () =>
     !props.group || ['navigation', 'timeline', 'spaces'].includes(props.group),
 )
@@ -123,7 +123,7 @@ const compact = computed(
 /**
  * Keep the Space example on the host's post, separate from the replacement post.
  */
-const showSpaceRing = computed(
+const shouldShowSpaceRing = computed(
   () => props.group === 'spaces' && props.visible.has('spaceRings'),
 )
 
@@ -232,7 +232,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
       </div>
     </template>
     <div
-      v-else-if="showHomeTabs"
+      v-else-if="shouldShowHomeTabs"
       class="flex items-center justify-around border-b"
     >
       <strong class="border-b-3 border-sky-500 py-2">{{
@@ -260,7 +260,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
     <div
       v-for="author in postAuthors"
       :key="author.name"
-      :class="compact ? 'px-3 py-2' : 'p-3'"
+      :class="isCompact ? 'px-3 py-2' : 'p-3'"
       class="flex gap-2 border-b"
     >
       <div class="relative size-8 shrink-0">
@@ -270,14 +270,14 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
             author.name === 'Studio' ? 'rounded-md' : 'rounded-full',
             {
               'ring-2 ring-violet-500 ring-offset-2 ring-offset-background':
-                showSpaceRing && author.name === 'Orbit',
+                shouldShowSpaceRing && author.name === 'Orbit',
             },
           ]"
           alt=""
           class="size-full object-cover"
         />
         <component
-          v-if="showSpaceRing && author.name === 'Orbit'"
+          v-if="shouldShowSpaceRing && author.name === 'Orbit'"
           :is="cleanupIcons.spaceCards"
           class="absolute -right-1 -bottom-1 size-4 rounded-full bg-violet-600 p-0.5 text-white"
         />

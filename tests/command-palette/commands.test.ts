@@ -1,13 +1,16 @@
 import { expect, test, vi } from 'vitest'
-import { getCommandGroups } from '~/features/command-palette/commands'
-import { findMatch, normalizeQuery } from '~/features/command-palette/search'
+import { DEFAULT_SHORTCUT } from '~/features/command-palette/constants'
+import { getCommandPalette } from '~/features/command-palette/utils/commands'
 import {
-  DEFAULT_SHORTCUT,
+  findMatch,
+  normalizeQuery,
+} from '~/features/command-palette/utils/search'
+import {
   getShortcutError,
   guardComposition,
   isShortcut,
   matchesShortcut,
-} from '~/features/command-palette/shortcut'
+} from '~/features/command-palette/utils/shortcut'
 
 const { activeLocale, sendMessage, local } = vi.hoisted(() => ({
   activeLocale: { value: 'zh-CN' },
@@ -37,26 +40,20 @@ const profile = {
   hasHistory: true,
 }
 
+function getCommandGroups(...args: Parameters<typeof getCommandPalette>) {
+  return getCommandPalette(...args).groups
+}
+
 test('only shows actions for current targets and enabled features in group order', () => {
   const groups = getCommandGroups(profile, '')
 
   expect(groups.map(group => group.items.map(item => item.id))).toEqual([
     ['visibility', 'note', 'archive', 'media'],
-    ['history'],
-    [
-      'downloads',
-      'bookmarks',
-      'settings-relationships',
-      'relationshipChanges',
-      'settings',
-      'shortcuts',
-      'changelog',
-      'help',
-    ],
+    ['history', 'downloads', 'bookmarks', 'settings'],
   ])
   expect(groups[0]?.items.at(-1)?.count).toBe(3)
   expect(getCommandGroups(page, '').map(group => group.heading)).toEqual([
-    groups[2]?.heading,
+    groups[1]?.heading,
   ])
   expect(
     getCommandGroups({ ...page, profile: 'guest' }, '')[0]?.items.map(
@@ -317,7 +314,7 @@ test('orders by frequency within relevance and group boundaries only', () => {
     'archive',
   ])
   expect(groups[1]?.items[0]?.id).toBe('history')
-  expect(groups[2]?.items[0]?.id).toBe('shortcuts')
+  expect(groups[1]?.items[1]?.id).toBe('settings')
   expect(getCommandGroups(profile, '扩展设置', usage)[0]?.items[0]?.id).toBe(
     'settings',
   )
@@ -333,7 +330,9 @@ test('shows only applicable filter and recording controls and opens the history 
     cleanup: { enabled: true, toggle: vi.fn() },
     replies: { revealed: false, count: 3, toggle: vi.fn() },
   }
-  const items = getCommandGroups(context, '').flatMap(group => group.items)
+  const items = ['', '暂停'].flatMap(query =>
+    getCommandGroups(context, query).flatMap(group => group.items),
+  )
   const event = new Event('click')
 
   sendMessage.mockResolvedValueOnce(true)
@@ -359,8 +358,10 @@ test('shows only applicable filter and recording controls and opens the history 
   context.cleanup.enabled = false
   context.replies.revealed = true
   expect(
-    getCommandGroups(context, '').flatMap(group =>
-      group.items.map(item => item.id),
+    ['', '恢复'].flatMap(query =>
+      getCommandGroups(context, query).flatMap(group =>
+        group.items.map(item => item.id),
+      ),
     ),
   ).toEqual(
     expect.arrayContaining(['hideReplies', 'resumeCleanup', 'resumeHistory']),
@@ -385,7 +386,7 @@ test('limits bulk reading actions to the current surface and toggles display rul
 test('uses the existing five-minute ad deadline and suppresses review during observation', async () => {
   const ads = { reviewing: false, canReview: true }
   const items = () =>
-    getCommandGroups({ ...page, ads }, '').flatMap(group => group.items)
+    getCommandGroups({ ...page, ads }, 'ads').flatMap(group => group.items)
   const event = new Event('click')
   const start = Date.now()
 
@@ -573,6 +574,7 @@ test('binds search-only author commands to the main permalink and preserves long
     'authorHandle',
     'authorProfile',
     'authorPosts',
+    'openAuthor',
     'authorHistory',
     'authorDownloads',
     'authorBookmarks',
@@ -605,6 +607,11 @@ test('binds search-only author commands to the main permalink and preserves long
       ['@User_1'],
       ['https://x.com/User_1'],
     ])
+    expect(open).toHaveBeenCalledWith(
+      'https://x.com/User_1',
+      '_blank',
+      'noopener,noreferrer',
+    )
     expect(open).toHaveBeenCalledWith(
       'https://x.com/search?q=from%3AUser_1',
       '_blank',
@@ -646,4 +653,92 @@ test('offers profile filters without inventing a post or a history account', () 
   ])
   expect(getCommandGroups(page, '作者')).toEqual([])
   expect(getCommandGroups({ ...page, profile: 'bad?url' }, '作者')).toEqual([])
+})
+
+test('identifies the focused post and avoids a redundant author navigation on their own profile', () => {
+  const post = {
+    focused: true,
+    links: {
+      clean: 'https://x.com/Some_user/status/123',
+      markdown: '',
+      fx: '',
+      vx: '',
+    },
+    card: vi.fn(),
+    toggleRead: vi.fn(),
+  }
+  const ctx = { ...page, post }
+  const groups = getCommandGroups(ctx, '')
+  const open = vi.fn()
+
+  expect(groups[0]?.heading).toContain('@Some_user')
+  expect(groups[0]?.items.filter(item => item.id === 'clean')).toHaveLength(1)
+  vi.stubGlobal('window', { open })
+
+  try {
+    groups[0]?.items
+      .find(item => item.id === 'openPost')
+      ?.run(new Event('keydown'))
+    expect(open).toHaveBeenCalledWith(
+      post.links.clean,
+      '_blank',
+      'noopener,noreferrer',
+    )
+  } finally {
+    vi.unstubAllGlobals()
+  }
+
+  expect(
+    getCommandGroups({ ...ctx, profile: 'some_user' }, '作者')
+      .flatMap(group => group.items)
+      .some(item => item.id === 'openAuthor'),
+  ).toBe(false)
+  expect(
+    getCommandGroups({ ...ctx, post: { ...post, focused: false } }, '')
+      .flatMap(group => group.items)
+      .some(item => item.id === 'openPost'),
+  ).toBe(false)
+})
+
+test('caps the default list after ranking and searches every applicable command', () => {
+  const context = {
+    ...profile,
+    post: {
+      focused: true,
+      links: {
+        clean: 'https://x.com/test/status/123',
+        markdown: 'md',
+        fx: 'fx',
+        vx: 'vx',
+      },
+      text: 'body',
+      reader: vi.fn(),
+      card: vi.fn(),
+      assistant: vi.fn(),
+      isRead: false,
+      toggleRead: vi.fn(),
+    },
+    reading: { count: 2, revealed: false, mark: vi.fn(), toggle: vi.fn() },
+  }
+  const ids = (query: string, usage = {}) =>
+    getCommandGroups(context, query, usage).flatMap(group =>
+      group.items.map(item => item.id),
+    )
+  const initial = getCommandPalette(context, '')
+
+  expect(ids(' '.repeat(3))).toHaveLength(12)
+  expect(ids('')).not.toContain('markAll')
+  expect(ids('', { markAll: 9 })).toContain('markAll')
+  expect(ids('设置').length).toBeGreaterThan(12)
+  expect(ids('help')).toContain('help')
+  expect(ids('')).not.toContain('help')
+  expect(getCommandPalette(context, 'no-such-command').total).toBe(
+    initial.total,
+  )
+  expect(getCommandPalette({ ...context, hasHistory: false }, '').total).toBe(
+    initial.total - 1,
+  )
+  expect(
+    getCommandPalette({ ...context, post: undefined }, '').total,
+  ).toBeLessThan(initial.total)
 })

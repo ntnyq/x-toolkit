@@ -1,7 +1,8 @@
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { AI_PORT_NAME } from './constants/messages'
 import type { GeneratedI18nStructure } from '#i18n'
-import type { RequestData } from './model'
+import type { RequestData } from './utils/model'
 
 /**
  * Dynamic labels take no substitutions. Summaries pass arguments to i18n directly.
@@ -40,7 +41,7 @@ export function runRequest<T>(
   onModel?: (id: string) => void,
 ) {
   return new Promise<T>((resolve, reject) => {
-    const port = browser.runtime.connect({ name: 'ai-reply' })
+    const port = browser.runtime.connect({ name: AI_PORT_NAME })
     const cancel = () => {
       port.disconnect()
       reject(new Error('cancel'))
@@ -73,13 +74,7 @@ export function runRequest<T>(
     port.postMessage(request)
   })
 }
-/**
- * Language codes offered in addition to free text.
- */
-export const LANGUAGES =
-  'en ja ko zh-CN zh-TW zh-HK ar bg bn ca cs da de el es et fa fi fr he hi hr hu id it lt lv ms nl no pl pt ro ru sk sl sr sv ta th tr uk ur vi en-US en-GB en-AU es-ES es-419 pt-BR pt-PT'.split(
-    ' ',
-  )
+
 /**
  * Display a language in its native writing system, retaining custom names.
  * @param code - Language tag or manual target.

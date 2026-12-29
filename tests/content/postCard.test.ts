@@ -1,14 +1,14 @@
 import { unzipSync } from 'fflate'
 import { expect, test, vi } from 'vitest'
-import { buildFilename, createArchive } from '~/features/post-card/export'
+import { buildFilename, createArchive } from '~/features/post-card/utils/export'
 import {
   createSettings,
   layoutCards,
   wrapText,
-} from '~/features/post-card/layout'
-import { loadImages } from '~/features/post-card/render'
+} from '~/features/post-card/utils/layout'
+import { loadImages } from '~/features/post-card/utils/render'
 import { stubGlobals } from '../helpers/globals'
-import type { CardPost, Settings } from '~/features/post-card/layout'
+import type { CardPost, Settings } from '~/features/post-card/types'
 
 const measure = {
   font: '',

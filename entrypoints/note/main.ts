@@ -3,10 +3,10 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { useTheme } from '~/composables/useTheme'
 import {
+  NoteEditor,
   NoteFrameRequestSchema,
   NoteFrameSessionSchema,
-} from '~/features/notes/frame'
-import NoteEditor from '~/features/notes/NoteEditor.vue'
+} from '~/features/notes'
 import { initializeLocalizedDocument } from '~/utils/i18n'
 
 /**

@@ -10,10 +10,10 @@ import {
   getReplyStatus,
   getSearchNote,
   getViewerComparison,
-} from '~/features/visibility/checks'
-import { createCheckObserver } from '~/features/visibility/observe'
-import { mergeSignals, readSample } from '~/features/visibility/profile'
-import { filterViewerReplies } from '~/features/visibility/rankFilters'
+} from '~/features/visibility/utils/checks'
+import { createCheckObserver } from '~/features/visibility/utils/observe'
+import { mergeSignals, readSample } from '~/features/visibility/utils/profile'
+import { filterViewerReplies } from '~/features/visibility/utils/rankFilters'
 
 function request(
   variables: Record<string, unknown>,

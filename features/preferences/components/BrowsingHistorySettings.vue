@@ -23,14 +23,14 @@ import {
   SelectValue,
 } from '~/components/ui/select'
 import { Switch } from '~/components/ui/switch'
-import HistoryAccount from '~/features/browsing-history/components/HistoryAccount.vue'
-import { useHistoryAccounts } from '~/features/browsing-history/composables/useHistoryAccounts'
+import { clearReadRecords } from '~/features/browsing'
 import {
   changeHistory,
+  formatDay,
+  HistoryAccount,
   requestHistory,
-} from '~/features/browsing-history/utils/client'
-import { formatDay } from '~/features/browsing-history/utils/filters'
-import { clearReadRecords } from '~/features/browsing/clear'
+  useHistoryAccounts,
+} from '~/features/browsing-history'
 import HistoryFields from './HistoryFields.vue'
 import type {
   BrowsingHistoryPreferences,
@@ -95,7 +95,7 @@ const field = shallowRef<'entries' | 'excerpt' | 'played'>('entries')
 /**
  * Optional removal of this account's read marks during full cleanup.
  */
-const clearMarks = shallowRef(false)
+const shouldClearMarks = shallowRef(false)
 
 /**
  * Heading identifying the action awaiting confirmation.
@@ -134,7 +134,7 @@ const confirmLabel = computed(() => {
 /**
  * Disables destructive actions while a fresh preview is pending.
  */
-const blocked = computed(
+const isBlocked = computed(
   () =>
     isBusy.value
     || expected.value === undefined
@@ -177,7 +177,7 @@ const range = computed<VisitRange>(() => {
 /**
  * Whether the inclusive custom date range can be applied.
  */
-const valid = computed(
+const isValid = computed(
   () =>
     period.value !== 'custom'
     || (!!from.value && !!to.value && from.value <= to.value),
@@ -185,7 +185,7 @@ const valid = computed(
 /**
  * Closing the confirmation dialog discards its pending action.
  */
-const dialogOpen = computed({
+const isDialogOpen = computed({
   get: () => !!mode.value,
   set(value: boolean) {
     if (!value) {
@@ -229,7 +229,7 @@ function promptChange(
   period.value = 'all'
   field.value = 'entries'
   requestError.value = ''
-  clearMarks.value = false
+  shouldClearMarks.value = false
   mode.value = action
 }
 
@@ -246,7 +246,7 @@ async function save(prefs: BrowsingHistoryPreferences, clear = false) {
 
   try {
     if (mode.value === 'cleanup') {
-      if (expected.value === undefined || !valid.value) {
+      if (expected.value === undefined || !isValid.value) {
         return
       }
 
@@ -270,7 +270,7 @@ async function save(prefs: BrowsingHistoryPreferences, clear = false) {
       mode.value === 'cleanup'
       && field.value === 'entries'
       && period.value === 'all'
-      && clearMarks.value
+      && shouldClearMarks.value
     ) {
       await clearReadRecords(prefs.viewerId)
     }
@@ -312,15 +312,15 @@ watch(
     preferences,
     range,
     mode,
-    valid,
+    isValid,
     // Keep the confirmed deletion scope stable. Closing the dialog recounts all visits.
     () => (mode.value ? undefined : countRevision.value),
   ],
   async ([prefs, scope, action, isValid], _, onCleanup) => {
-    let stale = false
+    let isStale = false
 
     onCleanup(() => {
-      stale = true
+      isStale = true
     })
     expected.value = undefined
 
@@ -334,7 +334,7 @@ watch(
         v.number(),
       )
 
-      if (stale) {
+      if (isStale) {
         return
       }
 
@@ -344,7 +344,7 @@ watch(
         count.value = result
       }
     } catch {
-      if (!stale) {
+      if (!isStale) {
         requestError.value = i18n.t('archive.storage')
       }
     }
@@ -465,7 +465,7 @@ watch(
         >
       </Card>
     </template>
-    <Dialog v-model:open="dialogOpen">
+    <Dialog v-model:open="isDialogOpen">
       <DialogContent
         v-if="draft"
         class="max-h-[90dvh] overflow-auto rounded-2xl text-sm"
@@ -539,7 +539,7 @@ watch(
         <Label
           v-if="mode === 'cleanup' && field === 'entries' && period === 'all'"
           class="flex items-center justify-between gap-2"
-          >{{ t('reading.clearRead') }}<Switch v-model="clearMarks"
+          >{{ t('reading.clearRead') }}<Switch v-model="shouldClearMarks"
         /></Label>
         <p v-if="mode === 'retention' || (mode === 'enable' && range.to)">
           {{ t('browsingHistory.days', [draft.days]) }} · {{ t('archive.to') }}
@@ -564,7 +564,7 @@ watch(
         </p>
         <div class="flex flex-wrap justify-end gap-2">
           <Button
-            @click="dialogOpen = false"
+            @click="isDialogOpen = false"
             variant="outline"
             >{{ t('common.cancel') }}</Button
           >
@@ -576,7 +576,7 @@ watch(
           >
           <Button
             @click="save(draft, mode === 'disable')"
-            :disabled="blocked"
+            :disabled="isBlocked"
             :variant="mode === 'enable' ? 'default' : 'destructive'"
             >{{ confirmLabel }}</Button
           >

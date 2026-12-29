@@ -6,8 +6,8 @@ import {
   saveDefaults,
   updatePostBar,
 } from '~/entrypoints/background/preferences'
-import { createProvider, createSettings } from '~/features/ai/model'
-import { saveAiSettings } from '~/features/ai/storage'
+import { createProvider, createSettings } from '~/features/ai/utils/model'
+import { saveAiSettings } from '~/features/ai/utils/storage'
 import { normalizePostBarPreferences } from '~/schemas/preference/postBar'
 
 const { local, session } = vi.hoisted(() => {

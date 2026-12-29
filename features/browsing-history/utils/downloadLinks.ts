@@ -1,5 +1,5 @@
 import { normalizeMediaId } from '~/utils/video/identity'
-import type { DownloadRecord } from '~/features/downloads/types'
+import type { DownloadRecord } from '~/features/downloads'
 import type {
   DownloadLink,
   LinkedTask,
@@ -107,7 +107,7 @@ export function summarizeDownloads(
 ) {
   const related = tasks.filter(task => task.postId === visit.postId)
   const completed = new Set<number>()
-  let reliable = !!visit.media.length
+  let isReliable = !!visit.media.length
 
   for (const task of related) {
     if (task.kind === 'poster' || task.state !== 'complete') {
@@ -121,7 +121,7 @@ export function summarizeDownloads(
     )
 
     if (index === -1) {
-      reliable = false
+      isReliable = false
       continue
     }
 
@@ -131,7 +131,7 @@ export function summarizeDownloads(
   return {
     related,
     completed,
-    reliable,
-    finished: reliable && completed.size === visit.media.length,
+    reliable: isReliable,
+    finished: isReliable && completed.size === visit.media.length,
   }
 }

@@ -1,12 +1,13 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { createPreferences } from '~/features/ai/model'
-import { AI_SETTINGS_LOCK } from '~/features/ai/storage'
+import { AI_SETTINGS_LOCK } from '~/features/ai/constants/editor'
+import { AI_MESSAGES } from '~/features/ai/constants/messages'
+import { createPreferences } from '~/features/ai/utils/model'
 import {
   normalizePostBarPreferences,
   POST_ACTIONS,
 } from '~/schemas/preference/postBar'
-import type { Preferences, Settings } from '~/features/ai/model'
+import type { Preferences, Settings } from '~/features/ai/types'
 
 /**
  * Only one validated setting or a relative move can be submitted at once.
@@ -107,7 +108,7 @@ const PreferencesSchema = v.strictObject({
  * Only the current account's writing preferences can be replaced.
  */
 export const DefaultsSchema = v.strictObject({
-  type: v.literal('save-ai-defaults'),
+  type: v.literal(AI_MESSAGES.saveDefaults),
   account: v.pipe(v.string(), v.regex(/^\w{0,15}$/)),
   preferences: PreferencesSchema,
   revision: v.string(),

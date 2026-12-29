@@ -3,8 +3,8 @@ import {
   getReplyCoverage,
   getReplyPositions,
   getReplyStatus,
-} from '~/features/visibility/checks'
-import { createReplyScrollTracker } from '~/features/visibility/scroll'
+} from '~/features/visibility/utils/checks'
+import { createReplyScrollTracker } from '~/features/visibility/utils/scroll'
 
 function setup() {
   vi.useFakeTimers()

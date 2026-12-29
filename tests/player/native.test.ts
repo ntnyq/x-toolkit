@@ -3,7 +3,7 @@ import {
   findPictureInPictureButton,
   findVideoIndex,
   isPlaybackSurface,
-} from '../../features/player/native'
+} from '../../features/player/utils/native'
 
 test('matches blob players across X poster formats without losing gallery indices', () => {
   const image = 'https://pbs.twimg.com/amplify_video_thumb/123/img/abc'

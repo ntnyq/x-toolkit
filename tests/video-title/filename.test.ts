@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import { normalizeVideoDownloadRequest } from '~/features/downloads/utils/requests'
-import { FILENAME_PREVIEW_REQUEST } from '~/features/preferences/constants'
+import { FILENAME_PREVIEW_REQUEST } from '~/features/preferences/constants/filename'
 import {
   buildFilename,
   validateFilenameTemplate,
 } from '~/features/preferences/utils/filename'
-import { createVideoTitleResolver } from '~/features/video-title/filename'
+import { createVideoTitleResolver } from '~/features/video-title/utils/filename'
 import {
   normalizeVideoTitlePreferences,
   validateVideoTitleTemplate,

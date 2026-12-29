@@ -1,12 +1,12 @@
 import { mapAsync, toArray } from '@ntnyq/utils'
 import { computed, shallowRef } from 'vue'
-import { useDownloadSubmission } from '~/features/downloads/composables'
+import { useDownloadSubmission } from '~/features/downloads'
 import { getHlsKey, listHlsSources, readHlsChoices } from '../utils/hlsChoices'
 import {
   createQuickDownloadRequests,
   selectPreferredDownloads,
 } from '../utils/selection'
-import type { MixedMediaPriority } from '~/features/preferences/types'
+import type { MixedMediaPriority } from '~/features/preferences'
 import type { MediaPost, QualityPreference } from '~/types/video'
 import type { ReplayRendition } from '~/utils/replay/playlist'
 

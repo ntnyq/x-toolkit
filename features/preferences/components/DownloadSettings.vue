@@ -19,7 +19,7 @@ import {
   MAX_CONCURRENCY,
   MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
-} from '../constants'
+} from '../constants/download'
 import {
   concurrencySetting,
   downloadButtonPositionSetting,

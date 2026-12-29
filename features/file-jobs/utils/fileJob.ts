@@ -3,10 +3,7 @@ import { browser } from '#imports'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { FileJobResponseSchema } from '~/schemas/fileJob/request'
 import { saveBlob } from '~/utils/download/saveBlob'
-import type {
-  DownloadRequest,
-  DownloadSaveOptions,
-} from '~/features/downloads/types'
+import type { DownloadRequest, DownloadSaveOptions } from '~/features/downloads'
 import type { FileJobProgress } from '../types'
 
 /**

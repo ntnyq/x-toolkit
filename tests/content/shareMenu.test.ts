@@ -5,7 +5,7 @@ import {
   observeShareMenu,
   readShareLinks,
 } from '~/entrypoints/content/shareMenu'
-import { buildShareLinks } from '~/features/sharing/links'
+import { buildShareLinks } from '~/features/sharing/utils'
 import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
 

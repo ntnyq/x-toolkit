@@ -65,14 +65,14 @@ const ResponseSchema = v.object({
  * @returns A request URL with the source-specific cursor and time bounds.
  */
 export function buildApiUrl(task: ArchiveTask) {
-  const search = task.source === 'search'
+  const isSearch = task.source === 'search'
   const { before, after, cursor } = task.checkpoint
   const url = new URL(
-    search
+    isSearch
       ? 'https://api.x.com/2/tweets/search/all'
       : `https://api.x.com/2/users/${task.profile.userId}/tweets`,
   )
-  const from = search
+  const from = isSearch
     ? Math.max(EARLIEST_SEARCH_TIME_MS, after, before - SEARCH_WINDOW_MS)
     : after
 
@@ -85,8 +85,10 @@ export function buildApiUrl(task: ArchiveTask) {
     'media.fields': 'media_key,type,url,preview_image_url,variants',
     end_time: new Date(before).toISOString(),
     ...(from ? { start_time: new Date(from).toISOString() } : {}),
-    ...(search ? { query: `from:${task.profile.author}` } : {}),
-    ...(cursor ? { [search ? 'next_token' : 'pagination_token']: cursor } : {}),
+    ...(isSearch ? { query: `from:${task.profile.author}` } : {}),
+    ...(cursor
+      ? { [isSearch ? 'next_token' : 'pagination_token']: cursor }
+      : {}),
   }).toString()
 
   return url

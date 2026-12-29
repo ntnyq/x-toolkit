@@ -7,7 +7,7 @@ import {
   requestHistory,
 } from '~/features/browsing-history/utils/client'
 import { isVisible } from '~/features/browsing-history/utils/visibility'
-import { getReadingSource } from '~/features/browsing/model'
+import { getReadingSource } from '~/features/browsing/utils/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { stopExtensionListener } from '~/utils/extension/context'
 import {
@@ -17,7 +17,7 @@ import {
 } from './articleMedia'
 import { canRecord, canTrackReading } from './browsingHistory'
 import type { ContentScriptContext } from '#imports'
-import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
+import type { useReadingPreferences } from '~/features/preferences'
 import type { createPageMedia } from './pageMedia'
 
 /**

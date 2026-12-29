@@ -12,10 +12,10 @@ import {
   watch,
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import AiSelect from '~/features/ai/AiSelect.vue'
-import Assistant from '~/features/ai/Assistant.vue'
-import { readContext } from '~/features/ai/editor'
-import { createSettings } from '~/features/ai/model'
+import AiSelect from '~/features/ai/components/AiSelect.vue'
+import Assistant from '~/features/ai/components/Assistant.vue'
+import { readContext } from '~/features/ai/utils/editor'
+import { createSettings } from '~/features/ai/utils/model'
 import { stubGlobals } from '../helpers/globals'
 
 test('the automatic model displays the current provider even before the menu mounts', async () => {

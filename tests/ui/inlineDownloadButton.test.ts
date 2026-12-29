@@ -3,7 +3,7 @@ import * as vue from 'vue'
 import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
 import InlineDownloadButton from '../../entrypoints/content/InlineDownloadButton.vue'
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
-import { useDownloadSubmission } from '../../features/downloads/composables'
+import { useDownloadSubmission } from '../../features/downloads'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { normalizePostBarPreferences } from '../../schemas/preference/postBar'
 import { createContentScriptContext } from '../helpers/contentScript'
@@ -23,28 +23,18 @@ vi.mock('vue', async importOriginal => ({
 vi.mock('../../composables/useOverlayTarget', () => ({
   provideOverlayTarget: vi.fn(),
 }))
-vi.mock('../../features/preferences/components/PostBarSettings.vue', () => ({
-  default: {},
-}))
-vi.mock('../../features/downloads/components', () => ({
-  DuplicateDownloadNotice: {},
-}))
 vi.mock('../../components/ui/button', () => ({
   Button: {},
 }))
-vi.mock(
-  '../../features/preferences/composables/useDownloadPreferences',
-  () => ({
-    useDownloadPreferences() {
-      return {
-        preferences: vue.shallowRef(normalizePreferences({})),
-        isReady: vue.shallowRef(true),
-        preferenceError: vue.shallowRef(''),
-      }
-    },
-  }),
-)
-vi.mock('../../features/preferences/composables/usePostBarPreferences', () => ({
+vi.mock('../../features/preferences', () => ({
+  PostBarSettings: {},
+  useDownloadPreferences() {
+    return {
+      preferences: vue.shallowRef(normalizePreferences({})),
+      isReady: vue.shallowRef(true),
+      preferenceError: vue.shallowRef(''),
+    }
+  },
   usePostBarPreferences() {
     return {
       postBar: vue.shallowRef(normalizePostBarPreferences({})),
@@ -61,7 +51,8 @@ vi.mock('../../composables/useTheme', () => ({
     }
   },
 }))
-vi.mock('../../features/downloads/composables', () => ({
+vi.mock('../../features/downloads', () => ({
+  DuplicateDownloadNotice: {},
   useDownloadSubmission: vi.fn(),
 }))
 

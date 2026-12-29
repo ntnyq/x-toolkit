@@ -15,7 +15,12 @@ vi.mock('../../composables/useSurfaceMode', () => ({
     }
   },
 }))
-vi.mock('../../features/relationships/sync', () => ({
+vi.mock('../../features/preferences', async () => ({
+  ...(await import('../../features/preferences/composables/useCleanupPreferences')),
+  ...(await import('../../features/preferences/composables/usePlayerPreferences')),
+  ...(await import('../../features/preferences/composables/useReadingPreferences')),
+}))
+vi.mock('../../features/relationships/utils/sync', () => ({
   observeRelationships: () => vi.fn(),
 }))
 vi.mock('../../entrypoints/content/browsingHistory', () => ({

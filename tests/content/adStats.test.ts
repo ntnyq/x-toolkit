@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { handleAdStats } from '~/entrypoints/background/adStats'
-import { AD_STATS_KEY, readAdCounts } from '~/features/ad-stats/model'
+import { AD_STATS_KEY } from '~/features/ad-stats/constants/counters'
+import { readAdCounts } from '~/features/ad-stats/utils/model'
 
 const storage = vi.hoisted(() => {
   function area() {

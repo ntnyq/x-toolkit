@@ -3,12 +3,12 @@ import {
   buildBackup,
   parseBackup,
   planRestore,
-} from '~/features/bookmarks/backup'
+} from '~/features/bookmarks/utils/backup'
 import {
   createPageTracker,
   parseBookmarkPage,
-} from '~/features/bookmarks/capture'
-import { createFilters, planGroups } from '~/features/bookmarks/query'
+} from '~/features/bookmarks/utils/capture'
+import { createFilters, planGroups } from '~/features/bookmarks/utils/query'
 import {
   commit,
   createAccount,
@@ -16,7 +16,7 @@ import {
   queryLibrary,
   readRows,
   savePage,
-} from '~/features/bookmarks/repository'
+} from '~/features/bookmarks/utils/repository'
 import 'fake-indexeddb/auto'
 import type {
   Observation,

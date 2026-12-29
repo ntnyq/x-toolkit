@@ -1,6 +1,6 @@
 import * as v from 'valibot'
-import { BOOKMARK_PATHS } from '~/features/bookmarks/routes'
-import { NOTE_LIMITS } from '~/features/notes/model'
+import { BOOKMARK_PATHS } from '~/features/bookmarks/constants'
+import { NOTE_LIMITS } from '~/features/notes/constants'
 import {
   ArchivePostSchema,
   NonNegativeIntegerSchema,

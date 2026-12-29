@@ -15,13 +15,16 @@ import {
   updateVisitMedia,
 } from '~/features/browsing-history/utils/repository'
 import { getSource } from '~/features/browsing-history/utils/viewer'
-import { clearReadRecords } from '~/features/browsing/clear'
-import { compareDuplicates } from '~/features/browsing/duplicateStore'
-import { getReadingSource, ReadingSchema } from '~/features/browsing/model'
+import { clearReadRecords } from '~/features/browsing/utils/clear'
+import { compareDuplicates } from '~/features/browsing/utils/duplicateStore'
+import {
+  getReadingSource,
+  ReadingSchema,
+} from '~/features/browsing/utils/model'
 import {
   initializeReadPosts,
   updateActivity,
-} from '~/features/browsing/repository'
+} from '~/features/browsing/utils/repository'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import { HistoryRequestSchema } from '~/schemas/browsing-history/messages'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'

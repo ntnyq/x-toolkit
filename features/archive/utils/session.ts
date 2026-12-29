@@ -36,7 +36,7 @@ let total = 0
 /**
  * Whether the existing session entries have been accounted for.
  */
-let initialized = false
+let isInitialized = false
 
 /**
  * Adjusts task and global usage by the change in one entry's size.
@@ -77,7 +77,7 @@ const size = (key: string, value: unknown) =>
  * Rebuilds in-memory accounting from surviving archive session entries once.
  */
 async function initialize() {
-  if (initialized) {
+  if (isInitialized) {
     return
   }
 
@@ -98,7 +98,7 @@ async function initialize() {
     }
   }
 
-  initialized = true
+  isInitialized = true
 }
 
 /**

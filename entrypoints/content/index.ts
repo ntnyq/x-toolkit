@@ -5,35 +5,39 @@ import { createApp, effectScope, h, shallowRef, watch, watchEffect } from 'vue'
 import { i18n } from '#i18n'
 import { browser, defineContentScript } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL, X_MATCHES } from '~/constants/video'
-import { AD_CHANNEL } from '~/features/ad-stats/bridge'
-import { AD_STATS_KEY } from '~/features/ad-stats/model'
-import { AdTimelineSchema } from '~/features/ad-stats/signals'
-import { observeEditors } from '~/features/ai/editor'
+import {
+  AD_CHANNEL,
+  AD_STATS_KEY,
+} from '~/features/ad-stats/constants/counters'
+import { AdTimelineSchema } from '~/features/ad-stats/utils/signals'
+import { observeEditors } from '~/features/ai/utils/editor'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
-import { observeBookmarks } from '~/features/bookmarks/bridge'
-import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/routes'
+import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/constants'
+import { observeBookmarks } from '~/features/bookmarks/utils/bridge'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
-import { readTimelineIdentity } from '~/features/browsing/duplicates'
-import { NoteFrameRequestSchema } from '~/features/notes/frame'
-import { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
-import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
-import { observeFollowing } from '~/features/relationships/followingBridge'
-import { observeRelationships } from '~/features/relationships/sync'
-import { UnfollowRequestSchema } from '~/features/relationships/unfollow'
-import { observeUnfollow } from '~/features/relationships/unfollowBridge'
+import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
+import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import {
-  CheckSchema,
-  getCheck,
+  useCleanupPreferences,
+  useReadingPreferences,
+} from '~/features/preferences'
+import { observeFollowing } from '~/features/relationships/utils/followingBridge'
+import { observeRelationships } from '~/features/relationships/utils/sync'
+import { UnfollowRequestSchema } from '~/features/relationships/utils/unfollow'
+import { observeUnfollow } from '~/features/relationships/utils/unfollowBridge'
+import {
   MAX_RESULTS,
-} from '~/features/visibility/checks'
+  VISIBILITY_MESSAGES,
+} from '~/features/visibility/constants/checks'
+import { CheckSchema, getCheck } from '~/features/visibility/utils/checks'
 import {
   createLocalCache,
   getInitialTarget,
   LocalRequestSchema,
-} from '~/features/visibility/local'
-import { readTimeline } from '~/features/visibility/observe'
-import { createReplyScrollTracker } from '~/features/visibility/scroll'
+} from '~/features/visibility/utils/local'
+import { readTimeline } from '~/features/visibility/utils/observe'
+import { createReplyScrollTracker } from '~/features/visibility/utils/scroll'
 import { PollSchema } from '~/schemas/bookmarks/model'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
@@ -45,6 +49,7 @@ import { observeArticleControls } from './articleControls'
 import { resolveArticlePostId } from './articleMedia'
 import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
+import { captureFocusedPost } from './commandPost'
 import { observeDuplicates, observeTimelineIdentities } from './duplicates'
 import { PUBLIC_RESULT_KEYS } from './embeddedPosts'
 import { createPageNotes } from './notes'
@@ -108,7 +113,7 @@ export default defineContentScript({
           || active.viewerId === check.viewer.viewerId)
       ) {
         browser.runtime
-          .sendMessage({ type: 'capture-visibility-reply', check })
+          .sendMessage({ type: VISIBILITY_MESSAGES.captureReply, check })
           .catch(() => undefined)
       }
     }
@@ -125,7 +130,7 @@ export default defineContentScript({
       if (
         event.origin !== location.origin
         || event.source !== window
-        || readField(event.data, 'type') !== 'visibility-check'
+        || readField(event.data, 'type') !== VISIBILITY_MESSAGES.check
       ) {
         return
       }
@@ -133,7 +138,7 @@ export default defineContentScript({
       const parsed = v.safeParse(
         v.object({
           channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-          type: v.literal('visibility-check'),
+          type: v.literal(VISIBILITY_MESSAGES.check),
           check: CheckSchema,
         }),
         event.data,
@@ -253,7 +258,7 @@ export default defineContentScript({
           articles,
           settings.preferences.value,
           !!settings.reviewUntil.value,
-          settings.observing.value,
+          settings.isObserving.value,
         ),
       tweet => {
         notes?.captureTweet(tweet)
@@ -500,7 +505,7 @@ export default defineContentScript({
       if (
         target
         && v.is(
-          v.strictObject({ type: v.literal('read-visibility-check') }),
+          v.strictObject({ type: v.literal(VISIBILITY_MESSAGES.readCheck) }),
           message,
         )
         && sender.url?.split('#')[0]
@@ -518,7 +523,10 @@ export default defineContentScript({
       }
 
       if (
-        v.is(v.strictObject({ type: v.literal('get-visibility') }), message)
+        v.is(
+          v.strictObject({ type: v.literal(VISIBILITY_MESSAGES.get) }),
+          message,
+        )
         && sender.url?.split('#')[0]
           === browser.runtime.getURL('/visibility.html')
       ) {
@@ -609,32 +617,42 @@ export default defineContentScript({
     const reading = shallowRef<ReturnType<typeof observeReading>>()
 
     /**
-     * Resolve the route's outer article again on activation. A recycled
-     * timeline node, a reply or a quoted post must never become the target.
-     * @returns Confirmed detail actions, or nothing outside a post.
+     * The palette takes focus, so keep the original target only while it is open.
+     */
+    let readFocusedPost: ReturnType<typeof captureFocusedPost>
+
+    /**
+     * Keep detail actions on the main article even when focus is inside a reply.
+     * @returns The verified detail post or the original focused timeline post.
      */
     function getCurrentPost() {
-      const id = extractPostIdFromUrl(location.href)
+      const focused = readFocusedPost?.()
+      const id = focused?.id ?? extractPostIdFromUrl(location.href)
 
       if (
         !id
-        || !/^\/(?:\w+|i\/web)\/status(?:es)?\/\d+\/?$/.test(location.pathname)
+        || (!focused
+          && !/^\/(?:\w+|i\/web)\/status(?:es)?\/\d+\/?$/.test(
+            location.pathname,
+          ))
       ) {
         return
       }
 
-      const article = [...document.querySelectorAll('article')].find(
-        node =>
-          !node.parentElement?.closest('article')
-          && !node.closest('[data-testid="DMDrawer"]')
-          && resolveArticlePostId(node, id) === id,
-      )
+      const article =
+        focused?.article
+        ?? [...document.querySelectorAll('article')].find(
+          node =>
+            !node.parentElement?.closest('article')
+            && !node.closest('[data-testid="DMDrawer"]')
+            && resolveArticlePostId(node, id) === id,
+        )
 
       if (!article) {
         return
       }
 
-      const links = readShareLinks(article)
+      const links = focused?.links ?? readShareLinks(article)
 
       if (!links || extractPostIdFromUrl(links.clean) !== id) {
         return
@@ -646,6 +664,7 @@ export default defineContentScript({
       const canUseAI = assistant.canRead() && !!text
 
       return {
+        focused: !!focused,
         links,
         text,
         media: pageMedia.snapshot.value.posts.find(
@@ -736,6 +755,9 @@ export default defineContentScript({
                */
               onPaletteChange(active) {
                 isPaletteOpen = active
+                readFocusedPost = active
+                  ? captureFocusedPost(document.activeElement, cleanup.isHidden)
+                  : undefined
 
                 if (!active) {
                   pageMedia.scheduleScan()

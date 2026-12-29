@@ -68,7 +68,7 @@ export function useBrowsingHistory() {
   let version = 0
 
   const visibility = useDocumentVisibility()
-  let disposed = false
+  let isDisposed = false
 
   /**
    * Ignore late responses when the viewer or filters change.
@@ -78,7 +78,7 @@ export function useBrowsingHistory() {
     const { append = false, retainLoadedCount = false } = options
     const id = viewerId.value
 
-    if (disposed || !id || !preferences.value) {
+    if (isDisposed || !id || !preferences.value) {
       return
     }
 
@@ -286,12 +286,12 @@ export function useBrowsingHistory() {
   })
   // Coalesce queue notifications while keeping a one-second upper bound.
   const scheduleRefresh = useDebounceFn(refreshTasks, 150, { maxWait: 1000 })
-  let refreshing = false
-  let dirty = false
+  let isRefreshing = false
+  let isDirty = false
 
   async function refreshTasks() {
     if (
-      disposed
+      isDisposed
       || visibility.value !== 'visible'
       || !page.value
       || !viewerId.value
@@ -299,8 +299,8 @@ export function useBrowsingHistory() {
       return
     }
 
-    if (refreshing || isLoadingVisits.value) {
-      dirty = true
+    if (isRefreshing || isLoadingVisits.value) {
+      isDirty = true
 
       return
     }
@@ -308,8 +308,8 @@ export function useBrowsingHistory() {
     const generation = version
     const previous = page.value
 
-    refreshing = true
-    dirty = false
+    isRefreshing = true
+    isDirty = false
 
     try {
       const tasks = await requestHistory(
@@ -341,16 +341,16 @@ export function useBrowsingHistory() {
         requestError.value = t('archive.storage')
       }
     } finally {
-      refreshing = false
+      isRefreshing = false
 
-      if (dirty) {
+      if (isDirty) {
         scheduleRefresh()
       }
     }
   }
 
   watch(isLoadingVisits, value => {
-    if (!value && dirty) {
+    if (!value && isDirty) {
       scheduleRefresh()
     }
   })
@@ -409,7 +409,7 @@ export function useBrowsingHistory() {
 
   browser.runtime.onMessage.addListener(listener)
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
     version++
     stop()
     browser.runtime.onMessage.removeListener(listener)

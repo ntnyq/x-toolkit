@@ -5,11 +5,10 @@ import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
-import { buildShareLinks } from '~/features/sharing/links'
-import ShareDialog from '~/features/sharing/ShareDialog.vue'
+import { buildShareLinks, ShareDialog } from '~/features/sharing'
 import ReplayDownloadButton from './ReplayDownloadButton.vue'
 import type { VNode } from 'vue'
-import type { ShareLinks } from '~/features/sharing/links'
+import type { ShareLinks } from '~/features/sharing'
 import type { MediaPost } from '~/types/video'
 
 /**

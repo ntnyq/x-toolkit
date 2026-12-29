@@ -15,7 +15,7 @@ import {
   reportFileTask,
   toTaskUpdate,
 } from '../utils/taskQueue'
-import type { DownloadRequest } from '~/features/downloads/types'
+import type { DownloadRequest } from '~/features/downloads'
 import type { FileJobProgress } from '../types'
 
 /**
@@ -67,7 +67,7 @@ const log = logger.withTag('gif')
  */
 export function useFileJobRunner() {
   const pageId = crypto.randomUUID()
-  let disposed = false
+  let isDisposed = false
   let stopListening: (() => void) | undefined
   let job: Awaited<ReturnType<typeof readFileJob>>
   const isLoading = shallowRef(true)
@@ -130,7 +130,7 @@ export function useFileJobRunner() {
       active.value = undefined
     }
 
-    if (disposed) {
+    if (isDisposed) {
       return
     }
 
@@ -154,7 +154,7 @@ export function useFileJobRunner() {
   }
 
   function fail(error: unknown) {
-    if (disposed) {
+    if (isDisposed) {
       return
     }
 
@@ -167,7 +167,7 @@ export function useFileJobRunner() {
 
     if (
       !(await markFileTaskReady(pageId, item.queueId, retry))
-      && !disposed
+      && !isDisposed
       && item.state.status === 'pending'
     ) {
       item.state = {
@@ -180,7 +180,7 @@ export function useFileJobRunner() {
   function handleAction(id: number, action: 'start' | 'cancel' | 'retry') {
     const item = items.value.find(row => row.queueId === id)
 
-    if (!item || disposed) {
+    if (!item || isDisposed) {
       return false
     }
 
@@ -223,7 +223,7 @@ export function useFileJobRunner() {
 
   async function registerPending() {
     for (const item of items.value) {
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 
@@ -234,7 +234,7 @@ export function useFileJobRunner() {
   }
 
   async function authorize(event: MouseEvent) {
-    if (!event.isTrusted || isLoading.value || disposed) {
+    if (!event.isTrusted || isLoading.value || isDisposed) {
       return false
     }
 
@@ -247,7 +247,7 @@ export function useFileJobRunner() {
     try {
       const granted = await browser.permissions.request(VIDEO_HOST_PERMISSION)
 
-      if (disposed) {
+      if (isDisposed) {
         return false
       }
 
@@ -287,11 +287,11 @@ export function useFileJobRunner() {
   }
 
   function dispose() {
-    if (disposed) {
+    if (isDisposed) {
       return
     }
 
-    disposed = true
+    isDisposed = true
     stopListening?.()
     cancelJob()
 
@@ -308,7 +308,7 @@ export function useFileJobRunner() {
     try {
       const restored = await readFileJob(pageId)
 
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 
@@ -327,7 +327,7 @@ export function useFileJobRunner() {
       stopListening = listenForFileActions(pageId, handleAction)
       const granted = await browser.permissions.contains(VIDEO_HOST_PERMISSION)
 
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 

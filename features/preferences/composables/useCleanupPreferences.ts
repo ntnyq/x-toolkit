@@ -4,60 +4,10 @@ import {
   AD_OBSERVE_KEY,
   AD_REVIEW_KEY,
   AD_REVIEW_MS,
-} from '~/features/ad-stats/model'
+} from '~/features/ad-stats'
 import { stopExtensionListener } from '~/utils/extension/context'
-
-/**
- * Independent local keys let simultaneous changes in separate tabs coexist.
- */
-export const CLEANUP_FIELDS = [
-  'enabled',
-  'sidebar',
-  'news',
-  'trends',
-  'suggestions',
-  'subscription',
-  'footer',
-  'recommendations',
-  'navExplore',
-  'navNotifications',
-  'navFollow',
-  'navChat',
-  'navCalls',
-  'navHistory',
-  'navArticles',
-  'navGrok',
-  'navPremium',
-  'navProfile',
-  'navPost',
-  'navLists',
-  'navCommunities',
-  'navCreatorStudio',
-  'navBusiness',
-  'navAds',
-  'navSpace',
-  'postGrok',
-  'views',
-  'floatingGrok',
-  'homeSpaces',
-  'spaceCards',
-  'spaceRings',
-  'sidebarLive',
-  'liveCards',
-  'subscribeButton',
-  'subscriberTab',
-  'affiliations',
-  'blueChecks',
-  'officialChecks',
-  'ads',
-  'searchReplyAds',
-  'promotedSuggestions',
-] as const
-
-/**
- * The master switch and each opt-in hiding rule.
- */
-export type CleanupField = (typeof CLEANUP_FIELDS)[number]
+import { CLEANUP_FIELDS } from '../constants/cleanupFields'
+import type { CleanupField } from '../types'
 
 /**
  * Only an explicit boolean true enables a rule, including after upgrades.
@@ -79,9 +29,9 @@ export function useCleanupPreferences() {
 
   keys.push(AD_REVIEW_KEY, AD_OBSERVE_KEY)
   const values: Record<string, unknown> = {}
-  const observing = shallowRef(false)
+  const isObserving = shallowRef(false)
   const reviewUntil = shallowRef(0)
-  let disposed = false
+  let isDisposed = false
   let timer: ReturnType<typeof setTimeout> | undefined
   const preferences = shallowRef(readCleanupPreferences(values))
   // Explicit false distinguishes a user pause from a fresh installation or reset.
@@ -94,7 +44,7 @@ export function useCleanupPreferences() {
    */
   function sync() {
     clearTimeout(timer)
-    observing.value = values[AD_OBSERVE_KEY] === true
+    isObserving.value = values[AD_OBSERVE_KEY] === true
     const expiry = values[AD_REVIEW_KEY]
     const remaining = typeof expiry === 'number' ? expiry - Date.now() : 0
 
@@ -118,27 +68,27 @@ export function useCleanupPreferences() {
     changes,
     area,
   ) => {
-    if (disposed || area !== 'local') {
+    if (isDisposed || area !== 'local') {
       return
     }
 
-    let dirty = false
+    let isDirty = false
 
     for (const key of keys) {
       if (changes[key]) {
         values[key] = changes[key].newValue
-        dirty = true
+        isDirty = true
       }
     }
 
-    if (dirty) {
+    if (isDirty) {
       sync()
     }
   }
 
   browser.storage.onChanged.addListener(changed)
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
     clearTimeout(timer)
     stopExtensionListener(() =>
       browser.storage.onChanged.removeListener(changed),
@@ -148,7 +98,7 @@ export function useCleanupPreferences() {
     .get(keys)
     .then(snapshot => {
       // The review timer must not be recreated after the scope has stopped.
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 
@@ -209,7 +159,7 @@ export function useCleanupPreferences() {
   return {
     preferences,
     reviewUntil,
-    observing,
+    isObserving,
     isPaused,
     isReady,
     hasError,

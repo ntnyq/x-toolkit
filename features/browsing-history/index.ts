@@ -1,0 +1,8 @@
+export { formatDay } from './utils/filters'
+export { changeHistory, requestHistory } from './utils/client'
+export { default as HistoryItem } from './components/HistoryItem.vue'
+export { useBrowsingHistory } from './composables/useBrowsingHistory'
+export { useHistoryAccounts } from './composables/useHistoryAccounts'
+export { default as HistoryAccount } from './components/HistoryAccount.vue'
+export { default as HistoryFilters } from './components/HistoryFilters.vue'
+export { default as BrowsingHistoryButton } from './components/BrowsingHistoryButton.vue'

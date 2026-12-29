@@ -3,7 +3,7 @@ import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Spinner } from '~/components/ui/spinner'
-import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
+import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads'
 
 /**
  * Selection summary and constraints for the footer download action.

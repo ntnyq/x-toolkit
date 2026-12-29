@@ -119,12 +119,12 @@ export function useArchivePage(options: UseArchivePageOptions) {
   watch(
     [() => options.task?.updated, offset, status, format, tab, imported],
     async (_, __, cleanup) => {
-      let stale = false
+      let isStale = false
 
       cleanup(() => {
-        stale = true
+        isStale = true
       })
-      const posts = tab.value === 'posts'
+      const isPostsTab = tab.value === 'posts'
       const start = offset.value
       const end = start + pageSize
 
@@ -136,8 +136,8 @@ export function useArchivePage(options: UseArchivePageOptions) {
         if (file) {
           const items = filtered.value ?? []
 
-          total.value = posts ? file.data.posts.length : items.length
-          rows.value = posts
+          total.value = isPostsTab ? file.data.posts.length : items.length
+          rows.value = isPostsTab
             ? file.data.posts.slice(start, end).map(post => ({
                 post,
                 item: file.covers.get(post.id),
@@ -159,13 +159,13 @@ export function useArchivePage(options: UseArchivePageOptions) {
           type: 'archive-page',
           id: options.task.id,
           offset: start,
-          posts,
+          posts: isPostsTab,
           previews: true,
           status: status.value === 'allStates' ? undefined : status.value,
           format: format.value === 'allFormats' ? undefined : format.value,
         })
 
-        if (stale) {
+        if (isStale) {
           return
         }
 
@@ -186,7 +186,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
         rows.value = (page.posts ?? []).flatMap(post => {
           const media = items.filter(item => item.postId === post.id)
 
-          if (posts && !media.length) {
+          if (isPostsTab && !media.length) {
             return [{ post }]
           }
 
@@ -197,12 +197,12 @@ export function useArchivePage(options: UseArchivePageOptions) {
           }))
         })
       } catch (error) {
-        if (!stale) {
+        if (!isStale) {
           rows.value = []
           options.onError(error)
         }
       } finally {
-        if (!stale) {
+        if (!isStale) {
           isLoading.value = false
         }
       }

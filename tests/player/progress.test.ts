@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { bindProgress } from '~/features/player/progress'
+import { bindProgress } from '~/features/player/utils/progress'
 
 const send = vi.hoisted(() => vi.fn())
 

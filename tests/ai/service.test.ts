@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest'
 import { browser } from '#imports'
-import { createProvider, createSettings } from '~/features/ai/model'
 import {
   readOutput,
   registerAiService,
   updateAiHistory,
 } from '~/features/ai/service'
+import { createProvider, createSettings } from '~/features/ai/utils/model'
 
 const { connect, store, permission } = vi.hoisted(() => ({
   connect: vi.fn(),

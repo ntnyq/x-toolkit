@@ -31,10 +31,9 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { DOWNLOAD_STATE_LABELS } from '~/features/downloads/constants'
-import { buildShareLinks } from '~/features/sharing/links'
-import ShareDialog from '~/features/sharing/ShareDialog.vue'
+import { buildShareLinks, ShareDialog } from '~/features/sharing'
 import { summarizeDownloads } from '../utils/downloadLinks'
-import type { ShareLinks } from '~/features/sharing/links'
+import type { ShareLinks } from '~/features/sharing'
 import type { LinkedTask, Visit } from '~/schemas/browsing-history/model'
 
 /**

@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
-import { useHistoryAccounts } from '~/features/browsing-history/composables/useHistoryAccounts'
-import { clearReadRecords } from '~/features/browsing/clear'
-import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import {
+  ClearActivity,
+  clearReadRecords,
   readActivityAccounts,
   updateActivity,
-} from '~/features/browsing/repository'
+} from '~/features/browsing'
+import { useHistoryAccounts } from '~/features/browsing-history'
 
 /**
  * Settings surface scopes each destructive action to one store and viewer.

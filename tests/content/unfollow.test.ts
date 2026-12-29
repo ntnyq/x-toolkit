@@ -1,18 +1,19 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { UNFOLLOW_LIMIT } from '~/features/relationships/constants/sync'
 import {
   readSnapshots,
   updateSnapshot,
-} from '~/features/relationships/followingStore'
-import { canUnfollow, runUnfollow } from '~/features/relationships/runUnfollow'
+} from '~/features/relationships/utils/followingStore'
 import {
-  getUnfollowEvidence,
-  UNFOLLOW_LIMIT,
-} from '~/features/relationships/unfollow'
-import { observeUnfollow } from '~/features/relationships/unfollowBridge'
+  canUnfollow,
+  runUnfollow,
+} from '~/features/relationships/utils/runUnfollow'
+import { getUnfollowEvidence } from '~/features/relationships/utils/unfollow'
+import { observeUnfollow } from '~/features/relationships/utils/unfollowBridge'
 import { createContentScriptContext } from '../helpers/contentScript'
 import 'fake-indexeddb/auto'
-import type { FollowingSnapshot } from '~/features/relationships/followingStore'
+import type { FollowingSnapshot } from '~/features/relationships/types/following'
 
 const tabs = vi.hoisted(() => ({
   create: vi.fn(),

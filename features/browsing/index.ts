@@ -1,0 +1,8 @@
+export { ReadingSchema } from './utils/model'
+export { clearReadRecords } from './utils/clear'
+export { KeywordFilterSchema } from './utils/keywords'
+export { DUPLICATE_RULES, DUPLICATE_SCOPES } from './constants'
+export { default as ClearActivity } from './components/ClearActivity.vue'
+export { default as KeywordEditor } from './components/KeywordEditor.vue'
+export { readActivityAccounts, updateActivity } from './utils/repository'
+export type { Fingerprint, TimelineIdentity } from './utils/duplicates'

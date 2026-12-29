@@ -1,6 +1,8 @@
-import type { AdCounter } from '~/features/ad-stats/model'
-import type { AdTimeline } from '~/features/ad-stats/signals'
-import type { StructureCounts } from '~/features/ad-stats/structure'
+import type {
+  AdCounter,
+  AdTimeline,
+  StructureCounts,
+} from '~/features/ad-stats'
 import type { CleanupPreferences } from './types'
 
 /**

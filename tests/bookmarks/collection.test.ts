@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { collect, createControls } from '~/features/bookmarks/collect'
-import { openLibrary } from '~/features/bookmarks/repository'
+import { collect, createControls } from '~/features/bookmarks/utils/collect'
+import { openLibrary } from '~/features/bookmarks/utils/repository'
 import 'fake-indexeddb/auto'
 import type { Account } from '~/schemas/bookmarks/model'
 

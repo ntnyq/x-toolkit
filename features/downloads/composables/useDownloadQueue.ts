@@ -24,22 +24,22 @@ const useSharedQueue = createSharedComposable(() => {
   const downloads = shallowRef<DownloadStatus[]>([])
   const isActionPending = shallowRef(false)
   const progressError = shallowRef('')
-  let disposed = false
-  let refreshing = false
+  let isDisposed = false
+  let isRefreshing = false
 
   async function refresh() {
-    if (disposed || refreshing) {
+    if (isDisposed || isRefreshing) {
       return
     }
 
-    refreshing = true
+    isRefreshing = true
 
     try {
       const response: unknown = await browser.runtime.sendMessage({
         type: 'get-downloads',
       })
 
-      if (disposed) {
+      if (isDisposed) {
         return
       }
 
@@ -52,11 +52,11 @@ const useSharedQueue = createSharedComposable(() => {
       downloads.value = parsed.output.downloads.filter(isDownloadStatus)
       progressError.value = ''
     } catch {
-      if (!disposed) {
+      if (!isDisposed) {
         progressError.value = i18n.t('download.progressReadFailed')
       }
     } finally {
-      refreshing = false
+      isRefreshing = false
     }
   }
 
@@ -65,7 +65,7 @@ const useSharedQueue = createSharedComposable(() => {
       | v.InferOutput<typeof ClearDownloadsRequestSchema>
       | v.InferOutput<typeof DownloadActionRequestSchema>,
   ) {
-    if (disposed || isActionPending.value) {
+    if (isDisposed || isActionPending.value) {
       return
     }
 
@@ -108,7 +108,7 @@ const useSharedQueue = createSharedComposable(() => {
   refresh()
   useIntervalFn(refresh, DOWNLOAD_REFRESH_INTERVAL_MS)
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
   })
 
   return {
@@ -143,7 +143,7 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
       ? snapshot.value.filter(item => postIds.value?.has(item.postId))
       : snapshot.value,
   )
-  let disposed = false
+  let isDisposed = false
   let actionPostId: string | undefined
 
   watch(postIds, ids => {
@@ -154,11 +154,11 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
     }
   })
   onScopeDispose(() => {
-    disposed = true
+    isDisposed = true
   })
 
   async function performAction(downloadId: number, action: DownloadAction) {
-    if (disposed || isActionPending.value) {
+    if (isDisposed || isActionPending.value) {
       return
     }
 
@@ -173,7 +173,7 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
       action,
     })
 
-    if (disposed || !result || actionPostId !== postId) {
+    if (isDisposed || !result || actionPostId !== postId) {
       return
     }
 
@@ -207,7 +207,7 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
   }
 
   async function clearHistory(ids: number[], includeLegacy = false) {
-    if (disposed || !ids.length || isActionPending.value) {
+    if (isDisposed || !ids.length || isActionPending.value) {
       return
     }
 
@@ -219,7 +219,7 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
       ...(includeLegacy ? { includeLegacy: true } : {}),
     })
 
-    if (disposed || !result) {
+    if (isDisposed || !result) {
       return
     }
 
