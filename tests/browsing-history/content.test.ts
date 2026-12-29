@@ -158,9 +158,12 @@ function createHistoryPage(
 
   const open = vi.fn()
 
-  observeBrowsingHistory(ctx, page, open, getEmbeddedViewer)
+  const listeners = { onViewer: vi.fn(), onHistoryViewer: vi.fn() }
+
+  observeBrowsingHistory(ctx, page, open, getEmbeddedViewer, listeners)
 
   return {
+    listeners,
     article,
     invalidate,
     nav,
@@ -497,4 +500,24 @@ test('records a streamed viewer only while the live profile navigation confirms 
   scan()
   await vi.advanceTimersByTimeAsync(1500)
   expect(records()).toHaveLength(1)
+})
+
+test('updates the palette on sign-out and account switches even with history disabled', async () => {
+  const { listeners, nav, reader, other, scan } = createHistoryPage()
+
+  await vi.advanceTimersByTimeAsync(0)
+  expect(listeners.onViewer).toHaveBeenLastCalledWith(reader.viewerId)
+  expect(listeners.onHistoryViewer).toHaveBeenLastCalledWith(
+    reader.viewerId,
+    reader.paused,
+  )
+  other.enabled = false
+  nav.dataset.userId = other.viewerId
+  scan()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(listeners.onViewer).toHaveBeenLastCalledWith(other.viewerId)
+  expect(listeners.onHistoryViewer).toHaveBeenLastCalledWith()
+  nav.dataset.userId = '999'
+  scan()
+  expect(listeners.onViewer).toHaveBeenLastCalledWith(undefined)
 })

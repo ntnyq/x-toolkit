@@ -6,6 +6,10 @@ Last updated / 最后更新：2026-12-28
 
 ## English
 
+### Command palette
+
+Frequency sorting is off by default. When enabled, the extension stores only command IDs and usage counts locally for ranking, shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
+
 ### Bookmark library
 
 Only user-started scans store snapshots in local IndexedDB, separated by numeric account ID. They include post text, authors, links, dates, groups, media metadata and local task associations. Media candidates expire after one hour. Anyone using this browser profile can read the library. There is no browser sync, AI upload or change to X bookmarks. Clear an account in **Settings → Bookmarks and backups** or uninstall the extension. Plaintext JSON contains personal bookmarks. Copy media separately. Clearing local records leaves exported and downloaded files intact.
@@ -137,6 +141,10 @@ Direct download requests accept HTTPS MP4 URLs on video.twimg.com. HLS tasks res
 This policy may be updated when the extension's behavior changes. The revision date appears above. For questions about privacy or data handling, contact the developer through the Support section of this extension's Chrome Web Store listing. Do not post passwords, authentication tokens, or private post contents in public support messages.
 
 ## 简体中文
+
+### 命令面板
+
+按使用频率排序默认关闭。开启后，排序仅在本机保存命令标识和使用次数，同一浏览器配置中的 X 账号共用。隐私窗口跳过计数和排序。搜索时优先考虑匹配度。关闭后停止计数，恢复默认顺序，保留已有次数。
 
 ### 书签库
 
@@ -270,6 +278,10 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 ## 繁體中文
 
+### 命令面板
+
+依使用頻率排序預設關閉。開啟後，排序僅在本機儲存命令識別碼和使用次數，同一瀏覽器設定檔中的 X 帳號共用。隱私視窗略過計數與排序。搜尋時優先考慮符合程度。關閉後停止計數，恢復預設順序，保留已有次數。
+
 ### 書籤庫
 
 僅在使用者主動收集後，擴充功能依帳號數字 ID 將貼文內文、作者、連結、時間、群組、媒體清單及本機工作關聯儲存於本機 IndexedDB。媒體來源網址一小時後失效。同一瀏覽器設定檔的使用者可檢視書籤庫。擴充功能不會透過瀏覽器同步、傳送至 AI 或修改 X 書籤。可在**設定 → 書籤與備份**依帳號清除，或解除安裝擴充功能。JSON 為明文且包含個人收藏，媒體檔案需另外複製。清除紀錄會保留匯出與下載的檔案。
@@ -398,6 +410,10 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 ## 日本語
 
+### コマンドパレット
+
+使用頻度順は既定でオフです。有効にすると並べ替え用にコマンド ID と使用回数のみを端末に保存し、同じブラウザプロファイルの X アカウント間で共有します。プライベートウィンドウでは集計も並べ替えもしません。検索時は一致度を優先します。オフにすると既存の回数を保持したまま集計を停止し、既定の順序に戻ります。
+
 ### ブックマーク管理
 
 利用者が収集を開始した場合のみ、投稿本文、投稿者、リンク、日時、グループ、メディア情報とタスクの関連をアカウントの数値 ID ごとにローカルの IndexedDB に保存します。メディア URL の有効期間は 1 時間です。同じブラウザープロファイルの利用者は閲覧できます。ブラウザー同期、AI への送信、X の書き換えは行いません。**設定 → ブックマークとバックアップ**でアカウントごとに消去するか、拡張機能を削除してください。JSON は個人のブックマークを含む平文です。メディアは別にコピーしてください。出力済みのファイルは残ります。
@@ -519,6 +535,10 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 機能の変更に伴い本方針を更新する場合があります。改訂日は冒頭に記載します。お問い合わせは Chrome ウェブストアのサポートからお願いします。公開の場にパスワード、認証トークン、非公開ポストの内容を書き込まないでください。
 
 ## 한국어
+
+### 명령 팔레트
+
+사용 빈도순 정렬은 기본적으로 꺼져 있습니다. 켜면 정렬을 위해 명령 ID와 사용 횟수만 기기에 저장하며 같은 브라우저 프로필의 X 계정이 공유합니다. 비공개 창에서는 집계와 정렬을 건너뜁니다. 검색 시 일치도를 우선합니다. 끄면 기존 횟수를 보존하고 집계를 멈추며 기본 순서로 돌아갑니다.
 
 ### 북마크 보관함
 

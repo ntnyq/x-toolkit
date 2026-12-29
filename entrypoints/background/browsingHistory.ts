@@ -225,7 +225,8 @@ export async function handleHistory(
   }
 
   if (
-    request.type === 'visits-scope'
+    request.type === 'visits-pause'
+    || request.type === 'visits-scope'
     || request.type === 'visits-duplicates'
     || request.type === 'visits-activity'
     || 'event' in request
@@ -327,6 +328,26 @@ export async function handleHistory(
       await initializeReadPosts(viewerId, prefs.days)
 
       return updateActivity(viewerId, operation, prefs.days)
+    }
+
+    if (request.type === 'visits-pause') {
+      if (tab.viewerId !== request.viewerId || !sender.tab?.active) {
+        return false
+      }
+
+      // A page can only pause an already enabled account. Keep all other
+      // preferences and reject concurrent writes using the stored revision.
+      const prefs = await (await openHistory()).get('meta', tab.viewerId)
+
+      if (
+        !prefs?.enabled
+        || prefs.paused === request.paused
+        || !(await updateHistory({ ...prefs, paused: request.paused }))
+      ) {
+        return false
+      }
+
+      return announceChange(tab.viewerId)
     }
 
     if (request.type === 'visits-scope') {

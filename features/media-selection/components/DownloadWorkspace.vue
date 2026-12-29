@@ -78,6 +78,16 @@ watch(
     view.value = 'videos'
   },
 )
+
+defineExpose({
+  /**
+   * Select the requested workspace tab from a palette command.
+   * @param tab - Media list or download history.
+   */
+  showView(tab: 'videos' | 'history') {
+    view.value = tab
+  },
+})
 </script>
 
 <template>

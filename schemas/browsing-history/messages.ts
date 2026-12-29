@@ -46,6 +46,11 @@ export const HistoryRequestSchema = v.variant('type', [
     rows: v.pipe(v.array(FingerprintSchema), v.nonEmpty(), v.maxLength(100)),
   }),
   v.strictObject({ type: v.literal('visits-media'), event: VisitMediaSchema }),
+  v.strictObject({
+    type: v.literal('visits-pause'),
+    viewerId: PostIdSchema,
+    paused: v.boolean(),
+  }),
   v.strictObject({ type: v.literal('visits-scope'), viewerId: PostIdSchema }),
   v.strictObject({
     type: v.literal('visits-record'),

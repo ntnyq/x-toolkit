@@ -16,6 +16,7 @@ import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import AiSettings from '~/features/ai/AiSettings.vue'
 import BookmarkSettings from '~/features/bookmarks/BookmarkSettings.vue'
+import ShortcutSettings from '~/features/command-palette/ShortcutSettings.vue'
 import { parseNoteSource } from '~/features/notes/model'
 import NoteSettings from '~/features/notes/NoteSettings.vue'
 import {
@@ -165,6 +166,7 @@ function changeSection(value: unknown) {
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <CleanupSettings v-if="section.id === 'interface-cleanup'" />
         <ThemeSettings v-if="section.id === 'appearance'" />
+        <ShortcutSettings v-if="section.id === 'shortcuts'" />
         <ExtensionHelp v-if="section.id === 'help'" />
         <ExtensionAbout v-if="section.id === 'about'" />
       </div>

@@ -848,6 +848,47 @@ cleanup:
   trends: 趋势
   views: 查看次数
   whole: 整栏隐藏
+commandPalette:
+  card: 生成分享卡片
+  clean: 复制帖子链接
+  conflict: 该快捷键已被占用，请换一个组合键。
+  download: 下载当前帖子媒体
+  downloads: 查看下载记录
+  empty: 没有匹配的命令
+  enabled: 启用命令面板
+  features: 已启用的功能
+  frequency: 按使用频率排序
+  frequencyHint: 仅在本机记录各命令的使用次数。常用命令在组内优先显示，搜索时优先考虑匹配度。关闭后停止计数并恢复默认顺序。
+  fx: 复制 FXTwitter 链接
+  hideReplies: 重新折叠已过滤回复
+  hint: 按 Alt 加字母，或按 Alt + Shift 加字母或数字。Alt 与 D、E、F、O 或数字的组合已保留。
+  links: 快捷入口
+  markdown: 复制 Markdown 链接
+  media: 查看当前页面媒体
+  notes: 编辑账号备注
+  page: 当前页面
+  pauseCleanup: 暂停界面精简
+  pauseHistory: 暂停记录浏览历史
+  post: 当前帖子
+  read: 标记为已读
+  reader: 打开阅读模式
+  record: 触发快捷键
+  reset: 重置
+  resumeCleanup: 恢复界面精简
+  resumeHistory: 恢复记录浏览历史
+  run: 执行
+  search: 搜索命令…
+  select: 选择
+  settings: 扩展设置
+  shortcuts: 快捷键
+  showReplies: 显示已过滤回复
+  summary: AI 总结对话
+  text: 复制帖子正文
+  title: 命令面板
+  translate: AI 翻译帖子
+  unread: 标记为未读
+  unsupported: 不支持该组合键，请按上方说明录入。
+  vx: 复制 VXTwitter 链接
 common:
   bearerToken: X API Bearer 令牌
   cancel: 取消

@@ -24,6 +24,18 @@ Press `Alt + O` to open or close the floating panel. It combines media from post
 
 Files go to your browser's download folder by default. Enable **Choose a save location for each download** in extension settings to choose a folder each time.
 
+## Command palette {#command-palette}
+
+Press `Alt + K` on X to search the command palette. Change or disable the shortcut in Settings → Keyboard shortcuts. Press Alt with a letter, or Alt + Shift with a letter or digit. Alt + D, E, F, O and Alt + digits are reserved.
+
+On a post detail page, copy the main post’s text or link. Search for “copy” to choose Markdown, FXTwitter or VXTwitter. Depending on the post and your settings, you can open reader mode, create a share card, translate the post or summarize the conversation with AI, download the post’s media, mark it read or unread, and show or collapse filtered replies. You can also open download history and pause or resume interface cleanup and browsing history recording.
+
+Turn on frequency sorting in Keyboard shortcuts to put frequently used commands first within each group. Frequency sorting is off by default. When enabled, the extension stores only command IDs and usage counts locally for ranking, shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
+
+Open a profile to check visibility, edit a private note when signed in, or start an archive. Captured media and browsing history appear when available. History requires enabling it for the current account. Search for settings to jump to a section, or open bookmarks, help or the changelog.
+
+Use ↑ and ↓ to select, Enter to run and Esc to close. The shortcut skips text fields and IME composition. Chinese interfaces also accept full or abbreviated pinyin.
+
 ## Find a post you've viewed {#browsing-history}
 
 Browsing history is off by default. In **Settings → Browsing history**, enable it for the X account you want to use. New visits are stored in this browser, separately for each account.

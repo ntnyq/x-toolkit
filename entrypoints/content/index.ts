@@ -39,8 +39,10 @@ import { ContentRequestSchema } from '~/schemas/media/capture'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
 import { readField } from '~/utils/video/entities'
+import { extractPostIdFromUrl } from '~/utils/video/identity'
 import App from './App.vue'
 import { observeArticleControls } from './articleControls'
+import { resolveArticlePostId } from './articleMedia'
 import { observeBrowsingHistory } from './browsingHistory'
 import { createInterfaceCleanup } from './cleanup'
 import { observeDuplicates, observeTimelineIdentities } from './duplicates'
@@ -52,7 +54,7 @@ import { createReaderCache, observeReader } from './reader'
 import { observeReading } from './reading'
 import { observeReplies } from './replies'
 import { createDisposableShadowRootUi } from './shadowUi'
-import { observeShareMenu } from './shareMenu'
+import { observeShareMenu, readShareLinks } from './shareMenu'
 import type { ContentScriptContext } from '#imports'
 import type { Viewer } from '~/schemas/browsing-history/model'
 
@@ -383,6 +385,22 @@ export default defineContentScript({
       }
     }
 
+    /**
+     * Navigation identity updated even when history recording is disabled.
+     */
+    const viewerId = shallowRef<string>()
+    /**
+     * Account for which the history observer confirmed an enabled preference.
+     */
+    const historyViewerId = shallowRef<string>()
+    /**
+     * Recording state from the same verified history scope as the viewer.
+     */
+    const historyPaused = shallowRef<boolean>()
+    /**
+     * Invalidate open command targets even when both routes lack a profile.
+     */
+    const pageUrl = shallowRef(globalThis.location?.href)
     const route = shallowRef(
       extractProfileHandleFromUrl(globalThis.location?.href),
     )
@@ -589,6 +607,82 @@ export default defineContentScript({
     const reader = shallowRef<ReturnType<typeof observeReader>>()
     const replies = shallowRef<ReturnType<typeof observeReplies>>()
     const reading = shallowRef<ReturnType<typeof observeReading>>()
+
+    /**
+     * Resolve the route's outer article again on activation. A recycled
+     * timeline node, a reply or a quoted post must never become the target.
+     * @returns Confirmed detail actions, or nothing outside a post.
+     */
+    function getCurrentPost() {
+      const id = extractPostIdFromUrl(location.href)
+
+      if (
+        !id
+        || !/^\/(?:\w+|i\/web)\/status(?:es)?\/\d+\/?$/.test(location.pathname)
+      ) {
+        return
+      }
+
+      const article = [...document.querySelectorAll('article')].find(
+        node =>
+          !node.parentElement?.closest('article')
+          && !node.closest('[data-testid="DMDrawer"]')
+          && resolveArticlePostId(node, id) === id,
+      )
+
+      if (!article) {
+        return
+      }
+
+      const links = readShareLinks(article)
+
+      if (!links || extractPostIdFromUrl(links.clean) !== id) {
+        return
+      }
+
+      const text = reader.value?.findPost(article)?.text.trim()
+      const status = reading.value?.readByArticle.get(article)
+      const canRead = reader.value?.readable.get(article) === id
+      const canUseAI = assistant.canRead() && !!text
+
+      return {
+        links,
+        text,
+        media: pageMedia.snapshot.value.posts.find(
+          post => post.id === id && post.media.length,
+        ),
+        card: (event: Event) => sharing.openCard(article, id, event),
+        reader: canRead
+          ? (event: Event) => reader.value?.openPost(article, id, event)
+          : undefined,
+        assistant: canUseAI
+          ? (event: Event, mode: 'translate' | 'summary') =>
+              assistant.openAssistant(article, id, mode, event)
+          : undefined,
+        isRead: status,
+        async toggleRead(event: Event) {
+          await reading.value?.toggleRead(article, id, event)
+
+          if (reading.value?.hasError.value) {
+            throw new Error('Could not change read status')
+          }
+        },
+      }
+    }
+
+    // The modal temporarily sets aria-hidden on the page. Preserve reading
+    // controls during background scans without pausing media or viewer checks.
+    let isPaletteOpen = false
+    const readingPage: typeof pageMedia = {
+      ...pageMedia,
+      observe(callback) {
+        return pageMedia.observe(articles => {
+          if (!isPaletteOpen) {
+            callback(articles)
+          }
+        })
+      },
+    }
     const ui = await createDisposableShadowRootUi(ctx, {
       name: 'x-toolkit',
       position: 'inline',
@@ -629,6 +723,24 @@ export default defineContentScript({
               replies: replies.value,
               snapshot: pageMedia.snapshot.value,
               profile: route.value,
+              pageUrl: pageUrl.value,
+              getViewerId: () => viewer?.()?.viewerId,
+              viewerId: viewerId.value,
+              historyViewerId: historyViewerId.value,
+              historyPaused: historyPaused.value,
+              getCurrentPost,
+              /**
+               * Reconcile changes after the modal restores page accessibility.
+               * @param active - Whether the palette owns focus.
+               */
+              onPaletteChange(active) {
+                isPaletteOpen = active
+
+                if (!active) {
+                  pageMedia.scheduleScan()
+                }
+              },
+              cleanup: settings,
               isOpen: isOpen.value,
               selectedPostId: selection.value?.postId,
               completedMedia: selection.value?.completed,
@@ -712,12 +824,26 @@ export default defineContentScript({
       )
     })
 
-    viewer = observeBrowsingHistory(ctx, pageMedia, open, () => embeddedViewer)
+    viewer = observeBrowsingHistory(
+      ctx,
+      pageMedia,
+      open,
+      () => embeddedViewer,
+      {
+        onViewer(id) {
+          viewerId.value = id
+        },
+        onHistoryViewer(id, paused) {
+          historyPaused.value = paused
+          historyViewerId.value = id
+        },
+      },
+    )
 
     reader.value = scope.run(() =>
       observeReader(
         ctx,
-        pageMedia,
+        readingPage,
         cache,
         readingSettings,
         () => viewer?.()?.viewerId,
@@ -736,12 +862,12 @@ export default defineContentScript({
         ),
       )
       replies.value = scope.run(() =>
-        observeReplies(ctx, pageMedia, viewer, identities, readingSettings),
+        observeReplies(ctx, readingPage, viewer, identities, readingSettings),
       )
       reading.value = scope.run(() =>
         observeReading(
           ctx,
-          pageMedia,
+          readingPage,
           () => viewer()?.viewerId,
           readingSettings.preferences,
         ),
@@ -782,6 +908,7 @@ export default defineContentScript({
       }
 
       // Navigation API events precede the address bar update on same-document visits.
+      pageUrl.value = event.newUrl.href
       route.value = extractProfileHandleFromUrl(event.newUrl.href)
       selection.value = undefined
     })

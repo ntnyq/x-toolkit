@@ -83,6 +83,26 @@ const isTaskActive = (task: ArchiveTask) =>
   || task.counts.queued > 0
 
 /**
+ * Chromium can retain the injection URL after a same-document navigation.
+ * @param sender - Browser-provided tab and frame identity.
+ * @returns Current profile handle only for a same-origin X route.
+ */
+function resolveProfileRoute(sender: Sender) {
+  const route = sender.tab?.url ?? sender.url
+
+  if (
+    sender.tab?.id === undefined
+    || !isXUrl(sender.url)
+    || !isXUrl(route)
+    || new URL(sender.url).origin !== new URL(route).origin
+  ) {
+    return
+  }
+
+  return extractProfileHandleFromUrl(route)
+}
+
+/**
  * Checks whether the sending surface may issue this archive command.
  *
  * @param type - Requested command before payload validation.
@@ -110,11 +130,8 @@ export function isArchiveCommandAllowed(
     return false
   }
 
-  const page =
-    sender.tab?.id !== undefined && !!extractProfileHandleFromUrl(sender.url)
-
   if (type === 'open-archive') {
-    return page || sender.url === popupUrl
+    return sender.url === popupUrl || !!resolveProfileRoute(sender)
   }
 
   if (type === 'archive-detach') {
@@ -122,7 +139,7 @@ export function isArchiveCommandAllowed(
   }
 
   if (type === 'archive-capture-posts') {
-    return page
+    return !!resolveProfileRoute(sender)
   }
 
   return (
@@ -926,8 +943,7 @@ export function createArchiveManager(
       if (
         task.scan !== 'scanning'
         || task.source !== 'page'
-        || extractProfileHandleFromUrl(sender.url)
-          !== task.profile.author.toLowerCase()
+        || resolveProfileRoute(sender) !== task.profile.author.toLowerCase()
         || (await profileAt(owner))?.userId !== task.profile.userId
         || request.posts.some(post => post.userId !== task.profile.userId)
       ) {

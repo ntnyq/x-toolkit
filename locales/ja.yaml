@@ -848,6 +848,47 @@ cleanup:
   trends: トレンド
   views: 表示回数
   whole: 全体を非表示
+commandPalette:
+  card: 共有カードを作成
+  clean: ポストのリンクをコピー
+  conflict: 予約済みのキーです。別の組み合わせを選んでください。
+  download: このポストのメディアをダウンロード
+  downloads: ダウンロード履歴を表示
+  empty: 一致するコマンドはありません
+  enabled: コマンドパレットを有効にする
+  features: 有効な機能
+  frequency: 使用頻度順に並べる
+  frequencyHint: 使用回数を端末内に記録し、グループ内でよく使うコマンドを上に表示します。検索時は一致度を優先します。オフにすると集計を停止し、既定の順序に戻ります。
+  fx: FXTwitter リンクをコピー
+  hideReplies: フィルター済みの返信を再び折りたたむ
+  hint: Alt と英字、または Alt + Shift と英数字を押します。Alt と D、E、F、O、数字の組み合わせは予約済みです。
+  links: クイックリンク
+  markdown: Markdown リンクをコピー
+  media: ページのメディアを表示
+  notes: アカウントのメモを編集
+  page: 現在のページ
+  pauseCleanup: 画面の整理を一時停止
+  pauseHistory: 閲覧履歴の記録を一時停止
+  post: 現在のポスト
+  read: 既読にする
+  reader: リーダーモードを開く
+  record: 起動キー
+  reset: リセット
+  resumeCleanup: 画面の整理を再開
+  resumeHistory: 閲覧履歴の記録を再開
+  run: 実行
+  search: コマンドを検索…
+  select: 選択
+  settings: 拡張機能の設定
+  shortcuts: キーボードショートカット
+  showReplies: フィルター済みの返信を表示
+  summary: AI で会話を要約
+  text: ポストの本文をコピー
+  title: コマンドパレット
+  translate: AI でポストを翻訳
+  unread: 未読にする
+  unsupported: 未対応の組み合わせです。上の説明に従って入力してください。
+  vx: VXTwitter リンクをコピー
 common:
   bearerToken: X API ベアラートークン
   cancel: キャンセル

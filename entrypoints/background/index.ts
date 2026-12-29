@@ -21,6 +21,7 @@ import {
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
 import { NoteFrameRequestSchema } from '~/features/notes/frame'
+import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
 import {
   concurrencySetting,
   readDownloadPreferences,
@@ -109,7 +110,12 @@ const popupAndContentSchemas = {
   }),
   'open-settings': v.object({
     type: v.literal('open-settings'),
-    section: v.optional(v.literal('player')),
+    section: v.optional(
+      v.picklist([
+        ...PREFERENCE_SECTIONS.map(section => section.id),
+        'changelog',
+      ]),
+    ),
     force: ForceSchema,
   }),
   'open-hls-video-v1': OpenHlsVideoRequestSchema,
@@ -1074,9 +1080,12 @@ export default defineBackground(() => {
         }
 
         if (request.type === 'open-settings') {
-          if (request.section === 'player') {
+          if (request.section) {
             await browser.tabs.create({
-              url: `${browser.runtime.getURL('/options.html')}#player`,
+              url:
+                request.section === 'changelog'
+                  ? browser.runtime.getURL('/changelog.html')
+                  : `${browser.runtime.getURL('/options.html')}#${request.section}`,
             })
           } else {
             await browser.runtime.openOptionsPage()

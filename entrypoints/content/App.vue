@@ -13,6 +13,7 @@ import BookmarkButton from '~/features/bookmarks/BookmarkButton.vue'
 import BrowsingHistoryButton from '~/features/browsing-history/components/BrowsingHistoryButton.vue'
 import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
+import { useCommandPalette } from '~/features/command-palette/useCommandPalette'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import NoteButton from '~/features/notes/NoteButton.vue'
 import CardDialog from '~/features/post-card/CardDialog.vue'
@@ -22,6 +23,8 @@ import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
+import type { CommandContext } from '~/features/command-palette/commands'
+import type { useCleanupPreferences } from '~/features/preferences/composables/useCleanupPreferences'
 import type { ShareLinks } from '~/features/sharing/links'
 import type { PageMediaSnapshot } from '~/types/video'
 import type { CardSource } from './postCard'
@@ -49,6 +52,37 @@ interface Props {
    * Optional controls for the selected reading surfaces.
    */
   reading?: ReturnType<typeof observeReading>
+  /**
+   * Current location supplied by WXT navigation events.
+   */
+  pageUrl: string
+  /**
+   * Last account confirmed by the shared navigation observer.
+   */
+  viewerId?: string
+  /**
+   * Resolve the current signed-in account without accessing visit records.
+   */
+  getViewerId: () => string | undefined
+  /**
+   * Viewer with an enabled history preference on this route.
+   */
+  historyViewerId?: string
+  /**
+   * Whether the verified account has paused recording.
+   */
+  historyPaused?: boolean
+  /**
+   * Resolve the current detail post without retaining DOM nodes across routes.
+   */
+  getCurrentPost: () => CommandContext['post']
+  /**
+   * Shared cleanup state and writer from the content script.
+   */
+  cleanup: ReturnType<typeof useCleanupPreferences>
+  /**
+   * Public profile handle on supported routes.
+   */
   profile?: string
   /**
    * Videos associated with posts on the current page.
@@ -82,6 +116,10 @@ const emit = defineEmits<{
    */
   closeShare: []
   /**
+   * Suspend reading scans while the modal hides the timeline from assistive technology.
+   */
+  paletteChange: [open: boolean]
+  /**
    * Requests that the floating download panel be opened.
    */
   open: []
@@ -113,6 +151,10 @@ const { themeStyle } = useTheme()
  */
 const surfaceRef = useTemplateRef('surfaceRef')
 /**
+ * Select the requested tab after mounting or reopening the floating panel.
+ */
+const workspaceRef = useTemplateRef('workspaceRef')
+/**
  * Close action that receives focus when the user opens the panel.
  */
 const closeButtonRef = useTemplateRef('closeButtonRef')
@@ -136,6 +178,85 @@ const settingsError = shallowRef('')
 const panelId = useId()
 
 provideOverlayTarget(overlayRef)
+
+/**
+ * Share keyboard ownership with the reader and active post dialogs.
+ */
+const { isPaletteOpen, closePalette, releaseFocus } = useCommandPalette({
+  getPageUrl: () => props.pageUrl,
+  isBlocked() {
+    return !!(
+      props.shareLinks
+      || props.reader?.selected.value
+      || props.replies?.selection.value
+    )
+  },
+})
+
+/**
+ * Defer command UI setup until the first invocation.
+ */
+const CommandPalette = defineAsyncComponent(
+  () => import('~/features/command-palette/CommandPalette.vue'),
+)
+
+/**
+ * Recheck the signed-in identity when selecting an account-specific command.
+ * @returns Only actions allowed by the active page and account.
+ */
+function getCommandContext(): CommandContext {
+  // Track the observed ID even when opening the palette before sign-in.
+  const viewerId = props.viewerId
+  const hasViewer = !!viewerId && viewerId === props.getViewerId()
+
+  const { cleanup, replies } = props
+  const hasHistory = hasViewer && viewerId === props.historyViewerId
+  const isConfigured = Object.entries(cleanup.preferences.value).some(
+    ([key, value]) => key !== 'enabled' && value,
+  )
+
+  return {
+    post: props.getCurrentPost(),
+    releaseFocus,
+    historyViewer: hasHistory ? viewerId : undefined,
+    historyPaused: props.historyPaused,
+    replies: replies?.count.value
+      ? {
+          count: replies.count.value,
+          revealed: replies.isRevealed.value,
+          toggle: replies.toggle,
+        }
+      : undefined,
+    cleanup: isConfigured
+      ? {
+          enabled: cleanup.preferences.value.enabled,
+          async toggle() {
+            await cleanup.save(['enabled', !cleanup.preferences.value.enabled])
+
+            if (cleanup.hasError.value) {
+              throw new Error('Could not update cleanup')
+            }
+          },
+        }
+      : undefined,
+    profile: props.profile,
+    canEditNote: hasViewer,
+    hasHistory,
+    count: props.snapshot.posts.reduce(
+      (total, post) => total + post.media.length,
+      0,
+    ),
+    openMedia(view = 'videos') {
+      releaseFocus()
+      emit('open')
+      nextTick(() => workspaceRef.value?.showView(view))
+    },
+  }
+}
+
+watch(isPaletteOpen, open => {
+  emit('paletteChange', open)
+})
 
 // Include the launcher and portalled menus in the same outside-click boundary.
 onClickOutside(surfaceRef, () => {
@@ -186,6 +307,11 @@ watch(
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
+    <CommandPalette
+      @close="closePalette"
+      v-if="isPaletteOpen"
+      :get-context="getCommandContext"
+    />
     <CardDialog
       @close="emit('closeShare')"
       v-if="shareLinks?.card"
@@ -303,6 +429,7 @@ watch(
         <DownloadWorkspace
           @refresh="emit('refresh')"
           @show-all="emit('showAll')"
+          ref="workspaceRef"
           :key="
             completedMedia
               ? `${selectedPostId}:${completedMedia.join(',')}`

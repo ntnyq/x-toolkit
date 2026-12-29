@@ -188,6 +188,31 @@ test('limits each history operation to its extension surface and verifies the si
       timeline,
     ),
   ).toBe(false)
+  expect(
+    await handleHistory(
+      { type: 'visits-pause', viewerId: '72', paused: false },
+      content,
+    ),
+  ).toBe(true)
+  const pause = { type: 'visits-pause', viewerId: '72', paused: true }
+
+  for (const sender of [
+    options,
+    timeline,
+    { ...content, tab: { id: 2, active: false } },
+    { ...content, frameId: 1 },
+  ]) {
+    expect(await handleHistory(pause, sender)).toBe(false)
+  }
+
+  expect(await handleHistory({ ...pause, viewerId: '73' }, content)).toBe(false)
+  expect(await handleHistory({ ...pause, enabled: false }, content)).toBe(false)
+  expect(await handleHistory(pause, content)).toBe(true)
+  expect(await handleHistory(pause, content)).toBe(false)
+  expect(
+    await handleHistory({ type: 'visits-scope', viewerId: '72' }, content),
+  ).toMatchObject({ ...enabled, paused: true, revision: 4 })
+  expect(await handleHistory({ ...pause, paused: false }, content)).toBe(true)
 })
 
 test('verifies a replay open against the live tab after same-document navigation', async () => {

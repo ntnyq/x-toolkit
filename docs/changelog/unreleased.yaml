@@ -186,6 +186,46 @@ changes:
       - package.json
       - wxt.config.ts
     commits: []
+  - id: content-command-palette
+    type: changelog.feature
+    messages:
+      en: Press Alt + K on X to search page actions, enabled features and settings. Customize or disable the shortcut in Settings → Keyboard shortcuts. Chinese interfaces also support full and abbreviated pinyin. The panel is up to 640 px wide and the results list up to 560 px tall.
+      zh_CN: 在 X 页面按 Alt + K 打开命令面板，搜索当前页面操作、已启用的功能和设置分区。支持全拼、首字母和混合拼音，可在「设置 → 快捷键」修改或禁用快捷键。面板最宽 640 像素，列表最高 560 像素。
+      zh_TW: 在 X 頁面按 Alt + K 開啟命令面板，搜尋目前頁面的操作、已啟用的功能和設定項目。支援全拼、首字母和混合拼音，可在「設定 → 快速鍵」修改或停用快速鍵。面板最寬 640 像素，清單最高 560 像素。
+      ja: X で Alt + K を押すと、現在のページの操作、有効な機能、設定項目を検索できます。「設定 → キーボードショートカット」でキーを変更または無効化できます。中国語表示ではピンインや頭文字でも検索できます。パネルの幅は最大 640 px、一覧の高さは最大 560 px です。
+      ko: X에서 Alt + K를 눌러 현재 페이지의 작업, 사용 중인 기능과 설정 항목을 검색하세요. 설정 → 단축키에서 키를 변경하거나 끌 수 있습니다. 중국어 화면에서는 병음과 첫 글자로도 검색할 수 있습니다. 패널 너비는 최대 640px이며 목록 높이는 최대 560px입니다.
+    paths:
+      - entrypoints/content/App.vue
+      - features/command-palette/CommandPalette.vue
+      - features/command-palette/ShortcutSettings.vue
+      - features/command-palette/commands.ts
+    commits: []
+  - id: command-palette-actions
+    type: changelog.improvement
+    messages:
+      en: Copy post text or links, read, share, translate, summarize, download media and change read status from the command palette. Show filtered replies, open download history or pause cleanup and browsing history. Enable frequency sorting in Keyboard shortcuts to put frequently used commands first within each group.
+      zh_CN: 命令面板支持复制主帖正文和链接、阅读、制作分享卡片、AI 翻译与总结、下载媒体和切换已读状态。还可显示或折叠已过滤回复、查看下载记录、暂停或恢复界面精简与浏览历史记录。在「快捷键」中可开启按使用频率排序，优先显示各组常用命令。
+      zh_TW: 命令面板支援複製主貼文內文和連結、閱讀、製作分享卡片、AI 翻譯與摘要、下載媒體和切換已讀狀態。還可顯示或摺疊已過濾的回覆、查看下載紀錄、暫停或恢復介面精簡與瀏覽紀錄的儲存。在「快速鍵」中可開啟依使用頻率排序，優先顯示各群組常用命令。
+      ja: コマンドパレットで本文やリンクのコピー、閲覧、共有カードの作成、AI 翻訳と要約、メディアのダウンロード、既読の切り替えができます。返信の表示と折りたたみ、ダウンロード履歴の表示、画面の整理や閲覧履歴の記録の一時停止と再開にも対応。「キーボードショートカット」でグループ内の使用頻度順を有効にできます。
+      ko: 명령 팔레트에서 게시물 본문과 링크 복사, 읽기, 공유 카드 만들기, AI 번역과 요약, 미디어 다운로드, 읽음 상태 변경을 할 수 있습니다. 필터링된 답글을 표시하거나 접고 다운로드 기록을 확인하며 화면 정리와 방문 기록 저장을 일시 중지하거나 재개할 수 있습니다. 단축키에서 그룹별 사용 빈도순 정렬을 켤 수 있습니다.
+    paths:
+      - features/command-palette/commands.ts
+      - features/command-palette/ShortcutSettings.vue
+      - features/command-palette/useFrequency.ts
+      - entrypoints/content/index.ts
+    commits: []
+  - id: archive-profile-navigation
+    type: changelog.fix
+    messages:
+      en: Fixed a problem that could prevent profile archives from collecting posts after navigating to a profile without reloading X.
+      zh_CN: 修复在 X 站内跳转到个人主页后，主页归档可能无法收集帖子的问题。
+      zh_TW: 修正在 X 站內切換至個人頁面後，封存功能可能無法收集貼文的問題。
+      ja: X 内でプロフィールに移動した後、ページを再読み込みしないとアーカイブにポストを収集できない場合がある問題を修正しました。
+      ko: X에서 페이지를 새로고침하지 않고 프로필로 이동하면 보관할 게시물을 수집하지 못하는 문제를 수정했습니다.
+    paths:
+      - features/archive/utils/archiveManager.ts
+      - tests/archive/manager.test.ts
+    commits: []
   - id: ai-reply-context-and-drafts
     type: changelog.improvement
     messages:

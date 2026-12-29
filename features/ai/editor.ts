@@ -14,7 +14,7 @@ import { extractPostIdFromUrl } from '~/utils/video/identity'
 import Assistant from './Assistant.vue'
 import { label } from './client'
 import { isTextArea, readDraft } from './draft'
-import { resolveSettings } from './model'
+import { getModels, resolveSettings } from './model'
 import type { ContentScriptContext } from '#imports'
 import type { ReaderPost } from '~/features/reader/posts'
 import type { Post, Settings } from './model'
@@ -546,7 +546,7 @@ export function observeEditors(
     article: Element,
     id: string | undefined,
     mode: 'translate' | 'summary',
-    event: MouseEvent,
+    event: Pick<Event, 'isTrusted'>,
   ) {
     const config = settings.value
 
@@ -918,5 +918,16 @@ export function observeEditors(
   return {
     openAssistant,
     enabled,
+    /**
+     * Only offer commands with a usable model on public routes.
+     * @returns Whether a reading session can select a model.
+     */
+    canRead() {
+      return (
+        enabled.value
+        && !isPrivatePage()
+        && !!getModels(settings.value?.providers ?? []).length
+      )
+    },
   }
 }

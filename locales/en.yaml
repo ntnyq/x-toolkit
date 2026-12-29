@@ -848,6 +848,47 @@ cleanup:
   trends: Trends
   views: View count
   whole: Entire sidebar
+commandPalette:
+  card: Create share card
+  clean: Copy post link
+  conflict: This shortcut is reserved. Choose another combination.
+  download: Download media from this post
+  downloads: View download history
+  empty: No matching commands
+  enabled: Enable command palette
+  features: Enabled features
+  frequency: Sort by usage frequency
+  frequencyHint: Count command uses locally and show frequent commands first within each group. Search relevance takes priority. Turning this off stops counting and restores the default order.
+  fx: Copy FXTwitter link
+  hideReplies: Collapse filtered replies again
+  hint: Press Alt with a letter, or Alt + Shift with a letter or digit. Alt + D, E, F, O and Alt + digits are reserved.
+  links: Quick links
+  markdown: Copy Markdown link
+  media: View page media
+  notes: Edit account note
+  page: Current page
+  pauseCleanup: Pause interface cleanup
+  pauseHistory: Pause browsing history recording
+  post: Current post
+  read: Mark as read
+  reader: Open reader mode
+  record: Activation shortcut
+  reset: Reset
+  resumeCleanup: Resume interface cleanup
+  resumeHistory: Resume browsing history recording
+  run: Run
+  search: Search commands…
+  select: Select
+  settings: Extension settings
+  shortcuts: Keyboard shortcuts
+  showReplies: Show filtered replies
+  summary: Summarize conversation with AI
+  text: Copy post text
+  title: Command palette
+  translate: Translate post with AI
+  unread: Mark as unread
+  unsupported: Unsupported combination. Use one of the formats above.
+  vx: Copy VXTwitter link
 common:
   bearerToken: X API Bearer Token
   cancel: Cancel

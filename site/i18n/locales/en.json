@@ -68,7 +68,7 @@
     },
     "download": {
       "label": "Getting started",
-      "text": "Reload X after installation. Click Download on a post or press Alt + O to choose media and quality. If the action bar is missing, open the toolbox icon. Use ⋯ on the bar or Settings → Post action bar to reorder actions or enable Toolbox icon only.",
+      "text": "Reload X after installation. Click Download on a post or press Alt + O to choose media and quality. If the action bar is missing, open the toolbox icon. Use ⋯ on the bar or Settings → Post action bar to reorder actions or enable Toolbox icon only. Press Alt + K on X to search the command palette. Change or disable the shortcut in Settings → Keyboard shortcuts. Copy text or links and run actions on the main post. Turn on frequency sorting in Keyboard shortcuts to put frequently used commands first within each group.",
       "title": "How do I download my first file?"
     },
     "player": {

@@ -100,6 +100,9 @@ export function canTrackReading(article: Element) {
  * @param page - Current media snapshot and article subscription.
  * @param open - Opens the selected post with verified media exclusions.
  * @param getEmbeddedViewer - Initial account used until a live viewer message arrives.
+ * @param listeners - Account updates shared with the command palette.
+ * @param listeners.onViewer - Live navigation identity, independent of history opt-in.
+ * @param listeners.onHistoryViewer - Account with enabled history, including paused recording.
  * @returns Current viewer lookup shared with the player lifecycle when available.
  */
 export function observeBrowsingHistory(
@@ -107,6 +110,10 @@ export function observeBrowsingHistory(
   page: ReturnType<typeof createPageMedia>,
   open: (id: string, completed: number[]) => void,
   getEmbeddedViewer?: () => Viewer | undefined,
+  listeners?: {
+    onViewer: (id?: string) => void
+    onHistoryViewer: (id?: string, paused?: boolean) => void
+  },
 ) {
   if (browser.extension?.inIncognitoContext || window.top !== window.self) {
     return
@@ -401,6 +408,8 @@ export function observeBrowsingHistory(
 
   function sync(force = false) {
     const current = viewer()
+
+    listeners?.onViewer(current?.viewerId)
     const key = current && getSource(location.href) ? current.viewerId : ''
 
     if (key && viewerRetries.size) {
@@ -420,6 +429,7 @@ export function observeBrowsingHistory(
     binding = key
     const version = ++generation
 
+    listeners?.onHistoryViewer()
     prefs = undefined
     const recorded =
       previous === key
@@ -442,8 +452,13 @@ export function observeBrowsingHistory(
           || generation !== version
           || viewer()?.viewerId !== key
           || !value?.enabled
-          || value.paused
         ) {
+          return
+        }
+
+        listeners?.onHistoryViewer(key, value.paused)
+
+        if (value.paused) {
           return
         }
 
@@ -614,6 +629,7 @@ export function observeBrowsingHistory(
   ctx.addEventListener(document, 'visibilitychange', () => refresh())
   ctx.addEventListener(window, 'wxt:locationchange', () => {
     stop()
+    listeners?.onHistoryViewer()
     binding = ''
     route = location.href
     suppressed.clear()

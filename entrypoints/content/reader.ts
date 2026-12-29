@@ -294,7 +294,7 @@ export function observeReader(
   function openPost(
     node: Element,
     id: string,
-    event: MouseEvent,
+    event: Pick<Event, 'isTrusted'>,
     menu?: HTMLButtonElement,
   ) {
     if (
@@ -569,6 +569,7 @@ export function observeReader(
 
   return {
     readable,
+    findPost,
     openPost,
     rows,
     selected,

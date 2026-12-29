@@ -29,7 +29,12 @@ const { browser } = vi.hoisted(() => ({
       id: 'test',
       getURL: (path: string) => `chrome-extension://test${path}`,
     },
-    tabs: { get: vi.fn(), sendMessage: vi.fn(), update: vi.fn() },
+    tabs: {
+      create: vi.fn(),
+      get: vi.fn(),
+      sendMessage: vi.fn(),
+      update: vi.fn(),
+    },
     windows: { update: vi.fn() },
     downloads: { search: vi.fn() },
     storage: {
@@ -617,4 +622,73 @@ test('session pressure evicts optional retries before refusing active media', as
   )
   expect(batch.every(row => row.item.status === 'waiting')).toBe(true)
   await releaseSessionSources(batch.map(row => row.item))
+})
+
+test('accepts current same-origin profile routes after SPA navigation', () => {
+  const context = { extensionId: 'test', archiveUrl: archive, popupUrl: popup }
+  const sender = {
+    ...page,
+    url: 'https://x.com/home',
+    tab: { id: 2, url: page.url },
+  }
+
+  expect(isArchiveCommandAllowed('open-archive', sender, context)).toBe(true)
+
+  for (const url of [
+    'https://twitter.com/person',
+    'https://x.com/home',
+    'https://example.com/person',
+  ]) {
+    expect(
+      isArchiveCommandAllowed(
+        'open-archive',
+        { ...sender, tab: { id: 2, url } },
+        context,
+      ),
+    ).toBe(false)
+  }
+})
+
+test('opens, binds and captures only the current profile after same-origin navigation', async () => {
+  const sender = {
+    ...page,
+    url: 'https://x.com/home',
+    tab: { id: 2, url: page.url },
+  }
+
+  browser.tabs.create.mockResolvedValueOnce(owner.tab)
+  browser.tabs.get.mockResolvedValue(sender.tab)
+  browser.tabs.sendMessage.mockImplementation(async (_, message) =>
+    message.type === 'get-profile' ? profile : true,
+  )
+  const manager = setupManager()
+
+  expect(
+    await manager.handleArchiveMessage({ type: 'open-archive' }, sender),
+  ).toMatchObject({ ok: true })
+  const created = await manager.handleArchiveMessage(request, owner)
+
+  if (!('task' in created) || !created.task) {
+    throw new Error('create failed')
+  }
+
+  const { id, run } = created.task
+  const capture = { type: 'archive-capture-posts', id, run, posts: [post] }
+
+  for (const url of [
+    'https://x.com/home',
+    'https://twitter.com/example',
+    'https://x.com/another',
+  ]) {
+    expect(
+      await manager.handleArchiveMessage(capture, {
+        ...sender,
+        tab: { id: 2, url },
+      }),
+    ).toMatchObject({ ok: false })
+  }
+
+  expect(await manager.handleArchiveMessage(capture, sender)).toMatchObject({
+    ok: true,
+  })
 })
