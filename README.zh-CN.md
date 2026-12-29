@@ -34,7 +34,7 @@
 
 ## ✨ 功能
 
-- 💬 **[AI 回复助手](https://x-toolkit-docs.ntnyq.dev/zh/guide/ai)** — 用熟悉的语言起草回复，预览符合原帖语言习惯的表达。从帖子菜单翻译原帖或总结对话。
+- 💬 **[AI 回复助手](https://x-toolkit-docs.ntnyq.dev/zh/guide/ai)** — 用熟悉的语言起草回复，预览符合原帖语言习惯的表达。从帖子操作栏或帖子菜单翻译原帖或总结对话。
 - 🕘 **浏览历史** — 按 X 账号单独开启，在本机检索看过的帖子、查看下载进度并选择剩余媒体。
 - 🖼️ **原图下载** — 保存帖子原图、文章配图和视频封面。
 - 🎬 **画质与格式** — 比较 MP4 和 HLS 的分辨率与码率，将动图保存为 GIF 或 MP4。
@@ -46,12 +46,12 @@
 - 👥 **[关注关系](https://x-toolkit-docs.ntnyq.dev/zh/guide/relationships)** — 在帖子、引用帖、用户列表和悬停资料卡中查看关注关系和粉丝数。支持按关注关系筛选用户列表。完整同步关注名单后，可筛选和排序名单，批量管理白名单，查看关系变化，并导出 CSV 或 JSON。可核对名单后批量取关未回关用户，每次最多 10 人。未回关名单支持按回关历史筛选。
 - 🔖 **[书签库](https://x-toolkit-docs.ntnyq.dev/zh/guide/bookmarks)** — 检索 X 书签并批量分组，导出 JSON 备份，单独下载媒体。
 - 📝 **[私人备注](https://x-toolkit-docs.ntnyq.dev/zh/guide/notes)** — 在时间线、个人主页和用户悬停卡片中查看和编辑账号身份、关注原因和自定义分组。
-- 🔗 **[分享帖子链接](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#share-links)** — 从帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown、FXTwitter 或 VXTwitter 链接。
-- 📷 **[帖子截图](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#post-card)** — 将单帖或已加载的串帖生成分享卡片，复制当前图片或下载 PNG、整组 ZIP。
-- 📖 **[浏览与阅读](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading)** — 全屏阅读长帖和串帖，标记已读帖子，在首页和列表折叠重复内容，在帖子详情页按关键词过滤回复。
+- 🔗 **[分享帖子链接](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#share-links)** — 从帖子操作栏、帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown、FXTwitter 或 VXTwitter 链接。
+- 📷 **[分享卡片](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#post-card)** — 从帖子操作栏打开编辑器，将单帖或已加载的串帖生成分享卡片，复制当前图片或下载 PNG、整组 ZIP。
+- 📖 **[浏览与阅读](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading)** — 全屏阅读长帖和串帖，通过操作栏切换已读和未读状态，在首页和列表折叠重复内容，在帖子详情页按关键词过滤回复。
 - 🎛️ **[视频播放器](https://x-toolkit-docs.ntnyq.dev/zh/guide/player)** — 从上次观看位置续播，设置默认倍速，记住音量和静音状态。用快捷键切换画中画、截图或下载当前视频。
 - 🧹 **[界面精简](https://x-toolkit-docs.ntnyq.dev/zh/guide/cleanup)** — 预览精简效果，按需隐藏带标记的推广内容、推荐内容、侧栏模块、左侧导航入口、「更多」菜单项和帖子按钮。暂停精简时保留已有选择。可临时显示广告 5 分钟，按广告类型和识别依据查看本地统计。可对比接口和页面标记的命中次数，查看时间线条目和疑似广告字段的统计。可开启观察模式，保留广告并单独统计命中次数。可按时间线接口查看投放参数，搜索和分页查看诊断明细，复制嵌套字段路径。
-- 🎨 **个性设置** — 自定义文件名模板、主题颜色和下载按钮位置，支持[通过拖动或方向键调整设置侧栏顺序](https://x-toolkit-docs.ntnyq.dev/zh/themes#设置侧栏)。
+- 🎨 **个性设置** — 自定义文件名模板、主题颜色和下载按钮位置，在[设置 → 帖子操作栏](https://x-toolkit-docs.ntnyq.dev/zh/guide/downloads#post-actions)中调整操作顺序、设为仅在更多菜单显示或仅显示工具箱图标，也可[通过拖动或方向键调整设置侧栏顺序](https://x-toolkit-docs.ntnyq.dev/zh/themes#设置侧栏)。
 
 ## 📸 界面截图
 

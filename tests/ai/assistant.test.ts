@@ -321,3 +321,81 @@ test('local model annotations can arrive separately or as lists without losing v
     parseCandidates('{"text":"One"}\n{"text":"Two"}\n{"text":"Two"}'),
   ).toHaveLength(2)
 })
+
+test('summary follows modern reply chains from either end without mixing quotes or other conversations', () => {
+  const { document } = parseHTML(
+    '<html><body><article><a href="https://x.com/a/status/1"><time></time></a></article></body></html>',
+  )
+
+  vi.stubGlobal('document', document)
+  vi.stubGlobal('location', new URL('https://x.com/a/status/1'))
+  const article = document.querySelector('article')!
+  const posts = new Map(
+    [
+      ['10', '2'],
+      ['2', '1'],
+      ['1'],
+      ['3', '99'],
+      ['4', '5'],
+      ['5', '4'],
+      ['6', '1', '88'],
+      ['7', undefined, '1'],
+      ['8', undefined, '1'],
+    ].map(([id, parent, conversation]) => {
+      const post = readReaderPost({
+        rest_id: id,
+        details: { full_text: id },
+        reply_to_results: { rest_id: parent },
+        legacy: {
+          conversation_id_str: conversation,
+          quoted_status_id_str: id === '1' ? '8' : undefined,
+        },
+      })!
+
+      return [post.id, post]
+    }),
+  )
+
+  expect(readContext(article, posts).thread.map(post => post.id)).toEqual([
+    '2',
+    '7',
+    '10',
+  ])
+  article.querySelector('a')!.href = 'https://x.com/a/status/10'
+  expect(readContext(article, posts).thread.map(post => post.id)).toEqual([
+    '1',
+    '2',
+    '7',
+    '8',
+  ])
+  article.querySelector('a')!.href = 'https://x.com/a/status/4'
+  expect(readContext(article, posts).thread).toEqual([])
+})
+
+test('summary limits a reverse-ordered reply chain to the latest 40 related posts', () => {
+  const { document } = parseHTML(
+    '<html><body><article><a href="https://x.com/a/status/1"><time></time></a></article></body></html>',
+  )
+
+  vi.stubGlobal('document', document)
+  vi.stubGlobal('location', new URL('https://x.com/a/status/1'))
+  const posts = new Map(
+    Array.from({ length: 43 }, (_, index) => {
+      const id = String(43 - index)
+      const post = readReaderPost({
+        rest_id: id,
+        details: { full_text: id },
+        reply_to_results: {
+          rest_id: index === 42 ? undefined : String(42 - index),
+        },
+      })!
+
+      return [id, post] as const
+    }),
+  )
+  const { thread } = readContext(document.querySelector('article')!, posts)
+
+  expect(thread.map(post => post.id)).toEqual(
+    Array.from({ length: 40 }, (_, index) => String(index + 4)),
+  )
+})

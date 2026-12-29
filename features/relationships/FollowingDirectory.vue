@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -432,7 +433,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
       <span v-if="isHistoryView"
         >{{ i18n.t('relationships.changes') }} · {{ matches.length }}</span
       >
-      <label
+      <Label
         v-else
         class="flex items-center gap-2 text-xs"
       >
@@ -442,7 +443,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
           :model-value="selectionState"
         />
         {{ i18n.t('relationships.selectMatches', [String(matches.length)]) }}
-      </label>
+      </Label>
       <span
         v-if="view === 'outgoing'"
         :class="

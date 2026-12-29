@@ -1,6 +1,11 @@
 import { expect, test, vi } from 'vitest'
+import { browser } from '#imports'
 import { createProvider, createSettings } from '~/features/ai/model'
-import { registerAiService } from '~/features/ai/service'
+import {
+  readOutput,
+  registerAiService,
+  updateAiHistory,
+} from '~/features/ai/service'
 
 const { connect, store, permission } = vi.hoisted(() => ({
   connect: vi.fn(),
@@ -20,6 +25,11 @@ vi.mock('#imports', () => ({
       local: {
         async get(keys: string | string[]) {
           return Object.fromEntries([keys].flat().map(k => [k, store.get(k)]))
+        },
+        async remove(keys: string[]) {
+          for (const key of keys) {
+            store.delete(key)
+          }
         },
         async set(values: Record<string, unknown>) {
           for (const [key, value] of Object.entries(values)) {
@@ -240,3 +250,54 @@ test('local Qwen keeps the short generation budget for answers and requests toke
     JSON.parse(String(remote.fetch.mock.calls[0]![1].body)),
   ).not.toHaveProperty('reasoning_effort')
 })
+
+test('clearing usage waits for a pending counter write and drops stale languages', async () => {
+  const { run } = setup()
+
+  await updateAiHistory('fr')
+  let reset: Promise<void> | undefined
+  const original = browser.storage.local.set
+
+  vi.spyOn(browser.storage.local, 'set').mockImplementationOnce(
+    async values => {
+      reset = updateAiHistory()
+      await original(values)
+    },
+  )
+  await run()
+  expect(reset).toBeDefined()
+  await reset
+  await updateAiHistory('ja')
+  expect(store.has('aiUsage')).toBe(false)
+  expect(store.get('aiRecent')).toEqual(['ja'])
+})
+
+test('non-streaming JSON stops at the byte budget and cancels the reader', async () => {
+  const cancel = vi.fn()
+  const response = new Response(
+    new ReadableStream({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(1024 * 1024))
+      },
+      cancel,
+    }),
+  )
+
+  await expect(readOutput(response, vi.fn())).rejects.toThrow(
+    'responseTooLarge',
+  )
+  expect(cancel).toHaveBeenCalledOnce()
+})
+
+test.each([200, 403])(
+  'model catalog status %i rejects excessive response lengths',
+  async status => {
+    const { run, fetch, send } = setup(0, 'chrome-extension://ext/options.html')
+
+    fetch.mockResolvedValueOnce(
+      new Response('{}', { status, headers: { 'content-length': '5000000' } }),
+    )
+    await run(false, 'models')
+    expect(send).toHaveBeenLastCalledWith({ error: 'responseTooLarge' })
+  },
+)

@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { ref } from 'vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
 import {
@@ -134,10 +135,10 @@ function handleEnter(event: KeyboardEvent) {
       >
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <label class="me-auto flex items-center gap-2"
+      <Label class="me-auto flex items-center gap-2"
         ><Switch v-model="isCaseSensitive" />{{
           i18n.t('keywords.sensitive')
-        }}</label
+        }}</Label
       >
       <Button
         @click="emit('done')"

@@ -536,11 +536,11 @@ watch(
             </SelectContent></Select
           >
         </div>
-        <label
+        <Label
           v-if="mode === 'cleanup' && field === 'entries' && period === 'all'"
           class="flex items-center justify-between gap-2"
           >{{ t('reading.clearRead') }}<Switch v-model="clearMarks"
-        /></label>
+        /></Label>
         <p v-if="mode === 'retention' || (mode === 'enable' && range.to)">
           {{ t('browsingHistory.days', [draft.days]) }} · {{ t('archive.to') }}
           {{ range.to }}

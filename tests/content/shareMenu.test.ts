@@ -86,7 +86,7 @@ function setup() {
   const { ctx, invalidate, events } = createContentScriptContext()
   const listen = vi.spyOn(ctx, 'addEventListener')
   let scan = () => {}
-  const selected = observeShareMenu(ctx, {
+  const { selected, openCard, shareLink } = observeShareMenu(ctx, {
     observe(callback) {
       scan = () => callback([])
 
@@ -123,6 +123,8 @@ function setup() {
     open,
     scan,
     addMenu,
+    openCard,
+    shareLink,
     invalidate,
     events,
     selected,
@@ -358,4 +360,55 @@ test('reads embedded quotes without reader data and removes only the captured qu
     'See https://t.co/Other',
   )
   expect(cached('https://t.co/Other').text).toBe('https://t.co/Other')
+})
+
+test('the bar creates a text card only for the original connected post on a trusted click', () => {
+  const { document, openCard, selected } = setup()
+  const article = document.querySelector('article')!
+
+  article.insertAdjacentHTML(
+    'beforeend',
+    '<div data-testid="tweetText">Text only</div>',
+  )
+  const trusted = { isTrusted: true }
+
+  openCard(article, '123', { isTrusted: false })
+  expect(selected.value).toBeUndefined()
+  openCard(article, '321', trusted)
+  expect(selected.value).toBeUndefined()
+  openCard(article, '123', trusted)
+  expect(selected.value?.card?.current).toMatchObject({
+    id: '123',
+    text: 'Text only',
+    author: 'owner',
+  })
+  selected.value = undefined
+  article.remove()
+  openCard(article, '123', trusted)
+  expect(selected.value).toBeUndefined()
+})
+
+test('copies the requested format for trusted activations and falls back to the chooser', async () => {
+  const { document, shareLink, selected, invalidate } = setup()
+  const article = document.querySelector('article')!
+  const writeText = vi.fn()
+
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const event = { isTrusted: true }
+
+  await shareLink(article, '123', { isTrusted: false }, 'clean')
+  await shareLink(article, '124', event, 'clean')
+  expect(writeText).not.toHaveBeenCalled()
+  expect(await shareLink(article, '123', event, 'fx')).toBe(true)
+  expect(writeText).toHaveBeenCalledWith(
+    'https://fxtwitter.com/owner/status/123',
+  )
+  expect(selected.value).toBeUndefined()
+  await shareLink(article, '123', event)
+  expect(selected.value).toEqual(buildShareLinks('123', 'owner'))
+  selected.value = undefined
+  writeText.mockRejectedValueOnce(new Error('denied'))
+  await shareLink(article, '123', event, 'clean')
+  expect(selected.value).toEqual(buildShareLinks('123', 'owner'))
+  invalidate()
 })

@@ -56,7 +56,7 @@ export function useQuickDownload({
    * Applies the toolbar preference before inspecting any selected HLS sources.
    *
    * @param mode - Submit a single inline action or a toolbar batch.
-   * @param priority - Double-click selection, unrestricted for legacy inline actions.
+   * @param priority - Double-click selection, unrestricted for the post bar.
    */
   async function submitQuickDownload(
     mode: 'single' | 'batch',
@@ -94,7 +94,7 @@ export function useQuickDownload({
       }
 
       if (requests[0] && (mode === 'batch' || requests.length === 1)) {
-        await submit(mode === 'single' ? requests[0] : requests)
+        return await submit(mode === 'single' ? requests[0] : requests)
       }
     } finally {
       isResolving.value = false

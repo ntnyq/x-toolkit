@@ -15,6 +15,7 @@ import {
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import UiIcon from '~/components/UiIcon.vue'
 import AdStatistics from '~/features/ad-stats/AdStatistics.vue'
@@ -229,7 +230,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
         >
       </div>
       <Card class="gap-0 divide-y px-4 py-0 text-sm">
-        <label
+        <Label
           v-for="key in editableRules"
           :key
           class="flex items-center justify-between gap-3 py-3.5"
@@ -255,7 +256,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
             :disabled="!isReady"
             :model-value="preferences[key]"
           />
-        </label>
+        </Label>
         <p
           v-if="wholeSidebar"
           class="py-3 text-xs text-muted-foreground"

@@ -1,4 +1,8 @@
 <script lang="ts" setup>
+import LabeledField from '~/components/shared/LabeledField.vue'
+import { Input } from '~/components/ui/input'
+import { Textarea } from '~/components/ui/textarea'
+import AiSelect from './AiSelect.vue'
 import { label, languageName, LANGUAGES } from './client'
 import { CONTEXTS, getModels, getRegion, REGIONS, STYLES } from './model'
 import type { Preferences, Settings } from './model'
@@ -76,23 +80,79 @@ const groups = computed(() => ({
   favorite: prefs.value.favorites.split(/[,，\s]+/),
 }))
 /**
- * Keep favorite models separate from provider groups without duplicates.
+ * Keep a single entry per language across custom, recent and favorite groups.
  */
-const modelGroups = computed(() => {
-  const groups = new Map<string, { name: string; items: typeof models.value }>()
+const languageOptions = computed(() => {
+  const options: { value: string; label: string; group?: string }[] = [
+    {
+      value: 'auto',
+      label: `${label(props.reading ? 'meaning' : 'auto')} · ${props.reading ? props.target : props.detected || prefs.value.fallback}`,
+    },
+  ]
 
-  for (const model of models.value) {
-    const id = model.favorite ? 'favorite' : model.provider.id
-    const group = groups.get(id) ?? {
-      name: model.favorite ? label('favorite') : model.provider.name,
-      items: [],
-    }
-
-    group.items.push(model)
-    groups.set(id, group)
+  if (!props.reading) {
+    options.push({ value: 'keep', label: label('keep') })
   }
 
-  return [...groups.entries()]
+  const seen = new Set(options.map(item => item.value))
+  const custom = query.value.trim()
+
+  if (custom && !seen.has(custom)) {
+    seen.add(custom)
+    options.push({ value: custom, label: `${label('custom')} · ${custom}` })
+  }
+
+  for (const [key, codes] of Object.entries(groups.value)) {
+    for (const code of codes) {
+      if (code && !seen.has(code)) {
+        seen.add(code)
+        options.push({
+          value: code,
+          label: languageName(code),
+          group: label(key),
+        })
+      }
+    }
+  }
+
+  for (const code of languages.value) {
+    if (!seen.has(code)) {
+      options.push({ value: code, label: `${languageName(code)} · ${code}` })
+    }
+  }
+
+  const current = prefs.value.language
+
+  if (current && !seen.has(current) && !languages.value.includes(current)) {
+    options.push({ value: current, label: languageName(current) })
+  }
+
+  return options
+})
+
+/**
+ * Preserve the selected model label while filtering the provider catalog.
+ */
+const modelOptions = computed(() => {
+  const all = getModels(props.settings.providers)
+  const options = models.value.map(item => ({
+    value: item.key,
+    label: (item.favorite ? '★ ' : '') + item.label,
+    group: item.favorite ? label('favorite') : item.provider.name,
+  }))
+  const current = all.find(item => item.key === prefs.value.model)
+
+  if (current && !models.value.some(item => item.key === current.key)) {
+    options.unshift({ value: current.key, label: current.label, group: '' })
+  }
+
+  return [
+    {
+      value: '',
+      label: `${label('firstModel')} · ${all[0]?.label || label('providers')}`,
+    },
+    ...options,
+  ]
 })
 /**
  * Regional defaults are kept per language, even after switching targets.
@@ -121,159 +181,92 @@ function selectLanguage(event: KeyboardEvent) {
 
 <template>
   <div class="ai-fields">
-    <label v-if="section !== 'generation'"
-      >{{ label('language') }}
-      <input
+    <div v-if="section !== 'generation'">
+      {{ label('language') }}
+      <Input
         @keydown.enter="selectLanguage"
         v-model="query"
+        :aria-label="label('search')"
         :placeholder="label('search')"
         type="search"
       />
-      <select v-model="prefs.language">
-        <option value="auto">
-          {{ label(reading ? 'meaning' : 'auto') }} ·
-          {{ reading ? target : detected || prefs.fallback }}
-        </option>
-        <option
-          v-if="!reading"
-          value="keep"
-        >
-          {{ label('keep') }}
-        </option>
-        <option
-          v-if="query"
-          :value="query"
-        >
-          {{ label('custom') }} · {{ query }}
-        </option>
-        <option
-          v-if="!['auto', 'keep', ...languages].includes(prefs.language)"
-          :value="prefs.language"
-        >
-          {{ languageName(prefs.language) }}
-        </option>
-        <optgroup
-          v-for="(codes, key) in groups"
-          :key
-          :label="label(key)"
-        >
-          <option
-            v-for="code in codes.filter(Boolean)"
-            :key="code"
-            :value="code"
-          >
-            {{ languageName(code) }}
-          </option>
-        </optgroup>
-        <option
-          v-for="code in languages"
-          :key="code"
-          :value="code"
-        >
-          {{ languageName(code) }} · {{ code }}
-        </option>
-      </select></label
-    >
-    <label v-if="section !== 'language'"
-      >{{ label('model')
-      }}<input
+      <AiSelect
+        v-model="prefs.language"
+        :label="label('language')"
+        :options="languageOptions"
+      />
+    </div>
+    <div v-if="section !== 'language'">
+      {{ label('model') }}
+      <Input
         v-model="search"
         v-if="getModels(settings.providers).length > 1"
+        :aria-label="label('providers')"
         :placeholder="label('providers')"
         type="search"
       />
-      <select v-model="prefs.model">
-        <option value="">
-          {{ label('firstModel') }} ·
-          {{ getModels(settings.providers)[0]?.label || label('providers') }}
-        </option>
-        <optgroup
-          v-for="[id, group] in modelGroups"
-          :key="id"
-          :label="group.name"
-        >
-          <option
-            v-for="m in group.items"
-            :key="m.key"
-            :value="m.key"
-          >
-            {{ m.favorite ? '★ ' : '' }}{{ m.label }}
-          </option>
-        </optgroup>
-      </select></label
-    >
-    <label v-if="section !== 'generation'"
-      >{{ label('style')
-      }}<select v-model="prefs.style">
-        <option
-          v-for="s in STYLES"
-          :key="s"
-          :value="s"
-        >
-          {{ label(s) }}
-        </option>
-      </select></label
-    >
-    <label v-if="!reading && section !== 'language'"
-      >{{ label('context')
-      }}<select v-model="prefs.context">
-        <option
-          v-for="s in CONTEXTS"
-          :key="s"
-          :value="s"
-        >
-          {{ label(s) }}
-        </option>
-      </select></label
-    >
-    <label v-if="section !== 'language'"
-      >{{ label('count')
-      }}<select v-model="prefs.count">
-        <option
-          v-for="n in 3"
-          :key="n"
-          :value="n"
-        >
-          {{ n }}
-        </option>
-      </select></label
-    >
-    <label v-if="section !== 'generation'"
-      >{{ label('profile')
-      }}<select v-model="prefs.profile">
-        <option value="">—</option>
-        <option
-          v-for="p in settings.profiles"
-          :key="p.name"
-        >
-          {{ p.name }}
-        </option>
-      </select></label
-    >
-    <label v-if="target && variants && !target.includes('-')"
-      >{{ label('region') }}
-      <select
-        @change="
-          prefs.regions[base] = ($event.target as HTMLSelectElement).value
-        "
-        :value="getRegion(prefs, target)"
-      >
-        <option value="">{{ label('neutral') }}</option>
-        <option
-          v-for="variant in variants"
-          :key="variant"
-          :value="variant"
-        >
-          {{ languageName(variant) }}
-        </option>
-      </select></label
-    >
-    <label v-if="section !== 'generation' && prefs.style === 'custom'"
-      >{{ label('custom')
-      }}<textarea
+      <AiSelect
+        v-model="prefs.model"
+        :label="label('model')"
+        :options="modelOptions"
+      />
+    </div>
+    <div v-if="section !== 'generation'">
+      {{ label('style') }}
+      <AiSelect
+        v-model="prefs.style"
+        :label="label('style')"
+        :options="STYLES.map(value => ({ value, label: label(value) }))"
+      />
+    </div>
+    <div v-if="!reading && section !== 'language'">
+      {{ label('context') }}
+      <AiSelect
+        v-model="prefs.context"
+        :label="label('context')"
+        :options="CONTEXTS.map(value => ({ value, label: label(value) }))"
+      />
+    </div>
+    <div v-if="section !== 'language'">
+      {{ label('count') }}
+      <AiSelect
+        v-model="prefs.count"
+        :label="label('count')"
+        :options="[1, 2, 3].map(value => ({ value, label: String(value) }))"
+      />
+    </div>
+    <div v-if="section !== 'generation'">
+      {{ label('profile') }}
+      <AiSelect
+        v-model="prefs.profile"
+        :label="label('profile')"
+        :options="[
+          { value: '', label: '—' },
+          ...settings.profiles.map(p => ({ value: p.name, label: p.name })),
+        ]"
+      />
+    </div>
+    <div v-if="target && variants && !target.includes('-')">
+      {{ label('region') }}
+      <AiSelect
+        @update:model-value="prefs.regions[base] = $event || ''"
+        :model-value="getRegion(prefs, target)"
+        :label="label('region')"
+        :options="[
+          { value: '', label: label('neutral') },
+          ...variants.map(value => ({ value, label: languageName(value) })),
+        ]"
+      />
+    </div>
+    <LabeledField
+      v-if="section !== 'generation' && prefs.style === 'custom'"
+      v-slot="{ id }"
+      :label="label('custom')"
+      ><Textarea
         v-model="prefs.customStyle"
+        :id
         rows="2"
       />
-    </label>
+    </LabeledField>
   </div>
 </template>

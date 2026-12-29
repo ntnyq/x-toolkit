@@ -460,7 +460,9 @@ test('latest counts text posts before projecting formats and uses decimal IDs to
     ],
     async () => {},
   )
-  await finishScan(db, task, 'user')
+  const removed = await finishScan(db, task, 'user')
+
+  expect(removed.map(item => item.postId).sort()).toEqual(['100', '9'])
   const page = await readArchivePage(db, {
     type: 'archive-page',
     id: task.id,
@@ -1087,4 +1089,30 @@ test('GIF archive identity includes the requested source quality and output form
     new Set([original, capped, video].map(row => row.outputs[0]?.item.key))
       .size,
   ).toBe(3)
+})
+
+test('an already saved file cannot consume session capacity ahead of new sources', async () => {
+  const db = await openArchiveDatabase(crypto.randomUUID())
+  const task = create()
+  const { outputs } = await projectPost(
+    task,
+    post(1),
+    getDateBounds(task.options.scope),
+  )
+
+  await db.put('files', {
+    schemaVersion: 1,
+    key: outputs[0]!.item.key,
+    path: 'X-Toolkit/example/video.mp4',
+    bytes: 123,
+    savedAt: Date.now(),
+  })
+  const stored: string[] = []
+
+  await ingestArchivePosts(db, task, [post(1), post(2)], async rows => {
+    stored.push(...rows.map(row => row.item.postId))
+  })
+  expect(stored).toEqual(['2'])
+  expect(task.counts).toMatchObject({ skipped: 1, waiting: 1 })
+  db.close()
 })

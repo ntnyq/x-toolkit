@@ -34,7 +34,7 @@ After installing or updating, **reload any open X pages**.
 
 ## ✨ Features
 
-- 💬 **[AI reply assistant](https://x-toolkit-docs.ntnyq.dev/guide/ai)** — Write in your own language and preview a natural reply in the language of the post. Translate posts and summarize conversations from the post menu.
+- 💬 **[AI reply assistant](https://x-toolkit-docs.ntnyq.dev/guide/ai)** — Write in your own language and preview a natural reply in the language of the post. Translate posts and summarize conversations from the post bar or post menu.
 - 🕘 **Browsing history** — Opt in per X account to search viewed posts locally, check download progress and select remaining media.
 - 🖼️ **Original images** — Save photos, article illustrations and video covers.
 - 🎬 **Video quality** — Compare MP4 and HLS by resolution and bitrate. Save animations as GIF or MP4.
@@ -46,12 +46,12 @@ After installing or updating, **reload any open X pages**.
 - 👥 **[Follow relationships](https://x-toolkit-docs.ntnyq.dev/guide/relationships)** — Check follow relationships and follower counts on posts, quoted posts, user lists and hover cards. Filter user lists by follow relationship. Sync your full following list, filter and sort it, manage the allowlist in bulk, review relationship changes and export CSV or JSON. Review and unfollow up to 10 non-followers at a time. Filter non-followers by follow-back history.
 - 🔖 **[Bookmark library](https://x-toolkit-docs.ntnyq.dev/guide/bookmarks)** — Search and group X bookmarks, export JSON backups and save media separately.
 - 📝 **[Private notes](https://x-toolkit-docs.ntnyq.dev/guide/notes)** — View and edit identities, follow reasons and groups on the timeline, profiles and hover cards.
-- 🔗 **[Post links](https://x-toolkit-docs.ntnyq.dev/guide/reading#share-links)** — Copy clean links, Markdown, FXTwitter or VXTwitter links from the post menu, media cards or browsing history.
-- 📷 **[Post screenshot](https://x-toolkit-docs.ntnyq.dev/guide/reading#post-card)** — Create PNG cards from a post or a loaded thread. Copy the current image or save all pages as a ZIP.
-- 📖 **[Browsing and reading](https://x-toolkit-docs.ntnyq.dev/guide/reading)** — Read long posts and threads in a full-screen reader, mark read posts, collapse duplicates on Home and Lists, and filter replies by keyword on post detail pages.
+- 🔗 **[Post links](https://x-toolkit-docs.ntnyq.dev/guide/reading#share-links)** — Copy clean links, Markdown, FXTwitter or VXTwitter links from the post bar, post menu, media cards or browsing history.
+- 📷 **[Share card](https://x-toolkit-docs.ntnyq.dev/guide/reading#post-card)** — Open the card editor from the post action bar to create PNG cards from a post or a loaded thread. Copy the current image or save all pages as a ZIP.
+- 📖 **[Browsing and reading](https://x-toolkit-docs.ntnyq.dev/guide/reading)** — Read long posts and threads in a full-screen reader, toggle read status from the post bar, collapse duplicates on Home and Lists, and filter replies by keyword on post detail pages.
 - 🎛️ **[Video player](https://x-toolkit-docs.ntnyq.dev/guide/player)** — Resume videos, set a default speed and remember volume and mute settings. Use shortcuts for picture in picture, screenshots and downloads.
 - 🧹 **[Interface cleanup](https://x-toolkit-docs.ntnyq.dev/guide/cleanup)** — Preview the layout and hide labeled ads, recommendations, sidebar sections, navigation links, More menu items or post buttons. Pause cleanup without losing your choices. Review hidden ads for five minutes and check local counts by placement and detection method. Compare API and page detections, then inspect timeline entries and potential ad fields. Use observation mode to count matching ads while keeping them visible. Filter diagnostics by timeline, search paginated results and copy nested field paths.
-- 🎨 **Preferences** — Customize filenames, colors and the download button position. [Reorder the settings sidebar by dragging or using the arrow keys](https://x-toolkit-docs.ntnyq.dev/themes#settings-sidebar).
+- 🎨 **Preferences** — Customize filenames, colors and the download button position. Open [Settings → Post action bar](https://x-toolkit-docs.ntnyq.dev/guide/downloads#post-actions) to reorder post actions, keep actions in More or use a single toolbox icon. [Reorder the settings sidebar by dragging or using the arrow keys](https://x-toolkit-docs.ntnyq.dev/themes#settings-sidebar).
 
 ## 📸 Screenshots
 

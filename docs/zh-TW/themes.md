@@ -24,7 +24,8 @@ X 頁面中的面板和按鈕跟隨頁面的淺色、暗藍或黑色背景。工
 
 ```css
 x-toolkit,
-x-toolkit-download-button {
+x-toolkit-download-button,
+x-toolkit-download-icon {
   --xtk-accent: rgb(29, 155, 240);
   --xtk-on-accent: #000;
   --xtk-background: #fff;

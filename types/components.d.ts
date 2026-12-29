@@ -64,6 +64,7 @@ declare module 'vue' {
     Kbd: typeof import('./../components/ui/kbd/Kbd.vue')['default']
     KbdGroup: typeof import('./../components/ui/kbd/KbdGroup.vue')['default']
     Label: typeof import('./../components/ui/label/Label.vue')['default']
+    LabeledField: typeof import('./../components/shared/LabeledField.vue')['default']
     Pagination: typeof import('./../components/ui/pagination/Pagination.vue')['default']
     PaginationNext: typeof import('./../components/ui/pagination/PaginationNext.vue')['default']
     PaginationPrevious: typeof import('./../components/ui/pagination/PaginationPrevious.vue')['default']

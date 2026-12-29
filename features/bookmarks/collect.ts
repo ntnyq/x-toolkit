@@ -3,6 +3,7 @@ import { browser } from '#imports'
 import { ReplySchema } from '~/schemas/bookmarks/model'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import { createPageTracker } from './capture'
+import { scheduleSourceExpiry } from './expiry'
 import {
   commit,
   createAccount,
@@ -275,6 +276,10 @@ export async function collect(
         const count = seen.size
         const saved = await savePage(current, run, page, seen)
 
+        if (page.posts.some(post => post.media.length)) {
+          await scheduleSourceExpiry()
+        }
+
         run = saved.run
         current = saved.account
         progress(current)
@@ -373,12 +378,16 @@ export async function refreshSources(account: Account, row: StoredBookmark) {
 
         await source.read(account.viewerId)
 
-        return commit(
+        const updated = await commit(
           account,
           [{ ...row, expires: Date.now() + 3600000 }],
           [],
           new Map([[row.id, post.media]]),
         )
+
+        await scheduleSourceExpiry()
+
+        return updated
       }
 
       throw new Error('failed')

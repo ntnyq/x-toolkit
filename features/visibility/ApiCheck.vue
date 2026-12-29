@@ -2,6 +2,7 @@
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { ARCHIVE_API_PERMISSION } from '~/features/archive/constants'
@@ -136,15 +137,19 @@ onUnmounted(() => {
     </p>
     <template v-if="enabled">
       <p class="text-muted-foreground">{{ i18n.t('hybrid.cost', [limit]) }}</p>
-      <label class="block space-y-1"
-        >X API Bearer Token<Input
+      <LabeledField
+        v-slot="{ id }"
+        label="X API Bearer Token"
+        class="block space-y-1"
+        ><Input
           v-model="access"
           :disabled="!!controller"
+          :id
           type="password"
           autocomplete="off"
           maxlength="4096"
           spellcheck="false"
-      /></label>
+      /></LabeledField>
       <Button
         @click="query"
         :disabled="!!controller || !v.is(TokenSchema, access.trim())"

@@ -58,3 +58,45 @@ test('storage changes override an in-flight snapshot with normalized values and 
   scope.stop()
   expect(watchers.size).toBe(0)
 })
+
+test('post bar updates use the existing key and supersede stale layout reads', async () => {
+  const pending = createDeferred<unknown>()
+  const watchers = new Map<string, (value: unknown) => void>()
+  const storage = {
+    defineItem(key: string) {
+      return {
+        getValue: () => pending.promise,
+        watch(fn: (value: unknown) => void) {
+          watchers.set(key, fn)
+
+          return () => watchers.delete(key)
+        },
+      }
+    },
+  }
+
+  using _imports = vi.doMock('#imports', () => ({
+    storage,
+  }))
+  stubGlobals({ shallowRef, readonly, onScopeDispose })
+  const { usePostBarPreferences } =
+    await import('../../features/preferences/composables/usePostBarPreferences')
+  const scope = effectScope()
+  const state = scope.run(() => usePostBarPreferences())
+
+  expect.assert(state)
+  expect([...watchers.keys()]).toEqual(['local:postBar'])
+  watchers.get('local:postBar')?.({
+    order: ['reader', 'download'],
+    reader: 'menu',
+  })
+  pending.resolve({ reader: false })
+  await pending.promise
+  expect(state.isReady.value).toBe(true)
+  expect(state.postBar.value.order.slice(0, 2)).toEqual(['reader', 'download'])
+  expect(state.postBar.value.reader).toBe('menu')
+  watchers.get('local:postBar')?.(null)
+  expect(state.postBar.value.reader).toBe(true)
+  scope.stop()
+  expect(watchers.size).toBe(0)
+})

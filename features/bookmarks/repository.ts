@@ -138,6 +138,7 @@ export function getRange(...prefix: string[]) {
 
 /**
  * Remove temporary URLs after expiry, even for an inactive account.
+ * @returns The earliest remaining expiry in epoch milliseconds, if any.
  */
 export async function expireSources() {
   const db = await openLibrary()
@@ -149,7 +150,11 @@ export async function expireSources() {
     await tx.store.delete(key)
   }
 
+  const next = await tx.store.index('expires').openKeyCursor()
+
   await tx.done
+
+  return next?.key
 }
 
 /**

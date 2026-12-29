@@ -1,8 +1,17 @@
 <script lang="ts" setup>
-import { Check, Copy, X } from '@lucide/vue'
+import {
+  Check,
+  CodeXml,
+  Copy,
+  Link2,
+  PanelsTopLeft,
+  Video,
+  X,
+} from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '~/components/ui/dialog'
 import { Textarea } from '~/components/ui/textarea'
 import type { ShareLinks } from './links'
 
@@ -31,9 +40,9 @@ const { start: dismiss } = useTimeoutFn(() => emit('close'), 1000, {
 })
 
 /**
- * Native focus containment works in both the popup and the X shadow root.
+ * Locate the manual copy field and ignore clipboard results after dismissal.
  */
-const dialogRef = useTemplateRef('dialogRef')
+const bodyRef = useTemplateRef('bodyRef')
 
 /**
  * Prevent overlapping clipboard writes while the browser requests access.
@@ -59,6 +68,28 @@ const labels = computed(() => ({
 }))
 
 /**
+ * Distinguish plain links, Markdown and the two preview services at a glance.
+ */
+const FORMAT_ICONS = {
+  /**
+   * Canonical X permalink.
+   */
+  clean: Link2,
+  /**
+   * Markdown link syntax.
+   */
+  markdown: CodeXml,
+  /**
+   * FXTwitter embed preview.
+   */
+  fx: PanelsTopLeft,
+  /**
+   * VXTwitter video preview.
+   */
+  vx: Video,
+} satisfies Record<keyof ShareLinks, typeof Link2>
+
+/**
  * Write plain text only for a deliberate click or keyboard activation.
  * @param event - Native activation from a format button.
  * @param format - User-selected destination and syntax.
@@ -75,14 +106,14 @@ async function handleCopy(event: MouseEvent, format: keyof ShareLinks) {
   try {
     await navigator.clipboard.writeText(text)
 
-    if (dialogRef.value?.open) {
+    if (bodyRef.value) {
       copied.value = format
       dismiss()
     }
   } catch {
     manual.value = text
     await nextTick()
-    const field = dialogRef.value?.querySelector('textarea')
+    const field = bodyRef.value?.querySelector('textarea')
 
     field?.focus()
     field?.select()
@@ -90,94 +121,104 @@ async function handleCopy(event: MouseEvent, format: keyof ShareLinks) {
     isPending.value = false
   }
 }
-
-onMounted(() => {
-  dialogRef.value?.showModal()
-})
-onBeforeUnmount(() => {
-  dialogRef.value?.close()
-})
 </script>
 
 <template>
-  <dialog
-    @keydown.esc.stop
-    @cancel.prevent="emit('close')"
-    @click.self="emit('close')"
-    ref="dialogRef"
-    :aria-label="i18n.t('sharing.title')"
-    class="pointer-events-auto fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-100 max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain rounded-2xl border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/40"
+  <Dialog
+    @update:open="!$event && emit('close')"
+    open
   >
-    <div class="p-2.5">
-      <header class="mb-1 flex items-center justify-between gap-2 pl-2">
-        <h2 class="text-base font-semibold">{{ i18n.t('sharing.title') }}</h2>
-        <Button
-          @click="emit('close')"
-          :aria-label="i18n.t('archive.close')"
-          size="icon-sm"
-          variant="ghost"
-          ><X
-        /></Button>
-      </header>
-      <template
-        v-for="(text, format) in links"
-        :key="format"
+    <DialogContent
+      @keydown.esc.stop.prevent="emit('close')"
+      :show-close-button="false"
+      :aria-describedby="undefined"
+      class="pointer-events-auto max-h-[calc(100dvh-1rem)] w-130 max-w-[calc(100vw-1rem)] overflow-auto overscroll-contain rounded-2xl bg-background p-0 text-foreground shadow-xl sm:max-w-[calc(100vw-1rem)]"
+    >
+      <div
+        ref="bodyRef"
+        class="min-w-0 p-2.5"
       >
-        <div
-          v-if="format === 'fx'"
-          class="mx-2 mt-1 border-t pt-2 pb-1 text-xs text-muted-foreground"
+        <header class="mb-1 flex items-center justify-between gap-2 pl-2">
+          <DialogTitle class="text-base font-semibold">{{
+            i18n.t('sharing.title')
+          }}</DialogTitle>
+          <Button
+            @click="emit('close')"
+            :aria-label="i18n.t('archive.close')"
+            size="icon-sm"
+            variant="ghost"
+            ><X
+          /></Button>
+        </header>
+        <template
+          v-for="(text, format) in links"
+          :key="format"
         >
-          <p class="font-medium text-foreground">
-            {{ i18n.t('sharing.thirdParty') }}
-          </p>
-          <p>{{ i18n.t('sharing.privacy') }}</p>
-        </div>
-        <Button
-          @click="handleCopy($event, format)"
-          :aria-disabled="isPending || !!copied"
-          variant="ghost"
-          class="h-auto w-full justify-start gap-2 px-2 py-1.5 text-left whitespace-normal"
-        >
-          <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2"
-              >{{ labels[format] }}
+          <div
+            v-if="format === 'fx'"
+            class="mx-2 mt-1 border-t pt-2 pb-1 text-xs text-muted-foreground"
+          >
+            <p class="font-medium text-foreground">
+              {{ i18n.t('sharing.thirdParty') }}
+            </p>
+            <p>{{ i18n.t('sharing.privacy') }}</p>
+          </div>
+          <Button
+            @click="handleCopy($event, format)"
+            :aria-disabled="isPending || !!copied"
+            variant="ghost"
+            class="h-auto w-full justify-start gap-3 px-2 py-2.5 text-left whitespace-normal"
+          >
+            <span
+              class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground"
+              aria-hidden="true"
+            >
+              <component
+                :is="FORMAT_ICONS[format]"
+                class="size-4"
+              />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-2"
+                >{{ labels[format] }}
+                <span
+                  v-if="format === copied"
+                  class="text-xs text-primary"
+                  >{{ i18n.t('browsingHistory.copied') }}</span
+                >
+              </span>
               <span
-                v-if="format === copied"
-                class="text-xs text-primary"
-                >{{ i18n.t('browsingHistory.copied') }}</span
+                class="block break-all text-xs font-normal text-muted-foreground"
+                >{{ text }}</span
               >
             </span>
-            <span
-              class="block break-all text-xs font-normal text-muted-foreground"
-              >{{ text }}</span
-            >
-          </span>
-          <Check
-            v-if="format === copied"
-            class="text-primary"
-          />
-          <Copy
-            v-else
-            class="text-muted-foreground"
-          />
-        </Button>
-      </template>
-      <p
-        :class="manual ? 'mx-2 mt-2 text-xs text-destructive' : 'sr-only'"
-        role="status"
-      >
-        <template v-if="manual">{{ i18n.t('sharing.manual') }}</template>
-        <template v-else-if="copied">{{
-          i18n.t('browsingHistory.copied')
-        }}</template>
-      </p>
-      <Textarea
-        v-if="manual"
-        :model-value="manual"
-        :aria-label="i18n.t('sharing.manual')"
-        class="mt-2 w-full rounded-md border p-2 text-xs"
-        readonly
-      />
-    </div>
-  </dialog>
+            <Check
+              v-if="format === copied"
+              class="text-primary"
+            />
+            <Copy
+              v-else
+              class="text-muted-foreground"
+            />
+          </Button>
+        </template>
+        <p
+          :class="manual ? 'mx-2 mt-2 text-xs text-destructive' : 'sr-only'"
+          role="status"
+        >
+          <template v-if="manual">{{ i18n.t('sharing.manual') }}</template>
+          <template v-else-if="copied">{{
+            i18n.t('browsingHistory.copied')
+          }}</template>
+        </p>
+        <Textarea
+          v-if="manual"
+          :model-value="manual"
+          :aria-label="i18n.t('sharing.manual')"
+          class="mt-2 w-full rounded-md border p-2 text-xs"
+          readonly
+        />
+      </div>
+    </DialogContent>
+  </Dialog>
 </template>

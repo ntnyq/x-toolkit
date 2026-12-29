@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { reactiveOmit } from '@vueuse/core'
 import { RadioGroupRoot, useForwardPropsEmits } from 'reka-ui'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import type { RadioGroupRootEmits, RadioGroupRootProps } from 'reka-ui'
 import type { HTMLAttributes, VNode } from 'vue'
 

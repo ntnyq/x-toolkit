@@ -2,6 +2,7 @@
  * Hashes are public deep links shared by the welcome page and timeline.
  */
 export const PREFERENCE_SECTIONS = [
+  { icon: 'postBar', id: 'post-bar', label: 'postBar.title' },
   { icon: 'download', id: 'downloads', label: 'settings.downloads' },
   { icon: 'video', id: 'player', label: 'player.title' },
   { icon: 'users', id: 'relationships', label: 'relationships.title' },

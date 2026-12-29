@@ -22,6 +22,10 @@ const encoder = new TextEncoder()
  */
 const sizes = new Map<string, number>()
 /**
+ * Retry previews for already saved files yield space to active downloads.
+ */
+const disposableKeys = new Set<string>()
+/**
  * Aggregate source bytes indexed by archive task ID.
  */
 const byTask = new Map<string, number>()
@@ -55,6 +59,7 @@ function track(key: string, bytes: number) {
   if (bytes) {
     sizes.set(key, bytes)
   } else {
+    disposableKeys.delete(key)
     sizes.delete(key)
   }
 }
@@ -81,6 +86,15 @@ async function initialize() {
   )) {
     if (key.startsWith('archive:')) {
       track(key, size(key, value))
+
+      if (
+        value
+        && typeof value === 'object'
+        && 'disposable' in value
+        && value.disposable === true
+      ) {
+        disposableKeys.add(key)
+      }
     }
   }
 
@@ -90,10 +104,13 @@ async function initialize() {
 /**
  * Stores requests and optional previews within both session budgets.
  *
- * @param rows - Projected outputs marked unavailable in place if storage fails.
+ * @param rows - Projected outputs marked unavailable in place if required storage fails.
+ * @param options - Storage priority for the whole batch.
+ * @param options.disposable - Cache skipped files only while both budgets are below half capacity.
  */
 export async function storeSessionSources(
   rows: Awaited<ReturnType<typeof projectPost>>['outputs'],
+  { disposable = false }: { disposable?: boolean } = {},
 ) {
   if (!rows.length) {
     return
@@ -109,12 +126,35 @@ export async function storeSessionSources(
     }
 
     const key = getSourceKey(item)
-    const source =
-      preview && request.type !== 'download-image'
+    const source = disposable
+      ? { request, preview, disposable }
+      : preview && request.type !== 'download-image'
         ? { request, preview }
         : request
     const bytes = size(key, source)
-    const diff = bytes - (sizes.get(key) ?? 0)
+    let diff = bytes - (sizes.get(key) ?? 0)
+
+    if (disposable) {
+      if (
+        sizes.has(key)
+        || total + diff > MAX_TOTAL_BYTES / 2
+        || (byTask.get(item.taskId) ?? 0) + diff > MAX_TASK_BYTES / 2
+      ) {
+        continue
+      }
+    } else if (
+      disposableKeys.size
+      && (total + diff > MAX_TOTAL_BYTES
+        || (byTask.get(item.taskId) ?? 0) + diff > MAX_TASK_BYTES)
+    ) {
+      // Keep staged replacements in the rollback snapshot even when their
+      // old values came from the optional retry cache.
+      await release(
+        [...disposableKeys].filter(entry => !previous.has(entry)),
+      ).catch(() => {})
+
+      diff = bytes - (sizes.get(key) ?? 0)
+    }
 
     if (
       total + diff > MAX_TOTAL_BYTES
@@ -140,13 +180,21 @@ export async function storeSessionSources(
 
   try {
     await browser.storage.session.set(values)
+
+    for (const key of previous.keys()) {
+      if (disposable) {
+        disposableKeys.add(key)
+      } else {
+        disposableKeys.delete(key)
+      }
+    }
   } catch {
     for (const [key, bytes] of previous) {
       track(key, bytes)
     }
 
     for (const { item } of rows) {
-      if (previous.has(getSourceKey(item))) {
+      if (!disposable && previous.has(getSourceKey(item))) {
         item.status = 'unavailable'
         item.error = 'storage'
       }
@@ -172,11 +220,26 @@ async function release(keys: string[]) {
 }
 
 /**
+ * Release sources after their media records are removed or skipped.
+ * @param items - Committed rows no longer requiring source URLs.
+ */
+export async function releaseSessionSources(items: ArchiveMediaRecord[]) {
+  if (!items.length) {
+    return
+  }
+
+  await initialize()
+  await release(items.map(getSourceKey))
+}
+
+/**
  * Reclaims saved and skipped sources when either budget exceeds half its limit.
  *
  * @param rows - Media records to check for sources that can be released.
  */
 export async function pruneSessionSources(rows: ArchiveMediaRecord[]) {
+  await initialize()
+
   if (
     total > MAX_TOTAL_BYTES / 2
     || rows.some(item => (byTask.get(item.taskId) ?? 0) > MAX_TASK_BYTES / 2)

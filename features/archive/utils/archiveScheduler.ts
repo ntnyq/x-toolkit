@@ -382,6 +382,11 @@ export function createArchiveScheduler(
       // Persist submission IDs before enqueueing so a later pass can reconcile interrupted calls.
       last = task.id
       await commitMediaChanges(db, task, changed)
+      const skipped = changed.filter(item => item.status === 'skipped')
+
+      if (skipped.length) {
+        await release?.(skipped)
+      }
 
       if (items.length) {
         const results = await queue

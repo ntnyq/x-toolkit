@@ -93,7 +93,7 @@ export const PreferenceFields = {
    */
   saveAs: v.fallback(v.boolean(), false),
   /**
-   * Show the download button on individual posts.
+   * Move download to a standalone icon on individual posts.
    * @default false
    */
   useNewUi: v.fallback(v.boolean(), false),

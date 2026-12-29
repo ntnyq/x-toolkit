@@ -79,8 +79,9 @@ async function createContent(
   isToolbarButtonEnabled: unknown = false,
   deferFirstControl = false,
   position: unknown = 'actionRow',
-  layout: 'classic' | 'redesign' | 'quoteOnly' | 'nested' = 'classic',
+  layout: 'classic' | 'redesign' | 'quoteOnly' | 'nested' | 'text' = 'classic',
 ) {
+  const hostNames = new Map<unknown, string>()
   const attached = new Set<unknown>()
   const rendered: string[] = []
   const created: { options: UiOptions; mounted: boolean; removed: boolean }[] =
@@ -88,7 +89,8 @@ async function createContent(
   const { ctx, events, invalidate } = createContentScriptContext()
   const gate = createDeferred<void>()
   let deferred = deferFirstControl
-  let actions = {}
+  let hasActions = true
+  let actions = createActions()
   let postId = '123'
   const subscribers = new Set<(articles: unknown[]) => void>()
   const panelHost = { isConnected: true, style: {} }
@@ -96,14 +98,27 @@ async function createContent(
     panelHost.isConnected = true
   })
   let extensionId: string | undefined = 'test'
+  let changeLayout = (_value: unknown) => {}
   let changeSetting = (_value: unknown) => {}
   let changePosition = (_value: unknown) => {}
-  const headerRow = { style: { display: 'flex', flexDirection: 'row' } }
   let menu: ReturnType<typeof createMenu> | undefined
   const article = {
     isConnected: true,
     querySelectorAll(selector: string) {
+      if (selector.startsWith('[data-testid="reply"]')) {
+        const quoted = { closest: () => actions }
+        const own = {
+          closest: (key: string) => (key === '[role="group"]' ? actions : null),
+        }
+
+        return hasActions ? [quoted, own] : [quoted]
+      }
+
       if (selector.includes('video')) {
+        if (layout === 'text') {
+          return []
+        }
+
         return [{ closest: () => (layout === 'quoteOnly' ? {} : null) }]
       }
 
@@ -114,25 +129,38 @@ async function createContent(
       return [createMenu(true), ...(menu ? [menu] : [])]
     },
     querySelector(selector: string) {
-      if (selector.startsWith('[data-testid="reply"]')) {
-        if (
-          layout === 'redesign'
-          && !selector.includes('data-engagement-action')
-        ) {
-          return null
-        }
-
-        return {
-          closest: () => actions,
-        }
-      }
-
-      if (selector === 'x-toolkit-download-button') {
-        return attached.values().next().value ?? null
+      if (selector.startsWith('x-toolkit-download-')) {
+        return (
+          [...attached].find(
+            host =>
+              (hostNames.get(host) ?? 'x-toolkit-download-button') === selector,
+          ) ?? null
+        )
       }
 
       return {}
     },
+  }
+  let grokHeight = 20
+  const grok = {
+    matches: (selector: string) => selector.startsWith('button:is('),
+    closest: (selector: string) => (selector === 'article' ? article : null),
+    getBoundingClientRect() {
+      return {
+        top: 0,
+        bottom: grokHeight,
+        width: 20,
+        height: grokHeight,
+      }
+    },
+    style: { marginBlockStart: '0px', marginBlockEnd: '0px' },
+  }
+  const headerRow = {
+    previousElementSibling: undefined as typeof grok | undefined,
+    parentElement: {
+      style: { display: 'flex', flexDirection: 'row', columnGap: '8px' },
+    },
+    style: { display: 'flex', flexDirection: 'row', columnGap: '4px' },
   }
   const articles =
     layout === 'nested'
@@ -146,7 +174,19 @@ async function createContent(
     const control = {
       parentElement: {
         parentElement: headerRow,
-        style: { display: 'flex', flexDirection: 'column' },
+        getBoundingClientRect() {
+          return {
+            height: 32,
+            top: 0,
+            bottom: 32,
+          }
+        },
+        style: {
+          display: 'flex',
+          flexDirection: 'column',
+          marginBlockStart: '-8px',
+          marginBlockEnd: '-8px',
+        },
       },
       closest(selector: string): unknown {
         if (selector === 'article') {
@@ -164,6 +204,12 @@ async function createContent(
     return control
   }
 
+  function createActions() {
+    return {
+      closest: (): unknown => article,
+    }
+  }
+
   let hidden = false
 
   function scan() {
@@ -178,6 +224,12 @@ async function createContent(
 
   stubGlobals({
     document: {
+      createElement() {
+        return {
+          remove: vi.fn(),
+        }
+      },
+      head: { append: vi.fn() },
       body: { append },
       querySelectorAll: () => (article.isConnected ? [article] : []),
     },
@@ -235,6 +287,24 @@ async function createContent(
     defineContentScript,
     browser,
   }))
+  using _postBar = vi.doMock(
+    '../../features/preferences/utils/postBarPreferences',
+    () => ({
+      postBarSetting: {
+        async getValue() {
+          return {
+            shareCard: layout === 'text',
+            copyLink: false,
+          }
+        },
+        watch(callback: (value: unknown) => void) {
+          changeLayout = callback
+
+          return () => {}
+        },
+      },
+    }),
+  )
   using _preferences = vi.doMock(
     '../../features/preferences/utils/downloadPreferences',
     () => ({
@@ -279,6 +349,8 @@ async function createContent(
         observe(callback: (articles: unknown[]) => void) {
           subscribers.add(callback)
           scan()
+
+          return () => subscribers.delete(callback)
         },
       }
     },
@@ -289,7 +361,7 @@ async function createContent(
 
       created.push(record)
 
-      if (options.name === 'x-toolkit-download-button' && deferred) {
+      if (options.name.startsWith('x-toolkit-download-') && deferred) {
         deferred = false
         await gate.promise
       }
@@ -300,7 +372,8 @@ async function createContent(
         mount() {
           record.mounted = true
 
-          if (options.name === 'x-toolkit-download-button') {
+          if (options.name.startsWith('x-toolkit-download-')) {
+            hostNames.set(ui.shadowHost, options.name)
             attached.add(ui.shadowHost)
           }
 
@@ -353,18 +426,27 @@ async function createContent(
       return menu?.parentElement
     },
     changePosition: (value: unknown) => changePosition(value),
+    changeGrok(height: number) {
+      grokHeight = height
+      headerRow.previousElementSibling = grok
+      scan()
+
+      return grok
+    },
     replaceMenu(isPresent = true) {
       menu = isPresent ? createMenu() : undefined
       scan()
     },
+    changeLayout: (value: unknown) => changeLayout(value),
     changeUi: (value: unknown) => changeSetting(value),
     releaseControl: () => gate.resolve(),
     replacePost(id: string) {
       postId = id
       scan()
     },
-    replaceActions() {
-      actions = {}
+    replaceActions(present = true) {
+      hasActions = present
+      actions = createActions()
       scan()
     },
     stop(extensionReloaded = false, detachApis = false) {
@@ -431,7 +513,7 @@ test('removes the panel when Chrome has already detached runtime and storage', a
   expect(content.attached.size).toBe(0)
 })
 
-test('the legacy post control stays below the native action row by default', async ({
+test('the post action bar stays below the native action row by default', async ({
   onTestFinished,
 }) => {
   const content = await createContent()
@@ -598,7 +680,7 @@ test('the header option places the icon before the owning More wrapper with spac
 
   expect(control?.options.anchor).toBe(content.menuAnchor)
   expect(control?.options.append).toBe('before')
-  expect(control?.options.css ?? '').toMatch(/margin-inline-end: 8px/)
+  expect(control?.options.css ?? '').toMatch(/margin-inline-end: 0px/)
   expect(control?.options.isolateEvents).toContain('dblclick')
   expect(content.rendered).toContain(
     '~/entrypoints/content/ToolbarDownloadButton.vue',
@@ -715,3 +797,132 @@ test('profile shortcuts follow each navigation destination before location updat
   content.navigate('/home')
   expect(content.panel()['profile']).toBeUndefined()
 })
+
+test('hiding and restoring downloads updates mounted posts without a reload', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  content.changeLayout({ download: false, shareCard: false, copyLink: false })
+  expect(content.attached.size).toBe(0)
+  content.changeUi(true)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.attached.size).toBe(0)
+  content.changeLayout({ download: true, shareCard: false, copyLink: false })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.attached.size).toBe(1)
+  expect(content.created.at(-1)?.options.append).toBe('last')
+})
+
+test('a text-only post gains and loses its card action independently of the standalone icon', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent(true, false, 'actionRow', 'text')
+
+  onTestFinished(() => content.stop())
+  expect(content.attached.size).toBe(1)
+  expect(content.created[1]?.options.append).toBe('after')
+  content.changeLayout({ shareCard: false, copyLink: false })
+  expect(content.attached.size).toBe(0)
+  content.changeLayout({ shareCard: true, copyLink: false })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.attached.size).toBe(1)
+})
+
+test('falls back to the post menu for a quoted row and restores the bar when the outer row returns', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  content.replaceActions(false)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[2]?.options.anchor).toBe(content.menuAnchor)
+  expect(content.created[2]?.options.append).toBe('before')
+  content.replaceMenu(false)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[3]?.options.append).toBe('last')
+  content.replaceActions()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[4]?.options.anchor).toBe(content.actions)
+  expect(content.created[4]?.options.append).toBe('after')
+  expect(content.attached.size).toBe(1)
+})
+
+test('toolbox mode follows the header and switches back on the same action row without a header', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  content.changeLayout({ toolboxOnly: true })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[2]?.options.anchor).toBe(content.menuAnchor)
+  expect(content.created[2]?.options.css).toContain('--xtk-header-target: 32px')
+  expect(content.created[2]?.options.css).toContain('margin-block: -8px')
+  expect(content.created[2]?.options.css).toContain('margin-inline-end: 0px')
+  content.replaceMenu(false)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[3]?.options.anchor).toBe(content.actions)
+  expect(content.created[3]?.options.append).toBe('last')
+  expect(content.created[3]?.options.css).not.toContain('--xtk-header-target')
+  content.changeLayout({ toolboxOnly: false })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created[4]?.options.append).toBe('after')
+  expect(content.attached.size).toBe(1)
+})
+
+test('keeps Grok and More together when a header Grok button appears or is hidden', async ({
+  onTestFinished,
+}) => {
+  const content = await createContent()
+
+  onTestFinished(() => content.stop())
+  content.changeLayout({ toolboxOnly: true })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created.at(-1)?.options.anchor).toBe(content.menuAnchor)
+  const grok = content.changeGrok(20)
+
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created.at(-1)?.options.anchor).toBe(grok)
+  expect(content.created.at(-1)?.options.append).toBe('before')
+  expect(content.created.at(-1)?.options.css).toContain('margin-block: -6px')
+  content.changeGrok(0)
+  await vi.advanceTimersByTimeAsync(0)
+  expect(content.created.at(-1)?.options.anchor).toBe(content.menuAnchor)
+  expect(content.attached.size).toBe(1)
+})
+
+test.for([
+  [20, -6, 8],
+  [32, 0, 4],
+  [40, 0, 4],
+  [0, 0, 4],
+] as const)(
+  'centers the toolbox without enlarging a %i px native header',
+  async ([height, margin, spacing], { onTestFinished }) => {
+    const content = await createContent()
+
+    onTestFinished(() => content.stop())
+    const anchor = content.menuAnchor
+
+    expect.assert(anchor)
+    anchor.getBoundingClientRect = () => ({
+      top: 0,
+      bottom: height,
+      height,
+    })
+    anchor.style.marginBlockStart = '0px'
+    anchor.style.marginBlockEnd = '0px'
+    anchor.parentElement.style.columnGap = 'normal'
+    content.changeLayout({ toolboxOnly: true })
+    await vi.advanceTimersByTimeAsync(0)
+    const css = content.created[2]?.options.css
+
+    expect(css).toContain('--xtk-header-target: 32px')
+    expect(css).toContain('align-self: center')
+    expect(css).toContain(`margin-block: ${margin}px`)
+    expect(css).toContain(`margin-inline-end: ${spacing}px`)
+  },
+)

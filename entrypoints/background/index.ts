@@ -1,12 +1,13 @@
 import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
-import { registerAiService } from '~/features/ai/service'
+import { registerAiService, updateAiHistory } from '~/features/ai/service'
 import { createArchiveManager } from '~/features/archive/utils/archiveManager'
 import {
-  expireSources,
-  saveCompletedLinks,
-} from '~/features/bookmarks/repository'
+  scheduleSourceExpiry,
+  SOURCE_EXPIRY_ALARM,
+} from '~/features/bookmarks/expiry'
+import { saveCompletedLinks } from '~/features/bookmarks/repository'
 import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/routes'
 import {
   expireVisits,
@@ -82,6 +83,12 @@ import {
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
+import {
+  DefaultsSchema,
+  PostBarUpdateSchema,
+  saveDefaults,
+  updatePostBar,
+} from './preferences'
 import { saveReadingPreference } from './readingPreferences'
 import type { DownloadRecord } from '~/features/downloads/types'
 import type { HlsVideoIdentity } from '~/schemas/replay/video'
@@ -175,7 +182,7 @@ export default defineBackground(() => {
   function expireHistory() {
     return Promise.all([
       expireVisits(),
-      expireSources(),
+      scheduleSourceExpiry(),
       expireActivity(),
       expireDuplicates(),
       saveRelationships(),
@@ -197,6 +204,10 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener(alarm => {
     if (alarm.name.startsWith(RECOVERY_PREFIX)) {
       restoreRecoveryAlarms(alarm.name).catch(() => undefined)
+    }
+
+    if (alarm.name === SOURCE_EXPIRY_ALARM) {
+      scheduleSourceExpiry()
     }
 
     if (alarm.name === expiryAlarm) {
@@ -479,6 +490,62 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
+
+      if (
+        typeof type === 'string'
+        && [
+          'update-post-bar',
+          'clear-ai-history',
+          'remember-ai-language',
+          'save-ai-defaults',
+        ].includes(type)
+      ) {
+        const options = browser.runtime.getURL('/options.html')
+        const page = sender.url?.split('#')[0]
+        const isOptions = page === options || page === `${options}?privacy=1`
+        const isContent = !!sender.tab && isXUrl(sender.url)
+
+        if (
+          sender.id !== browser.runtime.id
+          || sender.frameId !== 0
+          || (!isOptions && !isContent)
+        ) {
+          return
+        }
+
+        let operation: Promise<boolean>
+
+        if (type === 'update-post-bar' && v.is(PostBarUpdateSchema, message)) {
+          operation = updatePostBar(message).then(() => true)
+        } else if (
+          isOptions
+          && v.is(
+            v.strictObject({ type: v.literal('clear-ai-history') }),
+            message,
+          )
+        ) {
+          operation = updateAiHistory().then(() => true)
+        } else if (
+          isContent
+          && v.is(
+            v.strictObject({
+              type: v.literal('remember-ai-language'),
+              language: v.pipe(v.string(), v.nonEmpty(), v.maxLength(256)),
+            }),
+            message,
+          )
+        ) {
+          operation = updateAiHistory(message.language).then(() => true)
+        } else if (isContent && v.is(DefaultsSchema, message)) {
+          operation = saveDefaults(message)
+        } else {
+          return
+        }
+
+        operation.then(sendResponse).catch(() => sendResponse(false))
+
+        return true
+      }
 
       // Route the editor only to the isolated script in its own regular tab.
       if (type === 'claim-note-frame' || type === 'close-note-frame') {
@@ -1196,6 +1263,7 @@ export default defineBackground(() => {
     async ({ reason, previousVersion }) => {
       try {
         if (reason === 'update') {
+          await scheduleSourceExpiry()
           await restoreRecoveryAlarms().catch(() => undefined)
         }
 

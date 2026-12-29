@@ -82,8 +82,9 @@ export function buildOfflineHeaderHtml(task: ArchiveTask) {
  <section><h1>@${profile.author}</h1><span>${i18n.t('archive.localFiles')}</span></section>
  <p>${cp.earliest?.slice(0, 10) ?? ''} – ${cp.latest?.slice(0, 10) ?? ''} · ${i18n.t('archive.posts')} ${cp.selected} · ${i18n.t('archive.localFiles')} ${counts.saved + counts.skipped}</p>
  <form><input type="date" aria-label="${i18n.t('archive.from')}"> – <input type="date" aria-label="${i18n.t('archive.to')}">
- <select aria-label="${i18n.t('archive.formats')}"><option value="">${i18n.t('archive.allFormats')}</option>
- ${ARCHIVE_MEDIA_FORMATS.map(key => `<option value="${key}">${i18n.t(`archive.${key}`)}</option>`).join('')}</select>
+ <div role="radiogroup" aria-label="${i18n.t('archive.formats')}">
+ <label><input type="radio" name="format" value="" checked>${i18n.t('archive.allFormats')}</label>
+ ${ARCHIVE_MEDIA_FORMATS.map(key => `<label><input type="radio" name="format" value="${key}">${i18n.t(`archive.${key}`)}</label>`).join('')}</div>
  <button type="reset">${i18n.t('archive.clear')}</button></form>
  <dialog><button aria-label="${i18n.t('archive.close')}">×</button><img alt="${i18n.t('archive.preview')}"><p></p></dialog>
  <p id="empty" hidden>${i18n.t('archive.empty')}</p><main>`
@@ -106,7 +107,8 @@ document.querySelector('main').onclick=event=>{
 }
 const form=document.querySelector('form')
 function filter(){
- const [from,to,kind]=form.elements
+ const [from,to]=form.elements
+ const kind=form.elements.namedItem('format')
  let count=0
  for(const el of document.querySelectorAll('article')){
   const date=el.dataset.date
@@ -116,11 +118,8 @@ function filter(){
  document.getElementById('empty').hidden=count>0
 }
 form.oninput=filter
-form.onreset=event=>{
- event.preventDefault()
- for(const field of form.querySelectorAll('input,select')) field.value=''
- filter()
-}
+// The reset event fires before the browser restores the default radio and dates.
+form.onreset=()=>setTimeout(filter,0)
 filter()
 const theme=document.getElementById('theme')
 let dark=matchMedia('(prefers-color-scheme:dark)').matches

@@ -190,7 +190,7 @@ ai:
   preserve: 保留原有
   preview: 请求预览
   previous: 上一条候选
-  privacy: 生成时会将输入、所选上下文和表达偏好直接发送至此服务商，可能产生费用。请核对后手动发布。
+  privacy: 将发送所选内容和偏好，可能产生费用。
   privacySummary: 发送前确认、最近使用的语言和用量记录
   privacyTitle: 隐私与数据
   privacyUsage: 隐私与用量
@@ -209,16 +209,19 @@ ai:
   rephrase: 换一种说法
   replace: 替换
   reset: 恢复默认值
+  responseTooLarge: 服务商响应超过 4 MiB。
   restore: 恢复原文
   restrained: 避免过度热情
   retention: 助手仅在当前编辑器内存中保留草稿与结果。本地凭据可在本机读取，会话凭据在浏览器会话结束时清除。
   retry: 重试一次
   retryNow: 重试
+  rewriteTab: 起草
   save: 保存
   saved: 已保存
   scope: 适用账号
   search: 搜索或输入语言
   session: 仅当前浏览器会话
+  settingsChanged: 其他页面已更改 AI 设置，请重新加载设置后再保存。
   setupHint: 添加服务商后，填写接口信息，选择模型。建议先测试，再启用助手。
   shortcutConflict: 请使用不同的快捷键。生成需包含 Alt，Ctrl 和 Command 留给 X。
   shortcuts: 快捷键
@@ -227,6 +230,7 @@ ai:
   stream: 流式输出
   style: 表达风格
   summary: 总结已加载的对话
+  summaryTab: 总结
   tactful: 委婉表达
   template: 提示词模板
   term: 原始词语
@@ -238,6 +242,7 @@ ai:
   tooLarge: 请求过长，请减少所选帖子或缩短草稿。
   track: 按模型统计完成的生成次数与返回的 Token 数
   translate: 翻译并解释
+  translateTab: 翻译
   translation: 期望表达
   usage: 本地请求数 / 服务商返回的 Token 数
   vocabulary: 个人术语表
@@ -1215,6 +1220,32 @@ player:
   volume: 音量
 popup:
   tagline: 原图、视频、动图和直播回放
+postBar:
+  auto: 自动
+  bar: 操作栏
+  compact: 紧凑按钮（36 像素）
+  copyLink: 复制链接
+  customize: 自定义操作栏
+  display: 按钮显示方式
+  down: 下移$1
+  downloadHelp: 点击主按钮按偏好画质下载全部可用媒体。点击箭头选择媒体和画质。
+  help: 调整顺序并选择显示位置。阅读模式、AI 助手和已读标记需分别开启。
+  hidden: 隐藏
+  icons: 仅图标
+  labels: 图标和文字
+  linkFormat: 默认链接格式
+  menu: 仅在更多菜单显示
+  more: 更多操作
+  photos: 下载图片
+  readFailed: 无法读取帖子操作栏设置。
+  readStatus: 已读 / 未读
+  separator: 显示分隔线
+  summary: AI 总结
+  title: 帖子操作栏
+  toolboxHelp: 关闭时默认显示操作栏。找不到 X 互动行时，自动改用工具箱图标。
+  toolboxOnly: 仅工具箱图标
+  translate: AI 翻译
+  up: 上移$1
 postCard:
   adjust: 微调
   adjusted: 已调整
@@ -1283,7 +1314,7 @@ postCard:
   sand: 沙色
   save: 下载 PNG
   saved: 已发起下载
-  scope: 截图范围
+  scope: 卡片范围
   sea: 海风
   shadow: 阴影
   single: 当前帖
@@ -1292,7 +1323,7 @@ postCard:
   stats: 互动数据
   sunset: 日落
   thread: 串帖
-  title: 帖子截图
+  title: 分享卡片
   transparent: 透明
   video: 视频
   width: 宽度
@@ -1335,6 +1366,7 @@ reader:
   outline: 目录
   partial: 正文尚未完整加载 · 查看原帖
   positions: $1 条阅读位置
+  progress: 阅读进度
   quotes: 显示引用帖子
   refresh: 重新检测
   remember: 记住阅读位置
@@ -1490,10 +1522,9 @@ settings:
   language: 界面语言
   languageAuto: 自动
   languageHelp: 自动模式会跟随浏览器的语言偏好。
-  legacyUiDeprecated: 旧版下载UI 很快将废弃，建议开启新版下载UI。
   mixedMediaPriority: 混合媒体双击下载
   mixedMediaPriorityHelp: 双击时仅下载首选类型的媒体。没有可下载的首选媒体时，下载全部可用媒体。
-  newUi: 新版下载UI
+  newUi: 独立下载图标
   newUiHelp: 单击下载图标打开面板，双击以最高画质下载。
   positionActionRow: 帖子操作栏
   positionPostHeader: 帖子右上角

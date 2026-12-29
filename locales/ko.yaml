@@ -190,7 +190,7 @@ ai:
   preserve: 원문 유지
   preview: 요청 미리보기
   previous: 이전 후보
-  privacy: 입력, 선택한 문맥 및 표현 설정을 이 제공업체로 직접 보냅니다. 요금이 발생할 수 있습니다. 검토 후 직접 게시하세요.
+  privacy: 선택한 내용과 설정을 전송합니다. 요금이 발생할 수 있습니다.
   privacySummary: 전송 전 확인, 최근 사용 언어 및 사용 기록
   privacyTitle: 개인정보 및 데이터
   privacyUsage: 개인정보 및 사용량
@@ -209,16 +209,19 @@ ai:
   rephrase: 다르게 표현
   replace: 교체
   reset: 기본값 복원
+  responseTooLarge: 서비스 응답이 4 MiB를 초과했습니다.
   restore: 복원
   restrained: 과한 열정 자제
   retention: 초안과 결과는 현재 편집기에만 보관합니다. 로컬 인증 정보는 기기에서 읽을 수 있고 세션 인증 정보는 세션 종료 시 삭제됩니다.
   retry: 한 번 재시도
   retryNow: 다시 시도
+  rewriteTab: 초안
   save: 저장
   saved: 저장됨
   scope: 적용 계정
   search: 언어 검색 또는 입력
   session: 현재 브라우저 세션
+  settingsChanged: 다른 페이지에서 AI 설정이 변경되었습니다. 설정을 다시 불러온 후 저장하세요.
   setupHint: 제공업체를 추가하고 API 정보를 입력한 후 모델을 선택하세요. 도우미를 켜기 전에 테스트하세요.
   shortcutConflict: 고유 단축키를 사용하세요. 생성에는 Alt가 필요하며 Ctrl과 Command는 X용입니다.
   shortcuts: 단축키
@@ -227,6 +230,7 @@ ai:
   stream: 스트리밍
   style: 스타일
   summary: 불러온 대화 요약
+  summaryTab: 요약
   tactful: 부드럽게
   template: 프롬프트 템플릿
   term: 원문 용어
@@ -238,6 +242,7 @@ ai:
   tooLarge: 게시물 수를 줄이거나 초안을 줄이세요.
   track: 모델별 생성 횟수 및 보고된 토큰 수 집계
   translate: 번역 및 설명
+  translateTab: 번역
   translation: 지정 표현
   usage: 로컬 요청 수 / 보고된 토큰 수
   vocabulary: 개인 용어집
@@ -1215,6 +1220,32 @@ player:
   volume: 음량
 popup:
   tagline: 이미지, 동영상, GIF 및 라이브 다시보기
+postBar:
+  auto: 자동
+  bar: 작업 표시줄
+  compact: 작은 버튼(36px)
+  copyLink: 링크 복사
+  customize: 작업 표시줄 맞춤설정
+  display: 버튼 표시 방식
+  down: $1 아래로 이동
+  downloadHelp: 기본 버튼으로 사용 가능한 모든 미디어를 설정한 화질로 다운로드합니다. 화살표로 미디어와 화질을 선택합니다.
+  help: 순서와 표시 위치를 설정하세요. 읽기 모드, AI 도우미, 읽음 표시는 각각 활성화해야 합니다.
+  hidden: 숨기기
+  icons: 아이콘만
+  labels: 아이콘과 텍스트
+  linkFormat: 기본 링크 형식
+  menu: 더 보기 메뉴에만 표시
+  more: 추가 작업
+  photos: 이미지 다운로드
+  readFailed: 게시물 작업 표시줄 설정을 불러올 수 없습니다.
+  readStatus: 읽음 / 안 읽음
+  separator: 구분선 표시
+  summary: AI 요약
+  title: 게시물 작업 표시줄
+  toolboxHelp: 끄면 작업 표시줄이 표시됩니다. X의 답글 및 마음에 들어요 버튼 행을 찾을 수 없으면 자동으로 아이콘으로 전환됩니다.
+  toolboxOnly: 도구 상자 아이콘만 표시
+  translate: AI 번역
+  up: $1 위로 이동
 postCard:
   adjust: 세부 조정
   adjusted: 조정됨
@@ -1292,7 +1323,7 @@ postCard:
   stats: 반응 수
   sunset: 일몰
   thread: 스레드
-  title: 게시물 스크린샷
+  title: 공유 카드
   transparent: 투명
   video: 동영상
   width: 너비
@@ -1335,6 +1366,7 @@ reader:
   outline: 목차
   partial: 본문 일부만 로드됨 · 원문 보기
   positions: 읽던 위치 $1개
+  progress: 읽기 진행률
   quotes: 인용 게시물 표시
   refresh: 다시 확인
   remember: 읽던 위치 기억
@@ -1490,10 +1522,9 @@ settings:
   language: 표시 언어
   languageAuto: 자동
   languageHelp: 자동으로 설정하면 브라우저의 언어 설정을 따릅니다.
-  legacyUiDeprecated: 기존 다운로드 UI는 곧 지원이 중단됩니다. 새 다운로드 UI 사용을 권장합니다.
   mixedMediaPriority: 혼합 미디어 게시물 더블 클릭 동작
   mixedMediaPriorityHelp: 두 번 클릭하면 우선순위로 지정한 유형만 다운로드합니다. 해당 유형이 없으면 다운로드 가능한 모든 미디어를 저장합니다.
-  newUi: 새 다운로드 UI
+  newUi: 별도 다운로드 아이콘
   newUiHelp: 아이콘을 한 번 클릭하면 다운로드 패널이 열리고 두 번 클릭하면 최고 화질로 다운로드합니다.
   positionActionRow: 게시물 작업 표시줄
   positionPostHeader: 게시물 오른쪽 위

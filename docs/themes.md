@@ -31,7 +31,8 @@ panel (`x-toolkit`) and the download controls on each post (`x-toolkit-download-
 
 ```css
 x-toolkit,
-x-toolkit-download-button {
+x-toolkit-download-button,
+x-toolkit-download-icon {
   --xtk-accent: rgb(29, 155, 240);
   --xtk-on-accent: #000;
   --xtk-background: #fff;

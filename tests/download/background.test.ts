@@ -7,6 +7,7 @@ import * as requests from '../../features/downloads/utils/requests'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { isRecord } from '../../utils/isRecord'
 import { defineBackground } from '../helpers/wxt'
+import 'fake-indexeddb/auto'
 
 /**
  * Representative video request with a large post ID kept as a string.
@@ -121,6 +122,7 @@ async function createBackground(
   const erasedListeners = new Set<(id: number) => void>()
   const browser = {
     alarms: {
+      clear: vi.fn(),
       get: vi.fn(async () => undefined),
       create: vi.fn(),
       onAlarm: { addListener: vi.fn() },
@@ -442,12 +444,13 @@ test('serializes reading edits across tabs and merges only changed layout fields
     await Promise.all([
       send(enabled, options),
       send(size, content),
+      send({ ...edit, value: { ...layout, sidebarOpen: false } }, content),
       send({ ...edit, value: { ...layout, font: 'serif' } }, options),
     ]),
-  ).toEqual([true, true, true])
+  ).toEqual([true, true, true, true])
   expect(reading).toMatchObject({
     enabled: true,
-    layout: { size: 22, font: 'serif' },
+    layout: { size: 22, font: 'serif', sidebarOpen: false },
   })
   expect(
     await send({ ...size, value: { ...layout, size: 100 } }, options),
@@ -462,7 +465,7 @@ test('serializes reading edits across tabs and merges only changed layout fields
   const subframe = { ...content, frameId: 1 }
 
   expect(await send(size, subframe)).not.toBe(true)
-  expect(browser.storage.local.set).toHaveBeenCalledTimes(3)
+  expect(browser.storage.local.set).toHaveBeenCalledTimes(4)
 
   const change = { ...edit, key: 'filter', previous: filter }
 
@@ -1624,4 +1627,34 @@ test('opens only a fixed profile note route without forwarding private data', as
   expect(background.openedUrls).toEqual([
     'chrome-extension://test/options.html#notes/7/Alice',
   ])
+})
+
+test('only trusted top frames edit the bar and only options can clear AI usage', async () => {
+  const { browser, send } = await createBackground()
+  const options = {
+    id: 'test',
+    frameId: 0,
+    url: 'chrome-extension://test/options.html?privacy=1#ai',
+  }
+  const content = { id: 'test', frameId: 0, url: 'https://x.com/home', tab: {} }
+  const update = { type: 'update-post-bar', changes: { reader: 'menu' } }
+  const clear = { type: 'clear-ai-history' }
+
+  for (const sender of [
+    { ...options, id: 'other' },
+    { ...content, frameId: 1 },
+    { ...content, url: 'https://example.org' },
+  ]) {
+    expect(await send(update, sender)).toBeUndefined()
+  }
+
+  expect(await send(clear, content)).toBeUndefined()
+  expect(await send({ ...clear, extra: 1 }, options)).toBeUndefined()
+  expect(await send(clear, options)).toBe(true)
+  expect(browser.storage.local.remove).toHaveBeenCalledWith([
+    'aiUsage',
+    'aiRecent',
+  ])
+  expect(await send(update, content)).toBe(true)
+  expect(await send(update, options)).toBe(true)
 })

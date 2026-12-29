@@ -68,7 +68,7 @@
     },
     "download": {
       "label": "Getting started",
-      "text": "Reload any open X tabs after installing. Open a post and click the download button, or press Alt + O to choose media and quality.",
+      "text": "Reload X after installation. Click Download on a post or press Alt + O to choose media and quality. If the action bar is missing, open the toolbox icon. Use ⋯ on the bar or Settings → Post action bar to reorder actions or enable Toolbox icon only.",
       "title": "How do I download my first file?"
     },
     "player": {
@@ -140,7 +140,7 @@
       "title": "Follow relationships"
     },
     "sharing": {
-      "text": "Copy links or export posts as PNG cards and ZIP files.",
+      "text": "Copy links or create share cards from the post bar.",
       "title": "Post links and cards"
     },
     "visibility": {

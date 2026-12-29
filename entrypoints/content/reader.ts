@@ -196,7 +196,7 @@ export function observeReader(
   getViewer: () => string | undefined,
 ) {
   const { posts, revision } = cache
-  const buttons = new Map<Element, HTMLButtonElement>()
+  const readable = new Map<Element, string>()
   const temporary = new Map<
     string,
     v.InferOutput<typeof ReaderPositionSchema>
@@ -283,75 +283,69 @@ export function observeReader(
     } satisfies ReaderPost
   }
 
-  function createButton(node: Element, id: string, menu = false) {
+  /**
+   * Recheck the owning article after X has had a chance to recycle it.
+   *
+   * @param node - Original timeline article.
+   * @param id - Post shown when the action was rendered.
+   * @param event - Activation from the bar or the post menu.
+   * @param menu - Menu entry to dismiss before opening the dialog.
+   */
+  function openPost(
+    node: Element,
+    id: string,
+    event: MouseEvent,
+    menu?: HTMLButtonElement,
+  ) {
+    if (
+      !event.isTrusted
+      || !node.isConnected
+      || !settings.preferences.value.reader
+    ) {
+      return
+    }
+
+    const post = findPost(node)
+
+    if (post?.id !== id) {
+      return
+    }
+
+    if (menu) {
+      closePostMenu(menu)
+    }
+
+    entry = id
+    choose(post)
+    page.scan()
+  }
+
+  /**
+   * Keep the post menu available for short posts and hidden bar actions.
+   *
+   * @param node - Article that opened the native menu.
+   * @param id - Original post identifier.
+   */
+  function createMenuButton(node: Element, id: string) {
     const button = document.createElement('button')
 
     button.type = 'button'
-    button.title = i18n.t('reader.title')
-    button.setAttribute('aria-label', button.title)
+    button.textContent = i18n.t('reader.title')
+    button.setAttribute('role', 'menuitem')
     button.style.cssText =
-      'display:flex;align-items:center;justify-content:center;background:none;color:inherit;border:0;cursor:pointer;padding:6px;font:500 14px system-ui'
-
-    if (menu) {
-      button.setAttribute('role', 'menuitem')
-      button.textContent = button.title
-      button.style.padding = '12px 16px'
-    } else {
-      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-
-      icon.setAttribute('width', '19')
-      icon.setAttribute('height', '19')
-      icon.setAttribute('viewBox', '0 0 24 24')
-      const path = document.createElementNS(icon.namespaceURI, 'path')
-
-      path.setAttribute(
-        'd',
-        'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
-      )
-      path.setAttribute('fill', 'none')
-      path.setAttribute('stroke', 'currentColor')
-      path.setAttribute('stroke-width', '1.8')
-      icon.append(path)
-      button.append(icon)
-    }
-
+      'display:flex;align-items:center;justify-content:center;background:none;color:inherit;border:0;cursor:pointer;padding:12px 16px;font:500 14px system-ui'
     button.dataset['xtkReader'] = id
     button.addEventListener('click', event => {
       event.preventDefault()
       event.stopPropagation()
-
-      if (
-        !event.isTrusted
-        || !node.isConnected
-        || !settings.preferences.value.reader
-      ) {
-        return
-      }
-
-      const post = findPost(node)
-
-      if (post?.id !== id) {
-        return
-      }
-
-      if (menu) {
-        closePostMenu(button)
-      }
-
-      entry = id
-      choose(post)
-      page.scan()
+      openPost(node, id, event, button)
     })
 
     return button
   }
 
   function clear() {
-    for (const button of buttons.values()) {
-      button.remove()
-    }
-
-    buttons.clear()
+    readable.clear()
     menuTarget = null
     menuButton?.remove()
     selected.value = undefined
@@ -424,20 +418,7 @@ export function observeReader(
 
     canExpand.value = !!findExpansion()
 
-    const mounted = new Set(nodes)
-
-    for (const [node, button] of buttons) {
-      if (
-        !mounted.has(node)
-        || !button.isConnected
-        || !isTimelineArticle(node)
-        || resolveArticlePostId(node, page.snapshot.value.currentPostId)
-          !== button.dataset['xtkReader']
-      ) {
-        button.remove()
-        buttons.delete(node)
-      }
-    }
+    readable.clear()
 
     for (const node of nodes) {
       if (!isTimelineArticle(node)) {
@@ -447,16 +428,9 @@ export function observeReader(
       const post = findPost(node)
 
       if (!post) {
-        buttons.get(node)?.remove()
-        buttons.delete(node)
         continue
       }
 
-      const row = node
-        .querySelector(
-          '[data-testid="reply"],[data-testid="like"],[data-engagement-action="reply"],[data-engagement-action="like"]',
-        )
-        ?.closest('[role="group"]')
       const eligible =
         post.note
         || post.partial
@@ -464,21 +438,15 @@ export function observeReader(
         || replies.has(post.id)
         || replies.get(post.parent ?? '')?.some(child => child.id === post.id)
 
-      if (row && eligible && !buttons.has(node)) {
-        const button = createButton(node, post.id)
-
-        row.append(button)
-        buttons.set(node, button)
-      } else if (!eligible) {
-        buttons.get(node)?.remove()
-        buttons.delete(node)
+      if (eligible) {
+        readable.set(node, post.id)
       }
 
       if (menuTarget === node) {
         const menu = document.querySelector('[role="menu"]')
 
         if (menu && !menuButton?.isConnected) {
-          menuButton = createButton(node, post.id, true)
+          menuButton = createMenuButton(node, post.id)
           menu.append(menuButton)
           menuTarget = null
         }
@@ -500,6 +468,14 @@ export function observeReader(
     },
     { capture: true },
   )
+  // Register before the bar subscriber even when reading is enabled later.
+  const stopScan = page.observe(nodes => {
+    if (settings.preferences.value.reader) {
+      scan(nodes)
+    }
+  })
+
+  ctx.onInvalidated(stopScan)
   watch(
     () => settings.preferences.value.reader,
     (enabled, _, cleanup) => {
@@ -507,11 +483,11 @@ export function observeReader(
         return
       }
 
-      const stop = page.observe(scan)
+      page.scheduleScan()
 
       cleanup(() => {
-        stop()
         clear()
+        page.scheduleScan()
         entry = ''
         temporary.clear()
         replies.clear()
@@ -592,6 +568,8 @@ export function observeReader(
   }
 
   return {
+    readable,
+    openPost,
     rows,
     selected,
     settings,

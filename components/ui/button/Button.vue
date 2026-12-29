@@ -2,7 +2,7 @@
 import { unrefElement } from '@vueuse/core'
 import { Primitive } from 'reka-ui'
 import { useTemplateRef } from 'vue'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import { buttonVariants } from '.'
 import type { PrimitiveProps } from 'reka-ui'
 import type { HTMLAttributes, VNode } from 'vue'

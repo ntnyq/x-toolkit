@@ -17,6 +17,10 @@ import { useTimeoutFn } from '@vueuse/core'
 import { computed, shallowRef } from 'vue'
 import { useI18n } from '#imports'
 import toolkitIcon from '../../../assets/images/toolkit.svg'
+import { Button } from '../../../components/ui/button'
+import { Checkbox, CheckboxGroup } from '../../../components/ui/checkbox'
+import { Label } from '../../../components/ui/label'
+import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group'
 import { DEMO_MODES, READ_STYLES } from '../previews'
 
 /**
@@ -139,14 +143,14 @@ function toggleDemo() {
         class="mb-3 flex items-center gap-2 text-sm text-accent"
       >
         <Check :size="16" /> {{ t('demo.read') }}
-        <button
+        <Button
           @click="isExpanded = true"
           v-if="collapsed"
-          type="button"
-          class="ml-auto rounded-full bg-tint px-4 py-1 font-semibold"
+          variant="ghost"
+          class="ml-auto h-auto rounded-full bg-tint px-4 py-1 font-semibold hover:bg-hover"
         >
           {{ t('demo.expand') }}
-        </button>
+        </Button>
       </div>
       <div
         v-show="!collapsed"
@@ -235,17 +239,18 @@ function toggleDemo() {
             :size="18"
             class="max-md:w-4"
           />
-          <button
+          <Button
             @click="isOpen = !isOpen"
             :aria-label="t('demo.panel')"
             :title="t('demo.panel')"
             :aria-expanded="isOpen"
-            type="button"
+            variant="ghost"
             aria-controls="preview"
+            size="icon"
             class="grid size-9.5 place-items-center rounded-full bg-tint text-brand hover:bg-brand hover:text-white motion-safe:animate-highlight"
           >
-            <Download :size="21" />
-          </button>
+            <Download class="size-5.25" />
+          </Button>
         </div>
       </div>
     </div>
@@ -276,67 +281,59 @@ function toggleDemo() {
             >{{ t('demo.badge') }}</span
           >
         </div>
-        <fieldset
-          @change="isComplete = false"
-          :disabled="isPending"
-        >
+        <fieldset :disabled="isPending">
           <div
             class="relative -mx-3.5 mt-2.5 mb-3 flex border-b border-line md:-mx-4.5"
           >
-            <button
+            <Button
               @click="selectMode(item)"
               v-for="item in DEMO_MODES"
               :key="item"
               :aria-pressed="mode === item"
-              class="flex-1 border-b-3 border-transparent py-3 text-[13px] font-semibold text-muted hover:bg-hover aria-pressed:border-brand aria-pressed:text-ink"
-              type="button"
+              class="h-auto min-w-0 flex-1 rounded-none px-1 whitespace-normal border-b-3 border-transparent py-3 text-[13px] font-semibold text-muted hover:bg-hover aria-pressed:border-brand aria-pressed:text-ink"
+              variant="ghost"
             >
               {{ t(`demo.${item}`) }}
-            </button>
+            </Button>
           </div>
           <div
             v-if="mode === 'layout'"
             class="grid gap-1"
           >
-            <label
-              v-for="style in READ_STYLES"
-              :key="style"
-              class="demo-option"
+            <RadioGroup
+              @update:model-value="isExpanded = false"
+              v-model="readStyle"
+              :aria-label="t('demo.layout')"
+              class="gap-1"
             >
-              <input
-                @change="isExpanded = false"
-                v-model="readStyle"
-                :value="style"
-                type="radio"
-                name="read-style"
-                class="size-4 accent-brand"
-              />
-              {{ t(`demo.${style}`) }}
-            </label>
-            <label class="demo-option">
-              <input
-                v-model="hideViews"
-                type="checkbox"
-                class="size-4 accent-brand"
-              />
+              <Label
+                v-for="style in READ_STYLES"
+                :key="style"
+                class="demo-option leading-normal"
+              >
+                <RadioGroupItem :value="style" />
+                {{ t(`demo.${style}`) }}
+              </Label>
+            </RadioGroup>
+            <Label class="demo-option leading-normal">
+              <Checkbox v-model="hideViews" />
               {{ t('demo.views') }}
-            </label>
+            </Label>
           </div>
-          <div
+          <CheckboxGroup
+            @update:model-value="isComplete = false"
+            v-model="selection"
             v-else-if="mode === 'batch'"
+            :aria-label="t('demo.batch')"
+            :disabled="isPending"
             class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
           >
-            <label
+            <Label
               v-for="item in media"
               :key="item.id"
-              class="demo-option"
+              class="demo-option leading-normal"
             >
-              <input
-                v-model="selection"
-                :value="item.id"
-                class="size-4.25 cursor-inherit accent-brand"
-                type="checkbox"
-              />
+              <Checkbox :value="item.id" />
               <img
                 :src="`/landing/${item.image}.webp`"
                 width="42"
@@ -348,24 +345,22 @@ function toggleDemo() {
               <small class="ml-auto text-[12px] font-[450] text-muted">{{
                 item.format
               }}</small>
-            </label>
-          </div>
-          <div
+            </Label>
+          </CheckboxGroup>
+          <RadioGroup
+            @update:model-value="isComplete = false"
+            v-model="quality"
             v-else
+            :aria-label="t('demo.quality')"
+            :disabled="isPending"
             class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
           >
-            <label
+            <Label
               v-for="option in qualities"
               :key="option.label"
-              class="demo-option"
+              class="demo-option leading-normal"
             >
-              <input
-                v-model="quality"
-                :value="option.label"
-                class="size-4.25 cursor-inherit accent-brand"
-                type="radio"
-                name="quality"
-              />
+              <RadioGroupItem :value="option.label" />
               {{ option.label }}
               <em
                 v-if="option === qualities[0]"
@@ -375,10 +370,10 @@ function toggleDemo() {
               <small class="ml-auto text-[12px] font-[450] text-muted"
                 >MP4 · {{ option.size }}</small
               >
-            </label>
-          </div>
+            </Label>
+          </RadioGroup>
         </fieldset>
-        <button
+        <Button
           @click="toggleDemo"
           :class="{
             'bg-[#385b72] before:absolute before:inset-0 before:-z-10 before:origin-left before:bg-download motion-safe:before:animate-progress':
@@ -389,8 +384,8 @@ function toggleDemo() {
           :disabled="isPending || (mode === 'batch' && !selection.length)"
           :aria-label="isComplete ? t('demo.reset') : undefined"
           :title="isComplete ? t('demo.reset') : t('demo.name')"
-          type="button"
-          class="relative isolate mt-3.5 flex h-10.5 w-full items-center justify-center gap-2 overflow-hidden rounded-full font-bold text-white enabled:hover:bg-[#076ab0]"
+          variant="ghost"
+          class="relative isolate mt-3.5 hover:text-white flex h-10.5 w-full items-center justify-center gap-2 overflow-hidden rounded-full font-bold text-white enabled:hover:bg-[#076ab0]"
           aria-live="polite"
         >
           <template v-if="mode === 'layout'"
@@ -404,7 +399,7 @@ function toggleDemo() {
             ><Download :size="18" /> {{ t('demo.save') }}
             {{ mode === 'batch' ? `(${selection.length})` : '' }}</template
           >
-        </button>
+        </Button>
       </div>
     </Transition>
   </section>

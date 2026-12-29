@@ -46,8 +46,18 @@ h1 {
 form {
   margin: 24px 0;
 }
-input,
-select,
+[role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+input[type="date"],
 button {
   box-sizing: border-box;
   max-width: 100%;

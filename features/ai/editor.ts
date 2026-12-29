@@ -127,6 +127,80 @@ function readArticleText(root: Element | null) {
 }
 
 /**
+ * Recover conversation membership when X supplies only reply parent IDs.
+ * @param posts - Public posts captured on this page.
+ * @param id - Direct post, already included separately in the preview.
+ * @returns Up to 40 additional posts in chronological order.
+ */
+function getConversationPosts(
+  posts: Map<string, ReaderPost>,
+  id: string,
+): Post[] {
+  if (!id) {
+    return []
+  }
+
+  // Cache paths for this snapshot only. Later captures may fill missing parents.
+  const roots = new Map<string, string>()
+
+  /**
+   * Prefer explicit conversation IDs and stop at the first uncaptured parent.
+   * @param start - Post whose reply chain should be followed.
+   * @returns Common ancestor ID, or an empty string for cyclic data.
+   */
+  function resolveRoot(start: string) {
+    const path = new Set<string>()
+    let current = start
+
+    while (!roots.has(current) && !path.has(current)) {
+      path.add(current)
+      const post = posts.get(current)
+
+      if (post?.conversation || !post?.parent) {
+        roots.set(current, post?.conversation ?? current)
+        break
+      }
+
+      current = post.parent
+    }
+
+    const root = roots.get(current) ?? ''
+
+    for (const key of path) {
+      roots.set(key, root)
+    }
+
+    return root
+  }
+
+  const root = resolveRoot(id)
+  const quote = posts.get(id)?.quote
+
+  if (!root) {
+    return []
+  }
+
+  return (
+    [...posts.values()]
+      .filter(
+        post =>
+          post.id !== id
+          && post.id !== quote
+          && post.text
+          && resolveRoot(post.id) === root,
+      )
+      // Captures may arrive in reverse order. Compare decimal snowflakes without rounding.
+      .sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))
+      .slice(-40)
+      .map(post => ({
+        text: post.text,
+        id: post.id,
+        language: post.language || '',
+      }))
+  )
+}
+
+/**
  * Prefer the local dialog over the underlying timeline. Inline replies use
  * the permalink identity rather than an arbitrary preceding timeline item.
  * @param editor - Composer being activated.
@@ -286,28 +360,10 @@ export function readContext(
     }
   }
 
-  const conversation = original?.conversation || id
-  const thread = conversation
-    ? [...posts.values()]
-        .filter(
-          p =>
-            (p.conversation === conversation || p.id === conversation)
-            && p.id !== id
-            && p.id !== original?.quote
-            && p.text,
-        )
-        .slice(-40)
-        .map(p => ({
-          text: p.text,
-          id: p.id,
-          language: p.language || '',
-        }))
-    : []
-
   return {
     chain,
     quoted: quoteOnly ? '' : quoted,
-    thread,
+    thread: getConversationPosts(posts, id),
     composition,
   }
 }
@@ -377,6 +433,7 @@ export function replaceDraft(
  * @param posts - Page-local original post cache.
  * @param getHandle - Active account identity already captured by the extension.
  * @param enabled - Shared reader subscription switch.
+ * @returns Live availability and the guarded post preview launcher.
  */
 export function observeEditors(
   ctx: ContentScriptContext,
@@ -426,8 +483,80 @@ export function observeEditors(
     mounted.clear()
   }
 
+  /**
+   * Resolve the active account again when a post action is invoked.
+   */
+  function getActiveHandle() {
+    return (
+      getHandle()
+      || document
+        .querySelector('a[data-testid="AppTabBar_Profile_Link"]')
+        ?.getAttribute('href')
+        ?.slice(1)
+      || ''
+    ).toLowerCase()
+  }
+
+  /**
+   * Exclude private conversations from both AI entry points.
+   */
+  function isPrivatePage() {
+    return /^\/(?:i\/)?(?:chat|messages)(?:\/|$)/.test(location.pathname)
+  }
+
+  /**
+   * Open the chosen preview only for the original, still connected public post.
+   * @param article - Post owning the activated control.
+   * @param id - Post identity captured during rendering.
+   * @param mode - Initial task in the shared assistant.
+   * @param event - Native activation.
+   */
+  function openAssistant(
+    article: Element,
+    id: string | undefined,
+    mode: 'translate' | 'summary',
+    event: MouseEvent,
+  ) {
+    const config = settings.value
+
+    if (
+      !event.isTrusted
+      || ctx.isInvalid
+      || !config?.enabled
+      || isPrivatePage()
+      || !(article instanceof HTMLElement)
+      || !article.isConnected
+      || article.closest('[data-testid="DMDrawer"]')
+      || resolveArticlePostId(article, extractPostIdFromUrl(location.href))
+        !== id
+    ) {
+      return
+    }
+
+    const handle = getActiveHandle()
+
+    reading?.dispose()
+    const host = document.createElement('x-toolkit-ai-reader')
+
+    document.body.append(host)
+    const dispose = mount(
+      host,
+      article,
+      config,
+      handle,
+      undefined,
+      () => {
+        reading?.dispose()
+        reading = undefined
+      },
+      mode,
+    )
+
+    reading = { article, id, handle, dispose }
+  }
+
   // Keep read-only actions available even when the post cannot be replied to.
-  function mountMenu(config: Settings, handle: string) {
+  function mountMenu() {
     const article = menuTarget
     const menu = document.querySelector('[role="menu"]')
 
@@ -435,7 +564,10 @@ export function observeEditors(
       return
     }
 
-    const id = resolveArticlePostId(article)
+    const id = resolveArticlePostId(
+      article,
+      extractPostIdFromUrl(location.href),
+    )
     const button = document.createElement('button')
 
     button.type = 'button'
@@ -448,20 +580,7 @@ export function observeEditors(
       event.stopPropagation()
       closePostMenu(button)
 
-      if (!article.isConnected || resolveArticlePostId(article) !== id) {
-        return
-      }
-
-      reading?.dispose()
-      const host = document.createElement('x-toolkit-ai-reader')
-
-      document.body.append(host)
-      const dispose = mount(host, article, config, handle, undefined, () => {
-        reading?.dispose()
-        reading = undefined
-      })
-
-      reading = { article, id, handle, dispose }
+      openAssistant(article, id, 'translate', event)
     })
     menu.append(button)
     menuButton = button
@@ -475,22 +594,51 @@ export function observeEditors(
     handle: string,
     target?: HTMLElement,
     onClose?: () => void,
+    initialMode?: 'translate' | 'summary',
   ) {
     const root = host.attachShadow({ mode: 'closed' })
+    // Each closed root needs the extension theme and shadcn-vue utilities.
+    const theme = document.createElement('link')
+
+    theme.rel = 'stylesheet'
+    theme.href = browser.runtime.getURL('/content-scripts/content.css')
     const style = document.createElement('style')
 
     style.textContent = css
     const container = document.createElement('div')
 
-    root.append(style, container)
+    root.append(theme, style, container)
     const app = createApp(Assistant, {
       editor,
       settings: config,
       handle,
       readOnly: !!onClose,
-      async persistDefaults(value: Settings) {
+      initialMode,
+      /**
+       * Preserve the current editor only for its own successful preference update.
+       * @param value - Expected configuration after applying the edited defaults.
+       * @param revision - Version read with the editor's target account.
+       * @returns Whether the background accepted the preferences.
+       */
+      async persistDefaults(value: Settings, revision: string) {
         savedDefaults = JSON.stringify(value)
-        await browser.storage.local.set({ aiSettings: value })
+        const preferences =
+          value.accounts.find(item => item.account === handle)?.preferences
+          ?? value.defaults
+        const saved = await browser.runtime
+          .sendMessage({
+            type: 'save-ai-defaults',
+            account: handle,
+            preferences,
+            revision,
+          })
+          .catch(() => false)
+
+        if (saved !== true) {
+          savedDefaults = ''
+        }
+
+        return saved === true
       },
       onClose,
       readContext: () => readContext(editor, posts, target),
@@ -525,31 +673,25 @@ export function observeEditors(
       return
     }
 
-    const handle = (
-      getHandle()
-      || document
-        .querySelector('a[data-testid="AppTabBar_Profile_Link"]')
-        ?.getAttribute('href')
-        ?.slice(1)
-      || ''
-    ).toLowerCase()
-    const privatePage = /^\/(?:i\/)?(?:chat|messages)(?:\/|$)/.test(
-      location.pathname,
-    )
+    const handle = getActiveHandle()
+    const privatePage = isPrivatePage()
 
     if (
       reading
       && (privatePage
         || reading.handle !== handle
         || !reading.article.isConnected
-        || resolveArticlePostId(reading.article) !== reading.id)
+        || resolveArticlePostId(
+          reading.article,
+          extractPostIdFromUrl(location.href),
+        ) !== reading.id)
     ) {
       reading.dispose()
       reading = undefined
     }
 
     if (!privatePage && menuTarget) {
-      mountMenu(config, handle)
+      mountMenu()
     }
 
     const editors = privatePage
@@ -741,4 +883,9 @@ export function observeEditors(
     observer?.disconnect()
     clear()
   })
+
+  return {
+    openAssistant,
+    enabled,
+  }
 }

@@ -49,6 +49,10 @@ export const ReaderSettingsSchema = v.object({
   height: v.fallback(v.picklist(READER_CHOICES.height), 1.8),
   width: v.fallback(v.picklist(READER_CHOICES.width), 720),
   gap: v.fallback(v.picklist(READER_CHOICES.gap), 1),
+  /**
+   * Restore the wide outline without opening the narrow drawer.
+   */
+  sidebarOpen: v.fallback(v.boolean(), true),
   dividers: v.fallback(v.boolean(), true),
   media: v.fallback(v.boolean(), true),
   time: v.fallback(v.boolean(), true),

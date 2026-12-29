@@ -27,6 +27,7 @@ import {
   pruneSessionSources,
   readPreviews,
   readSources,
+  releaseSessionSources,
   storeSessionSources,
 } from './session'
 import { advanceCheckpoint, fetchApiPage } from './sources/officialApi'
@@ -353,12 +354,16 @@ export function createArchiveManager(
     posts: Extract<ArchiveRequest, { type: 'archive-capture-posts' }>['posts'],
   ) {
     try {
-      await ingestArchivePosts(
+      const skipped = await ingestArchivePosts(
         db,
         task,
         posts,
         task.source === 'local' ? async () => {} : storeSessionSources,
       )
+
+      if (task.source !== 'local' && skipped.length) {
+        await storeSessionSources(skipped, { disposable: true }).catch(warn)
+      }
     } catch (error) {
       const previous = await readTask(db, task.id)
 
@@ -428,7 +433,13 @@ export function createArchiveManager(
 
           if (reason === 'end' || reached) {
             secrets.delete(id)
-            await finishScan(current, live, reached ? 'limit' : reason)
+            const removed = await finishScan(
+              current,
+              live,
+              reached ? 'limit' : reason,
+            )
+
+            await releaseSessionSources(removed).catch(warn)
           }
         }),
       )
@@ -599,7 +610,9 @@ export function createArchiveManager(
         stop(task, 'user')
       }
 
-      await finishScan(db, task, 'user')
+      const removed = await finishScan(db, task, 'user')
+
+      await releaseSessionSources(removed).catch(warn)
     } else if (action === 'pause' && task.scan === 'scanning') {
       stop(task, 'user')
     } else if (action === 'resume' || action === 'refill') {

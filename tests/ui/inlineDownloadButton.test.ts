@@ -5,6 +5,7 @@ import InlineDownloadButton from '../../entrypoints/content/InlineDownloadButton
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
 import { useDownloadSubmission } from '../../features/downloads/composables'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
+import { normalizePostBarPreferences } from '../../schemas/preference/postBar'
 import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
 import { setupComponent } from '../helpers/vueComponent'
@@ -19,7 +20,10 @@ vi.mock('vue', async importOriginal => ({
     }
   },
 }))
-vi.mock('../../components/shared/IconButton.vue', () => ({
+vi.mock('../../composables/useOverlayTarget', () => ({
+  provideOverlayTarget: vi.fn(),
+}))
+vi.mock('../../features/preferences/components/PostBarSettings.vue', () => ({
   default: {},
 }))
 vi.mock('../../features/downloads/components', () => ({
@@ -40,6 +44,13 @@ vi.mock(
     },
   }),
 )
+vi.mock('../../features/preferences/composables/usePostBarPreferences', () => ({
+  usePostBarPreferences() {
+    return {
+      postBar: vue.shallowRef(normalizePostBarPreferences({})),
+    }
+  },
+}))
 vi.mock('../../entrypoints/content/usePageTheme', () => ({
   usePageTheme: () => vue.shallowRef('light'),
 }))
@@ -58,7 +69,20 @@ beforeEach(() => {
   stubGlobals({ computed: vue.computed, watch: vue.watch })
 })
 
+interface BarGroup {
+  action: string
+  run: (event: typeof trustedClick) => void
+  options?: { run: (event: typeof trustedClick) => void }
+}
 interface InlineButtonState {
+  postBar: vue.ShallowRef<ReturnType<typeof normalizePostBarPreferences>>
+  preferences: vue.ShallowRef<ReturnType<typeof normalizePreferences>>
+  measurements: vue.ShallowRef<{
+    available: number
+    labels: Map<string, number>
+  }>
+  visibleGroups: vue.ComputedRef<BarGroup[]>
+  overflow: vue.ComputedRef<BarGroup[]>
   quickLabel: vue.ComputedRef<string>
   handleQuickDownload: (event: Pick<MouseEvent, 'isTrusted'>) => Promise<void>
   confirmDuplicate: (event: Pick<MouseEvent, 'isTrusted'>) => Promise<void>
@@ -97,6 +121,7 @@ const trustedClick = { isTrusted: true }
  */
 function createButton(
   value: vue.MaybeRefOrGetter<MediaPost | undefined> = post,
+  actions: Record<string, unknown> = {},
 ) {
   const calls: { request: DownloadRequest; force?: boolean }[] = []
   const events: string[] = []
@@ -125,8 +150,9 @@ function createButton(
       request: DownloadRequest | DownloadRequest[],
       force?: boolean,
     ) {
-      expect.assert(!Array.isArray(request))
-      calls.push({ request, force })
+      for (const item of Array.isArray(request) ? request : [request]) {
+        calls.push({ request: item, force })
+      }
 
       return true
     },
@@ -135,6 +161,7 @@ function createButton(
     setupComponent<{ post?: MediaPost }, InlineButtonState>(
       InlineDownloadButton,
       {
+        ...actions,
         get post() {
           return vue.toValue(value)
         },
@@ -201,7 +228,7 @@ test('a visible post offers download as soon as its MP4 is captured', async ({
   expect(button.state.quickLabel.value).toBe('page.detect')
   capture(post.id)
   await vue.nextTick()
-  expect(button.state.quickLabel.value).toBe('download.label')
+  expect(button.state.quickLabel.value).toBe('download.video')
   expect(pageMedia.snapshot.value.posts.map(item => item.id)).toEqual([
     post.id,
     '456',
@@ -243,7 +270,7 @@ test('confirming a duplicate queues a forced download without opening the panel'
   expect(button.events).toStrictEqual([])
 })
 
-test('quick download still opens selection when a post has multiple videos', async ({
+test('the primary action queues all videos without opening the panel', async ({
   onTestFinished,
 }) => {
   const button = createButton({
@@ -253,8 +280,8 @@ test('quick download still opens selection when a post has multiple videos', asy
 
   onTestFinished(() => button.scope.stop())
   await button.state.handleQuickDownload(trustedClick)
-  expect(button.calls).toStrictEqual([])
-  expect(button.events).toStrictEqual(['open'])
+  expect(button.calls).toHaveLength(2)
+  expect(button.events).toStrictEqual([])
 })
 
 test('untrusted or pending quick-download clicks do not queue or open anything', async ({
@@ -288,4 +315,83 @@ test('quick download sends a single original photo through the image task', asyn
   expect(button.calls).toMatchObject([
     { request: { type: 'download-image', kind: 'photo', url: imageUrl } },
   ])
+})
+
+test('keeps menu-only actions in user order, dispatches distinct AI tasks and moves both copy controls together', async ({
+  onTestFinished,
+}) => {
+  const openAssistant = vi.fn()
+  const shareLink = vi.fn()
+  const toggleRead = vi.fn()
+  const { state, scope } = createButton(post, {
+    openAssistant,
+    shareLink,
+    toggleRead,
+    isRead: false,
+  })
+
+  onTestFinished(() => scope.stop())
+  state.postBar.value = normalizePostBarPreferences({
+    translate: 'menu',
+    readStatus: true,
+    linkFormat: 'markdown',
+  })
+  state.measurements.value = { available: 500, labels: new Map() }
+  expect(state.visibleGroups.value.map(item => item.action)).toEqual([
+    'copyLink',
+    'summary',
+    'readStatus',
+  ])
+  expect(state.overflow.value.map(item => item.action)).toEqual(['translate'])
+  state.overflow.value[0]!.run(trustedClick)
+  state.visibleGroups.value[1]!.run(trustedClick)
+  expect(openAssistant.mock.calls).toEqual([
+    [trustedClick, 'translate'],
+    [trustedClick, 'summary'],
+  ])
+  state.visibleGroups.value[2]!.run(trustedClick)
+  expect(toggleRead).toHaveBeenCalledWith(trustedClick)
+  state.measurements.value = { available: 40, labels: new Map() }
+  expect(state.overflow.value.map(item => item.action)).toEqual([
+    'copyLink',
+    'translate',
+    'summary',
+    'readStatus',
+  ])
+  const copy = state.overflow.value[0]!
+
+  await copy.run(trustedClick)
+  copy.options!.run(trustedClick)
+  expect(shareLink.mock.calls).toEqual([
+    [trustedClick, 'markdown'],
+    [trustedClick],
+  ])
+})
+
+test('toolbox mode keeps all available actions and options in one ordered menu even on wide posts', ({
+  onTestFinished,
+}) => {
+  const { state, scope } = createButton(post, {
+    toolboxOnly: true,
+    canDownload: true,
+    read: vi.fn(),
+    shareCard: vi.fn(),
+    shareLink: vi.fn(),
+  })
+
+  onTestFinished(() => scope.stop())
+  state.postBar.value = normalizePostBarPreferences({
+    order: ['reader', 'download'],
+    reader: 'menu',
+    shareCard: false,
+  })
+  state.measurements.value = { available: 900, labels: new Map() }
+  expect(state.visibleGroups.value).toEqual([])
+  expect(state.overflow.value.map(item => item.action)).toEqual([
+    'reader',
+    'download',
+    'copyLink',
+  ])
+  expect(state.overflow.value[1]?.options).toBeDefined()
+  expect(state.overflow.value[2]?.options).toBeDefined()
 })

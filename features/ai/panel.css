@@ -4,7 +4,7 @@
   font:
     14px/1.45 system-ui,
     sans-serif;
-  --accent: #1685d1;
+  --accent: light-dark(#0968ab, #65baff);
   --border: color-mix(in srgb, CanvasText 17%, transparent);
 }
 * {
@@ -20,20 +20,20 @@ header {
   white-space: nowrap;
   color: var(--accent);
 }
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-button {
+:where([data-slot="button"]) {
   cursor: pointer;
-  border: none;
+  height: auto;
   padding: 6px 9px;
   border-radius: 18px;
-  background: transparent;
+  font: inherit;
   font-weight: 600;
+  white-space: normal;
+}
+label:has(> [data-slot="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-block: 4px;
 }
 .trigger button {
   padding: 6px 4px;
@@ -42,14 +42,14 @@ button:disabled {
   opacity: 0.44;
   cursor: default;
 }
-button:hover:not(:disabled),
+[data-slot="button"][data-variant="ghost"]:hover:not(:disabled),
 .selected,
 aside {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .primary {
   color: white;
-  background: #126cb0 !important;
+  background: #126cb0;
 }
 section {
   position: fixed;
@@ -75,6 +75,40 @@ header {
   padding: 8px 0;
   z-index: 1;
 }
+header button {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+}
+.preferences {
+  margin: 10px 0;
+}
+.modes.actions {
+  margin: 0 0 8px;
+}
+.modes.actions button {
+  flex: 1 1 auto;
+  border: 0;
+}
+.modes .selected,
+header .selected {
+  color: var(--accent);
+}
+.request > [data-slot="collapsible-section"][data-state="open"] {
+  width: 100%;
+}
+.request [data-slot="collapsible-section"] {
+  min-width: 0;
+}
+aside {
+  font-size: 13px;
+}
+aside small {
+  margin-bottom: 4px;
+}
+output:empty {
+  display: none;
+}
 strong {
   flex: 1;
   font-size: 15px;
@@ -90,7 +124,10 @@ fieldset {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.ai-fields label {
+.ai-fields > * {
+  min-width: 0;
+  gap: 4px;
+  font-size: 13px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -101,25 +138,16 @@ output {
   display: block;
   font-size: 13px;
 }
-small,
-summary {
+small {
   color: GrayText;
 }
-select,
 input[type="search"],
 textarea {
-  min-width: 0;
-  display: block;
-  width: 100%;
-  border: 1px solid var(--border);
-  background: Canvas;
-  border-radius: 9px;
-  padding: 7px;
-  margin-top: 4px;
+  font: inherit;
 }
 textarea {
   resize: vertical;
-  margin: 10px 0;
+  margin: 8px 0;
 }
 .actions {
   flex-wrap: wrap;
@@ -127,14 +155,67 @@ textarea {
   margin-top: 8px;
   font-size: 13px;
 }
-.actions button {
+.actions > [data-slot="button"] {
   border: 1px solid var(--border);
 }
 .actions .primary {
   margin-left: auto;
 }
-summary {
+[data-slot="collapsible-trigger"] {
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+}
+[data-slot="collapsible-trigger"]:hover,
+[data-slot="collapsible-trigger"][data-state="open"] {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+}
+[data-slot="collapsible-content"] {
+  margin-block: 4px 8px;
+}
+.preview-posts,
+.conversation-list {
+  display: block;
+  max-height: min(32vh, 272px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.preview-posts p,
+.conversation-list label:has(> [data-slot="checkbox"]) {
+  margin: 0;
+  padding: 9px 8px;
+  border-radius: 0;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.conversation-list label + label,
+.preview-posts p + p {
+  border-top: 1px solid var(--border);
+}
+.conversation-list label {
   cursor: pointer;
+}
+.conversation-list label:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.conversation-list [data-slot="checkbox"] {
+  margin-top: 2px;
+}
+.conversation-list label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preview-posts b {
+  display: block;
+  font-size: 12px;
+  color: var(--accent);
+  margin-bottom: 3px;
 }
 article {
   border-top: 1px solid var(--border);
@@ -159,6 +240,7 @@ pre {
   border-color: var(--accent);
 }
 .candidate-text {
+  display: block;
   width: 100%;
   text-align: start;
   font-weight: 400;

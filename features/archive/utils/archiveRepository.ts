@@ -191,6 +191,7 @@ export async function commitMediaChanges(
  * @param task - Account and mutable scan checkpoint.
  * @param posts - Captured posts, possibly overlapping earlier batches.
  * @param storeSessionSources - Stores temporary sources before opening the write transaction.
+ * @returns Already saved outputs eligible for optional retry caching after commit.
  */
 export async function ingestArchivePosts(
   db: ArchiveDatabase,
@@ -223,7 +224,23 @@ export async function ingestArchivePosts(
     }),
   )
 
-  await storeSessionSources(rows.flatMap(row => row.outputs))
+  const outputs = rows.flatMap(row => row.outputs)
+  // Reserve scarce session space for new files before processing a mixed batch.
+  const known = new Set<string>()
+
+  if (task.options.skip && outputs.length) {
+    const files = db.transaction('files').store
+
+    await Promise.all(
+      outputs.map(async ({ item }) => {
+        if (await files.getKey(item.key)) {
+          known.add(item.key)
+        }
+      }),
+    )
+  }
+
+  await storeSessionSources(outputs.filter(({ item }) => !known.has(item.key)))
   const tx = db.transaction(['tasks', 'posts', 'media', 'files'], 'readwrite')
   const store = tx.objectStore('posts')
   const media = tx.objectStore('media')
@@ -366,6 +383,8 @@ export async function ingestArchivePosts(
 
     throw error
   }
+
+  return outputs.filter(({ item }) => known.has(item.key))
 }
 
 // Resolve latest only once the unordered page scan has stopped, including text-only posts.
@@ -375,12 +394,14 @@ export async function ingestArchivePosts(
  * @param db - Archive connection holding all batches for the scan.
  * @param task - Task whose selection and counters are finalized in place.
  * @param reason - Reason collection ended.
+ * @returns Removed media whose session sources can be released after commit.
  */
 export async function finishScan(
   db: ArchiveDatabase,
   task: ArchiveTask,
   reason: ArchiveTask['reason'],
 ) {
+  const removed: ArchiveMediaRecord[] = []
   const scope = task.options.scope
 
   task.scan = 'completed'
@@ -389,7 +410,7 @@ export async function finishScan(
   if (scope.mode !== 'latest') {
     await saveTask(db, task)
 
-    return
+    return removed
   }
 
   const tx = db.transaction(['tasks', 'media', 'posts'], 'readwrite')
@@ -421,12 +442,15 @@ export async function finishScan(
 
       task.counts[item.status]--
       await entry.delete()
+      removed.push(item)
     }
   }
 
   task.updated = Date.now()
   await tx.objectStore('tasks').put(task)
   await tx.done
+
+  return removed
 }
 
 /**

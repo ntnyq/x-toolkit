@@ -200,17 +200,23 @@ export async function capture(locale: Locale, videoDir?: string) {
       await pause()
     }
 
+    // Include the post action settings and filename preview in the same still.
+    if (!videoDir) {
+      await page.setViewportSize({ ...CAPTURE_VIEWPORT, height: 1360 })
+    }
+
     await open('options.html#downloads')
     await pause()
     await page.locator('#default-quality').click()
     await page.getByRole('option').first().waitFor()
-    await snapshot('downloads', 788)
+    await snapshot('downloads', 1360)
 
     if (videoDir) {
       await page.getByRole('option').nth(1).click()
       await pause()
     } else {
       await page.keyboard.press('Escape')
+      await page.setViewportSize(CAPTURE_VIEWPORT)
     }
 
     await page.emulateMedia({ colorScheme: 'dark' })

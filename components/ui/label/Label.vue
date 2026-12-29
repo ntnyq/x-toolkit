@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { reactiveOmit } from '@vueuse/core'
 import { Label, useForwardProps } from 'reka-ui'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import type { LabelProps } from 'reka-ui'
 import type { HTMLAttributes, VNode } from 'vue'
 

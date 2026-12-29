@@ -567,3 +567,54 @@ test('checking an archive rejects a same-name file outside the recorded director
   expect(await db.get('files', item.key)).toBeUndefined()
   db.close()
 })
+
+test('session pressure evicts optional retries before refusing active media', async () => {
+  const { storeSessionSources, releaseSessionSources } =
+    await import('~/features/archive/utils/session')
+  const { projectPost, getDateBounds } =
+    await import('~/features/archive/utils/archiveFilter')
+  const task = createTask(request, normalizePreferences({}))
+  const { outputs } = await projectPost(
+    task,
+    {
+      ...post,
+      media: [
+        {
+          kind: 'photo',
+          id: '9',
+          imageUrl: 'https://pbs.twimg.com/media/lake.png',
+          hasHls: false,
+          variants: [],
+        },
+      ],
+    },
+    getDateBounds(task.options.scope),
+  )
+  const cached = outputs[0]!
+  const image = cached.request
+
+  if (image?.type !== 'download-image') {
+    throw new Error('Expected a photo source')
+  }
+
+  cached.preview = 'a'.repeat(2 * 1024 * 1024)
+  await storeSessionSources([cached], { disposable: true })
+  expect(browser.storage.session.set).toHaveBeenCalledWith(
+    expect.objectContaining({
+      [getSourceKey(cached.item)]: expect.objectContaining({
+        disposable: true,
+      }),
+    }),
+  )
+  const batch = Array.from({ length: 4 }, (_, i) => ({
+    item: { ...cached.item, postId: String(i + 20) },
+    request: { ...image, url: 'b'.repeat(1024 * 1024) },
+  }))
+
+  await storeSessionSources(batch)
+  expect(browser.storage.session.remove).toHaveBeenCalledWith(
+    expect.arrayContaining([getSourceKey(cached.item)]),
+  )
+  expect(batch.every(row => row.item.status === 'waiting')).toBe(true)
+  await releaseSessionSources(batch.map(row => row.item))
+})

@@ -26,6 +26,7 @@ test('defaults to opt-in reading on home and lists with an uninterrupted 1.5s dw
       height: 1.8,
       width: 720,
       gap: 1,
+      sidebarOpen: true,
       dividers: true,
       media: true,
       time: true,

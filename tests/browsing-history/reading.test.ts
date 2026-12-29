@@ -73,6 +73,7 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
   let top = 0
   const node = {
     id: '101',
+    isConnected: true,
     dataset: {},
     getBoundingClientRect() {
       return {
@@ -114,9 +115,10 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
   send.mockImplementation(async request =>
     request.operation.action === 'lookup' ? [] : true,
   )
-  scope.run(() =>
+  const reading = scope.run(() =>
     observeReading(ctx, page, () => '12', useReadingPreferences().preferences),
-  )
+  )!
+
   await vi.advanceTimersByTimeAsync(1200)
   events.dispatchEvent(new Event('blur'))
   await vi.advanceTimersByTimeAsync(600)
@@ -140,7 +142,20 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
   top = 0
   scan()
   expect(node.dataset).toEqual({ xtkRead: 'dim' })
+  const article = node as unknown as Element
+  const click = { isTrusted: true }
+
+  expect(reading.readByArticle.get(article)).toBe(true)
+  await reading.toggleRead(article, '101', click)
+  expect(reading.readByArticle.get(article)).toBe(false)
+  expect(send).toHaveBeenLastCalledWith({
+    type: 'visits-activity',
+    viewerId: '12',
+    operation: { action: 'unmark', ids: ['101'] },
+  })
   node.id = '102'
+  await reading.toggleRead(article, '101', click)
+  expect(send).toHaveBeenCalledTimes(3)
   scan()
   expect(node.dataset).toEqual({})
   scope.stop()

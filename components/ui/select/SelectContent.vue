@@ -7,8 +7,8 @@ import {
   SelectViewport,
   useForwardPropsEmits,
 } from 'reka-ui'
-import { useOverlayPortal } from '~/composables/useOverlayPortal'
-import { cn } from '~/lib/utils'
+import { useOverlayPortal } from '../../../composables/useOverlayPortal'
+import { cn } from '../../../lib/utils'
 import SelectScrollDownButton from './SelectScrollDownButton.vue'
 import SelectScrollUpButton from './SelectScrollUpButton.vue'
 import type { SelectContentEmits, SelectContentProps } from 'reka-ui'

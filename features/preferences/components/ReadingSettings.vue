@@ -2,6 +2,7 @@
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import {
   DUPLICATE_RULES,
@@ -66,7 +67,7 @@ const READING_FEATURES = [
       {{ i18n.t('settings.saveFailed') }}
     </p>
     <Card class="gap-0 divide-y px-4 py-0 text-sm shadow-none">
-      <label
+      <Label
         v-for="[key, title, hint] in READING_FEATURES"
         :key
         class="flex items-center justify-between gap-4 py-3"
@@ -82,7 +83,7 @@ const READING_FEATURES = [
           :aria-label="i18n.t(title)"
           :disabled="!isReady"
           :model-value="preferences[key]"
-        /> </label
+        /> </Label
     ></Card>
     <Card
       v-if="preferences.enabled"
@@ -128,7 +129,7 @@ const READING_FEATURES = [
           >
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
-          <label
+          <Label
             v-for="source in sources"
             :key="source"
             class="flex items-center justify-between gap-2"
@@ -137,7 +138,7 @@ const READING_FEATURES = [
               @update:model-value="save(source, $event)"
               :disabled="!preferences.enabled"
               :model-value="preferences[source]"
-          /></label>
+          /></Label>
         </div>
       </fieldset>
     </Card>
@@ -150,7 +151,7 @@ const READING_FEATURES = [
           {{ i18n.t('duplicates.enabled') }}
         </legend>
         <div class="grid gap-4 sm:grid-cols-2">
-          <label
+          <Label
             v-for="rule in DUPLICATE_RULES"
             :key="rule"
             class="flex items-center justify-between gap-2"
@@ -161,7 +162,7 @@ const READING_FEATURES = [
               :model-value="preferences[rule]"
               :disabled="!preferences.duplicates"
             />
-          </label>
+          </Label>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {{ i18n.t('duplicates.scope') }}

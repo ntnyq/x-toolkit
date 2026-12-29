@@ -2,6 +2,7 @@
 import { Play, X } from '@lucide/vue'
 import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from '#imports'
+import { Button } from '../../../components/ui/button'
 import { resolveSiteLocale } from '../../../constants/languages'
 import { GALLERY_SCREENSHOTS } from '../previews'
 import type { GalleryScreenshot } from '../previews'
@@ -56,32 +57,31 @@ watch(locale, () => {
       class="mx-auto grid max-w-250 items-center gap-5 md:grid-cols-[14rem_1fr] md:gap-10"
     >
       <div class="flex flex-wrap justify-center gap-2 md:flex-col">
-        <button
+        <Button
           @click="isVideoVisible = !isVideoVisible"
-          type="button"
-          class="flex items-center justify-center gap-2 rounded-full bg-download px-4 py-2 text-sm font-semibold text-white hover:bg-[#076ab0] max-md:mx-auto max-md:mb-2 max-md:basis-full md:mb-3 md:py-3 md:text-base"
+          :aria-pressed="isVideoVisible"
+          class="h-auto max-w-full whitespace-normal rounded-full bg-download px-4 py-2 text-sm font-semibold text-white hover:bg-[#076ab0] max-md:mx-auto max-md:mb-2 max-md:basis-full md:mb-3 md:py-3 md:text-base"
         >
           <X
             v-if="isVideoVisible"
-            :size="18"
+            class="size-4.5"
           />
           <Play
             v-else
-            :size="16"
             fill="currentColor"
           />
           {{ t(isVideoVisible ? 'gallery.close' : 'gallery.play') }}
-        </button>
-        <button
+        </Button>
+        <Button
           @click="selectScreenshot(screenshot)"
           v-for="screenshot in GALLERY_SCREENSHOTS"
           :key="screenshot[0]"
           :aria-pressed="!isVideoVisible && activeScreenshot === screenshot"
-          type="button"
-          class="rounded-xl px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-hover aria-pressed:bg-tint aria-pressed:text-accent md:px-5 md:py-3 md:text-base"
+          variant="ghost"
+          class="h-auto max-w-full justify-start whitespace-normal rounded-xl dark:hover:bg-hover px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-hover aria-pressed:bg-tint aria-pressed:text-accent md:px-5 md:py-3 md:text-base"
         >
           {{ t(screenshot[1]) }}
-        </button>
+        </Button>
       </div>
       <video
         v-if="isVideoVisible"

@@ -184,10 +184,10 @@ function updateConcurrency(value: number) {
         </p>
         <p
           v-else
-          id="new-post-ui-deprecation"
+          id="post-bar-help"
           class="text-xs/relaxed text-muted-foreground"
         >
-          {{ i18n.t('settings.legacyUiDeprecated') }}
+          {{ i18n.t('postBar.downloadHelp') }}
         </p>
       </div>
       <Switch
@@ -195,9 +195,7 @@ function updateConcurrency(value: number) {
         :model-value="preferences.useNewUi"
         :disabled="!isReady || isSaving"
         :aria-describedby="
-          preferences.useNewUi
-            ? 'new-post-ui-help'
-            : 'new-post-ui-help new-post-ui-deprecation'
+          preferences.useNewUi ? 'new-post-ui-help' : 'post-bar-help'
         "
         id="new-post-ui"
         class="mt-0.5 shrink-0"

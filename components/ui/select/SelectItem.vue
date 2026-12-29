@@ -7,7 +7,7 @@ import {
   SelectItemText,
   useForwardProps,
 } from 'reka-ui'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import type { SelectItemProps } from 'reka-ui'
 import type { HTMLAttributes, VNode } from 'vue'
 

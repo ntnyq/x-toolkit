@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { Card } from '~/components/ui/card'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
 import FollowingManager from './FollowingManager.vue'
@@ -27,13 +28,13 @@ const { preferences, isReady, hasError, save } = useReadingPreferences()
     <FollowingManager>
       <Card class="gap-0 divide-y px-5 py-0 text-sm">
         <div class="grid gap-3 py-4">
-          <label class="flex items-center justify-between gap-3 font-medium"
+          <Label class="flex items-center justify-between gap-3 font-medium"
             >{{ i18n.t('relationships.badges') }}
             <Switch
               @update:model-value="save('relationshipBadges', $event)"
               :model-value="preferences.relationshipBadges"
               :disabled="!isReady"
-          /></label>
+          /></Label>
           <p class="text-muted-foreground">
             {{ i18n.t('relationships.hint') }}
           </p>
@@ -63,26 +64,26 @@ const { preferences, isReady, hasError, save } = useReadingPreferences()
           </ul>
         </div>
         <div class="grid gap-3 py-4">
-          <label class="flex items-center justify-between gap-3 font-medium"
+          <Label class="flex items-center justify-between gap-3 font-medium"
             >{{ i18n.t('relationships.counts') }}
             <Switch
               @update:model-value="save('followerCounts', $event)"
               :model-value="preferences.followerCounts"
               :disabled="!isReady"
-          /></label>
+          /></Label>
           <p class="text-muted-foreground">
             {{ i18n.t('relationships.space') }}
           </p>
         </div>
         <div class="grid gap-3 py-4">
-          <label class="flex items-center justify-between gap-3 font-medium">
+          <Label class="flex items-center justify-between gap-3 font-medium">
             {{ i18n.t('relationships.showFilter') }}
             <Switch
               @update:model-value="save('relationshipFilter', $event)"
               :model-value="preferences.relationshipFilter"
               :disabled="!isReady"
             />
-          </label>
+          </Label>
           <p class="text-muted-foreground">
             {{ i18n.t('relationships.filterHint') }}
           </p>

@@ -17,6 +17,7 @@ import { browser } from '#imports'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import {
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import {
   DialogTitle,
 } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 import {
   Sheet,
   SheetContent,
@@ -44,6 +46,7 @@ import {
   identifyViewer,
   refreshSources,
 } from '~/features/bookmarks/collect'
+import { scheduleSourceExpiry } from '~/features/bookmarks/expiry'
 import { readLinks } from '~/features/bookmarks/media'
 import {
   createFilters,
@@ -55,7 +58,6 @@ import {
 import {
   commit,
   createAccount,
-  expireSources,
   onLibraryChange,
   openLibrary,
   queryLibrary,
@@ -1008,7 +1010,7 @@ onMounted(() => {
   }
 
   perform(async () => {
-    await expireSources()
+    await scheduleSourceExpiry()
     await load()
   })
   timer = setInterval(() => {
@@ -1269,12 +1271,12 @@ onUnmounted(() => {
           <div
             class="mt-4 flex flex-wrap items-center gap-3 border-b py-3 text-muted-foreground"
           >
-            <label class="flex items-center gap-2"
+            <Label class="flex items-center gap-2"
               ><Checkbox
                 @update:model-value="select(rows, !!$event)"
                 :disabled="!rows.length"
                 :model-value="pageChecked"
-              />{{ i18n.t('archive.selectPage') }}</label
+              />{{ i18n.t('archive.selectPage') }}</Label
             >
             <Button
               @click="selectAll"
@@ -1312,10 +1314,10 @@ onUnmounted(() => {
               :aria-label="`${i18n.t('archive.select')} ${row.id}`"
               class="mt-1"
             />
-            <button
+            <Button
               @click="openDetail($event, row)"
-              type="button"
-              class="min-w-0 flex-1 space-y-2 rounded-lg text-left focus-visible:ring-2 focus-visible:ring-ring"
+              variant="ghost"
+              class="block h-auto min-w-0 flex-1 space-y-2 rounded-lg p-0 text-left font-normal whitespace-normal hover:bg-muted/50 dark:hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
                 class="flex w-full flex-wrap items-baseline gap-2 wrap-anywhere"
@@ -1368,7 +1370,7 @@ onUnmounted(() => {
                   }}</span
                 >
               </span>
-            </button>
+            </Button>
           </article>
           <nav
             v-if="ids.length > 50"
@@ -1408,10 +1410,10 @@ onUnmounted(() => {
               size="sm"
               >{{ i18n.t(`bookmarks.${action}`) }}</Button
             >
-            <details>
-              <summary class="cursor-pointer">
+            <CollapsibleSection>
+              <template #title>
                 {{ i18n.t('common.more') }}
-              </summary>
+              </template>
               <Button
                 @click="openAction('remove')"
                 :disabled="busy"
@@ -1419,7 +1421,7 @@ onUnmounted(() => {
                 class="text-destructive"
                 >{{ i18n.t('bookmarks.remove') }}</Button
               >
-            </details>
+            </CollapsibleSection>
           </div>
         </section>
       </div>
@@ -1600,7 +1602,7 @@ onUnmounted(() => {
               :label="i18n.t('bookmarks.filter')"
             />
             <div class="flex flex-wrap gap-3">
-              <label
+              <Label
                 v-for="kind in KINDS"
                 :key="kind"
                 class="flex items-center gap-2"
@@ -1611,7 +1613,7 @@ onUnmounted(() => {
                   kind === 'text' || kind === 'link'
                     ? i18n.t(`bookmarks.${kind}`)
                     : i18n.t(`archive.${kind}`)
-                }}</label
+                }}</Label
               >
             </div>
             <Choice
@@ -1635,21 +1637,21 @@ onUnmounted(() => {
                 class="min-w-36 flex-1"
               />
             </div>
-            <label class="flex items-center gap-2"
+            <Label class="flex items-center gap-2"
               ><Checkbox v-model="filters.allGroups" />{{
                 i18n.t('bookmarks.matchAll')
-              }}</label
+              }}</Label
             >
             <div
               v-for="group in owner.groups"
               :key="group.id"
               class="flex items-center justify-between gap-2"
             >
-              <label class="flex min-w-0 items-center gap-2 wrap-anywhere"
+              <Label class="flex min-w-0 items-center gap-2 wrap-anywhere"
                 ><Checkbox
                   @update:model-value="toggleFilter('groups', group.id)"
                   :model-value="filters.groups.includes(group.id)"
-                />{{ group.name }}</label
+                />{{ group.name }}</Label
               >
               <Button
                 @click="editGroup(group)"
@@ -1687,7 +1689,7 @@ onUnmounted(() => {
               variant="outline"
               >{{ i18n.t('bookmarks.filtered') }} · {{ ids.length }}</Button
             >
-            <label class="space-y-2"
+            <Label class="space-y-2"
               >{{ i18n.t('bookmarks.restore')
               }}<Input
                 @change="handleFile"
@@ -1695,7 +1697,7 @@ onUnmounted(() => {
                 type="file"
                 accept=".json,application/json"
                 multiple
-            /></label>
+            /></Label>
           </template>
           <template v-else-if="restore && backup && preview">
             <p>
@@ -1729,11 +1731,11 @@ onUnmounted(() => {
                 <p class="mb-2 bg-muted p-2 whitespace-pre-wrap">
                   {{ conflict.incoming.text }}
                 </p>
-                <label class="flex items-center gap-2"
+                <Label class="flex items-center gap-2"
                   ><Checkbox
                     @update:model-value="toggleReplacement(conflict.old.id)"
                     :model-value="replace.has(conflict.old.id)"
-                  />{{ i18n.t('bookmarks.replace') }}</label
+                  />{{ i18n.t('bookmarks.replace') }}</Label
                 ></template
               >
             </div>
@@ -1796,7 +1798,7 @@ onUnmounted(() => {
               >{{ i18n.t('notes.delete') }}</Button
             >
             <template v-if="mode === 'join' || mode === 'leave'">
-              <label
+              <Label
                 v-for="group in preview.groups.filter(g =>
                   normalize(g.name).includes(normalize(groupName)),
                 )"
@@ -1805,7 +1807,7 @@ onUnmounted(() => {
                 ><Checkbox
                   @update:model-value="toggleGroup(group.id)"
                   :model-value="groupIds.includes(group.id)"
-                />{{ group.name }}</label
+                />{{ group.name }}</Label
               >
               <p>
                 {{

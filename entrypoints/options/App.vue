@@ -25,6 +25,7 @@ import {
 import BrowsingHistorySettings from '~/features/preferences/components/BrowsingHistorySettings.vue'
 import CleanupSettings from '~/features/preferences/components/CleanupSettings.vue'
 import PlayerSettings from '~/features/preferences/components/PlayerSettings.vue'
+import PostBarSettings from '~/features/preferences/components/PostBarSettings.vue'
 import ReadingSettings from '~/features/preferences/components/ReadingSettings.vue'
 import { useSectionOrder } from '~/features/preferences/composables/useSectionOrder'
 import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
@@ -58,7 +59,7 @@ if (noteSource.value) {
 const hash = shallowRef(location.hash)
 
 /**
- * Active category with downloads as the fallback for unknown fragments.
+ * Active category with the post action bar as the fallback for unknown fragments.
  */
 const section = computed(
   () =>
@@ -146,6 +147,10 @@ function changeSection(value: unknown) {
         }"
         class="min-w-0"
       >
+        <section v-if="section.id === 'post-bar'">
+          <h2 class="mb-4 text-xl font-semibold">{{ t('postBar.title') }}</h2>
+          <PostBarSettings standalone />
+        </section>
         <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
         <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
         <AiSettings v-if="section.id === 'ai'" />

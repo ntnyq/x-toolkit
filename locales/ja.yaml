@@ -190,7 +190,7 @@ ai:
   preserve: 原文を維持
   preview: リクエストプレビュー
   previous: 前の候補
-  privacy: 入力、選択した文脈、表現設定をこのサービスに直接送信します。料金が発生する場合があります。確認してから手動で投稿してください。
+  privacy: 選択した内容と設定を送信します。料金が発生する場合があります。
   privacySummary: 送信前の確認、最近使った言語、使用履歴
   privacyTitle: プライバシーとデータ
   privacyUsage: プライバシーと使用量
@@ -209,16 +209,19 @@ ai:
   rephrase: 言い換える
   replace: 置換
   reset: 既定に戻す
+  responseTooLarge: サービスの応答が 4 MiB を超えています。
   restore: 元に戻す
   restrained: 熱意を抑える
   retention: 下書きと結果はエディター内だけに保持します。端末に保存した認証情報は読み取り可能です。セッションの認証情報は終了時に消去します。
   retry: 1 回再試行
   retryNow: 再試行
+  rewriteTab: 下書き
   save: 保存
   saved: 保存しました
   scope: 対象アカウント
   search: 言語を検索または入力
   session: ブラウザーセッションのみ
+  settingsChanged: 別のページで AI 設定が変更されました。設定を再読み込みしてから保存してください。
   setupHint: プロバイダーを追加し、API 情報を入力してモデルを選択します。有効にする前にテストしてください。
   shortcutConflict: 重複しないキーを指定してください。生成には Alt が必要です。Ctrl と Command は X 用です。
   shortcuts: ショートカット
@@ -227,6 +230,7 @@ ai:
   stream: ストリーミング
   style: 文体
   summary: 読み込み済み会話を要約
+  summaryTab: 要約
   tactful: 婉曲
   template: プロンプトテンプレート
   term: 原語
@@ -238,6 +242,7 @@ ai:
   tooLarge: 投稿数を減らすか下書きを短くしてください。
   track: モデル別の生成回数とトークン数を集計
   translate: 翻訳と解説
+  translateTab: 翻訳
   translation: 指定する表現
   usage: ローカルの要求数 / 報告トークン数
   vocabulary: 個人用語集
@@ -1215,6 +1220,32 @@ player:
   volume: 音量
 popup:
   tagline: 画像、動画、GIF、ライブ配信のアーカイブ
+postBar:
+  auto: 自動
+  bar: 操作バー
+  compact: コンパクトなボタン（36 px）
+  copyLink: リンクをコピー
+  customize: 操作バーをカスタマイズ
+  display: ボタンの表示
+  down: $1を下に移動
+  downloadHelp: メインボタンで利用可能なメディアをすべて設定した画質で保存します。矢印でメディアと画質を選べます。
+  help: 順序と表示場所を選択します。リーダーモード、AI アシスタント、既読記録は個別に有効にしてください。
+  hidden: 非表示
+  icons: アイコンのみ
+  labels: アイコンと文字
+  linkFormat: 既定のリンク形式
+  menu: その他メニューのみ
+  more: その他の操作
+  photos: 画像をダウンロード
+  readFailed: ポストの操作バーの設定を読み込めませんでした。
+  readStatus: 既読 / 未読
+  separator: 区切り線を表示
+  summary: AI 要約
+  title: ポストの操作バー
+  toolboxHelp: オフの場合は操作バーを表示します。X の返信やいいねの行が見つからない場合は、自動的にアイコンに切り替わります。
+  toolboxOnly: ツールボックスアイコンのみ
+  translate: AI 翻訳
+  up: $1を上に移動
 postCard:
   adjust: 微調整
   adjusted: 調整済み
@@ -1292,7 +1323,7 @@ postCard:
   stats: 反応数
   sunset: 夕日
   thread: スレッド
-  title: ポストのスクリーンショット
+  title: 共有カード
   transparent: 透明
   video: 動画
   width: 幅
@@ -1335,6 +1366,7 @@ reader:
   outline: 目次
   partial: 本文の一部のみ · 元のポストを表示
   positions: 読書位置 $1 件
+  progress: 読書の進捗
   quotes: 引用ポストを表示
   refresh: 再検出
   remember: 読書位置を記憶
@@ -1490,10 +1522,9 @@ settings:
   language: 表示言語
   languageAuto: 自動
   languageHelp: 自動設定ではブラウザーの言語設定に従います。
-  legacyUiDeprecated: 旧ダウンロード UI は近日中に廃止予定です。新しいダウンロード UI の有効化をおすすめします。
   mixedMediaPriority: 混在する投稿のダブルクリック動作
   mixedMediaPriorityHelp: ダブルクリックすると優先する種類のメディアだけを保存します。該当するものがなければ、保存可能なすべてのメディアを保存します。
-  newUi: 新しいダウンロード UI
+  newUi: ダウンロードアイコンを別に表示
   newUiHelp: アイコンをクリックするとダウンロードパネルが開き、ダブルクリックすると最高画質で保存します。
   positionActionRow: ポストのアクションバー
   positionPostHeader: ポストの右上

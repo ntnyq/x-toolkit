@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Input } from '~/components/ui/input'
 import {
   compareReports,
@@ -290,16 +291,16 @@ onMounted(() => {
             >
           </div>
           <p>{{ i18n.t(getLabelHint(row.label)) }}</p>
-          <details
+          <CollapsibleSection
             v-if="row.about || row.effect"
             class="text-muted-foreground wrap-anywhere"
           >
-            <summary class="cursor-pointer">
+            <template #title>
               {{ i18n.t('visibility.details') }}
-            </summary>
+            </template>
             <p>{{ row.about }}</p>
             <p>{{ row.effect }}</p>
-          </details>
+          </CollapsibleSection>
         </article>
         <AlertDialog v-if="selected">
           <AlertDialogTrigger as-child>

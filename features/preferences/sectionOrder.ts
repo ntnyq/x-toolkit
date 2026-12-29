@@ -15,10 +15,24 @@ export function getOrderedSections(value: unknown): Section[] {
   const ordered: Section[] = []
 
   if (Array.isArray(value)) {
+    // Older orders lack the bar. Keep Downloads and its neighbors in place.
+    const postBar = PREFERENCE_SECTIONS.find(
+      section => section.id === 'post-bar',
+    )
+
     for (const id of value) {
       const item = PREFERENCE_SECTIONS.find(section => section.id === id)
 
       if (item && remaining.delete(item)) {
+        if (
+          id === 'downloads'
+          && postBar
+          && !value.includes(postBar.id)
+          && remaining.delete(postBar)
+        ) {
+          ordered.push(postBar)
+        }
+
         ordered.push(item)
       }
     }

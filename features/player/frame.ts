@@ -1,3 +1,4 @@
+import { saveAsAsync } from 'tinysaver'
 import { sanitizeFilenameStem } from '~/features/preferences/utils/filename'
 
 /**
@@ -51,18 +52,9 @@ export async function saveFrame(
       return 'errors.actionFailed'
     }
 
-    const link = document.createElement('a')
+    const filename = `X-${sanitizeFilenameStem(id).slice(0, 100) || 'video'}-${time}.png`
 
-    link.download = `X-${sanitizeFilenameStem(id).slice(0, 100) || 'video'}-${time}.png`
-    const url = URL.createObjectURL(blob)
-
-    try {
-      link.href = url
-      link.click()
-    } finally {
-      // Allow the browser to consume the object URL before releasing it.
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }
+    await saveAsAsync(blob, filename, { signal, revokeTimeout: 1000 })
 
     return 'player.frame'
   } catch (error) {

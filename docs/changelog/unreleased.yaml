@@ -14,3 +14,144 @@ changes:
       - features/post-card/CardDialog.vue
       - features/post-card/export.ts
     commits: []
+  - id: post-action-bar
+    type: changelog.feature
+    messages:
+      en: Open Settings → Post action bar to customize actions for downloads, reading, share cards, link copying, AI translation and summaries, and read status. Reorder actions, hide them, keep them in More, or use a single toolbox icon.
+      zh_CN: 帖子操作栏支持下载、阅读、分享卡片、复制链接、AI 翻译、AI 总结和切换已读状态。在「设置 → 帖子操作栏」中可调整顺序、隐藏操作、仅在更多菜单显示，或将整栏收起为工具箱图标。
+      zh_TW: 貼文操作列支援下載、閱讀、分享卡片、複製連結、AI 翻譯、AI 摘要和切換已讀狀態。在「設定 → 貼文操作列」中可調整順序、隱藏操作、僅在更多選單顯示，或將整列收合為工具箱圖示。
+      ja: ポストの操作バーからダウンロード、閲覧、共有カード作成、リンクのコピー、AI 翻訳・要約、既読の切り替えができます。「設定 → ポストの操作バー」では、並べ替えや非表示のほか、その他メニューだけに表示したり、バー全体をツールボックスのアイコンにまとめたりできます。
+      ko: 게시물 작업 표시줄에서 다운로드, 읽기, 공유 카드 만들기, 링크 복사, AI 번역과 요약, 읽음 전환을 사용할 수 있습니다. 설정 → 게시물 작업 표시줄에서 순서를 바꾸거나 작업을 숨기고, 더 보기 메뉴에만 표시하거나 도구 상자 아이콘 하나로 모을 수 있습니다.
+    paths:
+      - entrypoints/content/InlineDownloadButton.vue
+      - entrypoints/content/articleControls.ts
+      - entrypoints/options/App.vue
+      - features/preferences/components/PostBarSettings.vue
+      - features/preferences/constants/sections.ts
+    commits: []
+  - id: post-header-toolbox
+    type: changelog.improvement
+    messages:
+      en: The 32 × 32 px toolbox button now sits to the left of Grok and More in the post header, keeping the header height and both buttons’ positions unchanged.
+      zh_CN: 帖子顶部的工具箱按钮固定为 32 × 32 像素，显示在 Grok 和「更多」左侧，保持原有行高和原生按钮的位置。
+      zh_TW: 貼文頂部的工具箱按鈕固定為 32 × 32 像素，顯示在 Grok 和「更多」左側，維持原有行高和原生按鈕的位置。
+      ja: ポスト上部のツールボックスボタンを 32 × 32 px に固定し、Grok と「その他」の左側に配置しました。行の高さや各ボタンの位置は変わりません。
+      ko: 게시물 상단의 도구 상자 버튼 크기를 32 × 32px로 고정하고 Grok과 더 보기 왼쪽에 배치했습니다. 기존 행 높이와 두 버튼의 위치는 그대로 유지됩니다.
+    paths:
+      - entrypoints/content/InlineDownloadButton.vue
+      - entrypoints/content/articleControls.ts
+      - docs/guide/downloads.md
+      - tests/content/contentUi.test.ts
+    commits: []
+  - id: post-link-formats
+    type: changelog.improvement
+    messages:
+      en: Choose a default format for one-click copying and use the new icons to distinguish clean links, Markdown, FXTwitter and VXTwitter.
+      zh_CN: 可设置一键复制的默认链接格式，并通过图标区分纯净链接、Markdown、FXTwitter 和 VXTwitter。
+      zh_TW: 可設定一鍵複製的預設連結格式，並透過圖示區分純淨連結、Markdown、FXTwitter 和 VXTwitter。
+      ja: ワンクリックでコピーする既定の形式を選べます。クリーンなリンク、Markdown、FXTwitter、VXTwitter をアイコンで見分けられます。
+      ko: 한 번에 복사할 기본 링크 형식을 지정하고 아이콘으로 추적 정보가 없는 링크, Markdown, FXTwitter, VXTwitter를 구분할 수 있습니다.
+    paths:
+      - features/sharing/ShareDialog.vue
+      - entrypoints/content/shareMenu.ts
+      - features/preferences/components/PostBarSettings.vue
+    commits: []
+  - id: ai-summary-replies
+    type: changelog.fix
+    messages:
+      en: AI summaries now include loaded replies when X omits the conversation ID. Review and select posts in chronological order before sending.
+      zh_CN: 修复 X 未提供对话 ID 时 AI 总结遗漏已加载回复的问题。发送前可按发布时间查看并勾选帖子。
+      zh_TW: 修正 X 未提供對話 ID 時 AI 摘要遺漏已載入回覆的問題。傳送前可依發布時間檢視並勾選貼文。
+      ja: X が会話 ID を返さない場合に AI 要約から読み込み済みの返信が抜ける問題を修正しました。送信前に投稿順で確認し、対象を選べます。
+      ko: X에서 대화 ID를 제공하지 않을 때 AI 요약에서 불러온 답글이 누락되던 문제를 수정했습니다. 전송 전에 작성 시간순으로 게시물을 확인하고 선택할 수 있습니다.
+    paths:
+      - features/ai/editor.ts
+      - features/ai/Assistant.vue
+      - features/ai/panel.css
+    commits: []
+  - id: reader-outline-layout
+    type: changelog.improvement
+    messages:
+      en: Reader mode shows reading progress and remembers whether the thread outline was open on wide screens. On narrow screens the outline starts closed.
+      zh_CN: 阅读模式显示阅读进度，宽屏下会记住串帖目录的展开或收起状态，窄屏下默认收起目录。
+      zh_TW: 閱讀模式顯示閱讀進度，寬螢幕會記住討論串目錄的展開或收合狀態，窄螢幕預設收合目錄。
+      ja: リーダーモードに読書の進捗を表示します。広い画面ではスレッドの目次の開閉状態を記憶し、狭い画面では閉じた状態で開きます。
+      ko: 읽기 모드에 진행률을 표시합니다. 넓은 화면에서는 스레드 목차의 열림 상태를 기억하고 좁은 화면에서는 목차를 접은 상태로 시작합니다.
+    paths:
+      - features/reader/ReaderDialog.vue
+      - features/reader/settings.ts
+    commits: []
+  - id: offline-archive-formats
+    type: changelog.improvement
+    messages:
+      en: Filter offline archives by media format using visible options and reset the format and dates together.
+      zh_CN: 离线归档页可直接点选媒体格式进行筛选，并同时重置格式和日期。
+      zh_TW: 離線封存頁面可直接點選媒體格式進行篩選，並同時重設格式和日期。
+      ja: オフラインアーカイブで表示中のメディア形式を選んで絞り込み、形式と日付をまとめてリセットできます。
+      ko: 오프라인 보관 페이지에서 미디어 형식을 바로 선택해 필터링하고 형식과 날짜를 함께 초기화할 수 있습니다.
+    paths:
+      - features/archive/utils/offline/index.ts
+      - features/archive/utils/offline/offline.css
+    commits: []
+  - id: ai-credential-updates
+    type: changelog.fix
+    messages:
+      en: Older settings tabs can no longer restore deleted API keys. Changing key storage keeps the original key if the destination write fails.
+      zh_CN: 修复旧设置页重新写入已删除 API 密钥的问题。更改密钥存储方式时，若目标存储写入失败，原密钥会保留。
+      zh_TW: 修正舊設定頁面重新寫入已刪除 API 金鑰的問題。變更儲存方式時，若寫入失敗，會保留原金鑰。
+      ja: 古い設定タブで削除済みの API キーが復元される問題を修正しました。保存先の変更時に書き込みが失敗しても元のキーを保持します。
+      ko: 이전 설정 탭에서 삭제한 API 키가 복원되는 문제를 수정했습니다. 저장 위치를 변경할 때 쓰기에 실패하면 기존 키를 유지합니다.
+    paths:
+      - features/ai/storage.ts
+      - features/ai/AiSettings.vue
+      - entrypoints/background/preferences.ts
+    commits: []
+  - id: ai-history-and-response-limits
+    type: changelog.fix
+    messages:
+      en: Cleared AI usage and recent languages stay cleared after pending writes. The assistant stops reading non-streaming responses, model lists and error details over 4 MiB.
+      zh_CN: 修复清除 AI 用量和最近使用的语言后旧记录重新出现的问题。非流式响应、模型列表或错误详情超过 4 MiB 时，助手会停止读取。
+      zh_TW: 修正清除 AI 用量和最近使用的語言後舊紀錄重新出現的問題。非串流回應、模型清單或錯誤詳情超過 4 MiB 時，助手會停止讀取。
+      ja: 消去した AI の使用量と最近使った言語が再表示される問題を修正しました。非ストリーミング応答、モデル一覧、エラー詳細が 4 MiB を超えると読み込みを停止します。
+      ko: 삭제한 AI 사용량과 최근 사용 언어가 다시 나타나는 문제를 수정했습니다. 비스트리밍 응답, 모델 목록 또는 오류 세부 정보가 4 MiB를 초과하면 읽기를 중단합니다.
+    paths:
+      - features/ai/service.ts
+      - features/ai/Assistant.vue
+    commits: []
+  - id: post-bar-concurrent-edits
+    type: changelog.fix
+    messages:
+      en: Changing different post actions in multiple tabs now preserves each edit. Older sidebar layouts keep the post action bar next to Downloads.
+      zh_CN: 在多个标签页修改帖子操作栏的不同设置时，各项修改都会保留。旧版侧栏布局升级后，帖子操作栏位于下载设置旁。
+      zh_TW: 在多個分頁修改貼文操作列的不同設定時，會保留各項變更。舊版側欄配置升級後，貼文操作列位於下載設定旁。
+      ja: 複数のタブで操作バーの異なる項目を変更しても、各変更が保持されます。以前のサイドバー配置では操作バーがダウンロード設定の隣に追加されます。
+      ko: 여러 탭에서 게시물 작업 표시줄의 서로 다른 설정을 변경해도 각 변경 사항이 유지됩니다. 이전 사이드바에서는 작업 표시줄이 다운로드 설정 옆에 추가됩니다.
+    paths:
+      - entrypoints/background/preferences.ts
+      - features/preferences/sectionOrder.ts
+    commits: []
+  - id: archive-source-priority
+    type: changelog.fix
+    messages:
+      en: When archive storage runs low, the extension frees cached sources for skipped files to make room for new downloads.
+      zh_CN: 归档存储空间不足时，扩展会优先清理已跳过文件的来源缓存，为新下载保留空间。
+      zh_TW: 封存空間不足時，擴充功能會優先清除已略過檔案的來源快取，為新下載保留空間。
+      ja: アーカイブの空き容量が少ない場合、スキップしたファイルの取得元キャッシュを削除し、新しいダウンロード用の容量を確保します。
+      ko: 보관 공간이 부족하면 건너뛴 파일의 원본 주소 캐시를 지워 새 다운로드 공간을 확보합니다.
+    paths:
+      - features/archive/utils/session.ts
+      - features/archive/utils/archiveRepository.ts
+    commits: []
+  - id: bookmark-source-expiry
+    type: changelog.fix
+    messages:
+      en: The extension schedules bookmark media URL cleanup at the one-hour expiry and removes overdue URLs when the browser starts.
+      zh_CN: 扩展按一小时有效期安排书签媒体地址清理，并在浏览器启动时清理已过期的地址。
+      zh_TW: 擴充功能會依一小時的有效期限安排書籤媒體網址清理，並在瀏覽器啟動時清除已過期的網址。
+      ja: ブックマークのメディア URL は 1 時間の有効期限に合わせて削除を予約し、ブラウザー起動時にも期限切れの URL を削除します。
+      ko: 북마크 미디어 주소는 한 시간 후에 삭제되도록 예약하며 브라우저를 시작할 때 만료된 주소도 삭제합니다.
+    paths:
+      - features/bookmarks/expiry.ts
+      - features/bookmarks/collect.ts
+      - entrypoints/background/index.ts
+    commits: []

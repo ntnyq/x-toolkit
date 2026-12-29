@@ -20,7 +20,8 @@ X에서는 밝은 배경, 어두운 파란색, 검은색에 맞춥니다. 팝업
 
 ```css
 x-toolkit,
-x-toolkit-download-button {
+x-toolkit-download-button,
+x-toolkit-download-icon {
   --xtk-accent: rgb(29, 155, 240);
   --xtk-on-accent: #000;
   --xtk-background: #fff;

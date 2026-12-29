@@ -220,7 +220,7 @@ test('captures at source dimensions, cleans names and rejects tainted or stale f
     videoHeight: 720,
     currentTime: 84.52,
   })
-  const link = { click: vi.fn(), download: '' }
+  const link = { dispatchEvent: vi.fn(), download: '', remove: vi.fn() }
   const canvas = {
     width: 0,
     height: 0,
@@ -239,12 +239,17 @@ test('captures at source dimensions, cleans names and rejects tainted or stale f
     },
   }
 
+  vi.stubGlobal('window', {})
+  vi.stubGlobal('MouseEvent', Event)
   vi.stubGlobal('document', {
     createElement: (tag: string) => (tag === 'a' ? link : canvas),
   })
   const revoke = vi.spyOn(URL, 'revokeObjectURL')
 
-  expect(await capture()).toBe('player.frame')
+  const saved = capture()
+
+  await vi.advanceTimersToNextTimerAsync()
+  expect(await saved).toBe('player.frame')
   expect(link.download).toBe('X-a_b-00-01-24-520.png')
   vi.advanceTimersByTime(1000)
   expect(revoke).toHaveBeenCalledOnce()
@@ -256,7 +261,7 @@ test('captures at source dimensions, cleans names and rejects tainted or stale f
     throw new DOMException('', 'SecurityError')
   }
   expect(await capture()).toBe('player.blocked')
-  expect(link.click).toHaveBeenCalledOnce()
+  expect(link.dispatchEvent).toHaveBeenCalledOnce()
   session.dispose()
 })
 

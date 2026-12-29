@@ -17,9 +17,13 @@ import {
   ImagesIcon,
   InfoIcon,
   KeyboardIcon,
+  LanguagesIcon,
+  LinkIcon,
   ListFilterIcon,
   NotebookPenIcon,
   PaletteIcon,
+  PanelBottomIcon,
+  PanelsTopLeftIcon,
   PauseIcon,
   PlayIcon,
   RefreshCwIcon,
@@ -41,6 +45,10 @@ export const ICONS = {
   back: ArrowLeftIcon,
   book: BookOpenIcon,
   bookmark: BookmarkIcon,
+  /**
+   * Post card editor, distinct from the media download icon.
+   */
+  card: PanelsTopLeftIcon,
   check: CheckIcon,
   chevronDown: ChevronDownIcon,
   clock: ClockIcon,
@@ -58,6 +66,8 @@ export const ICONS = {
    */
   info: InfoIcon,
   keyboard: KeyboardIcon,
+  languages: LanguagesIcon,
+  link: LinkIcon,
   /**
    * Download records tab beside the media selection tab.
    */
@@ -67,6 +77,10 @@ export const ICONS = {
   palette: PaletteIcon,
   pause: PauseIcon,
   play: PlayIcon,
+  /**
+   * Matches the placement control for actions shown on posts.
+   */
+  postBar: PanelBottomIcon,
   refresh: RefreshCwIcon,
   search: SearchIcon,
   settings: Settings2Icon,

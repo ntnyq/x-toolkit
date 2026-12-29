@@ -1,0 +1,183 @@
+import * as v from 'valibot'
+import { beforeEach, expect, test, vi } from 'vitest'
+import {
+  DefaultsSchema,
+  PostBarUpdateSchema,
+  saveDefaults,
+  updatePostBar,
+} from '~/entrypoints/background/preferences'
+import { createProvider, createSettings } from '~/features/ai/model'
+import { saveAiSettings } from '~/features/ai/storage'
+import { normalizePostBarPreferences } from '~/schemas/preference/postBar'
+
+const { local, session } = vi.hoisted(() => {
+  function area() {
+    const values: Record<string, unknown> = {}
+
+    return {
+      values,
+      async get(keys: string | string[]) {
+        return structuredClone(
+          Object.fromEntries(
+            [keys]
+              .flat()
+              .filter(key => key in values)
+              .map(key => [key, values[key]]),
+          ),
+        )
+      },
+      set: vi.fn(async (changes: Record<string, unknown>) => {
+        Object.assign(values, structuredClone(changes))
+      }),
+      remove: vi.fn(async (keys: string[]) => {
+        for (const key of keys) {
+          delete values[key]
+        }
+      }),
+    }
+  }
+
+  return {
+    local: area(),
+    session: area(),
+  }
+})
+
+vi.mock('#imports', () => ({
+  browser: { storage: { local, session } },
+}))
+const provider = { ...createProvider(), storage: 'local' }
+const settings = { ...createSettings(), enabled: true, providers: [provider] }
+const key = `aiSecret:${provider.id}`
+const secret = { key: 'sample', url: provider.url, headers: '', params: '' }
+const secrets = { [provider.id]: secret }
+const migrated = {
+  ...settings,
+  providers: [{ ...provider, storage: 'session' }],
+}
+
+beforeEach(() => {
+  for (const area of [local, session]) {
+    for (const name of Object.keys(area.values)) {
+      delete area.values[name]
+    }
+  }
+
+  local.values[key] = secret
+  local.values['aiSettings'] = settings
+})
+
+test('a stale editor cannot restore a deleted provider or its credentials', async () => {
+  const [revision, stale] = await Promise.all([
+    saveAiSettings(createSettings(), secrets, ''),
+    saveAiSettings(settings, secrets, ''),
+  ])
+
+  expect(revision).toBeTruthy()
+  expect(stale).toBeUndefined()
+  expect(local.values[key]).toBeUndefined()
+  expect(local.values['aiSettings']).toEqual(createSettings())
+})
+
+test('unmodified credentials are not included in preference writes', async () => {
+  await saveAiSettings(settings, secrets, '')
+  expect(local.set.mock.lastCall![0]).not.toHaveProperty(key)
+})
+
+test('session quota errors leave the original key and selector intact', async () => {
+  session.set.mockRejectedValueOnce(new Error('quota'))
+  await expect(saveAiSettings(migrated, secrets, '')).rejects.toThrow('quota')
+  expect(local.values).toEqual({ [key]: secret, aiSettings: settings })
+})
+
+test('a failed settings commit rolls back session staging, then retry migrates both ways', async () => {
+  local.set.mockRejectedValueOnce(new Error('write'))
+  await expect(saveAiSettings(migrated, secrets, '')).rejects.toThrow('write')
+  expect(session.values).toEqual({})
+  expect(local.values[key]).toEqual(secret)
+  const revision = await saveAiSettings(migrated, secrets, '')
+
+  expect(session.values[key]).toEqual(secret)
+  expect(local.values[key]).toBeUndefined()
+  await saveAiSettings(settings, secrets, revision!)
+  expect(session.values[key]).toBeUndefined()
+  expect(local.values[key]).toEqual(secret)
+})
+
+test('composer preferences share the options revision and cannot replace provider settings', async () => {
+  const edit = {
+    type: 'save-ai-defaults',
+    account: 'alice',
+    revision: '',
+    preferences: { ...settings.defaults, language: 'ja' },
+  }
+
+  expect(v.is(DefaultsSchema, { ...edit, providers: [] })).toBe(false)
+  const parsed = v.parse(DefaultsSchema, edit)
+
+  expect(await saveDefaults(parsed)).toBe(true)
+  expect(await saveAiSettings(settings, secrets, '')).toBeUndefined()
+  expect(await saveDefaults(parsed)).toBe(false)
+  expect(local.values['aiSettings']).toMatchObject({
+    providers: [provider],
+    defaults: { language: 'ja' },
+  })
+})
+
+test('concurrent layout edits merge and relative moves use the latest order', async () => {
+  const update = (edit: object) =>
+    updatePostBar(
+      v.parse(PostBarUpdateSchema, { type: 'update-post-bar', ...edit }),
+    )
+
+  await Promise.all([
+    update({ changes: { reader: 'menu' } }),
+    update({ changes: { compact: false } }),
+    update({ move: 'reader', offset: 1, standalone: true }),
+    update({ move: 'reader', offset: 1, standalone: true }),
+  ])
+  const layout = normalizePostBarPreferences(local.values['postBar'])
+
+  expect(layout).toMatchObject({ reader: 'menu', compact: false })
+  expect(layout.order.slice(0, 4)).toEqual([
+    'download',
+    'shareCard',
+    'copyLink',
+    'reader',
+  ])
+
+  for (const changes of [
+    { reader: 'other' },
+    { order: 'bad' },
+    { compact: true, reader: true },
+    { unknown: true },
+  ]) {
+    expect(
+      v.is(PostBarUpdateSchema, { type: 'update-post-bar', changes }),
+    ).toBe(false)
+  }
+})
+
+test('interrupted cleanup leaves no persistent secret after switching to session storage', async () => {
+  local.remove.mockRejectedValueOnce(new Error('interrupted'))
+  expect(await saveAiSettings(migrated, secrets, '')).toBeTruthy()
+  expect(local.values[key]).toBeNull()
+  expect(session.values[key]).toEqual(secret)
+})
+
+test('a failed local commit restores previous session values across providers', async () => {
+  const second = createProvider()
+  const other = `aiSecret:${second.id}`
+
+  session.values[other] = secret
+  local.set.mockRejectedValueOnce(new Error('write'))
+  await expect(
+    saveAiSettings(
+      { ...migrated, providers: [...migrated.providers, second] },
+      { ...secrets, [second.id]: { ...secret, key: 'changed' } },
+      '',
+    ),
+  ).rejects.toThrow('write')
+  expect(session.values).toEqual({ [other]: secret })
+  expect(local.values[key]).toEqual(secret)
+})

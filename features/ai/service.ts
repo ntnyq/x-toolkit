@@ -18,6 +18,79 @@ import type { Provider, RequestData, Settings } from './model'
 let usageQueue = Promise.resolve()
 
 /**
+ * Queue clearing and language edits behind pending usage writes. Only a single
+ * new language comes from the editor so cleared history cannot be replayed.
+ * @param language - Recently chosen language, omitted for an explicit reset.
+ */
+export function updateAiHistory(language?: string) {
+  const operation = usageQueue.then(async () => {
+    const area = browser.storage.local
+
+    if (!language) {
+      await area.remove(['aiUsage', 'aiRecent'])
+
+      return
+    }
+
+    const { aiRecent } = await area.get('aiRecent')
+    const previous = Array.isArray(aiRecent) ? aiRecent : []
+
+    await area.set({
+      aiRecent: [...new Set([language, ...previous])].slice(0, 5),
+    })
+  })
+
+  usageQueue = operation.catch(() => {})
+
+  return operation
+}
+
+/**
+ * Cap decoded HTTP bodies, including error details and model catalogs, at 4 MiB.
+ */
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+
+/**
+ * Stop reading as soon as the declared or received response exceeds the budget.
+ * @param response - Provider response consumed once.
+ * @returns UTF-8 text for JSON parsing.
+ */
+async function readResponseText(response: Response) {
+  if (!response.body) {
+    return ''
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let bytes = 0
+  let text = ''
+
+  try {
+    if (Number(response.headers.get('content-length')) > MAX_RESPONSE_BYTES) {
+      throw new Error('responseTooLarge')
+    }
+
+    while (true) {
+      const { done, value } = await reader.read()
+
+      if (done) {
+        return text + decoder.decode()
+      }
+
+      bytes += value.byteLength
+
+      if (bytes > MAX_RESPONSE_BYTES) {
+        throw new Error('responseTooLarge')
+      }
+
+      text += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+}
+
+/**
  * Record only counts, including reported token usage where available.
  * @param provider - Local configuration identifier.
  * @param model - Actual model used, including failover.
@@ -208,7 +281,7 @@ export async function readOutput(
       }
     }
   } else {
-    consume(await response.text())
+    consume(await readResponseText(response))
   }
 
   await report?.(tokens)
@@ -384,7 +457,15 @@ async function request(
       }
 
       // Translate known provider codes without disclosing response contents.
-      const reason = await response.json().catch(() => null)
+      const body = await readResponseText(response)
+      let reason
+
+      try {
+        reason = JSON.parse(body)
+      } catch {
+        // Non-JSON providers still report errors through their HTTP status.
+      }
+
       const code = reason?.error?.code ?? reason?.error?.type
 
       if (
@@ -405,7 +486,7 @@ async function request(
     }
 
     if (list) {
-      const result = await response.json()
+      const result = JSON.parse(await readResponseText(response))
       const models = v.parse(
         v.array(
           v.object({
@@ -580,6 +661,7 @@ export function registerAiService() {
                   'address',
                   'balance',
                   'localDenied',
+                  'responseTooLarge',
                 ].includes(error.message))
             ) {
               throw error
@@ -605,6 +687,7 @@ export function registerAiService() {
             'localDenied',
             'empty',
             'limit',
+            'responseTooLarge',
           ].includes(message)
             ? message
             : 'network',

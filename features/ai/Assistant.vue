@@ -1,6 +1,13 @@
 <script lang="ts" setup>
+import { SlidersHorizontal, X } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { browser } from '#imports'
+import { Button } from '~/components/ui/button'
+import { Checkbox, CheckboxGroup } from '~/components/ui/checkbox'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
+import { Label } from '~/components/ui/label'
+import { Textarea } from '~/components/ui/textarea'
+import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { activeLocale } from '~/utils/language'
 import {
   EXPLANATIONS,
@@ -45,13 +52,18 @@ const props = defineProps<{
    */
   readOnly?: boolean
   /**
+   * Task requested by the post bar before any generation.
+   * @default 'translate' for read-only posts
+   */
+  initialMode?: 'translate' | 'summary'
+  /**
    * Remove a read-only panel when dismissed.
    */
   onClose?: () => void
   /**
    * Persist only explicit default changes without remounting open composers.
    */
-  persistDefaults: (value: Settings) => Promise<void>
+  persistDefaults: (value: Settings, revision: string) => Promise<boolean>
   /**
    * Saved non-secret configuration.
    */
@@ -89,6 +101,7 @@ useEventListener(props.editor, 'compositionend', handleComposition)
  * Root element of the floating panel.
  */
 const panelRef = useTemplateRef('panelRef')
+
 /**
  * Anchor for viewport-aware positioning.
  */
@@ -102,6 +115,14 @@ const consentRef = useTemplateRef('consentRef')
  * Focus target for keyboard navigation after generating.
  */
 const resultsRef = useTemplateRef('resultsRef')
+
+// Keep select menus in the same top-layer popover and closed shadow tree.
+provideOverlayTarget(panelRef)
+
+/**
+ * Temporary controls start collapsed each time the assistant opens.
+ */
+const isPreferencesOpen = shallowRef(false)
 
 /**
  * Each editor receives a private copy of the chosen defaults.
@@ -204,11 +225,15 @@ const status = ref('')
 /**
  * Current assistant mode.
  */
-const task = ref(props.readOnly ? 'translate' : 'rewrite')
+const task = ref<string>(
+  props.readOnly ? (props.initialMode ?? 'translate') : 'rewrite',
+)
 /**
  * Choose reading actions before sending to expose their exact context.
  */
-const mode = ref(props.readOnly ? 'translate' : 'rewrite')
+const mode = ref<string>(
+  props.readOnly ? (props.initialMode ?? 'translate') : 'rewrite',
+)
 /**
  * Panel visibility independent of native composer focus.
  */
@@ -587,6 +612,7 @@ function cancelGeneration() {
  */
 function close(dispose = false) {
   cancelGeneration()
+  isPreferencesOpen.value = false
   open.value = false
   selectMode(props.readOnly ? 'translate' : 'rewrite')
 
@@ -618,7 +644,10 @@ function configure(privacy = false) {
  * Save only preference fields, never the current draft or context.
  */
 async function saveDefaults() {
-  const { aiSettings } = await browser.storage.local.get('aiSettings')
+  const { aiSettings, aiRevision } = await browser.storage.local.get([
+    'aiSettings',
+    'aiRevision',
+  ])
   const settings = aiSettings as Settings
   const account = settings.accounts.find(a => a.account === props.handle)
 
@@ -630,8 +659,12 @@ async function saveDefaults() {
     settings.defaults = next
   }
 
-  await props.persistDefaults(settings)
-  status.value = 'saved'
+  status.value = (await props.persistDefaults(
+    settings,
+    typeof aiRevision === 'string' ? aiRevision : '',
+  ))
+    ? 'saved'
+    : 'settingsChanged'
 }
 
 /**
@@ -814,7 +847,12 @@ async function generate(action = mode.value, confirmed = false) {
       recent.value = [
         ...new Set([prefs.value.language, ...recent.value]),
       ].slice(0, 5)
-      browser.storage.local.set({ aiRecent: [...recent.value] }).catch(() => {})
+      browser.runtime
+        .sendMessage({
+          type: 'remember-ai-language',
+          language: prefs.value.language,
+        })
+        .catch(() => {})
     }
 
     if (
@@ -1072,20 +1110,22 @@ onUnmounted(() => {
     "
     class="trigger"
   >
-    <button
+    <Button
       @click="pending ? cancelGeneration() : generate('rewrite')"
       :aria-label="pending ? label('cancel') : label('generate')"
       :disabled="!pending && !draft.trim()"
-      type="button"
+      variant="ghost"
+      size="sm"
     >
-      {{ pending ? '◼' : '✦' }}<span> AI</span></button
-    ><button
+      {{ pending ? '◼' : '✦' }}<span> AI</span></Button
+    ><Button
       @click="open ? close() : (open = true)"
       :aria-label="label('title')"
-      type="button"
+      variant="ghost"
+      size="sm"
     >
       ▾
-    </button>
+    </Button>
   </div>
   <section
     @keydown.stop="handleKey"
@@ -1098,202 +1138,253 @@ onUnmounted(() => {
     popover="manual"
   >
     <header>
-      <strong>✦ {{ label('title') }}</strong
-      ><button
-        @click="configure()"
-        :title="label('providers')"
-        type="button"
+      <strong>✦ {{ label('title') }}</strong>
+      <Button
+        @click="isPreferencesOpen = !isPreferencesOpen"
+        :aria-expanded="isPreferencesOpen"
+        :aria-label="label('preferences')"
+        :title="label('preferences')"
+        :class="{ selected: isPreferencesOpen }"
+        variant="ghost"
+        size="sm"
       >
-        ⚙</button
-      ><button
+        <SlidersHorizontal :size="16" />
+      </Button>
+      <Button
         @click="close()"
         :aria-label="label('cancel')"
-        type="button"
+        variant="ghost"
+        size="sm"
       >
-        ×
-      </button>
+        <X :size="16" />
+      </Button>
     </header>
     <fieldset :disabled="!!pending">
       <div
         v-if="context.chain[0]?.text"
-        class="actions"
+        class="actions modes"
       >
-        <button
+        <Button
           @click="selectMode(item)"
           v-for="item in modes"
           :key="item"
+          :aria-pressed="mode === item"
           :class="{ selected: mode === item }"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
-          {{ label(item === 'rewrite' ? 'title' : item) }}
-        </button>
+          {{ label(`${item}Tab`) }}
+        </Button>
       </div>
-      <WritingFields
-        v-model="prefs"
-        :settings
-        :recent
-        :reading="mode !== 'rewrite'"
-        :target
-        :detected="
-          languageName(
-            resolveLanguage({ ...prefs, language: 'auto' }, context.chain)
-              .target,
-          )
-        "
-      />
-      <small v-if="mode === 'rewrite' && language.fallback"
-        >{{ label('fallback') }} · {{ languageName(language.target) }}</small
+      <div
+        v-if="isPreferencesOpen"
+        class="preferences"
       >
-      <small v-if="!context.chain[0]?.text">{{ label('missing') }}</small>
-      <details v-if="mode === 'summary' && context.thread.length">
-        <summary>
+        <WritingFields
+          v-model="prefs"
+          :settings
+          :recent
+          :reading="mode !== 'rewrite'"
+          :target
+          :detected="
+            languageName(
+              resolveLanguage({ ...prefs, language: 'auto' }, context.chain)
+                .target,
+            )
+          "
+        />
+        <small v-if="mode === 'rewrite' && language.fallback"
+          >{{ label('fallback') }} · {{ languageName(language.target) }}</small
+        >
+        <div class="actions">
+          <Button
+            @click="configure()"
+            variant="ghost"
+            size="sm"
+          >
+            {{ label('providers') }}
+          </Button>
+          <Button
+            @click="saveDefaults"
+            variant="ghost"
+            size="sm"
+          >
+            {{ label('defaults') }}
+          </Button>
+        </div>
+      </div>
+      <small
+        v-if="!context.chain[0]?.text && (readOnly || isPreferencesOpen)"
+        >{{ label('missing') }}</small
+      >
+      <CollapsibleSection v-if="mode === 'summary' && context.thread.length">
+        <template #title>
           {{ label('conversation') }} · {{ included.length }} /
           {{ context.thread.length }}
-        </summary>
-        <label
-          v-for="post in context.thread"
-          :key="post.id"
-          ><input
-            v-model="included"
-            :value="post.id"
-            type="checkbox"
-          />{{ post.text }}</label
+        </template>
+        <CheckboxGroup
+          v-model="included"
+          :aria-label="label('conversation')"
+          class="conversation-list"
+          ><Label
+            v-for="post in context.thread"
+            :key="post.id"
+            ><Checkbox :value="post.id" /><span>{{ post.text }}</span></Label
+          ></CheckboxGroup
         >
-      </details>
+      </CollapsibleSection>
       <div v-if="mode === 'rewrite' && prefs.context === 'custom'">
-        <label
-          v-for="(post, i) in context.chain"
-          :key="post.id"
-          ><input
-            v-model="selected"
-            :value="i"
-            type="checkbox"
-          />{{ post.text }}</label
+        <CheckboxGroup
+          v-model="selected"
+          :aria-label="label('context')"
+          ><Label
+            v-for="(post, i) in context.chain"
+            :key="post.id"
+            ><Checkbox :value="i" />{{ post.text }}</Label
+          ></CheckboxGroup
         >
       </div>
-      <label
+      <Label
         v-if="
           context.quoted && (mode !== 'rewrite' || prefs.context !== 'input')
         "
-        ><input
-          v-model="quoted"
-          type="checkbox"
-        />{{ label('quote') }} · {{ context.quoted }}</label
+        ><Checkbox v-model="quoted" />{{ label('quote') }} ·
+        {{ context.quoted }}</Label
       >
-      <textarea
+      <Textarea
         v-model="instruction"
+        :aria-label="label('instruction')"
         :placeholder="label('instruction')"
         rows="2"
       />
-      <details>
-        <summary>{{ label('preview') }}</summary>
-        <p v-if="sources.input">{{ label('draft') }} · {{ sources.input }}</p>
-        <p v-if="sources.post">{{ label('post') }} · {{ sources.post }}</p>
-        <p
-          v-for="(item, i) in sources.conversation"
-          :key="i"
+      <div class="actions request">
+        <CollapsibleSection>
+          <template #title>{{ label('preview') }}</template>
+          <div
+            :aria-label="label('preview')"
+            class="preview-posts"
+            tabindex="0"
+            role="region"
+          >
+            <p v-if="sources.input">
+              <b>{{ label('draft') }}</b>{{ sources.input }}
+            </p>
+            <p v-if="sources.post">
+              <b>{{ label('post') }}</b>{{ sources.post }}
+            </p>
+            <p
+              v-for="(item, i) in sources.conversation"
+              :key="i"
+            >
+              <b>{{ label('conversation') }} {{ i + 1 }}</b>{{ item }}
+            </p>
+            <p v-if="sources.quotedPost">
+              <b>{{ label('quote') }}</b>{{ sources.quotedPost }}
+            </p>
+          </div>
+          <CollapsibleSection>
+            <template #title>{{ label('advanced') }}</template>
+            <pre
+              >{{ SYSTEM_PROMPT }}{{ '\n'
+              }}{{ JSON.stringify(JSON.parse(prompt), null, 2) }}</pre>
+          </CollapsibleSection>
+        </CollapsibleSection>
+        <small v-if="prompt.length > MAX_PROMPT_SIZE">{{
+          label('tooLarge')
+        }}</small>
+        <Button
+          @click="configure()"
+          v-if="!model && !isPreferencesOpen"
+          class="primary"
+          size="sm"
         >
-          {{ label('conversation') }} {{ i + 1 }} · {{ item }}
-        </p>
-        <p v-if="sources.quotedPost">
-          {{ label('quote') }} · {{ sources.quotedPost }}
-        </p>
-        <details>
-          <summary>{{ label('advanced') }}</summary>
-          <pre
-            >{{ SYSTEM_PROMPT }}{{ '\n'
-            }}{{ JSON.stringify(JSON.parse(prompt), null, 2) }}</pre>
-        </details>
-      </details>
-      <small v-if="prompt.length > MAX_PROMPT_SIZE">{{
-        label('tooLarge')
-      }}</small>
-      <div class="actions">
-        <button
-          @click="saveDefaults"
-          type="button"
-        >
-          {{ label('defaults') }}</button
-        ><button
+          {{ label('providers') }}
+        </Button>
+        <Button
           @click="generate()"
-          v-if="model"
+          v-if="model && !consent && !pending"
           :disabled="!canGenerate"
-          type="button"
+          size="sm"
           class="primary"
         >
           {{ label('generate') }}
-        </button>
-        <button
-          @click="configure()"
-          v-else
-          type="button"
-        >
-          {{ label('providers') }}
-        </button>
+        </Button>
       </div>
     </fieldset>
     <aside
       v-if="consent && model"
       ref="consentRef"
     >
+      <b>{{ model.label }}</b>
+      <small>{{ model.provider.url }}</small>
       {{ label('privacy') }}
-      <p>{{ model.label }} · {{ model.provider.url }}</p>
-      <button
-        @click="configure(true)"
-        type="button"
-      >
-        {{ label('privacyTitle') }}</button
-      ><button
-        @click="close()"
-        type="button"
-      >
-        {{ label('cancel') }}</button
-      ><button
-        @click="generate(task, true)"
-        type="button"
-        class="primary"
-      >
-        {{ label('generate') }}
-      </button>
+      <div class="actions">
+        <Button
+          @click="configure(true)"
+          variant="ghost"
+          size="sm"
+        >
+          {{ label('privacyTitle') }}
+        </Button>
+        <Button
+          @click="cancelGeneration"
+          variant="ghost"
+          size="sm"
+        >
+          {{ label('cancel') }}
+        </Button>
+        <Button
+          @click="generate(task, true)"
+          :disabled="!canGenerate || !!pending"
+          size="sm"
+          class="primary"
+        >
+          {{ label('generate') }}
+        </Button>
+      </div>
     </aside>
     <div v-if="pending">
-      <button
+      <Button
         @click="cancelGeneration"
-        type="button"
+        variant="ghost"
+        size="sm"
       >
         {{ label('cancel') }} …
-      </button>
+      </Button>
       <pre>{{ partial }}</pre>
     </div>
     <output aria-live="polite">{{ status ? label(status) : '' }}</output>
-    <button
+    <Button
       @click="generate(task)"
       v-if="
         ['network', 'expired', 'rate', 'empty', 'localOffline'].includes(status)
         && !pending
       "
-      type="button"
+      variant="ghost"
+      size="sm"
     >
       {{ label('retryNow') }}
-    </button>
+    </Button>
     <article v-if="current && batch && !pending">
       <small>{{ batch.model }}</small>
       <div class="actions">
-        <button
+        <Button
           @click="changeVersion(-1)"
           :disabled="!version"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
-          ←</button
+          ←</Button
         >{{ version + 1 }} / {{ history.length }} · {{ batch.language }} ·
         {{ label(batch.style)
-        }}<button
+        }}<Button
           @click="changeVersion(1)"
           :disabled="version === history.length - 1"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
           →
-        </button>
+        </Button>
       </div>
       <div
         ref="resultsRef"
@@ -1307,34 +1398,36 @@ onUnmounted(() => {
           :class="{ selected: i === index }"
           class="candidate"
         >
-          <button
+          <Button
             @click="selectCandidate(i)"
             :aria-pressed="i === index"
-            type="button"
+            variant="ghost"
+            size="sm"
             class="candidate-text"
           >
             <small v-if="batch.items.length > 1"
               >{{ i + 1 }} / {{ batch.items.length }} · </small
             ><bdi>{{ item.text }}</bdi>
-          </button>
+          </Button>
           <div
             v-if="batch.items.length > 1"
             class="actions"
           >
-            <button
+            <Button
               @click="handleCandidate(i, 'copy')"
-              type="button"
+              variant="ghost"
+              size="sm"
             >
               {{ label('copy') }}
-            </button>
-            <button
+            </Button>
+            <Button
               @click="handleCandidate(i, 'replace')"
               v-if="batch.mode === 'rewrite' && !readOnly"
-              type="button"
+              size="sm"
               class="primary"
             >
               {{ label('replace') }}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -1344,79 +1437,85 @@ onUnmounted(() => {
         >{{ weight }} / {{ limit }}
         {{ weight > limit ? label('overLimit') : '' }}</small
       >
-      <details v-if="explanations.length">
-        <summary>{{ label('meaning') }}</summary>
+      <CollapsibleSection v-if="explanations.length">
+        <template #title>{{ label('meaning') }}</template>
         <p
           v-for="key in explanations"
           :key
         >
           {{ label(key) }} · {{ current[key] || '—' }}
         </p>
-      </details>
+      </CollapsibleSection>
       <div class="actions">
-        <button
+        <Button
           @click="regenerate"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
-          {{ label('regenerate') }}</button
-        ><button
+          {{ label('regenerate') }}</Button
+        ><Button
           @click="copy"
           v-if="batch.items.length === 1"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
           {{ label('copy') }}
-        </button>
-        <button
+        </Button>
+        <Button
           @click="apply(true)"
           v-if="original && batch.mode === 'rewrite'"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
-          {{ label('restore') }}</button
-        ><button
+          {{ label('restore') }}</Button
+        ><Button
           @click="apply()"
           v-if="
             batch.items.length === 1 && batch.mode === 'rewrite' && !readOnly
           "
-          type="button"
+          size="sm"
           class="primary"
         >
           {{ label('replace') }}
-        </button>
+        </Button>
       </div>
       <div class="actions">
-        <button
+        <Button
           @click="generate(s)"
           v-for="s in PRIMARY_ADJUSTMENTS"
           :key="s"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
           {{ label(s) }}
-        </button>
+        </Button>
       </div>
-      <details>
-        <summary>{{ label('more') }}</summary>
+      <CollapsibleSection>
+        <template #title>{{ label('more') }}</template>
         <div class="actions">
-          <button
+          <Button
             @click="generate(s)"
             v-for="s in ADJUSTMENTS"
             :key="s"
-            type="button"
+            variant="ghost"
+            size="sm"
           >
             {{ label(s) }}
-          </button>
+          </Button>
         </div>
-        <textarea
+        <Textarea
           v-model="adjustment"
           :placeholder="label('adjustment')"
         />
-        <button
+        <Button
           @click="generate('custom')"
           :disabled="!adjustment.trim()"
-          type="button"
+          variant="ghost"
+          size="sm"
         >
           {{ label('custom') }}
-        </button>
-      </details>
+        </Button>
+      </CollapsibleSection>
     </article>
   </section>
 </template>

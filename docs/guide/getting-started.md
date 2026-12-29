@@ -11,8 +11,10 @@ For an unpacked installation, follow the [build instructions](../development/loc
 
 ## Save your first file
 
+[Post action bar](./downloads.md#post-actions)
+
 1. Open a post and wait for its images or video to load.
-2. Click **Download original** for a photo or **Download** for a video.
+2. Click **Download original** for a photo or **Download video** for a video.
 3. For a batch, open **Select media**, check the items, and choose **Download selected**.
 4. Open **Quality / progress**, the floating **Download media** button, or the toolbar popup to choose quality and manage downloads.
 
@@ -37,7 +39,7 @@ Click the clock icon to find a post by author or date and reopen it on X. You ca
 - [Private notes](./notes.md) — Record who people are, why you follow them and their groups.
 - [Read long posts and threads, mark read posts, filter timeline duplicates and filter replies by keyword](./reading.md).
 - [Post links](./reading.md#share-links).
-- [Post screenshot](./reading.md#post-card).
+- [Share card](./reading.md#post-card).
 - [See player shortcuts](./player.md#shortcuts).
 - [Customize the layout](./cleanup.md).
 - [Change the color theme](../themes.md) or move the floating button by dragging it.

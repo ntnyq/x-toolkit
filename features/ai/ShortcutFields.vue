@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
+import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 import { COMMANDS, getBinding, getShortcut } from './actions'
 import { label } from './client'
 import type { Preferences } from './model'
@@ -61,24 +64,20 @@ function resetBindings() {
 </script>
 
 <template>
-  <label
-    ><input
-      v-model="prefs.shortcuts"
-      type="checkbox"
-    />
-    {{ label('enabled') }}</label
-  >
+  <Label><Checkbox v-model="prefs.shortcuts" /> {{ label('enabled') }}</Label>
   <div class="ai-fields">
-    <label
+    <LabeledField
       v-for="command in COMMANDS"
+      v-slot="{ id }"
       :key="command"
-      >{{ label(command)
-      }}<Input
+      :label="label(command)"
+      ><Input
         @keydown="record(command, $event)"
         :model-value="getShortcut(prefs, command)"
         :disabled="!prefs.shortcuts"
+        :id
         readonly
-    /></label>
+    /></LabeledField>
   </div>
   <p
     v-if="warning"

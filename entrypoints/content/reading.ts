@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { shallowRef, watch } from 'vue'
+import { shallowReactive, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import {
@@ -67,6 +67,8 @@ export function observeReading(
   const isActive = shallowRef(false)
   const isRevealed = shallowRef(false)
   const hasError = shallowRef(false)
+  // Expose only resolved state to the bar, keeping dwell timers outside Vue.
+  const readByArticle = shallowReactive(new Map<Element, boolean>())
   const rows = new Map<Element, Row>()
   let account = ''
   let route = ''
@@ -87,6 +89,7 @@ export function observeReading(
     row.control?.remove()
     delete (node as HTMLElement).dataset['xtkRead']
     rows.delete(node)
+    readByArticle.delete(node)
   }
 
   function clear() {
@@ -101,6 +104,10 @@ export function observeReading(
   }
 
   function render(node: Element, row: Row) {
+    if (row.read !== undefined) {
+      readByArticle.set(node, row.read)
+    }
+
     const mode =
       row.read
       && !row.deferred
@@ -536,6 +543,35 @@ export function observeReading(
   })
 
   return {
+    /**
+     * Resolved read states for mounted articles in the active account.
+     */
+    readByArticle,
+    /**
+     * Toggle the current account's record after validating the virtualized row.
+     * @param node - Article owning the control.
+     * @param id - Expected post ID.
+     * @param event - User activation.
+     */
+    toggleRead(
+      node: Element,
+      id: string,
+      event: Pick<MouseEvent, 'isTrusted'>,
+    ) {
+      const row = rows.get(node)
+
+      if (
+        event.isTrusted
+        && !ctx.isInvalid
+        && current()
+        && node.isConnected
+        && row?.id === id
+        && row.read !== undefined
+        && resolveArticlePostId(node, page.snapshot.value.currentPostId) === id
+      ) {
+        return change(row.read ? 'unmark' : 'mark', [id])
+      }
+    },
     isActive,
     isRevealed,
     hasError,

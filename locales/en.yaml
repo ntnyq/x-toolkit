@@ -190,7 +190,7 @@ ai:
   preserve: Preserve original
   preview: Request preview
   previous: Previous candidate
-  privacy: Generation sends your input, selected context and writing preferences directly to this provider. Fees may apply. Review before posting.
+  privacy: Sends selected content and preferences. Fees may apply.
   privacySummary: Send confirmation, recent languages and usage history
   privacyTitle: Privacy and data
   privacyUsage: Privacy and usage
@@ -209,16 +209,19 @@ ai:
   rephrase: Rephrase
   replace: Replace
   reset: Restore defaults
+  responseTooLarge: The provider response exceeds 4 MiB.
   restore: Restore
   restrained: Avoid excessive enthusiasm
   retention: Drafts and results stay in this editor. Local credentials can be read on this device. Session credentials expire when the browser session ends.
   retry: Retry once
   retryNow: Retry
+  rewriteTab: Draft
   save: Save
   saved: Saved
   scope: Accounts
   search: Search or enter a language
   session: Browser session
+  settingsChanged: AI settings changed elsewhere. Reload settings before saving.
   setupHint: Add a provider, enter the API details and select a model. Test it before enabling the assistant.
   shortcutConflict: Use a unique shortcut. Generation requires Alt. Ctrl and Command are reserved for X.
   shortcuts: Shortcuts
@@ -227,6 +230,7 @@ ai:
   stream: Stream
   style: Style
   summary: Summarize loaded conversation
+  summaryTab: Summarize
   tactful: Tactful
   template: Prompt template
   term: Original term
@@ -238,6 +242,7 @@ ai:
   tooLarge: Request too long. Select fewer posts or shorten the draft.
   track: Count completed generations and reported tokens by model
   translate: Translate and explain
+  translateTab: Translate
   translation: Preferred expression
   usage: Local requests / reported tokens
   vocabulary: Personal glossary
@@ -1215,6 +1220,32 @@ player:
   volume: Volume
 popup:
   tagline: Images, videos, GIFs and live replays
+postBar:
+  auto: Auto
+  bar: Post bar
+  compact: Compact buttons (36 px)
+  copyLink: Copy link
+  customize: Customize post actions
+  display: Button display
+  down: Move $1 down
+  downloadHelp: Use the main button to download all available media at your preferred quality. The arrow opens media and quality selection.
+  help: Reorder actions and choose where they appear. Enable reader mode, the AI assistant and read tracking separately.
+  hidden: Hidden
+  icons: Icons only
+  labels: Icons and text
+  linkFormat: Default link format
+  menu: More menu only
+  more: More actions
+  photos: Download photos
+  readFailed: Could not load post action bar settings.
+  readStatus: Read / unread
+  separator: Show divider
+  summary: AI summary
+  title: Post action bar
+  toolboxHelp: When off, show the action bar unless X’s interaction row is missing. In that case, show the toolbox icon.
+  toolboxOnly: Toolbox icon only
+  translate: AI translation
+  up: Move $1 up
 postCard:
   adjust: Fine-tune
   adjusted: Adjusted
@@ -1292,7 +1323,7 @@ postCard:
   stats: Engagement
   sunset: Sunset
   thread: Thread
-  title: Post screenshot
+  title: Share card
   transparent: Clear
   video: Video
   width: Width
@@ -1335,6 +1366,7 @@ reader:
   outline: Contents
   partial: Incomplete text · View original
   positions: $1 reading positions
+  progress: Reading progress
   quotes: Show quoted posts
   refresh: Scan again
   remember: Remember reading position
@@ -1490,10 +1522,9 @@ settings:
   language: Interface language
   languageAuto: Automatic
   languageHelp: Automatic follows your browser’s language preferences.
-  legacyUiDeprecated: The legacy download UI will be deprecated soon. We recommend enabling the new download UI.
   mixedMediaPriority: Double-click on mixed posts
   mixedMediaPriorityHelp: Double-clicking downloads only the preferred type. If none are available, it downloads all available media.
-  newUi: New download UI
+  newUi: Separate download icon
   newUiHelp: Click the icon to open the download panel. Double-click to download at the highest quality.
   positionActionRow: Post action row
   positionPostHeader: Post top right

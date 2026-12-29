@@ -2,6 +2,8 @@
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
+import { Label } from '~/components/ui/label'
 import {
   DOWNLOAD_STATE_LABELS,
   MAX_DOWNLOAD_BATCH_SIZE,
@@ -326,25 +328,25 @@ onMounted(async () => {
       · {{ i18n.t('bookmarks.summary') }}
       {{ rows.filter(row => row.completeness === 'summary').length }}
     </p>
-    <label class="flex items-center gap-2"
+    <Label class="flex items-center gap-2"
       ><Checkbox
         v-model="options.json"
         :disabled="options.busy"
-      />{{ i18n.t('bookmarks.json') }}</label
+      />{{ i18n.t('bookmarks.json') }}</Label
     >
     <p class="text-muted-foreground">{{ i18n.t('bookmarks.plain') }}</p>
-    <label class="flex items-center gap-2"
+    <Label class="flex items-center gap-2"
       ><Checkbox
         v-model="options.media"
         :disabled="options.busy || options.submitted || !plan.items.length"
-      />{{ i18n.t('bookmarks.media') }} · {{ plan.items.length }}</label
+      />{{ i18n.t('bookmarks.media') }} · {{ plan.items.length }}</Label
     >
     <template v-if="options.media && preferences">
       <fieldset
         :disabled="options.submitted || options.busy"
         class="flex flex-wrap gap-3"
       >
-        <label
+        <Label
           v-for="kind in KINDS"
           :key="kind"
           class="flex items-center gap-2"
@@ -352,7 +354,7 @@ onMounted(async () => {
             @update:model-value="toggleKind(kind)"
             :model-value="kinds.includes(kind)"
           />{{ i18n.t(`archive.${kind}`) }}
-          {{ plan.items.filter(item => item.kind === kind).length }}</label
+          {{ plan.items.filter(item => item.kind === kind).length }}</Label
         >
         <div class="w-full flex flex-wrap items-center gap-2">
           {{ i18n.t('replay.quality')
@@ -372,10 +374,10 @@ onMounted(async () => {
             label="GIF"
           />
         </div>
-        <label class="flex items-center gap-2"
+        <Label class="flex items-center gap-2"
           ><Checkbox v-model="options.again" />{{
             i18n.t('bookmarks.again')
-          }}</label
+          }}</Label
         >
       </fieldset>
       <p>
@@ -396,8 +398,8 @@ onMounted(async () => {
       >
         {{ i18n.t('image.permissionDenied') }}
       </p>
-      <details class="max-h-48 overflow-auto">
-        <summary>{{ i18n.t('browsingHistory.details') }}</summary>
+      <CollapsibleSection class="max-h-48 overflow-auto">
+        <template #title>{{ i18n.t('browsingHistory.details') }}</template>
         <p
           v-for="item in selected"
           :key="item.key"
@@ -410,7 +412,7 @@ onMounted(async () => {
           ·
           {{ item.link ? i18n.t(DOWNLOAD_STATE_LABELS[item.link.state]) : '' }}
         </p>
-      </details>
+      </CollapsibleSection>
     </template>
     <p
       v-if="feedback.json || feedback.media"

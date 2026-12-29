@@ -179,10 +179,10 @@ watch(
     <component
       @click="isTruncated && (isExpanded = !isExpanded)"
       v-if="post.text"
-      :is="isTruncated ? 'button' : 'p'"
+      :is="isTruncated ? Button : 'p'"
       :aria-expanded="isTruncated ? isExpanded : undefined"
-      :type="isTruncated ? 'button' : undefined"
-      class="mt-1 mb-1.5 flex w-full items-start gap-1.5 rounded-sm text-left text-xs/4.5 text-muted-foreground enabled:cursor-pointer enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      :variant="isTruncated ? 'ghost' : undefined"
+      class="mt-1 mb-1.5 flex h-auto w-full items-start gap-1.5 rounded-sm p-0 has-[>svg]:px-0 text-left text-xs/4.5 font-normal text-muted-foreground hover:bg-transparent dark:hover:bg-transparent enabled:cursor-pointer enabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span
         ref="textRef"

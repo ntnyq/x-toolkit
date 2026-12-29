@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { READER_CHOICES, READER_TOGGLES } from './settings'
 import type { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
@@ -71,7 +72,7 @@ function formatChoice(
         >{{ formatChoice(key, value) }}</Button
       >
     </div>
-    <label
+    <Label
       v-for="key in READER_TOGGLES"
       :key
       class="flex items-center justify-between gap-2"
@@ -79,6 +80,6 @@ function formatChoice(
       }}<Switch
         @update:model-value="update(key, $event)"
         :model-value="layout[key]"
-    /></label>
+    /></Label>
   </div>
 </template>

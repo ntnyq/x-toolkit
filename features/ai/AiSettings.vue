@@ -1,12 +1,26 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
+import { Checkbox } from '~/components/ui/checkbox'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxViewport,
+} from '~/components/ui/combobox'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
+import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
 import { activeLocale } from '~/utils/language'
 import { getShortcut } from './actions'
+import AiSelect from './AiSelect.vue'
 import { label, languageName, runRequest } from './client'
 import {
   buildPrompt,
@@ -25,8 +39,10 @@ import {
 import Personalization from './Personalization.vue'
 import PreferenceGroup from './PreferenceGroup.vue'
 import ShortcutFields from './ShortcutFields.vue'
+import { saveAiSettings } from './storage'
 import WritingFields from './WritingFields.vue'
 import type { Provider } from './model'
+import type { Credentials } from './storage'
 
 /**
  * Keep the privacy panel accessible from the first-use prompt.
@@ -38,11 +54,13 @@ const privacyRef = useTemplateRef('privacyRef')
  */
 const settings = ref(createSettings())
 /**
+ * Empty for configurations saved before revision tracking.
+ */
+const revision = ref('')
+/**
  * Credentials are never serialized with writing preferences.
  */
-const secrets = reactive<
-  Record<string, { key: string; headers: string; params: string; url: string }>
->({})
+const secrets = reactive<Record<string, Credentials>>({})
 /**
  * Selected account, with the empty string targeting global defaults.
  */
@@ -183,7 +201,16 @@ async function clearConsent(provider: Provider) {
  * Clear language history and local counters without changing any API keys.
  */
 async function clearData() {
-  await browser.storage.local.remove(['aiUsage', 'aiRecent'])
+  if (
+    !(await browser.runtime
+      .sendMessage({ type: 'clear-ai-history' })
+      .catch(() => false))
+  ) {
+    status.value = i18n.t('settings.saveFailed')
+
+    return
+  }
+
   usage.value = createUsage()
   status.value = label('cleared')
 }
@@ -334,45 +361,37 @@ async function save(provider?: Provider) {
       throw new Error('permission')
     }
 
-    for (const [id, s] of Object.entries(secrets)) {
-      const key = `aiSecret:${id}`
-      const p = settings.value.providers.find(item => item.id === id)
+    const next = await saveAiSettings(
+      structuredClone(toRaw(settings.value)),
+      structuredClone(toRaw(secrets)),
+      revision.value,
+    )
 
-      if (!p) {
-        await browser.storage.local.remove(`aiConsent:${id}`)
-      }
+    if (!next) {
+      status.value = label('settingsChanged')
 
-      if (p && p.storage === 'none') {
-        s.key = ''
-      }
-
-      for (const area of ['local', 'session'] as const) {
-        if (p && (p.storage === 'local' ? 'local' : 'session') === area) {
-          await browser.storage[area].set({
-            [key]: { ...s, url: p.url, key: p.storage === 'none' ? '' : s.key },
-          })
-        } else {
-          await browser.storage[area].remove(key)
-        }
-      }
+      return false
     }
 
-    await browser.storage.local.set({
-      aiSettings: structuredClone(toRaw(settings.value)),
-    })
+    revision.value = next
+
+    for (const provider of settings.value.providers) {
+      if (provider.storage === 'none') {
+        secrets[provider.id]!.key = ''
+      }
+    }
 
     status.value = label('saved')
 
     return true
   } catch (error) {
-    status.value = label(
+    status.value =
       error instanceof SyntaxError
-        ? 'params'
+        ? label('params')
         : error instanceof Error
             && ['address', 'permission', 'params'].includes(error.message)
-          ? error.message
-          : 'permission',
-    )
+          ? label(error.message)
+          : i18n.t('settings.saveFailed')
 
     return false
   }
@@ -474,11 +493,13 @@ async function reload() {
     delete choices[key]
   }
 
-  const { aiSettings, aiUsage } = await browser.storage.local.get([
+  const { aiSettings, aiUsage, aiRevision } = await browser.storage.local.get([
     'aiSettings',
     'aiUsage',
+    'aiRevision',
   ])
 
+  revision.value = typeof aiRevision === 'string' ? aiRevision : ''
   settings.value = resolveSettings(aiSettings as typeof settings.value)
 
   usage.value = { ...createUsage(), ...(aiUsage as typeof usage.value) }
@@ -524,9 +545,9 @@ onUnmounted(() => {
     <header class="flex items-center justify-between gap-2">
       <h2 class="text-xl font-semibold">{{ label('title') }}</h2>
       <div class="flex items-center gap-1 text-muted-foreground">
-        <label for="ai-enabled">{{
+        <Label for="ai-enabled">{{
           label(settings.enabled ? 'on' : 'off')
-        }}</label>
+        }}</Label>
         <Switch
           v-model="settings.enabled"
           :aria-label="label('title')"
@@ -557,34 +578,29 @@ onUnmounted(() => {
         {{ label('setupHint') }}
       </p>
       <div class="row">
-        <select
+        <AiSelect
           v-model="preset"
-          :aria-label="label('providers')"
-          class="h-9 bg-background!"
-        >
-          <option
-            v-for="([name], index) in PRESETS"
-            :key="name"
-            :value="index"
-          >
-            {{ name === 'Custom' ? label('custom') : name }}
-          </option>
-        </select>
+          :label="label('providers')"
+          :options="
+            PRESETS.map(([name], value) => ({
+              value,
+              label: name === 'Custom' ? label('custom') : name,
+            }))
+          "
+          class="flex-1 basis-36"
+        />
         <Button @click="addProvider">{{ label('addProvider') }}</Button>
       </div>
-      <details
+      <CollapsibleSection
         v-for="(p, i) in settings.providers"
         :key="p.id"
-        open
+        default-open
       >
-        <summary>{{ p.name }} · {{ p.models.length }} · {{ p.url }}</summary>
+        <template #title
+          >{{ p.name }} · {{ p.models.length }} · {{ p.url }}</template
+        >
         <div class="row">
-          <label
-            ><input
-              v-model="p.enabled"
-              type="checkbox"
-            />
-            {{ label('enabled') }}</label
+          <Label><Checkbox v-model="p.enabled" /> {{ label('enabled') }}</Label
           ><Button
             @click="settings.providers.splice(i, 1)"
             variant="outline"
@@ -592,108 +608,123 @@ onUnmounted(() => {
           >
         </div>
         <div class="ai-fields">
-          <label>{{ label('name') }}<Input v-model="p.name" /></label>
-          <label
-            >API<select v-model="p.protocol">
-              <option
-                v-for="s in PROTOCOLS"
-                :key="s"
-              >
-                {{ s }}
-              </option>
-            </select></label
-          >
+          <LabeledField
+            v-slot="{ id }"
+            :label="label('name')"
+            ><Input
+              v-model="p.name"
+              :id
+          /></LabeledField>
+          <Label
+            >API<AiSelect
+              v-model="p.protocol"
+              :options="PROTOCOLS.map(value => ({ value, label: value }))"
+              label="API"
+          /></Label>
         </div>
-        <label
-          >API Base URL<Input
+        <LabeledField
+          v-slot="{ id }"
+          label="API Base URL"
+          ><Input
             @input="resetCredentials(p)"
             v-model.trim="p.url"
-        /></label>
-        <label
-          >API Key<select v-model="p.storage">
-            <option
-              v-for="s in STORAGE_MODES"
-              :key="s"
-              :value="s"
-            >
-              {{ label(s) }}
-            </option>
-          </select>
+            :id
+        /></LabeledField>
+        <LabeledField
+          v-slot="{ id }"
+          label="API Key"
+        >
+          <AiSelect
+            v-model="p.storage"
+            :options="
+              STORAGE_MODES.map(value => ({ value, label: label(value) }))
+            "
+            :id="p.storage === 'none' ? id : undefined"
+            label="API Key"
+          />
           <Input
             v-model="secrets[p.id]!.key"
             v-if="p.storage !== 'none'"
             :type="revealed[p.id] ? 'text' : 'password'"
+            :id
             autocomplete="new-password"
-        /></label>
-        <label v-if="p.storage !== 'none'"
-          ><input
-            v-model="revealed[p.id]"
-            type="checkbox"
           />
-          {{ label('showKey') }}</label
+        </LabeledField>
+        <Label v-if="p.storage !== 'none'"
+          ><Checkbox v-model="revealed[p.id]" /> {{ label('showKey') }}</Label
         >
-        <details>
-          <summary>{{ label('advanced') }}</summary>
+        <CollapsibleSection>
+          <template #title>{{ label('advanced') }}</template>
           <div class="ai-fields">
-            <label
-              >Temperature<Input
+            <LabeledField
+              v-slot="{ id }"
+              label="Temperature"
+              ><Input
                 v-model="p.temperature"
+                :id
                 inputmode="decimal"
-            /></label>
-            <label
-              >Max tokens<Input
+            /></LabeledField>
+            <LabeledField
+              v-slot="{ id }"
+              label="Max tokens"
+              ><Input
                 v-model="p.tokens"
+                :id
                 inputmode="numeric"
-            /></label>
-            <label
-              >{{ label('timeout')
-              }}<input
+            /></LabeledField>
+            <LabeledField
+              v-slot="{ id }"
+              :label="label('timeout')"
+              ><Input
                 v-model.number="p.timeout"
+                :id
                 type="number"
                 min="1"
                 max="600"
-            /></label>
-            <label
+            /></LabeledField>
+            <Label
               >{{ label('backup')
-              }}<select v-model="p.backup">
-                <option value="">—</option>
-                <option
-                  v-for="m in p.models"
-                  :key="m.id"
-                  :disabled="m.hidden"
-                  :value="m.id"
-                >
-                  {{ m.name || m.id }}
-                </option>
-              </select></label
-            >
+              }}<AiSelect
+                v-model="p.backup"
+                :label="label('backup')"
+                :options="[
+                  { value: '', label: '—' },
+                  ...p.models
+                    .filter(m => m.id)
+                    .map(m => ({
+                      value: m.id,
+                      label: m.name || m.id,
+                      disabled: m.hidden,
+                    })),
+                ]"
+            /></Label>
             <small>{{ label('omit') }}</small>
-            <label
-              ><input
-                v-model="p.stream"
-                type="checkbox"
-              />
-              {{ label('stream') }}</label
-            >
-            <label
-              ><input
-                v-model="p.retry"
-                type="checkbox"
-              />
-              {{ label('retry') }}</label
-            >
+            <Label><Checkbox v-model="p.stream" /> {{ label('stream') }}</Label>
+            <Label><Checkbox v-model="p.retry" /> {{ label('retry') }}</Label>
           </div>
-          <label>{{ label('path') }}<Input v-model="p.path" /></label>
-          <label
-            >{{ label('headers')
-            }}<Input
+          <LabeledField
+            v-slot="{ id }"
+            :label="label('path')"
+            ><Input
+              v-model="p.path"
+              :id
+          /></LabeledField>
+          <LabeledField
+            v-slot="{ id }"
+            :label="label('headers')"
+            ><Input
               v-model="secrets[p.id]!.headers"
+              :id
               type="password"
-          /></label>
-          <label
-            >{{ label('params') }}<Textarea v-model="secrets[p.id]!.params"
-          /></label>
-        </details>
+          /></LabeledField>
+          <LabeledField
+            v-slot="{ id }"
+            :label="label('params')"
+            ><Textarea
+              v-model="secrets[p.id]!.params"
+              :id
+          /></LabeledField>
+        </CollapsibleSection>
         <div class="row">
           <Button
             @click="testProvider(p, undefined, true)"
@@ -720,32 +751,28 @@ onUnmounted(() => {
             >+ Model ID</Button
           >
         </div>
-        <select
-          @change="
-            p.models.push({
-              id: ($event.target as HTMLSelectElement).value,
+        <AiSelect
+          @update:model-value="
+            $event
+            && p.models.push({
+              id: $event,
               name: '',
               favorite: false,
               hidden: false,
             })
           "
           v-if="choices[p.id]?.length"
-          :aria-label="label('add')"
-        >
-          <option
-            disabled
-            selected
-          >
-            {{ label('add') }}
-          </option>
-          <option
-            v-for="id in choices[p.id]"
-            :key="id"
-            :disabled="p.models.some(m => m.id === id)"
-          >
-            {{ id }}
-          </option>
-        </select>
+          :placeholder="label('add')"
+          :label="label('add')"
+          :options="
+            (choices[p.id] || []).map(value => ({
+              value,
+              label: value,
+              disabled: p.models.some(m => m.id === value),
+            }))
+          "
+          model-value=""
+        />
         <div
           v-for="(m, j) in p.models"
           :key="j"
@@ -761,20 +788,10 @@ onUnmounted(() => {
             />
           </div>
           <div class="row">
-            <label
-              ><input
-                v-model="m.favorite"
-                type="checkbox"
-              />
-              {{ label('favorite') }}</label
+            <Label
+              ><Checkbox v-model="m.favorite" /> {{ label('favorite') }}</Label
             >
-            <label
-              ><input
-                v-model="m.hidden"
-                type="checkbox"
-              />
-              {{ label('hidden') }}</label
-            >
+            <Label><Checkbox v-model="m.hidden" /> {{ label('hidden') }}</Label>
             <Button
               @click="p.models.splice(j - 1, 0, ...p.models.splice(j, 1))"
               :disabled="!j"
@@ -813,7 +830,7 @@ onUnmounted(() => {
             >
           </div>
         </div>
-      </details>
+      </CollapsibleSection>
     </div>
     <div>
       <h3 class="mt-2.5 mb-1.5 text-base font-semibold">
@@ -824,15 +841,18 @@ onUnmounted(() => {
         :summary="account ? `@${account}` : label('allAccounts')"
       >
         <div class="row">
-          <select v-model="account">
-            <option value="">{{ label('general') }}</option>
-            <option
-              v-for="a in settings.accounts"
-              :key="a.account"
-            >
-              {{ a.account }}
-            </option>
-          </select>
+          <AiSelect
+            v-model="account"
+            :label="label('scope')"
+            :options="[
+              { value: '', label: label('general') },
+              ...settings.accounts.map(a => ({
+                value: a.account,
+                label: a.account,
+              })),
+            ]"
+            class="flex-1 basis-36"
+          />
           <Input
             v-model="handle"
             class="max-w-40"
@@ -859,101 +879,143 @@ onUnmounted(() => {
           ])
         "
       >
-        <datalist id="ai-regions">
-          <option
-            v-for="code in regionOptions"
-            :key="code"
-            :value="code"
-          />
-        </datalist>
         <WritingFields
           v-model="prefs"
           :settings
           section="language"
         />
         <div class="ai-fields">
-          <label
-            >{{ label('fallback') }}<Input v-model="prefs.fallback"
-          /></label>
-          <label
-            >{{ label('meaning')
-            }}<Input
+          <LabeledField
+            v-slot="{ id }"
+            :label="label('fallback')"
+            ><Input
+              v-model="prefs.fallback"
+              :id
+          /></LabeledField>
+          <LabeledField
+            v-slot="{ id }"
+            :label="label('meaning')"
+            ><Input
               v-model="prefs.meaning"
               :placeholder="activeLocale"
-          /></label>
-          <label
-            >{{ label('region')
-            }}<Input
+              :id
+          /></LabeledField>
+          <div>
+            <Label for="ai-region">{{ label('region') }}</Label>
+            <!-- The draft accepts free text as well as the suggested variants. -->
+            <Combobox
               v-model="prefs.region"
-              list="ai-regions"
-              placeholder="en-US, en-GB, 敬語…"
-          /></label>
+              :reset-search-term-on-blur="false"
+              :reset-search-term-on-select="false"
+              :reset-model-value-on-clear="false"
+              open-on-click
+            >
+              <ComboboxAnchor
+                class="rounded-lg border border-input bg-background focus-within:ring-2 focus-within:ring-ring [&>div]:border-0"
+              >
+                <ComboboxInput
+                  v-model="prefs.region"
+                  id="ai-region"
+                  placeholder="en-US, en-GB, 敬語…"
+                />
+              </ComboboxAnchor>
+              <ComboboxList>
+                <ComboboxViewport class="p-1">
+                  <ComboboxItem
+                    v-if="prefs.region && !regionOptions.includes(prefs.region)"
+                    :key="prefs.region"
+                    :value="prefs.region"
+                    class="break-all"
+                    >{{ prefs.region }}</ComboboxItem
+                  >
+                  <ComboboxItem
+                    v-for="code in regionOptions"
+                    :key="code"
+                    :value="code"
+                    >{{ code }}</ComboboxItem
+                  >
+                </ComboboxViewport>
+              </ComboboxList>
+            </Combobox>
+          </div>
         </div>
-        <details>
-          <summary>{{ label('region') }}</summary>
+        <CollapsibleSection>
+          <template #title>{{ label('region') }}</template>
           <div class="ai-fields">
-            <label
+            <Label
               v-for="(variants, code) in REGIONS"
               :key="code"
             >
               {{ languageName(code) }}
-              <select v-model="prefs.regions[code]">
-                <option value="">{{ label('preserve') }}</option>
-                <option
-                  v-for="variant in variants"
-                  :key="variant"
-                  :value="variant"
-                >
-                  {{ languageName(variant) }}
-                </option>
-              </select>
-            </label>
+              <AiSelect
+                v-model="prefs.regions[code]"
+                :label="languageName(code)"
+                :options="[
+                  { value: '', label: label('preserve') },
+                  ...variants.map(value => ({
+                    value,
+                    label: languageName(value),
+                  })),
+                ]"
+              />
+            </Label>
           </div>
-        </details>
+        </CollapsibleSection>
         <Personalization v-model="prefs" />
-        <details>
-          <summary>{{ label('style') }}</summary>
+        <CollapsibleSection>
+          <template #title>{{ label('style') }}</template>
           <div class="ai-fields">
-            <label>{{ label('length') }}<Input v-model="prefs.length" /></label>
-            <label
+            <LabeledField
+              v-slot="{ id }"
+              :label="label('length')"
+              ><Input
+                v-model="prefs.length"
+                :id
+            /></LabeledField>
+            <Label
               >{{ label('formality') }} {{ prefs.formality
-              }}<input
-                v-model.number="prefs.formality"
-                type="range"
-                min="1"
-                max="5"
-            /></label>
-            <label
+              }}<Slider
+                @update:model-value="
+                  prefs.formality = $event?.[0] ?? prefs.formality
+                "
+                :model-value="[prefs.formality]"
+                :aria-label="label('formality')"
+                :min="1"
+                :max="5"
+                class="mt-2"
+            /></Label>
+            <Label
               v-for="s in TEXT_RULES"
               :key="s"
               >{{ s === 'emoji' ? 'Emoji' : label(s)
-              }}<select v-model="prefs[s]">
-                <option
-                  v-for="level in LEVELS"
-                  :key="level"
-                  :value="level"
-                >
-                  {{ label(level) }}
-                </option>
-              </select></label
-            >
-            <label
+              }}<AiSelect
+                v-model="prefs[s]"
+                :label="s === 'emoji' ? 'Emoji' : label(s)"
+                :options="
+                  LEVELS.map(value => ({ value, label: label(value) }))
+                "
+            /></Label>
+            <Label
               v-for="s in FLAGS"
               :key="s"
-              ><input
-                v-model="prefs[s]"
-                type="checkbox"
-              />
-              {{ label(s) }}</label
+              ><Checkbox v-model="prefs[s]" /> {{ label(s) }}</Label
             >
           </div>
-        </details>
-        <label
-          >{{ label('instruction') }}<Textarea v-model="prefs.instruction"
-        /></label>
-        <label
-          >{{ label('glossary') }}<Textarea v-model="prefs.glossary"
-        /></label>
+        </CollapsibleSection>
+        <LabeledField
+          v-slot="{ id }"
+          :label="label('instruction')"
+          ><Textarea
+            v-model="prefs.instruction"
+            :id
+        /></LabeledField>
+        <LabeledField
+          v-slot="{ id }"
+          :label="label('glossary')"
+          ><Textarea
+            v-model="prefs.glossary"
+            :id
+        /></LabeledField>
         <fieldset>
           <legend>{{ label('profile') }}</legend>
           <div
@@ -990,13 +1052,7 @@ onUnmounted(() => {
           :settings
           section="generation"
         />
-        <label
-          ><input
-            v-model="prefs.quick"
-            type="checkbox"
-          />
-          {{ label('quick') }}</label
-        >
+        <Label><Checkbox v-model="prefs.quick" /> {{ label('quick') }}</Label>
       </PreferenceGroup>
       <PreferenceGroup
         :title="label('keysAndTemplate')"
@@ -1020,8 +1076,20 @@ onUnmounted(() => {
           variant="outline"
           >{{ label('restore') }}</Button
         >
-        <label>{{ label('preview') }}<Input v-model="sample" /></label>
-        <label>{{ label('post') }}<Textarea v-model="samplePost" /></label>
+        <LabeledField
+          v-slot="{ id }"
+          :label="label('preview')"
+          ><Input
+            v-model="sample"
+            :id
+        /></LabeledField>
+        <LabeledField
+          v-slot="{ id }"
+          :label="label('post')"
+          ><Textarea
+            v-model="samplePost"
+            :id
+        /></LabeledField>
         <pre
           >{{ SYSTEM_PROMPT }}{{ '\n'
           }}{{ JSON.stringify(JSON.parse(prompt), null, 2) }}</pre>
@@ -1039,26 +1107,17 @@ onUnmounted(() => {
           :default-open="isPrivacyRequested"
         >
           <p>{{ label('retention') }}</p>
-          <label
-            ><input
-              v-model="settings.confirmEach"
-              type="checkbox"
-            />
-            {{ label('confirmEach') }}</label
+          <Label
+            ><Checkbox v-model="settings.confirmEach" />
+            {{ label('confirmEach') }}</Label
           >
-          <label
-            ><input
-              v-model="prefs.rememberLanguages"
-              type="checkbox"
-            />
-            {{ label('remember') }}</label
+          <Label
+            ><Checkbox v-model="prefs.rememberLanguages" />
+            {{ label('remember') }}</Label
           >
-          <label
-            ><input
-              v-model="settings.trackUsage"
-              type="checkbox"
-            />
-            {{ label('track') }}</label
+          <Label
+            ><Checkbox v-model="settings.trackUsage" />
+            {{ label('track') }}</Label
           >
           <Button
             @click="clearConsent(provider)"
@@ -1110,7 +1169,7 @@ onUnmounted(() => {
 
 <style scoped>
 fieldset,
-details {
+.ai-options :deep([data-slot='collapsible-section']) {
   min-width: 0;
   border: 1px solid var(--xtk-line, var(--xtk-default-line));
   border-radius: 12px;
@@ -1118,22 +1177,22 @@ details {
   display: grid;
   gap: 12px;
 }
-details {
+.ai-options :deep([data-slot='collapsible-section']) {
   margin-top: 10px;
 }
-details > * + * {
+.ai-options :deep([data-slot='collapsible-content'] > * + *) {
   margin-top: 12px;
 }
 legend {
   padding: 0 6px;
 }
-.row :deep(button) {
+.row :deep([data-slot='button']) {
   max-width: 100%;
   height: auto;
   white-space: normal;
 }
 legend,
-summary {
+.ai-options :deep([data-slot='collapsible-trigger']) {
   font-weight: 600;
   cursor: pointer;
 }
@@ -1143,21 +1202,23 @@ summary {
   gap: 10px;
   align-items: center;
 }
-.row select {
-  flex: 1 1 145px;
-}
 .ai-options :deep(.ai-fields) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 12px;
 }
+.ai-options :deep(.ai-fields > div),
 .ai-options :deep(label) {
   display: block;
   min-width: 0;
   line-height: 1.8;
 }
-.ai-options :deep(select),
-.ai-options :deep(input:not([type='checkbox'])) {
+.ai-options :deep(label:has(> [data-slot='checkbox'])) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-options :deep([data-slot='input']) {
   background: var(--xtk-input, var(--xtk-default-input));
   min-width: 0;
   max-width: 100%;
@@ -1165,7 +1226,6 @@ summary {
   border-radius: 8px;
   padding: 6px 9px;
 }
-.ai-options :deep(select),
 .ai-options :deep(input[type='search']) {
   width: 100%;
 }

@@ -189,7 +189,7 @@ export default defineContentScript({
     )!
     const cache = scope.run(() => createReaderCache(ctx, readingSettings))!
 
-    observeEditors(
+    const assistant = observeEditors(
       ctx,
       cache.posts,
       () => viewer?.()?.handle,
@@ -584,7 +584,8 @@ export default defineContentScript({
       return
     }
 
-    const shareLinks = observeShareMenu(ctx, pageMedia, cache.posts)
+    const sharing = observeShareMenu(ctx, pageMedia, cache.posts)
+    const shareLinks = sharing.selected
     const reader = shallowRef<ReturnType<typeof observeReader>>()
     const replies = shallowRef<ReturnType<typeof observeReplies>>()
     const reading = shallowRef<ReturnType<typeof observeReading>>()
@@ -754,7 +755,19 @@ export default defineContentScript({
       () => viewer?.()?.viewerId,
       cleanup.isHidden,
     )
-    await observeArticleControls(ctx, pageMedia, open)
+    // Portals outside timeline stacking contexts stay above adjacent posts.
+    const postOverlays = ui.shadowHost.shadowRoot?.querySelector<HTMLElement>(
+      '[data-post-overlays]',
+    )
+
+    await observeArticleControls(
+      ctx,
+      pageMedia,
+      open,
+      { sharing, assistant, reading: reading.value },
+      reader.value,
+      postOverlays,
+    )
 
     if (ctx.isInvalid) {
       return

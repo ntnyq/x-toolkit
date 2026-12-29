@@ -1,7 +1,9 @@
 <script lang="ts" setup>
+import { saveJSON } from 'tinysaver'
 import * as v from 'valibot'
 import { computed, ref, useTemplateRef } from 'vue'
 import { i18n } from '#i18n'
+import LabeledField from '~/components/shared/LabeledField.vue'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,6 +15,7 @@ import {
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
 import { KeywordFilterSchema } from '~/features/browsing/keywords'
@@ -117,16 +120,10 @@ async function importRules(event: Event) {
  * Download the portable settings without changing the master switch.
  */
 function exportRules() {
-  const link = document.createElement('a')
-
-  link.download = 'x-toolkit-keywords.json'
-  link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(filter.value, null, 2)], {
-      type: 'application/json',
-    }),
-  )
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  saveJSON(filter.value, 'x-toolkit-keywords.json', {
+    space: 2,
+    revokeTimeout: 1000,
+  })
 }
 
 /**
@@ -163,7 +160,7 @@ function confirmChange() {
   <Card class="grid min-w-0 gap-4 px-5 text-sm">
     <h3 class="font-semibold">{{ i18n.t('keywords.rules') }}</h3>
     <div class="grid gap-3 sm:grid-cols-2">
-      <label
+      <Label
         v-for="flag in flags"
         :key="flag"
         class="flex items-center justify-between gap-2"
@@ -171,16 +168,19 @@ function confirmChange() {
         }}<Switch
           @update:model-value="update({ ...filter, [flag]: $event })"
           :model-value="filter[flag]"
-      /></label>
+      /></Label>
     </div>
-    <label class="grid gap-2"
-      >{{ i18n.t('keywords.allow')
-      }}<Input
+    <LabeledField
+      v-slot="{ id }"
+      :label="i18n.t('keywords.allow')"
+      class="grid gap-2"
+      ><Input
         @change="saveAllow"
         :key="filter.allow.join(' ')"
         :model-value="filter.allow.join(' ')"
+        :id
         placeholder="@alice @bob"
-    /></label>
+    /></LabeledField>
     <KeywordEditor :settings />
     <ul
       v-if="filter.rules.length"
@@ -218,7 +218,7 @@ function confirmChange() {
       </li>
     </ul>
     <div class="flex flex-wrap items-center gap-2">
-      <input
+      <Input
         @change="importRules"
         ref="fileRef"
         type="file"
@@ -226,7 +226,7 @@ function confirmChange() {
         hidden
       />
       <Button
-        @click="fileRef?.click()"
+        @click="fileRef?.inputElement?.click()"
         variant="outline"
         size="sm"
         >{{ i18n.t('keywords.importRules') }}</Button

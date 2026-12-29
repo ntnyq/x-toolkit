@@ -190,7 +190,7 @@ ai:
   preserve: 保留原有
   preview: 請求預覽
   previous: 上一則候選
-  privacy: 產生時會將輸入、所選上下文與表達偏好直接傳送至此服務商，可能產生費用。請確認後手動發佈。
+  privacy: 將傳送所選內容與偏好，可能產生費用。
   privacySummary: 傳送前確認、最近使用的語言和用量紀錄
   privacyTitle: 隱私與資料
   privacyUsage: 隱私與用量
@@ -209,16 +209,19 @@ ai:
   rephrase: 換個說法
   replace: 取代
   reset: 還原預設值
+  responseTooLarge: 服務商回應超過 4 MiB。
   restore: 還原原文
   restrained: 避免過度熱情
   retention: 助手只在目前編輯器記憶體保留草稿與結果。本機憑證可在本機讀取，工作階段結束時清除暫存憑證。
   retry: 重試一次
   retryNow: 重試
+  rewriteTab: 起草
   save: 儲存
   saved: 已儲存
   scope: 適用帳號
   search: 搜尋或輸入語言
   session: 僅目前瀏覽器工作階段
+  settingsChanged: 其他頁面已變更 AI 設定，請重新載入設定後再儲存。
   setupHint: 新增服務商後，填寫 API 資訊並選擇模型。建議先測試，再啟用助手。
   shortcutConflict: 請使用不同的快捷鍵。產生需包含 Alt，Ctrl 與 Command 保留給 X。
   shortcuts: 快捷鍵
@@ -227,6 +230,7 @@ ai:
   stream: 串流輸出
   style: 表達風格
   summary: 摘要已載入的對話
+  summaryTab: 摘要
   tactful: 委婉表達
   template: 提示詞範本
   term: 原始詞語
@@ -238,6 +242,7 @@ ai:
   tooLarge: 請求過長，請減少所選貼文或縮短草稿。
   track: 依模型統計完成的產生次數與回報的 Token 數
   translate: 翻譯並解釋
+  translateTab: 翻譯
   translation: 期望表達
   usage: 本機請求數 / 服務商回報的 Token 數
   vocabulary: 個人術語表
@@ -1215,6 +1220,32 @@ player:
   volume: 音量
 popup:
   tagline: 原圖、影片、動圖和直播回放
+postBar:
+  auto: 自動
+  bar: 操作列
+  compact: 精簡按鈕（36 像素）
+  copyLink: 複製連結
+  customize: 自訂操作列
+  display: 按鈕顯示方式
+  down: 下移$1
+  downloadHelp: 點選主按鈕以偏好畫質下載所有可用媒體。點選箭頭選擇媒體和畫質。
+  help: 調整順序並選擇顯示位置。閱讀模式、AI 助理和已讀標記需分別啟用。
+  hidden: 隱藏
+  icons: 僅圖示
+  labels: 圖示和文字
+  linkFormat: 預設連結格式
+  menu: 僅在更多選單顯示
+  more: 更多操作
+  photos: 下載圖片
+  readFailed: 無法讀取貼文操作列設定。
+  readStatus: 已讀 / 未讀
+  separator: 顯示分隔線
+  summary: AI 摘要
+  title: 貼文操作列
+  toolboxHelp: 關閉時預設顯示操作列。找不到 X 互動列時，自動改用工具箱圖示。
+  toolboxOnly: 僅工具箱圖示
+  translate: AI 翻譯
+  up: 上移$1
 postCard:
   adjust: 微調
   adjusted: 已調整
@@ -1283,7 +1314,7 @@ postCard:
   sand: 沙色
   save: 下載 PNG
   saved: 已開始下載
-  scope: 截圖範圍
+  scope: 卡片範圍
   sea: 海風
   shadow: 陰影
   single: 目前貼文
@@ -1292,7 +1323,7 @@ postCard:
   stats: 互動資料
   sunset: 日落
   thread: 串文
-  title: 貼文截圖
+  title: 分享卡片
   transparent: 透明
   video: 影片
   width: 寬度
@@ -1335,6 +1366,7 @@ reader:
   outline: 目錄
   partial: 內文尚未完整載入 · 查看原文
   positions: $1 筆閱讀位置
+  progress: 閱讀進度
   quotes: 顯示引用貼文
   refresh: 重新偵測
   remember: 記住閱讀位置
@@ -1490,10 +1522,9 @@ settings:
   language: 介面語言
   languageAuto: 自動
   languageHelp: 自動模式會跟隨瀏覽器的語言偏好。
-  legacyUiDeprecated: 舊版下載UI 即將棄用，建議開啟新版下載UI。
   mixedMediaPriority: 混合媒體按兩下下載
   mixedMediaPriorityHelp: 按兩下時只下載偏好類型的媒體。若沒有可下載的偏好媒體，則下載所有可用媒體。
-  newUi: 新版下載UI
+  newUi: 獨立下載圖示
   newUiHelp: 按一下下載圖示開啟面板，按兩下以最高畫質下載。
   positionActionRow: 貼文操作列
   positionPostHeader: 貼文右上角

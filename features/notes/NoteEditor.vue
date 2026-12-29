@@ -2,6 +2,7 @@
 import { Check, Plus, Trash2 } from '@lucide/vue'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
+import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
 import {
   Dialog,
@@ -205,38 +206,46 @@ onMounted(() => {
           :disabled="isSaving || isDeleting"
           class="grid gap-4 min-w-0"
         >
-          <label class="grid gap-1.5 min-w-0">
-            {{ i18n.t('notes.identity') }}
-            <Input
+          <LabeledField
+            v-slot="{ id }"
+            :label="i18n.t('notes.identity')"
+            class="grid gap-1.5"
+            ><Input
               v-model="identity"
               :maxlength="NOTE_LIMITS.identity"
               :placeholder="i18n.t('notes.identityHint')"
+              :id
             />
-          </label>
-          <label class="grid gap-1.5 min-w-0">
-            <span class="flex justify-between items-center"
-              >{{ i18n.t('notes.reason') }}
-              <span class="text-xs tabular-nums text-muted-foreground"
+          </LabeledField>
+          <LabeledField
+            :label="i18n.t('notes.reason')"
+            class="grid gap-1.5"
+            ><template #status
+              ><span class="text-xs tabular-nums text-muted-foreground"
                 >{{ reason.length }} / {{ NOTE_LIMITS.reason }}</span
-              ></span
-            >
-            <Textarea
-              v-model="reason"
-              :maxlength="NOTE_LIMITS.reason"
-              :placeholder="i18n.t('notes.reasonHint')"
-              rows="4"
-              class="resize-y"
-            />
-          </label>
+              ></template
+            ><template #default="{ id }"
+              ><Textarea
+                v-model="reason"
+                :maxlength="NOTE_LIMITS.reason"
+                :placeholder="i18n.t('notes.reasonHint')"
+                :id
+                rows="4"
+                class="resize-y"
+              /> </template
+          ></LabeledField>
           <div class="grid gap-2 min-w-0">
-            <label class="grid gap-1.5 min-w-0">
-              {{ i18n.t('notes.groups') }}
-              <Input
+            <LabeledField
+              v-slot="{ id }"
+              :label="i18n.t('notes.groups')"
+              class="grid gap-1.5"
+              ><Input
                 v-model="groupText"
                 :aria-invalid="hasInvalidGroups"
                 :placeholder="i18n.t('notes.groupsHint')"
+                :id
               />
-            </label>
+            </LabeledField>
             <p
               v-if="hasInvalidGroups"
               role="alert"

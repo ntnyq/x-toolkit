@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { expect, expectTypeOf, test } from 'vitest'
 import { DownloadPreferencesSchema } from '~/schemas/preference/download'
 import { FloatingPositionSchema } from '~/schemas/preference/floatingPosition'
+import { normalizePostBarPreferences } from '~/schemas/preference/postBar'
 import { ThemeSchema } from '~/schemas/preference/theme'
 import type { DownloadPreferences } from '~/features/preferences/types'
 
@@ -72,4 +73,132 @@ test('stored positions require a docking edge and finite coordinates', () => {
   expect(v.is(FloatingPositionSchema, { ...position, edge: 'center' })).toBe(
     false,
   )
+})
+
+test('post bar defaults are independent of downloads', () => {
+  expect(normalizePostBarPreferences(undefined)).toStrictEqual({
+    order: [
+      'download',
+      'reader',
+      'shareCard',
+      'copyLink',
+      'translate',
+      'summary',
+      'readStatus',
+    ],
+    download: true,
+    reader: true,
+    shareCard: true,
+    copyLink: true,
+    translate: true,
+    summary: true,
+    readStatus: false,
+    linkFormat: 'clean',
+    toolboxOnly: false,
+    compact: true,
+    separator: true,
+    display: 'auto',
+  })
+  expect(
+    v.parse(DownloadPreferencesSchema, { postBar: {} }),
+  ).not.toHaveProperty('postBar')
+})
+
+test('post actions preserve hidden rows and recover invalid orders independently', () => {
+  const layout = {
+    order: ['reader', 'shareCard', 'download'],
+    shareCard: false,
+    reader: false,
+    download: true,
+    toolboxOnly: true,
+    compact: false,
+    separator: false,
+    display: 'icons',
+  }
+
+  expect(normalizePostBarPreferences(layout)).toMatchObject({
+    ...layout,
+    order: [...layout.order, 'copyLink', 'translate', 'summary', 'readStatus'],
+  })
+
+  for (const order of [
+    ['reader', 'reader'],
+    ['shareCard', 'download'],
+    [],
+    null,
+  ]) {
+    expect(normalizePostBarPreferences({ ...layout, order })).toMatchObject({
+      ...layout,
+      order: [
+        'download',
+        'reader',
+        'shareCard',
+        'copyLink',
+        'translate',
+        'summary',
+        'readStatus',
+      ],
+    })
+  }
+})
+
+test('older bar layouts retain explicit sizing while new fields recover independently', () => {
+  const postBar = normalizePostBarPreferences({
+    display: 'unknown',
+    separator: 'no',
+    compact: false,
+    reader: false,
+  })
+
+  expect(postBar).toMatchObject({
+    display: 'auto',
+    separator: true,
+    compact: false,
+    reader: false,
+  })
+  expect(normalizePostBarPreferences({ display: 'labels' }).display).toBe(
+    'labels',
+  )
+})
+
+test('adding share cards preserves the previous two actions and their visibility', () => {
+  const postBar = normalizePostBarPreferences({
+    order: ['reader', 'download'],
+    download: false,
+    display: 'icons',
+  })
+
+  expect(postBar).toMatchObject({
+    order: [
+      'reader',
+      'download',
+      'shareCard',
+      'copyLink',
+      'translate',
+      'summary',
+      'readStatus',
+    ],
+    shareCard: true,
+    download: false,
+    display: 'icons',
+  })
+})
+
+test('keeps menu-only actions and restores invalid placements and formats independently', () => {
+  const postBar = {
+    copyLink: 'menu',
+    reader: 'menu',
+    readStatus: true,
+    summary: false,
+    translate: 'bad',
+    linkFormat: 'fx',
+  }
+
+  expect(normalizePostBarPreferences(postBar)).toMatchObject({
+    ...postBar,
+    translate: true,
+  })
+  expect(
+    normalizePostBarPreferences({ ...postBar, linkFormat: 'bad' }).linkFormat,
+  ).toBe('clean')
 })

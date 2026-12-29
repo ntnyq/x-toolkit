@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import ApiCheck from './ApiCheck.vue'
 import {
   CHECK_FRAGMENT,
@@ -383,10 +384,14 @@ provide(REPLY_PREVIEWS, previews)
         :rows="recovery?.rows"
         :snapshot
       />
-      <details class="space-y-3 border-t border-border pt-4">
-        <summary class="cursor-pointer font-medium">
+      <CollapsibleSection
+        class="space-y-3 border-t border-border pt-4"
+        trigger-class="font-medium"
+        content-class="space-y-3"
+      >
+        <template #title>
           {{ i18n.t('hybrid.manual') }}
-        </summary>
+        </template>
         <div class="space-y-2">
           <h3 class="font-medium">{{ i18n.t('checks.search') }}</h3>
           <p class="text-muted-foreground">
@@ -483,10 +488,10 @@ provide(REPLY_PREVIEWS, previews)
               }}
             </p>
             <p v-else>{{ i18n.t('checks.noSearch') }}</p>
-            <details v-if="check.latest && posts.length">
-              <summary class="cursor-pointer">
+            <CollapsibleSection v-if="check.latest && posts.length">
+              <template #title>
                 {{ i18n.t('checks.details') }}
-              </summary>
+              </template>
               <div
                 v-for="post in posts"
                 :key="post.id"
@@ -504,7 +509,7 @@ provide(REPLY_PREVIEWS, previews)
                   )
                 }}
               </div>
-            </details>
+            </CollapsibleSection>
           </template>
           <ReplyDiagnostics
             v-if="check?.kind === 'thread'"
@@ -541,7 +546,7 @@ provide(REPLY_PREVIEWS, previews)
           size="sm"
           >{{ i18n.t('checks.clear') }}</Button
         >
-      </details>
+      </CollapsibleSection>
       <ApiCheck
         :key="`ApiCheck-${sampleKey}`"
         :snapshot

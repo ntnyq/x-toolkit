@@ -11,6 +11,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
+import { Label } from '~/components/ui/label'
 import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
@@ -581,7 +582,7 @@ watch(
     :data-xtk-theme="pageTheme"
     class="font-sans text-sm text-foreground"
   >
-    <button
+    <Button
       @click.stop.prevent="emit('toggle', !expanded)"
       v-if="preferences.showToolsButton"
       ref="launcherRef"
@@ -593,11 +594,12 @@ watch(
           ? 'pointer-events-auto'
           : 'pointer-events-none opacity-0'
       "
+      size="icon"
       type="button"
-      class="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-black/75 text-white shadow-sm transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2"
+      class="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-black/75 text-white hover:bg-black/90 shadow-sm transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2"
     >
       <SlidersHorizontal class="size-5" />
-    </button>
+    </Button>
     <div
       @keydown.esc.stop.prevent="close"
       v-if="expanded"
@@ -657,13 +659,13 @@ watch(
           >
         </div>
       </fieldset>
-      <label class="my-4 flex justify-between"
+      <Label class="my-4 flex justify-between"
         >{{ t('player.loop')
         }}<Switch
           @update:model-value="setLoop"
           :disabled="!state.vod"
           :model-value="state.loop"
-      /></label>
+      /></Label>
       <div class="grid gap-2 border-t pt-3">
         <Button
           @click="execute('p', $event)"

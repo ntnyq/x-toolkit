@@ -8,6 +8,7 @@ import {
   CollapsibleTrigger,
 } from '~/components/ui/collapsible'
 import { Kbd } from '~/components/ui/kbd'
+import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import UiIcon from '~/components/UiIcon.vue'
 import { PLAYER_RATES } from '~/schemas/preference/player'
@@ -63,7 +64,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
       {{ i18n.t(isReady ? 'settings.saveFailed' : 'player.readFailed') }}
     </p>
     <Card class="gap-0 divide-y px-4 py-0 shadow-none">
-      <label
+      <Label
         v-for="key in switches"
         :key
         class="flex items-center justify-between gap-3 py-3.5 text-sm font-medium"
@@ -74,7 +75,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
           :model-value="preferences[key]"
           :disabled="!isReady || (key !== 'enabled' && !preferences.enabled)"
         />
-      </label>
+      </Label>
       <div class="grid gap-3 py-4 text-sm">
         <span>{{ i18n.t('player.defaultRate') }}</span>
         <div class="flex flex-wrap gap-1">

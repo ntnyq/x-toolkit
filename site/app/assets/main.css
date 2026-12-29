@@ -1,4 +1,17 @@
 @import "tailwindcss" source("../");
+@source "../../../components/ui/select";
+@source "../../../components/ui/button";
+@source "../../../components/ui/checkbox";
+@source "../../../components/ui/label";
+@source "../../../components/ui/radio-group";
+
+@theme inline {
+  --color-primary: var(--color-brand);
+  --color-primary-foreground: white;
+  --color-input: var(--color-muted);
+  --color-ring: var(--color-brand);
+  --color-background: var(--color-surface);
+}
 
 @font-face {
   font-family: Inter;
@@ -63,19 +76,34 @@
         border-color 250ms ease-out;
     }
 
-    #faq details::details-content {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition:
-        grid-template-rows 200ms ease-out,
-        opacity 200ms ease-out,
-        content-visibility 200ms allow-discrete;
+    .faq-answer[data-state="open"] {
+      animation: faq-expand 200ms ease-out;
     }
 
-    #faq details[open]::details-content {
-      grid-template-rows: 1fr;
-      opacity: 1;
+    .faq-answer[data-state="closed"] {
+      animation: faq-collapse 200ms ease-out;
+    }
+
+    @keyframes faq-expand {
+      from {
+        height: 0;
+        opacity: 0;
+      }
+      to {
+        height: var(--reka-collapsible-content-height);
+        opacity: 1;
+      }
+    }
+
+    @keyframes faq-collapse {
+      from {
+        height: var(--reka-collapsible-content-height);
+        opacity: 1;
+      }
+      to {
+        height: 0;
+        opacity: 0;
+      }
     }
   }
 
@@ -131,5 +159,5 @@
 }
 
 @utility demo-option {
-  @apply flex h-11 cursor-pointer items-center gap-2.25 rounded-xl px-2.75 text-[14px] font-[650] hover:bg-hover has-checked:bg-tint focus-within:outline-2 focus-within:outline-brand;
+  @apply flex h-11 cursor-pointer items-center gap-2.25 rounded-xl px-2.75 text-[14px] font-[650] hover:bg-hover has-[[aria-checked=true]]:bg-tint focus-within:outline-2 focus-within:outline-brand;
 }

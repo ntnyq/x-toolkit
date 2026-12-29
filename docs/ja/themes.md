@@ -20,7 +20,8 @@ X 上では明るい背景、ダークブルー、黒の各表示に従います
 
 ```css
 x-toolkit,
-x-toolkit-download-button {
+x-toolkit-download-button,
+x-toolkit-download-icon {
   --xtk-accent: rgb(29, 155, 240);
   --xtk-on-accent: #000;
   --xtk-background: #fff;

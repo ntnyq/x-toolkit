@@ -23,3 +23,5 @@ Select **Download media** to save original photos, MP4 videos and GIF or MP4 ani
 Media URLs expire after one hour. The batch panel updates the number of files that need a refresh. Bookmarks restored from JSON also need fresh URLs. Sign in to the same account, open a bookmark’s details and select **Refresh media from post**. The extension opens the original post in a background tab and verifies the account and media before updating the URLs. Handle HLS and live replays on X.
 
 Only user-started scans store snapshots in local IndexedDB, separated by numeric account ID. They include post text, authors, links, dates, groups, media metadata and local task associations. Media candidates expire after one hour. Anyone using this browser profile can read the library. There is no browser sync, AI upload or change to X bookmarks. Clear an account in **Settings → Bookmarks and backups** or uninstall the extension. Plaintext JSON contains personal bookmarks. Copy media separately. Clearing local records leaves exported and downloaded files intact.
+
+The extension schedules deletion when URLs expire. If the browser is closed, cleanup resumes at startup.

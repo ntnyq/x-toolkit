@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Input } from '~/components/ui/input'
 import {
   Select,
@@ -34,11 +36,6 @@ const props = defineProps<{
  * Live previews are optional for restored or private reports.
  */
 const previews = inject(REPLY_PREVIEWS)
-
-/**
- * Defer the longer list until the user opens it.
- */
-const showOtherRanks = shallowRef(false)
 
 /**
  * Each sort owns independent search and gap bounds.
@@ -123,18 +120,6 @@ function resetFilters() {
   minimum.value = ''
   maximum.value = ''
   section.value = 'allSections'
-  showOtherRanks.value = false
-}
-
-/**
- * Mirror native keyboard and pointer toggles without forcing the list open.
- *
- * @param event - Toggle on the remaining shared replies.
- */
-function handleToggle(event: Event) {
-  if (event.currentTarget instanceof HTMLDetailsElement) {
-    showOtherRanks.value = event.currentTarget.open
-  }
 }
 </script>
 
@@ -163,22 +148,26 @@ function handleToggle(event: Event) {
         autocomplete="off"
       />
       <div class="grid grid-cols-2 gap-2">
-        <label class="min-w-0"
-          >{{ i18n.t('diagnostics.minGap')
-          }}<Input
+        <LabeledField
+          v-slot="{ id }"
+          :label="i18n.t('diagnostics.minGap')"
+          ><Input
             v-model="minimum"
+            :id
             type="number"
             min="0"
             inputmode="numeric"
-        /></label>
-        <label class="min-w-0"
-          >{{ i18n.t('diagnostics.maxGap')
-          }}<Input
+        /></LabeledField>
+        <LabeledField
+          v-slot="{ id }"
+          :label="i18n.t('diagnostics.maxGap')"
+          ><Input
             v-model="maximum"
+            :id
             type="number"
             min="0"
             inputmode="numeric"
-        /></label>
+        /></LabeledField>
       </div>
       <Select v-model="section">
         <SelectTrigger :aria-label="i18n.t('diagnostics.foldFilter')"
@@ -206,20 +195,17 @@ function handleToggle(event: Event) {
         >
       </div>
     </div>
-    <details
-      @toggle="!group.folded && handleToggle($event)"
+    <CollapsibleSection
       v-for="group in groups"
       :key="String(group.folded) + active"
-      :open="group.folded || active"
+      :default-open="group.folded || active"
       class="rounded-md bg-background"
+      trigger-class="px-2 py-1.5 font-medium text-foreground"
     >
-      <summary class="cursor-pointer px-2 py-1.5 font-medium text-foreground">
+      <template #title>
         {{ group.label }}
-      </summary>
-      <ul
-        v-if="group.folded || active || showOtherRanks"
-        class="max-h-72 overflow-y-auto divide-y divide-border"
-      >
+      </template>
+      <ul class="max-h-72 overflow-y-auto divide-y divide-border">
         <li
           v-for="reply in group.replies"
           :key="reply.id"
@@ -264,6 +250,6 @@ function handleToggle(event: Event) {
           </div>
         </li>
       </ul>
-    </details>
+    </CollapsibleSection>
   </div>
 </template>

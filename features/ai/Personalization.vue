@@ -1,7 +1,11 @@
 <script lang="ts" setup>
 import { Button } from '~/components/ui/button'
+import { Checkbox, CheckboxGroup } from '~/components/ui/checkbox'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
 import { EXPLANATIONS } from './actions'
+import AiSelect from './AiSelect.vue'
 import { label, languageName, LANGUAGES } from './client'
 import type { Preferences } from './model'
 
@@ -40,19 +44,16 @@ function moveLanguage(index: number, offset: number) {
 
 /**
  * Append one built-in language to the ordered list.
- * @param event - Selection from the remaining language catalog.
+ * @param code - Selection from the remaining language catalog.
  */
-function addLanguage(event: Event) {
-  const select = event.target as HTMLSelectElement
-
-  prefs.value.favorites = [...favorites.value, select.value].join(',')
-  select.value = ''
+function addLanguage(code: string) {
+  prefs.value.favorites = [...favorites.value, code].join(',')
 }
 </script>
 
 <template>
-  <details>
-    <summary>{{ label('favorites') }}</summary>
+  <CollapsibleSection>
+    <template #title>{{ label('favorites') }}</template>
     <div
       v-for="(code, i) in favorites"
       :key="code"
@@ -80,40 +81,38 @@ function addLanguage(event: Event) {
         >{{ label('remove') }}</Button
       >
     </div>
-    <select
-      @change="addLanguage"
-      :aria-label="label('favorites')"
-    >
-      <option value="">{{ label('add') }}</option>
-      <option
-        v-for="code in LANGUAGES"
-        :key="code"
-        :value="code"
-        :disabled="favorites.includes(code)"
-      >
-        {{ languageName(code) }} · {{ code }}
-      </option>
-    </select>
+    <AiSelect
+      @update:model-value="$event && addLanguage($event)"
+      :placeholder="label('add')"
+      :label="label('favorites')"
+      :options="
+        LANGUAGES.map(value => ({
+          value,
+          label: `${languageName(value)} · ${value}`,
+          disabled: favorites.includes(value),
+        }))
+      "
+      model-value=""
+    />
     <Input
       v-model="prefs.favorites"
       :aria-label="label('favorites')"
     />
-  </details>
-  <details>
-    <summary>{{ label('meaning') }}</summary>
-    <label
-      v-for="key in EXPLANATIONS"
-      :key
-      ><input
-        v-model="prefs.annotations"
-        :value="key"
-        type="checkbox"
-      />
-      {{ label(key) }}</label
+  </CollapsibleSection>
+  <CollapsibleSection>
+    <template #title>{{ label('meaning') }}</template>
+    <CheckboxGroup
+      v-model="prefs.annotations"
+      :aria-label="label('meaning')"
+      ><Label
+        v-for="key in EXPLANATIONS"
+        :key
+        ><Checkbox :value="key" /> {{ label(key) }}</Label
+      ></CheckboxGroup
     >
-  </details>
-  <details>
-    <summary>{{ label('vocabulary') }}</summary>
+  </CollapsibleSection>
+  <CollapsibleSection>
+    <template #title>{{ label('vocabulary') }}</template>
     <div
       v-for="(row, i) in prefs.vocabulary"
       :key="i"
@@ -124,18 +123,11 @@ function addLanguage(event: Event) {
           v-model.trim="row.term"
           :placeholder="label('term')"
         />
-        <select
+        <AiSelect
           v-model="row.rule"
-          :aria-label="label('vocabulary')"
-        >
-          <option
-            v-for="rule in RULES"
-            :key="rule"
-            :value="rule"
-          >
-            {{ label(rule) }}
-          </option>
-        </select>
+          :label="label('vocabulary')"
+          :options="RULES.map(value => ({ value, label: label(value) }))"
+        />
         <Input
           v-model.trim="row.translation"
           v-if="row.rule !== 'preserve'"
@@ -155,5 +147,5 @@ function addLanguage(event: Event) {
       variant="outline"
       >{{ label('add') }}</Button
     >
-  </details>
+  </CollapsibleSection>
 </template>

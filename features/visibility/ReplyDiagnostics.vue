@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { getReplyComparison } from './checks'
 import ViewerRanks from './ViewerRanks.vue'
 import type { Check, getViewerComparison } from './checks'
@@ -124,11 +125,15 @@ const VIEWER_SIDES = ['onlyCurrent', 'onlyPrevious'] as const
 </script>
 
 <template>
-  <details class="w-full min-w-0 space-y-2 text-sm text-muted-foreground">
-    <summary class="cursor-pointer font-medium text-foreground">
+  <CollapsibleSection
+    class="w-full min-w-0 space-y-2 text-sm text-muted-foreground"
+    trigger-class="font-medium text-foreground"
+    content-class="space-y-2"
+  >
+    <template #title>
       {{ i18n.t('diagnostics.title') }} ·
       {{ summary }}
-    </summary>
+    </template>
     <div
       v-if="viewers"
       class="rounded-md border p-2 space-y-2"
@@ -169,15 +174,15 @@ const VIEWER_SIDES = ['onlyCurrent', 'onlyPrevious'] as const
           v-for="side in VIEWER_SIDES"
           :key="side"
         >
-          <details v-if="viewers[mode][side].length">
-            <summary class="cursor-pointer">
+          <CollapsibleSection v-if="viewers[mode][side].length">
+            <template #title>
               {{
                 i18n.t('diagnostics.viewerOnly', [
                   side === 'onlyCurrent' ? viewers.current : viewers.previous,
                   viewers[mode][side].length,
                 ])
               }}
-            </summary>
+            </template>
             <div class="max-h-40 overflow-y-auto">
               <a
                 v-for="id in viewers[mode][side]"
@@ -189,7 +194,7 @@ const VIEWER_SIDES = ['onlyCurrent', 'onlyPrevious'] as const
                 >{{ id }}</a
               >
             </div>
-          </details>
+          </CollapsibleSection>
         </div>
       </div>
     </div>
@@ -283,5 +288,5 @@ const VIEWER_SIDES = ['onlyCurrent', 'onlyPrevious'] as const
     <p v-if="coverage?.relevance || coverage?.recency">
       {{ i18n.t('diagnostics.different') }}
     </p>
-  </details>
+  </CollapsibleSection>
 </template>

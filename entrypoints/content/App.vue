@@ -314,6 +314,9 @@ watch(
         />
       </section>
     </FloatingDownloadLauncher>
-    <div ref="overlayRef" />
+    <div
+      ref="overlayRef"
+      data-post-overlays
+    />
   </aside>
 </template>

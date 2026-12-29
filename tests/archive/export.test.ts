@@ -1,3 +1,4 @@
+import { parseHTML } from 'linkedom'
 import { expect, test, vi } from 'vitest'
 import {
   computed,
@@ -7,8 +8,10 @@ import {
   shallowRef,
 } from 'vue'
 import { useArchiveTask } from '~/features/archive/composables/useArchiveTask'
+import { buildOfflineHeaderHtml } from '~/features/archive/utils/offline'
 import { createTask } from '~/features/archive/utils/task'
 import { normalizePreferences } from '~/features/preferences/utils/preferences'
+import { ARCHIVE_MEDIA_FORMATS } from '~/schemas/archive/model'
 import {
   BlobSaveCancelledError,
   BlobSaveError,
@@ -174,4 +177,19 @@ test('a changed task starts a new export after a last-file failure', async ({
     failed: 'archive.json',
     remaining: 5,
   })
+})
+
+test('offline format filters default to all media and offer every archive format', () => {
+  const { document } = parseHTML(buildOfflineHeaderHtml(createExportTask()))
+  const radios = document.querySelectorAll(
+    '[role="radiogroup"] input[type="radio"][name="format"]',
+  )
+
+  expect(Array.from(radios, radio => radio.getAttribute('value'))).toEqual([
+    '',
+    ...ARCHIVE_MEDIA_FORMATS,
+  ])
+  expect(
+    Array.from(radios).filter(radio => radio.hasAttribute('checked')),
+  ).toEqual([radios[0]])
 })

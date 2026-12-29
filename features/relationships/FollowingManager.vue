@@ -15,6 +15,7 @@ import {
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { activeLocale } from '~/utils/language'
 import FollowingDirectory from './FollowingDirectory.vue'
@@ -486,10 +487,10 @@ if (!isPrivate) {
           class="grid gap-3 data-[state=inactive]:hidden"
           force-mount
         >
-          <details v-if="account.operations?.length">
-            <summary class="cursor-pointer">
+          <CollapsibleSection v-if="account.operations?.length">
+            <template #title>
               {{ i18n.t('unfollow.history') }} · {{ account.operations.length }}
-            </summary>
+            </template>
             <ul class="divide-y">
               <li
                 v-for="item in account.operations.slice(0, historyLimit)"
@@ -521,7 +522,7 @@ if (!isPrivate) {
               size="sm"
               >{{ i18n.t('relationships.more') }}</Button
             >
-          </details>
+          </CollapsibleSection>
           <FollowingDirectory
             :key="account.viewerId"
             :account

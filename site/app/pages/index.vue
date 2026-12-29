@@ -22,9 +22,21 @@ import {
   Users,
 } from '@lucide/vue'
 import { useDark, useMounted } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { definePageMeta, navigateTo, useI18n, useNuxtApp } from '#imports'
 import toolkitIcon from '../../../assets/images/toolkit.svg'
+import { Button } from '../../../components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '../../../components/ui/collapsible'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from '../../../components/ui/select'
 import {
   getDocsUrl,
   getSiteCode,
@@ -80,6 +92,11 @@ const isMounted = useMounted()
  * Current translations and the languages available in the header.
  */
 const { locale, locales, setLocale, t } = useI18n()
+
+/**
+ * Only one question is expanded, and the current answer can be closed.
+ */
+const expandedQuestion = shallowRef<string>()
 
 /**
  * English documentation lives at the root. Each translation has its own path.
@@ -228,22 +245,6 @@ const questions = [
   { key: 'ai', link: 'guide/ai' },
   { key: 'privacy', link: 'guide/permissions' },
 ]
-
-/**
- * Resolve native select values against the configured locale codes.
- * @param event - Change event from the header language selector.
- */
-function changeLanguage(event: Event) {
-  const select = event.target
-
-  if (select instanceof HTMLSelectElement) {
-    const selected = locales.value.find(item => item.code === select.value)
-
-    if (selected) {
-      return setLocale(selected.code)
-    }
-  }
-}
 </script>
 
 <template>
@@ -287,43 +288,46 @@ function changeLanguage(event: Event) {
           </a>
         </nav>
         <div class="flex items-center justify-self-end sm:gap-1.5">
-          <label
-            class="relative grid size-9.5 place-items-center rounded-full hover:bg-hover focus-within:ring-2 focus-within:ring-brand"
+          <Select
+            @update:model-value="setLocale"
+            :model-value="locale"
           >
-            <Languages :size="20" />
-            <select
-              @change="changeLanguage"
-              :value="locale"
+            <SelectTrigger
               :aria-label="t('language')"
               :title="t('language')"
-              class="absolute inset-0 size-full cursor-pointer opacity-0"
+              class="size-9.5 cursor-pointer justify-center rounded-full border-0 bg-transparent p-0 hover:bg-hover focus:ring-brand [&>svg:last-child]:hidden"
             >
-              <option
+              <Languages :size="20" />
+            </SelectTrigger>
+            <SelectContent
+              align="end"
+              class="border-line bg-surface text-ink shadow-panel"
+            >
+              <SelectItem
                 v-for="item in locales"
                 :key="item.code"
                 :value="item.code"
                 :lang="item.language"
+                class="cursor-pointer focus:bg-hover focus:text-ink"
+                >{{ item.name }}</SelectItem
               >
-                {{ item.name }}
-              </option>
-            </select>
-          </label>
-          <button
+            </SelectContent>
+          </Select>
+          <Button
             @click="isDark = !isDark"
             :aria-label="t('appearance')"
             :aria-pressed="isMounted && isDark"
-            type="button"
-            class="grid size-9.5 place-items-center rounded-full hover:bg-hover motion-safe:transition-colors motion-safe:duration-200"
+            variant="ghost"
+            size="icon"
+            class="grid size-9.5 place-items-center rounded-full hover:bg-hover dark:hover:bg-hover motion-safe:transition-colors motion-safe:duration-200"
           >
             <Sun
-              :size="20"
-              class="theme-icon -rotate-90 scale-50 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100"
+              class="theme-icon size-5 -rotate-90 scale-50 opacity-0 dark:rotate-0 dark:scale-100 dark:opacity-100"
             />
             <Moon
-              :size="19"
-              class="theme-icon dark:rotate-90 dark:scale-50 dark:opacity-0"
+              class="theme-icon size-4.75 dark:rotate-90 dark:scale-50 dark:opacity-0"
             />
-          </button>
+          </Button>
         </div>
       </div>
     </header>
@@ -476,22 +480,24 @@ function changeLanguage(event: Event) {
         class="page-width max-w-184 py-9 max-sm:w-[86%] sm:py-13"
       >
         <h2 class="section-title">{{ t('faq') }}</h2>
-        <details
+        <Collapsible
+          @update:open="expandedQuestion = $event ? item.key : undefined"
           v-for="item in questions"
           :key="item.key"
-          name="faq"
+          :open="expandedQuestion === item.key"
+          :unmount-on-hide="false"
           class="group border-t border-line"
         >
-          <summary
-            class="flex cursor-pointer items-center justify-between gap-3 py-5.5 text-[18px] font-semibold group-open:text-accent hover:text-accent motion-safe:transition-colors motion-safe:duration-200 [&::-webkit-details-marker]:hidden"
+          <CollapsibleTrigger
+            class="flex w-full cursor-pointer items-center justify-between gap-3 py-5.5 text-start text-[18px] font-semibold data-[state=open]:text-accent hover:text-accent motion-safe:transition-colors motion-safe:duration-200"
           >
             {{ t(`questions.${item.key}.title`) }}
             <Plus
               :size="20"
-              class="flex-none group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-200"
+              class="flex-none group-data-[state=open]:rotate-45 motion-safe:transition-transform motion-safe:duration-200"
             />
-          </summary>
-          <div class="min-h-0 overflow-hidden">
+          </CollapsibleTrigger>
+          <CollapsibleContent class="faq-answer overflow-hidden">
             <p class="pr-6.5 pb-5.5 leading-[1.65] text-muted">
               {{ t(`questions.${item.key}.text`) }}
               <a
@@ -502,8 +508,8 @@ function changeLanguage(event: Event) {
                 >{{ t(`questions.${item.key}.label`) }}</a
               >
             </p>
-          </div>
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       </section>
     </main>
     <footer
