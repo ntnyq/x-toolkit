@@ -849,33 +849,52 @@ cleanup:
   views: 表示回数
   whole: 全体を非表示
 commandPalette:
+  adStatistics: 広告統計を表示
+  authorBookmarks: 投稿者でブックマークを絞り込む
+  authorDownloads: 投稿者でダウンロード履歴を絞り込む
+  authorHandle: 投稿者のユーザー名をコピー
+  authorHistory: 投稿者で閲覧履歴を絞り込む
+  authorPosts: この投稿者のポストを検索
+  authorProfile: 投稿者のプロフィールリンクをコピー
   card: 共有カードを作成
+  changes: フォロー関係の変化を表示
   clean: ポストのリンクをコピー
+  collectPhoto: ミーム画像に保存
   conflict: 予約済みのキーです。別の組み合わせを選んでください。
+  darkMode: ダークモードに切り替え
   download: このポストのメディアをダウンロード
   downloads: ダウンロード履歴を表示
   empty: 一致するコマンドはありません
   enabled: コマンドパレットを有効にする
   features: 有効な機能
+  feedback: 問題を報告
+  following: フォロー一覧を表示
   frequency: 使用頻度順に並べる
   frequencyHint: 使用回数を端末内に記録し、グループ内でよく使うコマンドを上に表示します。検索時は一致度を優先します。オフにすると集計を停止し、既定の順序に戻ります。
   fx: FXTwitter リンクをコピー
+  hideAds: 広告を再び非表示にする
   hideReplies: フィルター済みの返信を再び折りたたむ
   hint: Alt と英字、または Alt + Shift と英数字を押します。Alt と D、E、F、O、数字の組み合わせは予約済みです。
+  lightMode: ライトモードに切り替え
   links: クイックリンク
   markdown: Markdown リンクをコピー
   media: ページのメディアを表示
   notes: アカウントのメモを編集
   page: 現在のページ
+  pageMode: X の外観に合わせる
   pauseCleanup: 画面の整理を一時停止
   pauseHistory: 閲覧履歴の記録を一時停止
   post: 現在のポスト
+  postId: ポスト ID をコピー
   read: 既読にする
   reader: リーダーモードを開く
   record: 起動キー
+  replyAssistant: AI 返信アシスタントを開く
   reset: リセット
+  restoreReading: 既読ポストの表示設定に戻す
   resumeCleanup: 画面の整理を再開
   resumeHistory: 閲覧履歴の記録を再開
+  revealReading: すべてのポストを一時表示
   run: 実行
   search: コマンドを検索…
   select: 選択
@@ -883,6 +902,7 @@ commandPalette:
   shortcuts: キーボードショートカット
   showReplies: フィルター済みの返信を表示
   summary: AI で会話を要約
+  systemMode: システムの外観に合わせる
   text: ポストの本文をコピー
   title: コマンドパレット
   translate: AI でポストを翻訳

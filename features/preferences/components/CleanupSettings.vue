@@ -46,9 +46,13 @@ const {
 } = useCleanupPreferences()
 
 /**
- * An absent group shows the overview without individual switches.
+ * A statistics link starts on promotions. Ordinary visits show the overview.
  */
-const group = shallowRef<CleanupGroup>()
+const group = shallowRef<CleanupGroup | undefined>(
+  location.hash === '#interface-cleanup/statistics'
+    ? CLEANUP_GROUPS.find(item => item.id === 'promotions')
+    : undefined,
+)
 
 /**
  * Only count configured rules. Pausing leaves the selection intact.

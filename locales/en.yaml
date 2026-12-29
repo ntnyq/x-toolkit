@@ -849,33 +849,52 @@ cleanup:
   views: View count
   whole: Entire sidebar
 commandPalette:
+  adStatistics: View ad statistics
+  authorBookmarks: Filter bookmarks by author
+  authorDownloads: Filter downloads by author
+  authorHandle: Copy author handle
+  authorHistory: Filter browsing history by author
+  authorPosts: Search posts by this author
+  authorProfile: Copy author profile link
   card: Create share card
+  changes: View relationship changes
   clean: Copy post link
+  collectPhoto: Save as meme
   conflict: This shortcut is reserved. Choose another combination.
+  darkMode: Switch to dark mode
   download: Download media from this post
   downloads: View download history
   empty: No matching commands
   enabled: Enable command palette
   features: Enabled features
+  feedback: Report an issue
+  following: View following list
   frequency: Sort by usage frequency
   frequencyHint: Count command uses locally and show frequent commands first within each group. Search relevance takes priority. Turning this off stops counting and restores the default order.
   fx: Copy FXTwitter link
+  hideAds: Resume hiding ads
   hideReplies: Collapse filtered replies again
   hint: Press Alt with a letter, or Alt + Shift with a letter or digit. Alt + D, E, F, O and Alt + digits are reserved.
+  lightMode: Switch to light mode
   links: Quick links
   markdown: Copy Markdown link
   media: View page media
   notes: Edit account note
   page: Current page
+  pageMode: Match X appearance
   pauseCleanup: Pause interface cleanup
   pauseHistory: Pause browsing history recording
   post: Current post
+  postId: Copy post ID
   read: Mark as read
   reader: Open reader mode
   record: Activation shortcut
+  replyAssistant: Open AI reply assistant
   reset: Reset
+  restoreReading: Restore read post display rules
   resumeCleanup: Resume interface cleanup
   resumeHistory: Resume browsing history recording
+  revealReading: Temporarily show all posts
   run: Run
   search: Search commands…
   select: Select
@@ -883,6 +902,7 @@ commandPalette:
   shortcuts: Keyboard shortcuts
   showReplies: Show filtered replies
   summary: Summarize conversation with AI
+  systemMode: Use system appearance
   text: Copy post text
   title: Command palette
   translate: Translate post with AI

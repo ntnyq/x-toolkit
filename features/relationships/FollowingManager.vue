@@ -107,9 +107,15 @@ const summary = computed(() => getFollowingSummary(account.value))
 const isPrivate = browser.extension?.inIncognitoContext
 
 /**
- * Private windows only expose display preferences.
+ * Open activity directly from the palette. Private windows only expose display preferences.
  */
-const tab = ref(isPrivate ? 'display' : 'list')
+const tab = ref(
+  isPrivate
+    ? 'display'
+    : location.hash === '#relationships/activity'
+      ? 'activity'
+      : 'list',
+)
 
 /**
  * Stable tab values also identify the localized labels.

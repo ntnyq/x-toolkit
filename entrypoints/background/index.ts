@@ -63,7 +63,7 @@ import {
   OpenHlsVideoRequestSchema,
 } from '~/schemas/replay/request'
 import { HlsVideoIdentitySchema, HlsVideoSchema } from '~/schemas/replay/video'
-import { AuthorSchema } from '~/schemas/shared/identity'
+import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { ForceSchema } from '~/schemas/shared/message'
 import { RecordSchema } from '~/schemas/shared/object'
 import { isAllowedSender } from '~/utils/extension/sender'
@@ -113,6 +113,8 @@ const popupAndContentSchemas = {
     section: v.optional(
       v.picklist([
         ...PREFERENCE_SECTIONS.map(section => section.id),
+        'interface-cleanup/statistics',
+        'relationships/activity',
         'changelog',
         'support',
       ]),
@@ -576,20 +578,37 @@ export default defineBackground(() => {
       }
 
       if (type === 'open-bookmarks') {
+        const parsed = v.safeParse(
+          v.union([
+            v.strictObject({ type: v.literal('open-bookmarks') }),
+            v.strictObject({
+              type: v.literal('open-bookmarks'),
+              author: AuthorSchema,
+              viewerId: v.optional(PostIdSchema),
+            }),
+          ]),
+          message,
+        )
+
         if (
           !isAllowedSender(sender, browser.runtime.id, popupUrl)
           || sender.tab?.incognito
           || (sender.tab && sender.frameId !== 0)
-          || !v.is(
-            v.strictObject({ type: v.literal('open-bookmarks') }),
-            message,
-          )
+          || !parsed.success
         ) {
           return
         }
 
+        const target = parsed.output
+        const fragment =
+          'author' in target
+            ? [`#@${target.author}`, target.viewerId].filter(Boolean).join(':')
+            : ''
+
         browser.tabs
-          .create({ url: browser.runtime.getURL(BOOKMARK_LIBRARY_PATH) })
+          .create({
+            url: browser.runtime.getURL(BOOKMARK_LIBRARY_PATH) + fragment,
+          })
           .then(() => sendResponse(true))
           .catch(() => sendResponse(false))
 

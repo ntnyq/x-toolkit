@@ -7,6 +7,14 @@ import { defineContentScript } from '../helpers/wxt'
 
 const historyObserver = vi.hoisted(() => vi.fn())
 
+vi.mock('../../composables/useSurfaceMode', () => ({
+  useSurfaceMode() {
+    return {
+      mode: shallowRef('pageMode'),
+      forced: shallowRef(),
+    }
+  },
+}))
 vi.mock('../../features/relationships/sync', () => ({
   observeRelationships: () => vi.fn(),
 }))

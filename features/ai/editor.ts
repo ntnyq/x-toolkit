@@ -472,10 +472,7 @@ export function observeEditors(
   getHandle: () => string | undefined,
   enabled: ReturnType<typeof shallowRef<boolean>>,
 ) {
-  const mounted = new Map<
-    HTMLElement,
-    { dispose: () => void; host: HTMLElement; identity: string }
-  >()
+  const mounted = new Map<HTMLElement, ReturnType<typeof mount>>()
   const settings = shallowRef<Settings>()
   // Thread entries share a single action row even when several fields exist.
   const activeEditors = new WeakMap<Element, HTMLElement>()
@@ -570,7 +567,7 @@ export function observeEditors(
     const host = document.createElement('x-toolkit-ai-reader')
 
     document.body.append(host)
-    const dispose = mount(
+    const { dispose } = mount(
       host,
       article,
       config,
@@ -618,6 +615,17 @@ export function observeEditors(
     menuTarget = undefined
   }
 
+  /**
+   * Bind one assistant instance to a public composer or reading preview.
+   * @param host - Extension-owned shadow host.
+   * @param editor - Original editor or article.
+   * @param config - Current AI configuration.
+   * @param handle - Active account when mounted.
+   * @param target - Original post associated with a reply dialog.
+   * @param onClose - Dismissal callback for read-only previews.
+   * @param initialMode - Reading task selected by the user.
+   * @returns The instance lifecycle and reply commands for this host.
+   */
   function mount(
     host: HTMLElement,
     editor: HTMLElement,
@@ -687,12 +695,39 @@ export function observeEditors(
       observer.observe(toolbar)
     }
 
-    app.mount(container)
+    const instance = app.mount(container)
 
-    return () => {
-      observer.disconnect()
-      app.unmount()
-      host.remove()
+    return {
+      host,
+      identity: handle,
+      /**
+       * Keep reply detection tied to the original dialog target.
+       * @returns Whether this public composer is currently replying to a post.
+       */
+      isReply() {
+        return (
+          !onClose && readContext(editor, posts, target).composition === 'reply'
+        )
+      },
+      /**
+       * Open the component without exposing the closed shadow root to X.
+       */
+      openReply() {
+        if (
+          'openReply' in instance
+          && typeof instance.openReply === 'function'
+        ) {
+          instance.openReply()
+        }
+      },
+      /**
+       * Release the observer, application and host together.
+       */
+      dispose() {
+        observer.disconnect()
+        app.unmount()
+        host.remove()
+      },
     }
   }
 
@@ -787,17 +822,16 @@ export function observeEditors(
       host.style.cssText = 'flex-shrink:0;align-self:center;'
       host.style.display = display
       toolbar.prepend(host)
-      mounted.set(editor, {
-        host,
-        identity: handle,
-        dispose: mount(
+      mounted.set(
+        editor,
+        mount(
           host,
           editor,
           config,
           handle,
           editor.closest('[role="dialog"]') ? clicked : undefined,
         ),
-      })
+      )
 
       if (editor.closest('[role="dialog"]')) {
         clicked = undefined
@@ -915,19 +949,57 @@ export function observeEditors(
     clear()
   })
 
+  /**
+   * Only offer commands with a usable model on public routes.
+   * @returns Whether a reading session can select a model.
+   */
+  function canRead() {
+    return (
+      enabled.value
+      && !isPrivatePage()
+      && !!getModels(settings.value?.providers ?? []).length
+    )
+  }
+
   return {
     openAssistant,
     enabled,
     /**
-     * Only offer commands with a usable model on public routes.
-     * @returns Whether a reading session can select a model.
+     * Resolve a single visible public reply composer for the active account.
+     * @returns A guarded action scoped to the same toolbar and editor.
      */
-    canRead() {
-      return (
-        enabled.value
-        && !isPrivatePage()
-        && !!getModels(settings.value?.providers ?? []).length
+    getReplyAction() {
+      if (!canRead()) {
+        return
+      }
+
+      const entries = [...mounted].filter(
+        ([editor, entry]) =>
+          entry.identity === getActiveHandle()
+          && entry.host.isConnected
+          && entry.host.getClientRects().length
+          && editor.getClientRects().length
+          && entry.isReply(),
       )
+      const selected = entries.length === 1 ? entries[0] : undefined
+
+      if (selected) {
+        const [editor, entry] = selected
+
+        return () => {
+          if (
+            mounted.get(editor) === entry
+            && entry.host.isConnected
+            && editor.isConnected
+            && entry.identity === getActiveHandle()
+            && canRead()
+            && entry.isReply()
+          ) {
+            entry.openReply()
+          }
+        }
+      }
     },
+    canRead,
   }
 }

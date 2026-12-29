@@ -214,6 +214,46 @@ changes:
       - features/command-palette/useFrequency.ts
       - entrypoints/content/index.ts
     commits: []
+  - id: command-palette-author
+    type: changelog.improvement
+    messages:
+      en: Search the command palette for “post ID” to copy the main post’s ID. On a post or profile, search for “author” to copy the handle or profile link, search the author’s posts on X, or filter your browsing history, downloads and bookmarks by author.
+      zh_CN: 在命令面板搜索「帖子 ID」可复制主帖 ID。在帖子详情页或个人主页搜索「作者」，可复制用户名或主页链接、搜索该作者的帖子，或按作者筛选浏览历史、下载记录和书签。
+      zh_TW: 在命令面板搜尋「貼文 ID」可複製主貼文 ID。在貼文詳情頁或個人檔案頁搜尋「作者」，可複製使用者名稱或個人檔案連結、搜尋該作者的貼文，或依作者篩選瀏覽紀錄、下載紀錄和書籤。
+      ja: コマンドパレットで「ポスト ID」を検索すると元のポストの ID をコピーできます。ポスト詳細やプロフィールで「投稿者」を検索すると、ユーザー名やプロフィールリンクのコピー、投稿の検索、閲覧履歴・ダウンロード履歴・ブックマークの絞り込みができます。
+      ko: 명령 팔레트에서 “게시물 ID”를 검색하면 원본 게시물의 ID를 복사할 수 있습니다. 게시물 상세 페이지나 프로필에서 “작성자”를 검색하면 아이디나 프로필 링크를 복사하고 작성자의 게시물을 검색하거나 방문 기록, 다운로드 기록과 북마크를 작성자별로 볼 수 있습니다.
+    paths:
+      - features/command-palette/commands.ts
+      - entrypoints/bookmark-library/App.vue
+      - features/browsing-history/composables/useBrowsingHistory.ts
+      - features/media-selection/components/DownloadWorkspace.vue
+    commits: []
+  - id: command-palette-player
+    type: changelog.improvement
+    messages:
+      en: Use the command palette to toggle picture-in-picture, capture a frame, adjust playback speed or download the active video or cover. Open the AI reply assistant, save a selected photo as a meme or search for project links and issue reporting.
+      zh_CN: 在命令面板中切换画中画、保存当前帧、调节倍速、下载当前视频或封面。还可打开 AI 回复助手、将选中的图片收藏为表情包，或搜索「项目」打开官网、GitHub 仓库和问题反馈页。
+      zh_TW: 在命令面板中切換子母畫面、儲存目前畫面、調整播放速度、下載目前影片或封面。也可開啟 AI 回覆助手、將選取的圖片收藏為表情包，或搜尋「專案」開啟官網、GitHub 儲存庫和問題回報頁面。
+      ja: コマンドパレットでピクチャーインピクチャーの切り替え、フレームの保存、再生速度の変更、動画やカバーのダウンロードができます。AI 返信アシスタントを開いたり、選択した画像をミームに保存したり、「プロジェクト」で公式サイト、GitHub、問題報告を検索したりできます。
+      ko: 명령 팔레트에서 화면 속 화면 전환, 현재 프레임 저장, 배속 조절, 동영상이나 표지 다운로드가 가능합니다. AI 답글 도우미를 열거나 선택한 사진을 밈으로 저장할 수 있습니다. “프로젝트”를 검색해 공식 사이트, GitHub 저장소 또는 문제 신고 페이지를 열 수 있습니다.
+    paths:
+      - features/command-palette/commands.ts
+      - features/player/commands.ts
+      - features/ai/Assistant.vue
+    commits: []
+  - id: command-palette-browsing
+    type: changelog.improvement
+    messages:
+      en: Use the command palette to mark loaded posts as read, temporarily show all posts or ads, view ad statistics, open your following list and activity log, or change the extension’s appearance.
+      zh_CN: 在命令面板中批量标记已加载的帖子为已读，临时显示全部帖子或广告，查看广告统计、关注列表和操作记录，或切换扩展外观。
+      zh_TW: 在命令面板中將已載入的貼文批次標為已讀，暫時顯示所有貼文或廣告，查看廣告統計、追蹤名單和操作紀錄，或切換擴充功能外觀。
+      ja: コマンドパレットから、読み込み済みのポストの一括既読、全ポストや広告の一時表示、広告統計・フォロー一覧・操作履歴の確認、拡張機能の外観の変更ができます。
+      ko: 명령 팔레트에서 불러온 게시물을 모두 읽음으로 표시하거나, 모든 게시물이나 광고를 일시적으로 표시하거나, 광고 통계와 팔로잉 목록 및 활동 기록을 확인하거나, 확장 프로그램의 모양을 변경할 수 있습니다.
+    paths:
+      - features/command-palette/commands.ts
+      - composables/useSurfaceMode.ts
+      - entrypoints/content/reading.ts
+    commits: []
   - id: archive-profile-navigation
     type: changelog.fix
     messages:

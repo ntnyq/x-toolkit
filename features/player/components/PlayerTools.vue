@@ -17,9 +17,11 @@ import { Switch } from '~/components/ui/switch'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { usePageTheme } from '~/entrypoints/content/usePageTheme'
+import { createImageDownloadRequest } from '~/features/downloads/utils/requests'
 import { useQuickDownload } from '~/features/media-selection/composables/useQuickDownload'
 import { useDownloadPreferences } from '~/features/preferences/composables/useDownloadPreferences'
 import { PLAYER_RATES } from '~/schemas/preference/player'
+import { playerActions } from '../commands'
 import { saveFrame } from '../frame'
 import { findPictureInPictureButton, isPlaybackSurface } from '../native'
 import { findNextRate, findPlayerKey, findSeekTarget } from '../playback'
@@ -265,15 +267,17 @@ function setRate(rate: number) {
 
 /**
  * Preserve the existing chooser for HLS, permission issues and duplicates.
+ * @param posterOnly - Request the cover of the same verified gallery item.
  */
-async function download() {
+async function download(posterOnly = false) {
   if (!props.index || isPending.value) {
     return
   }
 
-  const request = quickRequests.value.find(
-    item => item.mediaIndex === props.index,
-  )
+  const request =
+    posterOnly && props.post
+      ? createImageDownloadRequest(props.post, props.index)
+      : quickRequests.value.find(item => item.mediaIndex === props.index)
 
   if (!request || !isReady.value || request.type === 'download-hls') {
     emit('download')
@@ -364,6 +368,45 @@ async function execute(
     notify(t('errors.actionFailed'))
   }
 }
+
+// Share the toolbar's gesture handlers and duplicate checks with the palette.
+playerActions.set(media, () => {
+  const current = readState()
+  const rate = current.vod
+    ? (findNextRate(current.rate, 'increase') ?? PLAYER_RATES[0])
+    : undefined
+  const index = props.index
+  const available = !!index && !isPending.value && isReady.value
+
+  return {
+    floating: current.pip,
+    pip:
+      current.pip || current.canPip ? event => execute('p', event) : undefined,
+    frame:
+      media.readyState >= 2
+      && media.videoWidth
+      && media.videoHeight
+      && !media.mediaKeys
+        ? event => execute('s', event)
+        : undefined,
+    video: available ? event => execute('d', event) : undefined,
+    postId: props.post?.id,
+    poster:
+      available && props.post && createImageDownloadRequest(props.post, index)
+        ? () => download(true)
+        : undefined,
+    rate,
+    /**
+     * Reuse the temporary rate control without changing saved defaults.
+     */
+    changeRate() {
+      if (rate) {
+        setRate(rate)
+      }
+    },
+  }
+})
+onScopeDispose(() => playerActions.delete(media))
 
 /**
  * Handle available actions after manual playback attribution on the same event.

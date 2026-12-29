@@ -68,6 +68,14 @@ const sectionHash = computed(() => {
     return '#about'
   }
 
+  if (hash.value === '#relationships/activity') {
+    return '#relationships'
+  }
+
+  if (hash.value === '#interface-cleanup/statistics') {
+    return '#interface-cleanup'
+  }
+
   return hash.value
 })
 

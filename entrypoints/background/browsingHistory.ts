@@ -185,6 +185,16 @@ export async function handleHistory(
     && sender.tab?.id !== undefined
     && sender.frameId === 0
 
+  if (request.type === 'visits-author') {
+    const tab = content && (await readTab(sender.tab?.id))
+
+    if (!tab || tab.viewerId !== request.viewerId) {
+      return false
+    }
+
+    return openTimeline(tab.viewerId, `@${request.author}`)
+  }
+
   if (request.type === 'visits-open' || request.type === 'visits-links') {
     if (!popup && !content) {
       return false

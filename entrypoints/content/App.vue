@@ -7,6 +7,7 @@ import IconButton from '~/components/shared/IconButton.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Button } from '~/components/ui/button'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
+import { useSurfaceMode } from '~/composables/useSurfaceMode'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive/components'
 import BookmarkButton from '~/features/bookmarks/BookmarkButton.vue'
@@ -16,6 +17,7 @@ import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
 import { useCommandPalette } from '~/features/command-palette/useCommandPalette'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import NoteButton from '~/features/notes/NoteButton.vue'
+import { findPlayerActions } from '~/features/player/commands'
 import CardDialog from '~/features/post-card/CardDialog.vue'
 import ReaderDialog from '~/features/reader/ReaderDialog.vue'
 import ShareDialog from '~/features/sharing/ShareDialog.vue'
@@ -76,6 +78,10 @@ interface Props {
    * Resolve the current detail post without retaining DOM nodes across routes.
    */
   getCurrentPost: () => CommandContext['post']
+  /**
+   * Current public reply composer, when unambiguous.
+   */
+  getReplyAction: () => CommandContext['reply']
   /**
    * Shared cleanup state and writer from the content script.
    */
@@ -145,6 +151,10 @@ const pageTheme = usePageTheme()
  * Accent variables shared by the floating panel and its portalled descendants.
  */
 const { themeStyle } = useTheme()
+/**
+ * Color mode commands share their preference with the rendered surfaces.
+ */
+const { mode, saveMode } = useSurfaceMode()
 
 /**
  * Panel surface used when moving focus into the open panel.
@@ -194,6 +204,26 @@ const { isPaletteOpen, closePalette, releaseFocus } = useCommandPalette({
 })
 
 /**
+ * Freeze targets before the dialog moves focus away from the page.
+ */
+const photoActionRef = useTemplateRef<{
+  getPhotoAction: () => CommandContext['collectPhoto']
+}>('photoActionRef')
+
+/**
+ * Read the original player's current capabilities until dismissal.
+ */
+let readPlayer: ReturnType<typeof findPlayerActions>
+/**
+ * Photo selected by pointer or keyboard when the shortcut was pressed.
+ */
+let collectPhoto: CommandContext['collectPhoto']
+/**
+ * Verified reply editor for this invocation.
+ */
+let reply: CommandContext['reply']
+
+/**
  * Defer command UI setup until the first invocation.
  */
 const CommandPalette = defineAsyncComponent(
@@ -209,7 +239,13 @@ function getCommandContext(): CommandContext {
   const viewerId = props.viewerId
   const hasViewer = !!viewerId && viewerId === props.getViewerId()
 
-  const { cleanup, replies } = props
+  const { cleanup, replies, reading } = props
+  const loaded =
+    hasViewer && reading?.isActive.value ? reading.getLoadedIds() : []
+  const rules = cleanup.preferences.value
+  const adsConfigured =
+    rules.ads || rules.searchReplyAds || rules.promotedSuggestions
+  const reviewing = cleanup.reviewUntil.value > Date.now()
   const hasHistory = hasViewer && viewerId === props.historyViewerId
   const isConfigured = Object.entries(cleanup.preferences.value).some(
     ([key, value]) => key !== 'enabled' && value,
@@ -217,7 +253,35 @@ function getCommandContext(): CommandContext {
 
   return {
     post: props.getCurrentPost(),
+    player: readPlayer?.(),
+    collectPhoto,
+    reply,
+    appearance: mode.value ? { mode: mode.value, save: saveMode } : undefined,
+    reading:
+      reading && loaded.length
+        ? {
+            count: loaded.length,
+            revealed: reading.isRevealed.value,
+            toggle: reading.toggle,
+            async mark() {
+              await reading.mark(loaded)
+
+              if (reading.hasError.value) {
+                throw new Error('Could not mark loaded posts')
+              }
+            },
+          }
+        : undefined,
+    ads:
+      adsConfigured || reviewing || cleanup.observing.value
+        ? {
+            reviewing,
+            canReview:
+              adsConfigured && rules.enabled && !cleanup.observing.value,
+          }
+        : undefined,
     releaseFocus,
+    bookmarkViewer: hasViewer ? viewerId : undefined,
     historyViewer: hasHistory ? viewerId : undefined,
     historyPaused: props.historyPaused,
     replies: replies?.count.value
@@ -246,15 +310,23 @@ function getCommandContext(): CommandContext {
       (total, post) => total + post.media.length,
       0,
     ),
-    openMedia(view = 'videos') {
+    /**
+     * Apply an optional author filter after the download workspace mounts.
+     * @param view - Workspace tab, defaulting to media.
+     * @param author - Exact handle for a download history lookup.
+     */
+    openMedia(view, author) {
       releaseFocus()
       emit('open')
-      nextTick(() => workspaceRef.value?.showView(view))
+      nextTick(() => workspaceRef.value?.showView(view ?? 'videos', author))
     },
   }
 }
 
 watch(isPaletteOpen, open => {
+  readPlayer = open ? findPlayerActions() : undefined
+  collectPhoto = open ? photoActionRef.value?.getPhotoAction() : undefined
+  reply = open ? props.getReplyAction() : undefined
   emit('paletteChange', open)
 })
 
@@ -404,7 +476,7 @@ watch(
           class="flex flex-wrap gap-1 px-4 py-2"
         >
           <Button
-            @click="reading.mark"
+            @click="reading.mark()"
             size="sm"
             variant="outline"
             >{{ i18n.t('reading.all') }}</Button

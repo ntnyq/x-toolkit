@@ -4,11 +4,29 @@ import { DEFAULT_THEME } from '~/constants/theme'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { themeSetting } from '~/utils/storage/themeSetting'
 import { getThemeStyle, normalizeTheme } from '~/utils/ui/theme'
+import { useSurfaceMode } from './useSurfaceMode'
 
 /**
  * Shares the saved accent and storage subscription within an extension context.
  */
 export const useTheme = createSharedComposable(() => {
+  // Never set attributes on X itself. Shadow surfaces use usePageTheme.
+  if (
+    ['chrome-extension:', 'moz-extension:'].includes(
+      globalThis.location?.protocol,
+    )
+  ) {
+    const { forced } = useSurfaceMode()
+
+    watchEffect(() => {
+      if (forced.value) {
+        document.documentElement.dataset['xtkTheme'] = forced.value
+      } else {
+        delete document.documentElement.dataset['xtkTheme']
+      }
+    })
+  }
+
   const theme = shallowRef<string>(DEFAULT_THEME)
   const isReady = shallowRef(false)
   const isSaving = shallowRef(false)

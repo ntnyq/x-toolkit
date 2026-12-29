@@ -3,13 +3,14 @@ import {
   useMutationObserver,
   usePreferredDark,
 } from '@vueuse/core'
+import { useSurfaceMode } from '~/composables/useSurfaceMode'
 import {
   PAGE_DIM_BRIGHTNESS_THRESHOLD,
   PAGE_LIGHT_BRIGHTNESS_THRESHOLD,
 } from '~/constants/theme'
 
 /**
- * Follows X's visible page background without reading account or site storage.
+ * Follow X's visible background unless an extension color mode overrides it.
  */
 export const usePageTheme = createSharedComposable(() => {
   const prefersDark = usePreferredDark()
@@ -61,5 +62,15 @@ export const usePageTheme = createSharedComposable(() => {
     { immediate: true },
   )
 
-  return readonly(pageTheme)
+  const { mode, forced } = useSurfaceMode()
+
+  return computed(
+    () =>
+      forced.value
+      ?? (mode.value === 'systemMode'
+        ? prefersDark.value
+          ? 'dark'
+          : 'light'
+        : pageTheme.value),
+  )
 })

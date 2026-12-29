@@ -44,6 +44,7 @@ const replay = {
  * Sender metadata supplied to the background listener in tests.
  */
 type Sender = {
+  frameId?: number
   /**
    * Extension identifier supplied to the simulated message listener.
    */
@@ -1662,7 +1663,14 @@ test('only trusted top frames edit the bar and only options can clear AI usage',
 test('opens only registered command destinations from the content script', async () => {
   const background = await createBackground()
 
-  for (const section of ['shortcuts', 'help', 'support', 'changelog']) {
+  for (const section of [
+    'shortcuts',
+    'help',
+    'support',
+    'changelog',
+    'relationships/activity',
+    'interface-cleanup/statistics',
+  ]) {
     expect(
       await background.send(
         { type: 'open-settings', section },
@@ -1676,5 +1684,40 @@ test('opens only registered command destinations from the content script', async
     'chrome-extension://test/options.html#help',
     'chrome-extension://test/options.html#support',
     'chrome-extension://test/changelog.html',
+    'chrome-extension://test/options.html#relationships/activity',
+    'chrome-extension://test/options.html#interface-cleanup/statistics',
+  ])
+})
+
+test('only forwards valid bookmark author filters from trusted top frames', async () => {
+  const { send, openedUrls } = await createBackground()
+  const sender = {
+    id: 'test',
+    url: 'https://x.com/example',
+    frameId: 0,
+    tab: { id: 2 },
+  }
+  const request = {
+    type: 'open-bookmarks',
+    author: 'Example_1',
+    viewerId: '72',
+  }
+
+  expect(await send(request, sender)).toBe(true)
+
+  for (const invalid of [
+    { author: 'a/b' },
+    { viewerId: '3#x' },
+    { url: 'https://example.org' },
+  ]) {
+    expect(await send({ ...request, ...invalid }, sender)).toBeUndefined()
+  }
+
+  expect(await send(request, { ...sender, frameId: 2 })).toBeUndefined()
+  expect(
+    await send(request, { ...sender, tab: { ...sender.tab, incognito: true } }),
+  ).toBeUndefined()
+  expect(openedUrls).toEqual([
+    'chrome-extension://test/bookmark-library.html#@Example_1:72',
   ])
 })

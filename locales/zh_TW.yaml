@@ -849,33 +849,52 @@ cleanup:
   views: 觀看次數
   whole: 整欄隱藏
 commandPalette:
+  adStatistics: 查看廣告統計
+  authorBookmarks: 依作者篩選書籤
+  authorDownloads: 依作者篩選下載紀錄
+  authorHandle: 複製作者使用者名稱
+  authorHistory: 依作者篩選瀏覽紀錄
+  authorPosts: 搜尋此作者的貼文
+  authorProfile: 複製作者個人檔案連結
   card: 製作分享卡片
+  changes: 查看追蹤關係變化
   clean: 複製貼文連結
+  collectPhoto: 收藏為表情包
   conflict: 此快速鍵已被占用，請改用其他組合鍵。
+  darkMode: 切換至深色模式
   download: 下載目前貼文的媒體
   downloads: 查看下載紀錄
   empty: 沒有符合的命令
   enabled: 啟用命令面板
   features: 已啟用的功能
+  feedback: 回報問題
+  following: 查看追蹤名單
   frequency: 依使用頻率排序
   frequencyHint: 僅在本機記錄各命令的使用次數。常用命令在群組內優先顯示，搜尋時優先考慮符合程度。關閉後停止計數並恢復預設順序。
   fx: 複製 FXTwitter 連結
+  hideAds: 恢復隱藏廣告
   hideReplies: 重新摺疊已過濾的回覆
   hint: 按 Alt 加字母，或按 Alt + Shift 加字母或數字。Alt 與 D、E、F、O 或數字的組合已保留。
+  lightMode: 切換至淺色模式
   links: 快速入口
   markdown: 複製 Markdown 連結
   media: 查看目前頁面的媒體
   notes: 編輯帳號備註
   page: 目前頁面
+  pageMode: 外觀跟隨 X
   pauseCleanup: 暫停介面精簡
   pauseHistory: 暫停記錄瀏覽紀錄
   post: 目前貼文
+  postId: 複製貼文 ID
   read: 標示為已讀
   reader: 開啟閱讀模式
   record: 觸發快速鍵
+  replyAssistant: 開啟 AI 回覆助手
   reset: 重設
+  restoreReading: 恢復已讀貼文顯示規則
   resumeCleanup: 恢復介面精簡
   resumeHistory: 恢復記錄瀏覽紀錄
+  revealReading: 暫時顯示所有貼文
   run: 執行
   search: 搜尋命令…
   select: 選取
@@ -883,6 +902,7 @@ commandPalette:
   shortcuts: 快速鍵
   showReplies: 顯示已過濾的回覆
   summary: AI 摘要對話
+  systemMode: 外觀跟隨系統
   text: 複製貼文內文
   title: 命令面板
   translate: AI 翻譯貼文

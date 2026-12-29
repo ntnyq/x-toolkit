@@ -113,6 +113,15 @@ const filters = reactive(createFilters())
 const search = shallowRef('')
 
 /**
+ * Consume a validated one-time author filter before any library messages run.
+ */
+const initialFilter = /^#@(\w{1,30})(?::(\d{1,25}))?$/.exec(location.hash)
+
+if (initialFilter) {
+  history.replaceState(null, '', location.pathname)
+}
+
+/**
  * Matching IDs preserve the selected sort order across pages.
  */
 const ids = shallowRef<string[]>([])
@@ -403,9 +412,11 @@ function choose(account?: Account) {
 }
 
 /**
- * Load metadata only. The result watcher requests visible snapshots.
+ * Load metadata and apply a command filter before the first results query.
+ * @param id - Requested library account.
+ * @param author - Optional author for the initial command handoff.
  */
-async function load(id = owner.value?.viewerId) {
+async function load(id = owner.value?.viewerId, author?: string) {
   if (isPrivate) {
     return
   }
@@ -413,10 +424,17 @@ async function load(id = owner.value?.viewerId) {
   const db = await openLibrary()
 
   accounts.value = await db.getAll('accounts')
+  // An author command for a missing account must not reveal another account’s library.
   const account =
-    accounts.value.find(item => item.viewerId === id) ?? accounts.value[0]
+    accounts.value.find(item => item.viewerId === id)
+    ?? (author && id ? undefined : accounts.value[0])
 
   choose(account)
+
+  if (author && account) {
+    search.value = `@${author}`
+    filters.query = search.value
+  }
 
   if (account) {
     await updateLinks(account.viewerId)
@@ -1015,7 +1033,7 @@ onMounted(() => {
 
   perform(async () => {
     await scheduleSourceExpiry()
-    await load()
+    await load(initialFilter?.[2], initialFilter?.[1])
   })
   timer = setInterval(() => {
     if (

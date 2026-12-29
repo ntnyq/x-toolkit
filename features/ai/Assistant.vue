@@ -1240,6 +1240,21 @@ onMounted(async () => {
 onUnmounted(() => {
   close(true)
 })
+
+defineExpose({
+  /**
+   * Open the reply panel without submitting draft text to a provider.
+   */
+  openReply() {
+    if (!open.value) {
+      capture()
+      open.value = true
+    }
+
+    // Wait for the palette focus trap to unmount before focusing the popover.
+    requestAnimationFrame(() => panelRef.value?.focus())
+  },
+})
 </script>
 
 <template>

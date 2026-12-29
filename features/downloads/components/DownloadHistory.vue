@@ -32,6 +32,16 @@ import DownloadProgress from './DownloadProgress.vue'
 import type { DownloadAction, HistoryType } from '../types'
 
 /**
+ * Optional command palette handoff for the first render of a history tab.
+ */
+const props = defineProps<{
+  /**
+   * Exact handle without @, independent of the free-text query.
+   */
+  initialAuthor?: string
+}>()
+
+/**
  * Unfiltered queue and action feedback for the history view.
  */
 const {
@@ -63,7 +73,7 @@ const query = shallowRef('')
 /**
  * Exact author handle, or an empty string for all authors.
  */
-const author = shallowRef('')
+const author = shallowRef(props.initialAuthor ?? '')
 /**
  * History category shared by the list and bulk removal controls.
  */

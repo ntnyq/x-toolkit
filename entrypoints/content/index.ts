@@ -729,6 +729,7 @@ export default defineContentScript({
               historyViewerId: historyViewerId.value,
               historyPaused: historyPaused.value,
               getCurrentPost,
+              getReplyAction: () => assistant.getReplyAction(),
               /**
                * Reconcile changes after the modal restores page accessibility.
                * @param active - Whether the palette owns focus.

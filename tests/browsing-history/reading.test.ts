@@ -153,7 +153,12 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
     viewerId: '12',
     operation: { action: 'unmark', ids: ['101'] },
   })
+  expect(reading.getLoadedIds()).toEqual(['101'])
+  node.isConnected = false
+  expect(reading.getLoadedIds()).toEqual([])
+  node.isConnected = true
   node.id = '102'
+  expect(reading.getLoadedIds()).toEqual([])
   await reading.toggleRead(article, '101', click)
   expect(send).toHaveBeenCalledTimes(3)
   scan()

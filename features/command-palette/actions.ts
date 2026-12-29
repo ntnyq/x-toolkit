@@ -11,7 +11,12 @@ export async function openPage(
   request:
     | {
         type: 'open-settings'
-        section?: Section['id'] | 'changelog' | 'support'
+        section?:
+          | Section['id']
+          | 'changelog'
+          | 'interface-cleanup/statistics'
+          | 'relationships/activity'
+          | 'support'
       }
     | { type: 'open-profile-note'; author: string },
 ) {
@@ -21,7 +26,16 @@ export async function openPage(
 /**
  * Open a tool whose background handler returns a boolean acknowledgment.
  * @param type - Tool supported by both the content script and the popup.
+ * @param filter - Optional bookmark author and current viewer.
+ * @param filter.author - Exact handle used to filter the bookmark library.
+ * @param filter.viewerId - Account whose saved bookmarks should be shown.
  */
-export async function openTool(type: 'open-visibility' | 'open-bookmarks') {
-  v.parse(v.literal(true), await browser.runtime.sendMessage({ type }))
+export async function openTool(
+  type: 'open-visibility' | 'open-bookmarks',
+  filter?: { author: string; viewerId?: string },
+) {
+  v.parse(
+    v.literal(true),
+    await browser.runtime.sendMessage({ type, ...filter }),
+  )
 }

@@ -10,8 +10,7 @@ Accepted input: `rgb(29, 155, 240)`, `rgb(29 155 240)`, or `29, 155, 240`.
 Channels must be integers between 0 and 255; alpha and arbitrary CSS are rejected.
 Click **Apply color** to save a custom color. Click **Grok · Default** to reset.
 
-Panels and inline controls on X follow its visible light, dim, or black background.
-The toolbar popup, settings, and welcome page follow the system color scheme.
+[Alt + K](./guide/getting-started#command-palette) · Search for “appearance” to use light, dark, system or X colors. By default the extension matches X on the site and the system on standalone pages. This local preference affects only extension surfaces.
 
 ![Theme colors and control preview in dark mode](/screenshots/en/appearance.webp)
 

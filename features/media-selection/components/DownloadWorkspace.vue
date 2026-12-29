@@ -74,6 +74,11 @@ const slots = defineSlots<{
 const view = shallowRef<'videos' | 'history'>('videos')
 
 /**
+ * Initial exact author filter for a history command, cleared on tab changes.
+ */
+const historyAuthor = shallowRef('')
+
+/**
  * Media count across all posts, counting each broadcast once.
  */
 const mediaCount = computed(() =>
@@ -82,6 +87,12 @@ const mediaCount = computed(() =>
     0,
   ),
 )
+
+watch(view, tab => {
+  if (tab !== 'history') {
+    historyAuthor.value = ''
+  }
+})
 
 watch(
   () => props.selectedPostId,
@@ -94,8 +105,10 @@ defineExpose({
   /**
    * Select the requested workspace tab from a palette command.
    * @param tab - Media list or download history.
+   * @param author - Exact author filter for the history tab.
    */
-  showView(tab: 'videos' | 'history') {
+  showView(tab: 'videos' | 'history', author = '') {
+    historyAuthor.value = author
     view.value = tab
   },
 })
@@ -139,7 +152,11 @@ defineExpose({
       value="history"
       class="min-h-0 flex-auto overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
     >
-      <ScrollArea class="min-h-0 flex-auto"><DownloadHistory /></ScrollArea>
+      <ScrollArea class="min-h-0 flex-auto"
+        ><DownloadHistory
+          :key="historyAuthor"
+          :initial-author="historyAuthor"
+      /></ScrollArea>
     </TabsContent>
     <TabsContent
       :hidden="view !== 'videos'"

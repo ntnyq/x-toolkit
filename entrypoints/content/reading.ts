@@ -575,8 +575,36 @@ export function observeReading(
     isActive,
     isRevealed,
     hasError,
-    mark() {
-      return change('mark', [...new Set([...rows.values()].map(row => row.id))])
+    /**
+     * Exclude detached or recycled articles while a modal holds the scan.
+     * @returns Unique post IDs still mounted for the active viewer.
+     */
+    getLoadedIds() {
+      if (!current()) {
+        return []
+      }
+
+      const ids = new Set<string>()
+
+      for (const [node, row] of rows) {
+        if (
+          node.isConnected
+          && resolveArticlePostId(node, page.snapshot.value.currentPostId)
+            === row.id
+        ) {
+          ids.add(row.id)
+        }
+      }
+
+      return [...ids]
+    },
+    /**
+     * Apply the command's verified selection or the floating panel's current rows.
+     * @param ids - Post IDs captured when the command was executed.
+     * @returns Completion of all per-account writes.
+     */
+    mark(ids: string[] = [...new Set([...rows.values()].map(row => row.id))]) {
+      return change('mark', ids)
     },
     toggle() {
       isRevealed.value = !isRevealed.value

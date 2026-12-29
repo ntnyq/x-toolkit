@@ -30,6 +30,16 @@ Press `Alt + K` on X to search the command palette. Change or disable the shortc
 
 On a post detail page, copy the main post’s text or link. Search for “copy” to choose Markdown, FXTwitter or VXTwitter. Depending on the post and your settings, you can open reader mode, create a share card, translate the post or summarize the conversation with AI, download the post’s media, mark it read or unread, and show or collapse filtered replies. You can also open download history and pause or resume interface cleanup and browsing history recording.
 
+On a post detail page, search for “post ID” to copy the main post’s numeric ID. On a profile or when the main author is known, search for “author” or type their @handle to copy the handle or profile link, search their posts on X, or filter your browsing history, downloads and local bookmarks by author. Browsing history must be enabled for the current account. Private windows omit history and bookmark commands.
+
+Enable player enhancements and focus a video before opening the palette. It also selects the only visible video or the only one playing. Toggle picture-in-picture, save a frame, download the video or cover, or cycle to the next speed for this video. A main post containing just one video has one download command.
+
+Hover over a post photo or focus its link to save it as a meme outside private windows. With AI configured and one public reply editor available, open the AI reply assistant. Generation starts only on request. Search for “project” to open the website, visit GitHub or report an issue.
+
+With read tracking enabled, mark all posts loaded on the current page as read or temporarily show all posts and restore your display rules. When ad hiding is active, show ads for five minutes, restore hiding early or view ad statistics. Signed-in users can open their following list and activity log.
+
+Search for “appearance” to use light, dark, system or X colors. By default the extension matches X on the site and the system on standalone pages. This local preference affects only extension surfaces.
+
 Turn on frequency sorting in Keyboard shortcuts to put frequently used commands first within each group. Frequency sorting is off by default. When enabled, the extension stores only command IDs and usage counts locally for ranking, shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
 
 Open a profile to check visibility, edit a private note when signed in, or start an archive. Captured media and browsing history appear when available. History requires enabling it for the current account. Search for settings to jump to a section, or open bookmarks, help or the changelog.

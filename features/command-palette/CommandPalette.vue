@@ -15,7 +15,7 @@ import {
 } from '~/components/ui/dialog'
 import { Kbd } from '~/components/ui/kbd'
 import { DuplicateDownloadNotice } from '~/features/downloads/components'
-import { getCommandGroups } from './commands'
+import { getCommandAuthor, getCommandGroups } from './commands'
 import { guardComposition } from './shortcut'
 import { useFrequency } from './useFrequency'
 import { usePaletteDownloads } from './usePaletteDownloads'
@@ -163,7 +163,12 @@ async function execute(id: string, event: Event) {
 
   const fresh = props.getContext()
 
-  if (context.value.historyViewer !== fresh.historyViewer) {
+  if (
+    context.value.historyViewer !== fresh.historyViewer
+    || (id.startsWith('author')
+      && (getCommandAuthor(context.value) !== getCommandAuthor(fresh)
+        || context.value.bookmarkViewer !== fresh.bookmarkViewer))
+  ) {
     emit('close')
 
     return
@@ -180,7 +185,7 @@ async function execute(id: string, event: Event) {
   isRunning.value = true
 
   try {
-    if (['reader', 'card', 'translate', 'summary'].includes(id)) {
+    if (['reader', 'card', 'translate', 'summary', 'reply'].includes(id)) {
       fresh.releaseFocus?.()
     }
 
@@ -317,7 +322,7 @@ async function repeatDownload(event: MouseEvent) {
                 >{{ item.count }}</span
               >
               <span
-                v-if="item.id.startsWith('settings-')"
+                v-if="item.id.startsWith('settings-') && item.isSettings"
                 class="ml-auto text-xs text-muted-foreground"
                 >{{ i18n.t('common.settings') }}</span
               >

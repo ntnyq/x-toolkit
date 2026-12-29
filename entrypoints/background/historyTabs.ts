@@ -79,10 +79,10 @@ export async function getSourceTab(sender: Sender) {
  * Focuses a matching history page without discarding its filters or scroll position.
  *
  * @param viewerId - Optional account selected in the timeline.
- * @param postId - Optional post to open in a separate filtered timeline.
+ * @param filter - Validated post ID or `@handle` for a new filtered timeline.
  * @returns True after opening or focusing the requested timeline.
  */
-export async function openTimeline(viewerId?: string, postId?: string) {
+export async function openTimeline(viewerId?: string, filter?: string) {
   const url =
     browser.runtime.getURL('/browsing-history.html')
     + (viewerId ? `?viewer=${viewerId}` : '')
@@ -90,11 +90,11 @@ export async function openTimeline(viewerId?: string, postId?: string) {
     tab => !tab.incognito && tab.url?.split('#')[0] === url,
   )
 
-  if (existing?.id !== undefined && !postId) {
+  if (existing?.id !== undefined && !filter) {
     await browser.tabs.update(existing.id, { active: true })
     await browser.windows.update(existing.windowId, { focused: true })
   } else {
-    await browser.tabs.create({ url: url + (postId ? `#${postId}` : '') })
+    await browser.tabs.create({ url: url + (filter ? `#${filter}` : '') })
   }
 
   return true

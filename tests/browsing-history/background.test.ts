@@ -13,6 +13,7 @@ import type { DownloadRecord } from '~/features/downloads/types'
 const mock = vi.hoisted(() => ({
   viewer: { viewerId: '72', handle: 'reader', source: 'home' },
   records: [] as DownloadRecord[],
+  createTab: vi.fn(),
 }))
 
 vi.mock('#imports', () => ({
@@ -39,6 +40,7 @@ vi.mock('#imports', () => ({
       sendMessage: async () => true,
     },
     tabs: {
+      create: mock.createTab,
       query: async () => [{ id: 2, url: 'https://x.com/home' }],
       async sendMessage(_: number, message: { type: string }) {
         return message.type === 'visits-viewer' ? mock.viewer : true
@@ -436,4 +438,28 @@ test('accepts only opted-in rule digests from a verified timeline', async () => 
       content,
     ),
   ).toEqual(['post'])
+})
+
+test('opens a separate author timeline only for the verified X viewer', async () => {
+  const { viewerId } = mock.viewer
+  const request = { type: 'visits-author', viewerId, author: 'Example_1' }
+
+  expect(await handleHistory(request, content)).toBe(true)
+  expect(mock.createTab).toHaveBeenCalledWith({
+    url: `chrome-extension://test/browsing-history.html?viewer=${viewerId}#@Example_1`,
+  })
+  expect(await handleHistory({ ...request, viewerId: '88' }, content)).toBe(
+    false,
+  )
+  expect(await handleHistory({ ...request, author: 'me#other' }, content)).toBe(
+    false,
+  )
+  expect(await handleHistory(request, options)).toBe(false)
+  expect(
+    await handleHistory(request, {
+      ...content,
+      tab: { ...content.tab, incognito: true },
+    }),
+  ).toBe(false)
+  expect(mock.createTab).toHaveBeenCalledTimes(1)
 })

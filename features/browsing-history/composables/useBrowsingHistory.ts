@@ -5,6 +5,7 @@ import { browser } from '#imports'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import { PageSchema } from '~/schemas/browsing-history/messages'
 import { LinkedTaskSchema } from '~/schemas/browsing-history/model'
+import { AuthorSchema } from '~/schemas/shared/identity'
 import { isPostId } from '~/utils/video/identity'
 import { changeHistory, requestHistory } from '../utils/client'
 import { getDownloadedPostIds } from '../utils/downloadLinks'
@@ -45,11 +46,13 @@ export function useBrowsingHistory() {
     hasError,
     refresh,
   } = useHistoryAccounts()
+  // A numeric fragment targets one post. A leading @ selects an exact author.
+  const filter = location.hash.slice(1)
+  const postId = isPostId(filter) ? filter : undefined
+  const byAuthor = filter.startsWith('@') && v.is(AuthorSchema, filter.slice(1))
   const filters = shallowRef<VisitFilters>({
-    postId: isPostId(location.hash.slice(1))
-      ? location.hash.slice(1)
-      : undefined,
-    query: isPostId(location.hash.slice(1)) ? location.hash.slice(1) : '',
+    postId,
+    query: postId ?? (byAuthor ? filter : ''),
     kind: '',
     behavior: '',
   })
@@ -262,6 +265,10 @@ export function useBrowsingHistory() {
     { immediate: true },
   )
   watch(filters, (current, old, onCleanup) => {
+    if (byAuthor && location.hash && current.query !== filter) {
+      history.replaceState(null, '', location.pathname + location.search)
+    }
+
     if (current.postId && current.query !== current.postId) {
       filters.value = { ...current, postId: undefined }
       history.replaceState(null, '', location.pathname + location.search)

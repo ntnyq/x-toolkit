@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { FingerprintSchema } from '~/features/browsing/duplicates'
 import { ActivitySchema } from '~/features/browsing/model'
-import { PostIdSchema } from '~/schemas/shared/identity'
+import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import {
   BrowsingHistoryPreferencesSchema,
@@ -55,6 +55,11 @@ export const HistoryRequestSchema = v.variant('type', [
   v.strictObject({
     type: v.literal('visits-record'),
     event: ObservationSchema,
+  }),
+  v.strictObject({
+    type: v.literal('visits-author'),
+    viewerId: PostIdSchema,
+    author: AuthorSchema,
   }),
   v.strictObject({
     type: v.literal('visits-open'),

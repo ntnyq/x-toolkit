@@ -44,6 +44,15 @@ interface Props {
 
 const props = defineProps<Props>()
 
+/**
+ * A direct link opens the diagnostics once. Subsequent visits use the overview.
+ */
+const openDiagnostics = location.hash === '#interface-cleanup/statistics'
+
+if (openDiagnostics) {
+  history.replaceState(history.state, '', '#interface-cleanup')
+}
+
 const session = shallowRef<AdCounts>({})
 const total = shallowRef<AdCounts>({})
 const failed = shallowRef(false)
@@ -218,7 +227,7 @@ async function update(action: 'clear' | 'review' | 'observe') {
       </p>
     </div>
     <div class="border-t pt-2">
-      <Dialog>
+      <Dialog :default-open="openDiagnostics">
         <DialogTrigger as-child
           ><Button
             variant="ghost"
