@@ -1215,6 +1215,89 @@ player:
   volume: 音量
 popup:
   tagline: 画像、動画、GIF、ライブ配信のアーカイブ
+postCard:
+  adjust: 微調整
+  adjusted: 調整済み
+  allow: 表示部分のみ保存
+  aurora: オーロラ
+  author: 投稿者名
+  avatar: アイコン
+  blossom: 桜
+  branch: 分岐
+  busy: 生成中…
+  content: 表示項目
+  continued: 引用の続き
+  copied: 画像をコピーしました
+  copy: 画像をコピー
+  current: コピーと PNG 保存は表示中の画像のみ
+  cut: 抜粋
+  dark: 暗いカード
+  date: 投稿日時
+  ember: 残り火
+  empty: 本文、メディア、引用を残すか比率を上げてください。
+  end: 終了
+  extend: 内容に合わせて高さを調整します。
+  failed: 幅を縮めて再試行してください
+  failedCopy: コピーできません。PNG を保存してください
+  fit: 全体を表示
+  fitWidth: 幅に合わせる
+  fits: 全体が収まります。
+  font: 文字サイズ
+  forest: 森
+  full: 全体
+  hint: スレッドは詳細画面で返信を展開してください。
+  ink: 墨色
+  large: 上限を超えました。分割するか幅を縮めてください。
+  lavender: ラベンダー
+  layout: レイアウト
+  likes: いいね
+  local: 端末内で生成
+  long: 長い画像です。分割をおすすめします
+  margin: 外側余白
+  media: メディア
+  midnight: 真夜中
+  missing: 画像なし
+  missingQuote: 引用を表示できません
+  mode: 長文の処理
+  more: その他の保存方法
+  next: 次へ
+  noStats: 公開数値なし
+  omitMedia: 抜粋 · メディア以降省略
+  omitQuote: 抜粋 · 引用以降省略
+  omitText: 抜粋 · 後文省略
+  padding: 内側余白
+  pages: 自動分割
+  paginate: 分割する
+  paper: 紙
+  partial: 一部未読み込み
+  presets: スタイル
+  preview: カードのプレビュー
+  previous: 前へ
+  privacy: 本文や画像の個人情報をご確認ください
+  quote: 引用を含める
+  radius: 角丸
+  ratio: 最大比率
+  replies: 返信
+  reposts: リポスト
+  reset: リセット
+  sand: 砂色
+  save: PNG を保存
+  saved: ダウンロードを開始しました
+  scope: 範囲
+  sea: 海風
+  shadow: 影
+  single: このポスト
+  split: 段落の間で優先的に分割します。
+  start: 開始
+  stats: 反応数
+  sunset: 夕日
+  thread: スレッド
+  title: ポストのスクリーンショット
+  transparent: 透明
+  video: 動画
+  width: 幅
+  zip: すべての画像を保存（ZIP）
+  zoom: プレビュー倍率
 quality:
   auto: 自動
   bitrate: ビットレート

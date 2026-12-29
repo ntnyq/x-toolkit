@@ -7,9 +7,12 @@ import {
   DialogPortal,
   useForwardPropsEmits,
 } from 'reka-ui'
-import { shallowRef } from 'vue'
+import { computed } from 'vue'
 import { i18n } from '#i18n'
-import { provideOverlayTarget } from '~/composables/useOverlayTarget'
+import {
+  provideOverlayTarget,
+  useOverlayTarget,
+} from '~/composables/useOverlayTarget'
 import { cn } from '~/lib/utils'
 import DialogOverlay from './DialogOverlay.vue'
 import type { DialogContentEmits, DialogContentProps } from 'reka-ui'
@@ -33,17 +36,33 @@ defineOptions({
   inheritAttrs: false,
 })
 
-// The modal hides the page from assistive technology. Mount nested menus
-// alongside the dialog portal so they remain accessible above its backdrop.
-provideOverlayTarget(shallowRef(document.body))
+/**
+ * The content script owns a themed shadow tree outside the page styles.
+ */
+const overlayTarget = useOverlayTarget()
 
-const delegatedProps = reactiveOmit(props, 'class')
+/**
+ * Keep injected dialogs in their shadow tree and page dialogs above layout containers.
+ */
+const portalTarget = computed(() => {
+  const target = overlayTarget?.value
+
+  return target?.getRootNode() instanceof ShadowRoot ? target : document.body
+})
+
+// Nested menus must share the dialog's accessible surface.
+provideOverlayTarget(portalTarget)
+
+/**
+ * Keep wrapper-only display options off the underlying dialog element.
+ */
+const delegatedProps = reactiveOmit(props, 'class', 'showCloseButton')
 
 const forwarded = useForwardPropsEmits(delegatedProps, emit)
 </script>
 
 <template>
-  <DialogPortal>
+  <DialogPortal :to="portalTarget">
     <DialogOverlay />
     <DialogContent
       v-bind="{ ...$attrs, ...forwarded }"

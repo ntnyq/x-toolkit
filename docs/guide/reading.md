@@ -63,3 +63,11 @@ Open **More (⋯) → Copy post link as…** on a post, including a text-only po
 - **FXTwitter** and **VXTwitter** use `fxtwitter.com` and `vxtwitter.com` respectively. Choose the service each time you want a third-party preview.
 
 X Toolkit builds links locally and writes only the selected format to the clipboard. Copying does not contact FXTwitter or VXTwitter. Opening a third-party link or pasting it into an app that fetches previews can send the post address to that service.
+
+## Post screenshot {#post-card}
+
+Choose **More → Post screenshot** on a post. The extension lays out the content locally. The default is one full image with a sea breeze background, 1200 px wide. **Style presets** opens by default with 12 styles. Opening another section collapses the previous one and keeps your settings. Choose a style, adjust the layout or hide author details. Check the text and media for identifying information before sharing. Videos and GIFs use still previews. Unavailable images have placeholders.
+
+For threads, open the post and expand replies. When the reader has loaded consecutive replies from the same author, select a branch and range. You can include one level of quotes. Incomplete posts require confirmation to export the visible portion and carry a label.
+
+Choose **Excerpt** or **Auto split** to limit the aspect ratio. Oversized images require splitting or reducing the width. Copy and PNG download use the displayed page. For multiple pages, use the arrow beside **Download PNG** to save a ZIP. Closing the dialog discards the draft.

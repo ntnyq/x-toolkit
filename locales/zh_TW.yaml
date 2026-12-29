@@ -1215,6 +1215,89 @@ player:
   volume: 音量
 popup:
   tagline: 原圖、影片、動圖和直播回放
+postCard:
+  adjust: 微調
+  adjusted: 已調整
+  allow: 僅匯出已顯示部分
+  aurora: 極光
+  author: 作者名稱
+  avatar: 頭像
+  blossom: 櫻花
+  branch: 分支
+  busy: 正在產生…
+  content: 顯示內容
+  continued: 引用 · 續
+  copied: 已複製圖片
+  copy: 複製圖片
+  current: 複製和下載 PNG 僅套用至目前圖片
+  cut: 單張節錄
+  dark: 深色卡片
+  date: 發佈時間
+  ember: 餘燼
+  empty: 請保留內文、媒體或引用貼文，或提高最大比例。
+  end: 結束貼文
+  extend: 高度隨內容延伸，保留所有文字與媒體。
+  failed: 匯出失敗，請降低寬度再試
+  failedCopy: 無法複製，請下載 PNG
+  fit: 符合視窗
+  fitWidth: 符合寬度
+  fits: 目前比例可容納全部內容。
+  font: 字級
+  forest: 森林
+  full: 完整長圖
+  hint: 如需串文，請開啟貼文並展開回覆。
+  ink: 墨色
+  large: 長圖超限，請確認分頁或降低寬度。
+  lavender: 薰衣草
+  layout: 排版
+  likes: 喜歡
+  local: 僅在本機產生
+  long: 圖片較長，建議分頁
+  margin: 外距
+  media: 媒體
+  midnight: 午夜
+  missing: 圖片無法使用
+  missingQuote: 引用貼文無法使用
+  mode: 長文處理
+  more: 更多下載選項
+  next: 下一張
+  noStats: 未顯示公開互動數
+  omitMedia: 節錄 · 已省略媒體與後續內容
+  omitQuote: 節錄 · 已省略引用與後續內容
+  omitText: 節錄 · 已省略後文
+  padding: 內距
+  pages: 自動分頁
+  paginate: 切換分頁
+  paper: 紙張
+  partial: 原文未完整載入
+  presets: 樣式預設
+  preview: 貼文分享卡片預覽
+  previous: 上一張
+  privacy: 請檢查內文和媒體中的身分資訊
+  quote: 包含引用貼文
+  radius: 圓角
+  ratio: 最大比例
+  replies: 回覆
+  reposts: 轉發
+  reset: 還原預設
+  sand: 沙色
+  save: 下載 PNG
+  saved: 已開始下載
+  scope: 截圖範圍
+  sea: 海風
+  shadow: 陰影
+  single: 目前貼文
+  split: 優先在段落之間分頁。
+  start: 起始貼文
+  stats: 互動資料
+  sunset: 日落
+  thread: 串文
+  title: 貼文截圖
+  transparent: 透明
+  video: 影片
+  width: 寬度
+  zip: 下載全部圖片（ZIP）
+  zoom: 預覽縮放
 quality:
   auto: 自動
   bitrate: 位元速率

@@ -47,6 +47,7 @@
 - 🔖 **[书签库](https://x-toolkit-docs.ntnyq.dev/zh/guide/bookmarks)** — 检索 X 书签并批量分组，导出 JSON 备份，单独下载媒体。
 - 📝 **[私人备注](https://x-toolkit-docs.ntnyq.dev/zh/guide/notes)** — 在时间线、个人主页和用户悬停卡片中查看和编辑账号身份、关注原因和自定义分组。
 - 🔗 **[分享帖子链接](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#share-links)** — 从帖子菜单、媒体卡片或浏览历史复制纯净链接、Markdown、FXTwitter 或 VXTwitter 链接。
+- 📷 **[帖子截图](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#post-card)** — 将单帖或已加载的串帖生成分享卡片，复制当前图片或下载 PNG、整组 ZIP。
 - 📖 **[浏览与阅读](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading)** — 全屏阅读长帖和串帖，标记已读帖子，在首页和列表折叠重复内容，在帖子详情页按关键词过滤回复。
 - 🎛️ **[视频播放器](https://x-toolkit-docs.ntnyq.dev/zh/guide/player)** — 从上次观看位置续播，设置默认倍速，记住音量和静音状态。用快捷键切换画中画、截图或下载当前视频。
 - 🧹 **[界面精简](https://x-toolkit-docs.ntnyq.dev/zh/guide/cleanup)** — 预览精简效果，按需隐藏带标记的推广内容、推荐内容、侧栏模块、左侧导航入口、「更多」菜单项和帖子按钮。暂停精简时保留已有选择。可临时显示广告 5 分钟，按广告类型和识别依据查看本地统计。可对比接口和页面标记的命中次数，查看时间线条目和疑似广告字段的统计。可开启观察模式，保留广告并单独统计命中次数。可按时间线接口查看投放参数，搜索和分页查看诊断明细，复制嵌套字段路径。

@@ -37,6 +37,7 @@
 - [私人备注](./notes.md) — 记录账号身份和关注原因，按自定义分组查找用户。
 - [阅读长帖和串帖、标记已读帖子、过滤时间线重复内容和评论区关键词](./reading.md)。
 - [分享帖子链接](./reading.md#share-links)。
+- [帖子截图](./reading.md#post-card)。
 - [查看播放器快捷键](./player.md#shortcuts)。
 - [调整界面](./cleanup.md)。
 - [更改外观主题](../themes.md)，或拖动悬浮按钮调整位置。

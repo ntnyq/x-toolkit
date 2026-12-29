@@ -1,5 +1,6 @@
 import { parseHTML } from 'linkedom'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { createCardSource } from '~/entrypoints/content/postCard'
 import {
   observeShareMenu,
   readShareLinks,
@@ -82,7 +83,7 @@ function setup() {
   </article><div role="menu" id="earlier"></div></body></html>`)
 
   stubGlobals({ document, window, Element: window.Element })
-  const { ctx, invalidate } = createContentScriptContext()
+  const { ctx, invalidate, events } = createContentScriptContext()
   const listen = vi.spyOn(ctx, 'addEventListener')
   let scan = () => {}
   const selected = observeShareMenu(ctx, {
@@ -123,11 +124,12 @@ function setup() {
     scan,
     addMenu,
     invalidate,
+    events,
     selected,
   }
 }
 
-test('only attaches one action to the newly opened post menu and rechecks the article before sharing', () => {
+test('only attaches one pair of actions to the newly opened post menu and rechecks the article before sharing', () => {
   const { document, window, open, scan, addMenu, selected, invalidate } =
     setup()
 
@@ -137,7 +139,7 @@ test('only attaches one action to the newly opened post menu and rechecks the ar
   const menu = addMenu()
 
   scan()
-  expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(1)
+  expect(document.querySelectorAll('[role="menuitem"]')).toHaveLength(2)
   const item = menu.querySelector('button')!
 
   item.click()
@@ -193,4 +195,167 @@ test('drops expired menu requests before an unrelated menu opens', () => {
   open()
   vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2000)
   expect(addMenu().children).toHaveLength(0)
+})
+
+test('freezes the visible post and its quote only on a trusted screenshot click', () => {
+  const { document, window, open, addMenu, selected } = setup()
+  const article = document.querySelector('article')!
+
+  article.insertAdjacentHTML(
+    'beforeend',
+    '<div data-testid="tweetText">main<img alt="🌊"/></div><button data-testid="like">0</button><div data-testid="quoteTweet"><div data-testid="tweetText">quote</div><button data-testid="like">3</button></div>',
+  )
+  open()
+  const screenshot = addMenu().querySelectorAll('button')[1]!
+
+  screenshot.click()
+  expect(selected.value).toBeUndefined()
+  screenshot.dispatchEvent(
+    Object.assign(new window.Event('click'), { isTrusted: true }),
+  )
+  article.remove()
+  expect(selected.value?.card?.current).toMatchObject({
+    id: '123',
+    text: 'main🌊',
+    author: 'owner',
+    stats: [undefined, undefined, '0'],
+    quote: { text: 'quote' },
+  })
+})
+
+test('retains the screenshot while downloading blobs and drops it on route changes', () => {
+  const { window, selected, open, addMenu, events } = setup()
+
+  open()
+  addMenu()
+    .querySelectorAll('button')[1]!
+    .dispatchEvent(
+      Object.assign(new window.Event('click'), { isTrusted: true }),
+    )
+  events.dispatchEvent(
+    Object.assign(new Event('wxt:locationchange'), {
+      newUrl: new URL('blob:https://x.com/local'),
+    }),
+  )
+  expect(selected.value?.card?.current.id).toBe('123')
+  events.dispatchEvent(
+    Object.assign(new Event('wxt:locationchange'), {
+      newUrl: new URL('https://x.com/test/status/456'),
+    }),
+  )
+  expect(selected.value).toBeUndefined()
+})
+
+test('only includes branches descending from the selected post with verified reply authors', () => {
+  const { document } = setup()
+  const posts = new Map(
+    [
+      ['120', '', '1'],
+      ['123', '120', '1'],
+      ['124', '123', '1'],
+      ['125', '123', '1'],
+      ['126', '123', '2'],
+      ['127', '120', '1'],
+    ].map(([id = '', parent, authorId]) => [
+      id,
+      { id, parent, authorId, text: id, tags: [], note: false, partial: false },
+    ]),
+  )
+  const source = createCardSource(
+    document.querySelector('article')!,
+    '123',
+    posts,
+  )
+
+  expect(source.paths.map(path => path.map(post => post.id))).toEqual([
+    ['120', '123', '124'],
+    ['120', '123', '125'],
+  ])
+  expect(source.paths[1]?.[1]).toBe(source.current)
+})
+
+test('reads the redesigned author, localized timestamp and public counts without mixing in the quote', () => {
+  const { document, window } = parseHTML(`<article>
+  <a href="/owner"><img src="https://pbs.twimg.com/profile_images/1/avatar.jpg"></a>
+  <a href="/owner"><span>Display Name</span></a><a href="/brand">Brand</a><a href="/owner">@owner</a>
+  <div data-testid="tweetText"><a href="/mention">@mention</a></div>
+  <div data-slot="embedded-tweet-frame">
+    <a href="/other">Quoted Name</a><a href="/other">@other</a>
+    <time datetime="2001-01-01"></time>
+    <button data-testid="reply">99</button>
+  </div>
+  <a aria-current="page" href="/owner/status/123">4:50 AM · Mar 22, 2006</a>
+  <div role="group">
+    <button><svg><use href="#icon-reply"/></svg>19K</button>
+    <button aria-label="0 reposts"><svg><use href="#icon-repost"/></svg></button>
+    <button><svg><use href="#icon-heart"/></svg>326K</button>
+    <button><svg><use href="#icon-bookmark"/></svg>25K</button>
+  </div>
+ </article>`)
+
+  stubGlobals({ document, window, Element: window.Element })
+  const article = document.querySelector('article')!
+  const { current } = createCardSource(article, '123')
+
+  expect(current).toMatchObject({
+    name: 'Display Name',
+    author: 'owner',
+    dateLabel: '4:50 AM · Mar 22, 2006',
+    stats: ['19K', '0', '326K'],
+    quote: { author: 'other', name: 'Quoted Name' },
+  })
+  const time = article.querySelector('[aria-current]')!
+
+  time.removeAttribute('aria-current')
+  time.id = 'row-time'
+  expect(createCardSource(article, '123').current.dateLabel).toBe(
+    '4:50 AM · Mar 22, 2006',
+  )
+  time.setAttribute('href', '/other/status/456')
+  expect(createCardSource(article, '123').current.dateLabel).toBeUndefined()
+})
+
+test('reads embedded quotes without reader data and removes only the captured quote permalink', () => {
+  const { document, window } = parseHTML(`<article>
+    <div data-slot="embedded-tweet-frame"><article>
+      <a href="/writer/status/456"></a>
+      <div dir="auto" class="text-body font-semibold">Writer</div>
+      <div dir="auto" lang="en" class="whitespace-pre-wrap"><span>Quoted text</span></div>
+    </article></div>
+  </article>`)
+
+  stubGlobals({ document, window, Element: window.Element })
+  const article = document.querySelector('article')!
+  const quote = { author: 'writer', name: 'Writer', text: 'Quoted text' }
+
+  expect(createCardSource(article, '123').current).toMatchObject({
+    text: '',
+    quote,
+  })
+  const quoteUrl = 'https://t.co/Ab1'
+  const cached = (text: string) =>
+    createCardSource(
+      article,
+      '123',
+      new Map([
+        [
+          '123',
+          {
+            id: '123',
+            quote: '456',
+            quoteUrl,
+            text,
+            tags: [],
+            note: false,
+            partial: false,
+          },
+        ],
+      ]),
+    ).current
+
+  expect(cached(quoteUrl)).toMatchObject({ text: '', quote })
+  expect(cached(`See https://t.co/Other\n${quoteUrl}`).text).toBe(
+    'See https://t.co/Other',
+  )
+  expect(cached('https://t.co/Other').text).toBe('https://t.co/Other')
 })

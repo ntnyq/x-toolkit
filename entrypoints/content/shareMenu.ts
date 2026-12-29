@@ -8,9 +8,12 @@ import {
   POST_MENU_SELECTOR,
   resolveArticlePermalink,
 } from './articleMedia'
+import { createCardSource } from './postCard'
 import type { ContentScriptContext } from '#imports'
+import type { ReaderPost } from '~/features/reader/posts'
 import type { ShareLinks } from '~/features/sharing/links'
 import type { createPageMedia } from './pageMedia'
+import type { CardSource } from './postCard'
 
 /**
  * Resolve only the selected article's own permalink, including text-only posts.
@@ -33,71 +36,91 @@ export function readShareLinks(article: Element) {
 }
 
 /**
- * Wait for X to render its menu on the shared DOM scan. Keep one action for
- * the current trigger and discard it when X recycles the article or menu.
+ * Wait for X to render its menu on the shared DOM scan. Keep both actions for
+ * the current trigger and discard them when X recycles the article or menu.
  * @param ctx - Content script event and cleanup lifetime.
  * @param page - Existing batched timeline observer.
- * @returns The selected post's formats while the dialog is open.
+ * @param posts - Existing reader data when enabled.
+ * @returns Link formats and the optional card snapshot until dismissal.
  */
 export function observeShareMenu(
   ctx: ContentScriptContext,
-  page: Pick<ReturnType<typeof createPageMedia>, 'observe'>,
+  page: Pick<ReturnType<typeof createPageMedia>, 'observe'>
+    & Partial<Pick<ReturnType<typeof createPageMedia>, 'findReaderMedia'>>,
+  posts?: Map<string, ReaderPost>,
 ) {
-  const selected = shallowRef<ShareLinks>()
+  const selected = shallowRef<ShareLinks & { card?: CardSource }>()
   let pending: (() => void) | undefined
-  let item: HTMLButtonElement | undefined
+  const items = new Set<HTMLButtonElement>()
 
   function reset() {
     pending = undefined
-    item?.remove()
-    item = undefined
+
+    for (const item of items) {
+      item.remove()
+    }
+
+    items.clear()
   }
 
   /**
-   * Keep the clipboard UI in the extension shadow root. The light DOM
+   * Keep both dialogs in the extension shadow root. The light DOM
    * action can only request the chooser for the original post.
    * @param menu - X menu owned by the selected trigger.
    * @param trigger - Focus target after the menu closes.
    * @param article - Article to recheck in case X recycled the row.
    * @param links - Formats derived when More was activated.
    */
-  function mountItem(
+  function mountItems(
     menu: Element,
     trigger: HTMLElement,
     article: Element,
     links: ShareLinks,
   ) {
-    const button = document.createElement('button')
+    for (const card of [false, true]) {
+      const button = document.createElement('button')
 
-    button.type = 'button'
-    button.setAttribute('role', 'menuitem')
-    button.setAttribute('aria-haspopup', 'dialog')
-    button.textContent = i18n.t('sharing.title')
-    button.style.cssText =
-      'display:block;width:100%;border:0;padding:12px 16px;background:transparent;color:inherit;text-align:start;font:inherit;cursor:pointer'
-    button.addEventListener('click', event => {
-      event.stopPropagation()
-      event.preventDefault()
+      button.type = 'button'
+      button.setAttribute('role', 'menuitem')
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.textContent = card
+        ? i18n.t('postCard.title')
+        : i18n.t('sharing.title')
+      button.style.cssText =
+        'display:block;width:100%;border:0;padding:12px 16px;background:transparent;color:inherit;text-align:start;font:inherit;cursor:pointer'
+      button.addEventListener('click', event => {
+        event.stopPropagation()
+        event.preventDefault()
 
-      if (
-        !event.isTrusted
-        || item !== button
-        || !button.isConnected
-        || !trigger.isConnected
-        || !article.contains(trigger)
-        || readShareLinks(article)?.clean !== links.clean
-      ) {
-        return
-      }
+        if (
+          !event.isTrusted
+          || !items.has(button)
+          || !button.isConnected
+          || !trigger.isConnected
+          || !article.contains(trigger)
+          || readShareLinks(article)?.clean !== links.clean
+        ) {
+          return
+        }
 
-      closePostMenu(button)
-      reset()
-      trigger.focus({ preventScroll: true })
-      selected.value = links
-    })
+        const source = card
+          ? createCardSource(
+              article,
+              links.clean.split('/').at(-1)!,
+              posts,
+              page.findReaderMedia,
+            )
+          : undefined
 
-    menu.append(button)
-    item = button
+        closePostMenu(button)
+        reset()
+        trigger.focus({ preventScroll: true })
+        selected.value = source ? { ...links, card: source } : links
+      })
+
+      menu.append(button)
+      items.add(button)
+    }
   }
 
   ctx.addEventListener(
@@ -107,7 +130,7 @@ export function observeShareMenu(
       if (
         !event.isTrusted
         || !(event.target instanceof Element)
-        || item?.contains(event.target)
+        || items.has(event.target as HTMLButtonElement)
       ) {
         return
       }
@@ -157,7 +180,7 @@ export function observeShareMenu(
         }
 
         pending = undefined
-        mountItem(menu, trigger, article, links)
+        mountItems(menu, trigger, article, links)
       }
 
       // The redesigned menu can already be open on pointer down.
@@ -169,13 +192,18 @@ export function observeShareMenu(
   )
 
   page.observe(() => {
-    if (item && !item.isConnected) {
+    if ([...items].some(item => !item.isConnected)) {
       reset()
     }
 
     pending?.()
   })
-  ctx.addEventListener(window, 'wxt:locationchange', () => {
+  ctx.addEventListener(window, 'wxt:locationchange', event => {
+    // The Navigation API also announces downloads from the local preview.
+    if (event.newUrl?.protocol === 'blob:') {
+      return
+    }
+
     reset()
     selected.value = undefined
   })

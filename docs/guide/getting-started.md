@@ -37,6 +37,7 @@ Click the clock icon to find a post by author or date and reopen it on X. You ca
 - [Private notes](./notes.md) — Record who people are, why you follow them and their groups.
 - [Read long posts and threads, mark read posts, filter timeline duplicates and filter replies by keyword](./reading.md).
 - [Post links](./reading.md#share-links).
+- [Post screenshot](./reading.md#post-card).
 - [See player shortcuts](./player.md#shortcuts).
 - [Customize the layout](./cleanup.md).
 - [Change the color theme](../themes.md) or move the floating button by dragging it.

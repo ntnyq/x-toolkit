@@ -31,6 +31,7 @@
 - [個人メモ](./notes.md) — 相手の肩書きやフォローした理由を記録し、グループで整理。
 - [長文やスレッドの閲覧、既読マーク、重複と返信の絞り込み](./reading.md)
 - [投稿リンクの共有](./reading.md#share-links)
+- [ポストのスクリーンショット](./reading.md#post-card)
 - [動画のショートカット](./player.md#shortcuts)
 - [表示のカスタマイズ](./cleanup.md)
 - [テーマとフローティングボタン](../themes.md)

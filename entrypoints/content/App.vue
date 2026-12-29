@@ -15,6 +15,7 @@ import ClearActivity from '~/features/browsing/ClearActivity.vue'
 import KeywordEditor from '~/features/browsing/KeywordEditor.vue'
 import { DownloadWorkspace } from '~/features/media-selection/components'
 import NoteButton from '~/features/notes/NoteButton.vue'
+import CardDialog from '~/features/post-card/CardDialog.vue'
 import ReaderDialog from '~/features/reader/ReaderDialog.vue'
 import ShareDialog from '~/features/sharing/ShareDialog.vue'
 import VisibilityButton from '~/features/visibility/VisibilityButton.vue'
@@ -23,6 +24,7 @@ import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
 import type { ShareLinks } from '~/features/sharing/links'
 import type { PageMediaSnapshot } from '~/types/video'
+import type { CardSource } from './postCard'
 import type { observeReader } from './reader'
 import type { observeReading } from './reading'
 import type { observeReplies } from './replies'
@@ -32,9 +34,9 @@ import type { observeReplies } from './replies'
  */
 interface Props {
   /**
-   * Clipboard options requested from a post's More menu.
+   * Link formats and optional screenshot data from the post menu.
    */
-  shareLinks?: ShareLinks
+  shareLinks?: ShareLinks & { card?: CardSource }
   /**
    * Active long post or thread in this page.
    */
@@ -76,7 +78,7 @@ const props = defineProps<Props>()
  */
 const emit = defineEmits<{
   /**
-   * Clear the menu selection after dismissing the format picker.
+   * Clear the menu selection after dismissing either sharing dialog.
    */
   closeShare: []
   /**
@@ -184,9 +186,14 @@ watch(
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
+    <CardDialog
+      @close="emit('closeShare')"
+      v-if="shareLinks?.card"
+      :source="shareLinks.card"
+    />
     <ShareDialog
       @close="emit('closeShare')"
-      v-if="shareLinks"
+      v-else-if="shareLinks"
       :links="shareLinks"
     />
     <ReaderDialog

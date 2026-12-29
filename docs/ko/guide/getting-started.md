@@ -31,6 +31,7 @@
 - [개인 메모](./notes.md) — 계정 소개와 팔로우한 이유를 기록하고 그룹별로 정리하세요.
 - [긴 게시물과 스레드 읽기, 읽음 표시, 중복 및 답글 필터링](./reading.md)
 - [게시물 링크 공유](./reading.md#share-links)
+- [게시물 스크린샷](./reading.md#post-card)
 - [동영상 단축키](./player.md#shortcuts)
 - [화면 정리](./cleanup.md)
 - [테마와 플로팅 버튼](../themes.md)

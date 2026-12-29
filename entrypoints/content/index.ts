@@ -584,7 +584,7 @@ export default defineContentScript({
       return
     }
 
-    const shareLinks = observeShareMenu(ctx, pageMedia)
+    const shareLinks = observeShareMenu(ctx, pageMedia, cache.posts)
     const reader = shallowRef<ReturnType<typeof observeReader>>()
     const replies = shallowRef<ReturnType<typeof observeReplies>>()
     const reading = shallowRef<ReturnType<typeof observeReading>>()
@@ -618,7 +618,7 @@ export default defineContentScript({
             return h(App, {
               shareLinks: shareLinks.value,
               /**
-               * Release links captured from the post menu when the dialog closes.
+               * Release captured links and card data when the dialog closes.
                */
               onCloseShare() {
                 shareLinks.value = undefined

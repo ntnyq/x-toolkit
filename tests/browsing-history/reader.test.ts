@@ -122,3 +122,36 @@ test('links later reply metadata without replacing complete notes with previews'
   expect(thread(merged, post('1')).map(row => row.post.id)).toEqual(['1', '2'])
   expect(mergeReaderPost(preview, full)).toEqual(merged)
 })
+
+test('joins redesigned replies only for matching authors and resolves quoted results', () => {
+  const reply = readReaderPost({
+    rest_id: '2',
+    core: { user_results: { result: { rest_id: '7' } } },
+    reply_to_results: { rest_id: '1' },
+    reply_to_user_results: { result: { rest_id: '7' } },
+    quoted_tweet_results: { result: { rest_id: '3' } },
+    url_entities: [
+      {
+        expanded_url: 'https://x.com/author/status/3',
+        url: 'https://t.co/Ab1',
+      },
+      {
+        expanded_url: 'https://x.com/author/status/4',
+        url: 'https://t.co/Other',
+      },
+    ],
+    details: { full_text: 'https://t.co/Ab1' },
+  })!
+
+  expect(reply).toMatchObject({
+    parent: '1',
+    parentAuthor: '7',
+    quote: '3',
+    quoteUrl: 'https://t.co/Ab1',
+  })
+  expect(thread(reply, post('1'), post('3')).map(row => row.post.id)).toEqual([
+    '1',
+    '2',
+  ])
+  expect(thread({ ...reply, parentAuthor: '8' }, post('1'))).toHaveLength(1)
+})

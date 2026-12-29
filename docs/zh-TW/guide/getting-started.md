@@ -37,6 +37,7 @@
 - [私人備註](./notes.md) — 記錄帳號身分和追蹤原因，依自訂群組尋找使用者。
 - [閱讀長篇貼文和討論串、標記已讀貼文、過濾時間軸重複內容和留言關鍵字](./reading.md)。
 - [分享貼文連結](./reading.md#share-links)。
+- [貼文截圖](./reading.md#post-card)。
 - [檢視播放器快速鍵](./player.md#shortcuts)。
 - [調整介面](./cleanup.md)。
 - [更改外觀主題](../themes.md)，或拖動浮動按鈕調整位置。

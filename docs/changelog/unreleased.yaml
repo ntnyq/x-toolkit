@@ -1,2 +1,16 @@
 baseTag: v0.0.14
-changes: []
+changes:
+  - id: post-screenshot
+    type: changelog.feature
+    messages:
+      en: Create customizable cards from a post or a loaded thread. Copy the current image, save it as a PNG, or download all pages as a ZIP.
+      zh_CN: 将单帖或已加载的串帖生成分享卡片，自定义样式，复制当前图片、保存为 PNG 或将全部图片打包下载为 ZIP。
+      zh_TW: 將單篇貼文或已載入的串文製作成分享卡片，自訂樣式，複製目前圖片、儲存為 PNG，或將全部圖片打包下載為 ZIP。
+      ja: ポストや読み込み済みのスレッドから、スタイルを調整できる共有カードを作成できます。表示中の画像をコピーまたは PNG で保存したり、全ページを ZIP で一括ダウンロードしたりできます。
+      ko: 게시물이나 불러온 스레드로 공유 카드를 만들고 스타일을 조정할 수 있습니다. 현재 이미지를 복사하거나 PNG로 저장하고 모든 페이지를 ZIP으로 다운로드할 수 있습니다.
+    paths:
+      - entrypoints/content/shareMenu.ts
+      - entrypoints/content/postCard.ts
+      - features/post-card/CardDialog.vue
+      - features/post-card/export.ts
+    commits: []

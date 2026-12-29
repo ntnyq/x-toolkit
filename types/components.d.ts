@@ -28,6 +28,7 @@ declare module 'vue' {
     CardHeader: typeof import('./../components/ui/card/CardHeader.vue')['default']
     CardTitle: typeof import('./../components/ui/card/CardTitle.vue')['default']
     Checkbox: typeof import('./../components/ui/checkbox/Checkbox.vue')['default']
+    CollapsibleSection: typeof import('./../components/ui/collapsible/CollapsibleSection.vue')['default']
     ComboboxEmpty: typeof import('./../components/ui/combobox/ComboboxEmpty.vue')['default']
     ComboboxInput: typeof import('./../components/ui/combobox/ComboboxInput.vue')['default']
     ComboboxItem: typeof import('./../components/ui/combobox/ComboboxItem.vue')['default']

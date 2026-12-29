@@ -1,6 +1,8 @@
 import * as v from 'valibot'
+import { readReplyParent } from '~/features/visibility/profile'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { readAuthor, readField } from '~/utils/video/entities'
+import { extractPostIdFromUrl } from '~/utils/video/identity'
 
 /**
  * Character offsets in X note rich text tags.
@@ -49,6 +51,12 @@ export const ReaderPostSchema = v.object({
   parentAuthor: v.optional(PostIdSchema),
   thread: v.optional(PostIdSchema),
   quote: v.optional(PostIdSchema),
+  quoteUrl: v.fallback(
+    v.optional(
+      v.pipe(v.string(), v.regex(/^https:\/\/t\.co\/[a-z0-9]{1,64}$/i)),
+    ),
+    undefined,
+  ),
   text: v.pipe(v.string(), v.maxLength(100000)),
   note: v.boolean(),
   partial: v.boolean(),
@@ -92,6 +100,21 @@ export function readReaderPost(tweet: Record<string, unknown>) {
   const body = readField(note, 'text')
   const full = typeof body === 'string' && !!body.trim()
   const ms = readField(tweet, 'details', 'created_at_ms')
+  const quote =
+    readField(tweet, 'quoted_tweet_results', 'result', 'rest_id')
+    ?? readField(tweet, 'quoted_tweet_results', 'result', 'tweet', 'rest_id')
+    ?? readField(legacy, 'quoted_status_id_str')
+    ?? readField(tweet, 'quoted_status_result', 'result', 'rest_id')
+    ?? undefined
+  // Modern responses store the short URL separately from the quote permalink.
+  const urls = tweet['url_entities']
+  const entity =
+    quote && Array.isArray(urls)
+      ? urls.findLast(
+          item =>
+            extractPostIdFromUrl(readField(item, 'expanded_url')) === quote,
+        )
+      : undefined
   const parsed = v.safeParse(ReaderPostSchema, {
     language: readField(legacy, 'lang'),
     id: tweet['rest_id'] ?? readField(legacy, 'id_str'),
@@ -111,17 +134,20 @@ export function readReaderPost(tweet: Record<string, unknown>) {
       typeof ms === 'number'
         ? new Date(ms).toUTCString()
         : readField(legacy, 'created_at'),
-    parent: readField(legacy, 'in_reply_to_status_id_str') ?? undefined,
-    parentAuthor: readField(legacy, 'in_reply_to_user_id_str') ?? undefined,
+    parent: readReplyParent(tweet),
+    parentAuthor:
+      readField(tweet, 'reply_to_user_results', 'result', 'rest_id')
+      ?? readField(legacy, 'in_reply_to_user_id_str')
+      ?? undefined,
     conversation: readField(legacy, 'conversation_id_str') ?? undefined,
     thread:
       readField(legacy, 'self_thread', 'id_str')
       ?? readField(tweet, 'self_thread', 'id_str')
       ?? undefined,
-    quote:
-      readField(legacy, 'quoted_status_id_str')
-      ?? readField(tweet, 'quoted_status_result', 'result', 'rest_id')
-      ?? undefined,
+    quote,
+    quoteUrl:
+      readField(entity, 'url')
+      ?? readField(legacy, 'quoted_status_permalink', 'url'),
     note: full,
     partial: !full && !!(tweet['note_tweet'] || readField(legacy, 'truncated')),
     text: full
@@ -288,7 +314,7 @@ export function buildThread(
  * @param post - Normalized note or visible plain text.
  * @returns Text runs with optional link targets and emphasis.
  */
-export function getReaderRuns(post: ReaderPost) {
+export function getReaderRuns(post: Pick<ReaderPost, 'text' | 'tags'>) {
   const chars = Array.from(post.text)
   const points = new Set([0, chars.length])
 

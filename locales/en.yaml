@@ -1215,6 +1215,89 @@ player:
   volume: Volume
 popup:
   tagline: Images, videos, GIFs and live replays
+postCard:
+  adjust: Fine-tune
+  adjusted: Adjusted
+  allow: Export visible content only
+  aurora: Aurora
+  author: Author name
+  avatar: Avatar
+  blossom: Blossom
+  branch: Branch
+  busy: Generating…
+  content: Show
+  continued: Quote (continued)
+  copied: Image copied
+  copy: Copy image
+  current: Copy and PNG apply to the current image
+  cut: Excerpt
+  dark: Dark card
+  date: Post time
+  ember: Ember
+  empty: 'Keep text, media or a quote, or increase the ratio.'
+  end: Last post
+  extend: Height follows the content.
+  failed: Export failed. Reduce the width and retry.
+  failedCopy: Cannot copy. Download PNG instead.
+  fit: Fit window
+  fitWidth: Fit width
+  fits: All content fits.
+  font: Font size
+  forest: Forest
+  full: Full image
+  hint: 'For threads, open the post and expand replies.'
+  ink: Ink
+  large: Image too large. Confirm split pages or lower the width.
+  lavender: Lavender
+  layout: Layout
+  likes: likes
+  local: Generated on this device
+  long: Long image. Consider splitting.
+  margin: Margin
+  media: Media
+  midnight: Midnight
+  missing: Image unavailable
+  missingQuote: Quoted post unavailable
+  mode: Long posts
+  more: More downloads
+  next: Next
+  noStats: No visible counts
+  omitMedia: Excerpt · Media and following content omitted
+  omitQuote: Excerpt · Quote and following content omitted
+  omitText: Excerpt · More text omitted
+  padding: Padding
+  pages: Auto split
+  paginate: Split pages
+  paper: Paper
+  partial: Post partially loaded
+  presets: Style presets
+  preview: Post card preview
+  previous: Previous
+  privacy: Check text and media for identifying details
+  quote: Include quoted post
+  radius: Radius
+  ratio: Max ratio
+  replies: replies
+  reposts: reposts
+  reset: Reset
+  sand: Sand
+  save: Download PNG
+  saved: Download started
+  scope: Scope
+  sea: Sea breeze
+  shadow: Shadow
+  single: This post
+  split: Prefer breaks between paragraphs.
+  start: First post
+  stats: Engagement
+  sunset: Sunset
+  thread: Thread
+  title: Post screenshot
+  transparent: Clear
+  video: Video
+  width: Width
+  zip: Download all images (ZIP)
+  zoom: Preview zoom
 quality:
   auto: Auto
   bitrate: Bitrate
