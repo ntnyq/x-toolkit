@@ -1,2 +1,14 @@
 baseTag: v0.0.16
-changes: []
+changes:
+  - id: share-card-preview-flicker
+    type: changelog.fix
+    messages:
+      en: Fixed flickering in the share card preview when adjusting settings.
+      zh_CN: 修复调整分享卡片选项时预览闪动的问题。
+      zh_TW: 修正調整分享卡片選項時預覽閃爍的問題。
+      ja: 共有カードの設定を変更するとプレビューがちらつく問題を修正しました。
+      ko: 공유 카드 설정을 변경할 때 미리보기가 깜박이는 문제를 수정했습니다.
+    paths:
+      - features/post-card/components/CardDialog.vue
+      - tests/manual/post-card-preview.ts
+    commits: []

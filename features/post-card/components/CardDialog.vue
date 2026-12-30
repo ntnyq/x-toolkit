@@ -136,6 +136,11 @@ const layout = shallowRef<CardLayout>()
  * A single encoded image shared by copy and download.
  */
 const png = shallowRef<Blob>()
+/**
+ * Resolution of the visible canvas, retained while the next layout loads.
+ * An empty label hides the canvas before the first draw or after a failure.
+ */
+const size = ref('')
 
 /**
  * Chronological path through the selected post.
@@ -221,14 +226,6 @@ const isDisabled = computed(
     || (layout.value?.partial && !shouldAllowPartial.value),
 )
 /**
- * Actual PNG resolution, independent of viewport scaling.
- */
-const size = computed(() =>
-  png.value && canvasRef.value
-    ? `${options.width} × ${canvasRef.value.height} px · PNG`
-    : '',
-)
-/**
  * Describe omitted content or the active long-post strategy.
  */
 const info = computed(() => {
@@ -258,7 +255,7 @@ const info = computed(() => {
 const status = computed(
   () =>
     message.value
-    || (isBusy.value || isLoading.value
+    || (isBusy.value || (isLoading.value && !size.value)
       ? i18n.t('postCard.busy')
       : isOversized.value
         ? i18n.t('postCard.large')
@@ -287,7 +284,7 @@ const pageLabel = computed(() =>
       ? i18n.t('postCard.long')
       : layout.value?.omitted
         ? i18n.t('postCard.cut')
-        : png.value
+        : size.value
           ? '1 / 1'
           : '',
 )
@@ -507,8 +504,6 @@ watch(
     const { signal } = job
 
     isLoading.value = true
-    layout.value = undefined
-    isOversized.value = false
 
     try {
       const urls = new Set<string>()
@@ -548,12 +543,15 @@ watch(
         )
       let result = plan(options.mode)
 
+      isOversized.value = result.oversized
+
       if (result.oversized) {
-        isOversized.value = true
         result = plan('pages')
       }
 
       if (!result.pages[0]?.items.length) {
+        layout.value = undefined
+        size.value = ''
         message.value = i18n.t('postCard.empty')
         isLoading.value = false
 
@@ -576,6 +574,8 @@ watch(
       layout.value = result
     } catch {
       if (!signal.aborted) {
+        layout.value = undefined
+        size.value = ''
         message.value = i18n.t('postCard.failed')
         isLoading.value = false
       }
@@ -598,13 +598,8 @@ watch([layout, current], async ([plan, index]) => {
 
   try {
     drawCard(image, plan, index, options, images)
-    const blob = await encodePng(image)
-
-    if (signal.aborted) {
-      return
-    }
-
-    png.value = blob
+    // Fit the new bitmap before the browser paints, independently of PNG encoding.
+    size.value = `${image.width} × ${image.height} px · PNG`
     await nextTick()
 
     if (signal.aborted) {
@@ -622,8 +617,15 @@ watch([layout, current], async ([plan, index]) => {
         ? (Math.max(0, item.y - 70) * image.clientWidth) / 640
         : 0,
     )
+
+    const blob = await encodePng(image)
+
+    if (!signal.aborted) {
+      png.value = blob
+    }
   } catch {
     if (!signal.aborted) {
+      size.value = ''
       message.value = i18n.t('postCard.failed')
     }
   } finally {
@@ -697,7 +699,7 @@ onBeforeUnmount(() => {
             </div>
             <figure ref="figureRef">
               <canvas
-                v-show="png"
+                v-show="size"
                 ref="canvasRef"
                 :aria-label="i18n.t('postCard.preview')"
               />
@@ -706,7 +708,7 @@ onBeforeUnmount(() => {
               <Button
                 @click="current--"
                 v-if="hasMultiplePages"
-                :disabled="current === 0"
+                :disabled="isLoading || current === 0"
                 id="prev"
                 variant="outline"
                 size="sm"
@@ -714,7 +716,7 @@ onBeforeUnmount(() => {
               ><span aria-live="polite">{{ pageLabel }}</span><Button
                 @click="current++"
                 v-if="hasMultiplePages"
-                :disabled="current >= count - 1"
+                :disabled="isLoading || current >= count - 1"
                 id="next"
                 variant="outline"
                 size="sm"
