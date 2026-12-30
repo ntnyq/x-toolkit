@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { changeHistory, requestHistory } from '~/features/browsing-history'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import type { DownloadStatus } from '../types'
 
 /**
@@ -51,7 +52,7 @@ async function checkLink(open: boolean) {
 
   try {
     const links = await requestHistory(
-      { type: 'visits-links' },
+      { type: HISTORY_MESSAGES.links },
       v.array(v.object({ id: v.number(), startedAt: v.number() })),
     )
 
@@ -70,7 +71,7 @@ async function checkLink(open: boolean) {
 async function openHistory() {
   try {
     await changeHistory({
-      type: 'visits-open',
+      type: HISTORY_MESSAGES.open,
       downloadId: props.item.id,
       startedAt: props.item.startedAt,
     })

@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { readAuthor, readField } from '~/utils/video/entities'
 
@@ -22,7 +23,7 @@ export type PostAuthor = v.InferOutput<typeof PostAuthorSchema>
  */
 export const PostAuthorsSchema = v.strictObject({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-  type: v.literal('post-authors'),
+  type: v.literal(CAPTURE_MESSAGES.postAuthors),
   items: v.pipe(v.array(PostAuthorSchema), v.maxLength(100)),
 })
 

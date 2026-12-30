@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import {
   ArchiveMediaRecordSchema,
   ArchiveTaskSchema,
@@ -122,7 +123,11 @@ export async function exportTask(
 
   // Both export loops advance by the 50 records returned per repository page.
   for (let offset = 0; ; offset += 50) {
-    const page = await sendArchiveRequest({ type: 'archive-page', id, offset })
+    const page = await sendArchiveRequest({
+      type: ARCHIVE_MESSAGES.page,
+      id,
+      offset,
+    })
 
     for (const item of page.items ?? []) {
       const row = formatCsvRow([
@@ -177,7 +182,7 @@ export async function exportTask(
 
   for (let offset = 0; ; offset += 50) {
     const page = await sendArchiveRequest({
-      type: 'archive-page',
+      type: ARCHIVE_MESSAGES.page,
       id,
       offset,
       posts: true,

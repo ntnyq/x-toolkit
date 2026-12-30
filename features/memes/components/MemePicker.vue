@@ -16,7 +16,8 @@ import {
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { usePageTheme } from '~/entrypoints/content/usePageTheme'
-import { MEME_MESSAGES, PAGE_SIZE } from '../constants'
+import { MAX_SEARCH_QUERY_LENGTH, PAGE_SIZE } from '../constants/limits'
+import { MEME_MESSAGES } from '../constants/messages'
 import { PickerPageSchema } from '../messages'
 import {
   attach,
@@ -549,7 +550,7 @@ onBeforeUnmount(() => {
       ref="searchRef"
       :placeholder="i18n.t('memes.search')"
       :aria-label="i18n.t('memes.search')"
-      maxlength="100"
+      :maxlength="MAX_SEARCH_QUERY_LENGTH"
     />
     <div class="my-2 flex items-center gap-1">
       <Select

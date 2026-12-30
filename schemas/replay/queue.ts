@@ -9,6 +9,7 @@ import {
 } from '~/schemas/preference/download'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { BroadcastReplaySchema } from './broadcast'
+import { REPLAY_MESSAGES } from './messageTypes'
 import { HlsVideoIdentitySchema, HlsVideoSchema } from './video'
 
 /**
@@ -24,7 +25,7 @@ export const HlsRenditionSchema = v.strictObject({
  * Ask the background to inspect the playlist for a captured post video.
  */
 export const HlsChoicesRequestSchema = v.strictObject({
-  type: v.literal('get-hls-choices'),
+  type: v.literal(REPLAY_MESSAGES.getHlsChoices),
   ...HlsVideoIdentitySchema.entries,
 })
 
@@ -55,9 +56,9 @@ export const HlsJobSchema = v.object({
  * the queue ID from the sender's URL.
  */
 export const HlsTaskMessageSchema = v.variant('type', [
-  v.strictObject({ type: v.literal('claim-hls-job') }),
+  v.strictObject({ type: v.literal(REPLAY_MESSAGES.claimHlsJob) }),
   v.strictObject({
-    type: v.literal('update-hls-job'),
+    type: v.literal(REPLAY_MESSAGES.updateHlsJob),
     update: TaskUpdateSchema,
   }),
 ])

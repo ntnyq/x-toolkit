@@ -1,6 +1,9 @@
 import { generateChromeMessages, parseMessagesText } from '@wxt-dev/i18n/build'
 import { pinyin } from 'pinyin-pro'
-import { COMMAND_LABELS } from '../features/command-palette/constants/catalog.ts'
+import {
+  COMMAND_ALIASES,
+  COMMAND_LABELS,
+} from '../features/command-palette/constants/catalog.ts'
 import { PREFERENCE_SECTIONS } from '../features/preferences/constants/sections.ts'
 
 /**
@@ -26,7 +29,7 @@ export function localeCatalog() {
 
       const messages = generateChromeMessages(parseMessagesText(source, 'YAML'))
 
-      // Only ship syllables for searchable labels. Keep the dictionary in Node.
+      // Only ship syllables for searchable labels and Chinese aliases. Keep the dictionary in Node.
       if (isCommandIndex) {
         // Use the same labels as the registry, including complete settings names.
         const readLabel = (key: string) => {
@@ -46,6 +49,12 @@ export function localeCatalog() {
 
           labels.add(label)
           labels.add(label + suffix)
+        }
+
+        for (const alias of Object.values(COMMAND_ALIASES).flat()) {
+          if (/\p{Script=Han}/u.test(alias)) {
+            labels.add(alias)
+          }
         }
 
         const index = Object.fromEntries(

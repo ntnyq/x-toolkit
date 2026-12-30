@@ -9,9 +9,21 @@ import type { CommandContext } from '../types'
  */
 export function usePaletteDownloads(getContext: () => CommandContext) {
   const initialUrl = location.href
-  const context = computed(getContext)
+  // A preloaded runner can receive several shortcuts without a route change.
+  // Re-read non-reactive targets such as keyboard focus on every invocation.
+  const contextSource = shallowRef(getContext)
+  const context = computed(() => contextSource.value())
+
+  /**
+   * Invalidate the previous target before resolving download candidates.
+   */
+  function refreshContext() {
+    triggerRef(contextSource)
+  }
+
   const { preferences, isReady } = useDownloadPreferences()
   const {
+    message: downloadMessage,
     submitQuickDownload,
     quickRequests,
     duplicateRequests,
@@ -53,6 +65,8 @@ export function usePaletteDownloads(getContext: () => CommandContext) {
   }
 
   return {
+    downloadMessage,
+    refreshContext,
     initialUrl,
     context,
     withDownload,

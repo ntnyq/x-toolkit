@@ -2,6 +2,7 @@ import { useEventListener } from '@vueuse/core'
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { AccountsSchema } from '~/schemas/browsing-history/messages'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { isPostId } from '~/utils/video/identity'
 import { requestHistory } from '../utils/client'
 
@@ -51,7 +52,7 @@ export function useHistoryAccounts(options: UseHistoryAccountsOptions = {}) {
 
     try {
       const list = await requestHistory(
-        { type: 'visits-accounts' },
+        { type: HISTORY_MESSAGES.accounts },
         AccountsSchema,
       )
 
@@ -97,7 +98,7 @@ export function useHistoryAccounts(options: UseHistoryAccountsOptions = {}) {
       sender.id !== browser.runtime.id
       || !v.is(
         v.object({
-          type: v.literal('visits-changed'),
+          type: v.literal(HISTORY_MESSAGES.changed),
           change: v.picklist(['scope', 'visit']),
           viewerId: v.string(),
         }),

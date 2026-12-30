@@ -51,10 +51,11 @@ watchEffect(async cleanup => {
   cleanup(() => {
     isStale = true
   })
-  const full = props.full && ((props.gifFrames ?? 0) <= 1 || isPlaying.value)
+  const shouldLoadOriginal =
+    props.full && ((props.gifFrames ?? 0) <= 1 || isPlaying.value)
   const blob = await readImage(
     props.hash,
-    full ? 'originals' : 'thumbnails',
+    shouldLoadOriginal ? 'originals' : 'thumbnails',
   ).catch(() => undefined)
 
   if (!isStale) {

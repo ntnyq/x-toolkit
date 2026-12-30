@@ -7,6 +7,7 @@ import {
 } from '~/features/visibility/constants/checks'
 import { mergeSignals } from '~/features/visibility/utils/profile'
 import { Binding, CapturedProfile } from '~/schemas/archive/messages'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
@@ -59,7 +60,7 @@ export function observeProfile(ctx: ContentScriptContext) {
           }
 
           const response: unknown = await browser.runtime.sendMessage({
-            type: 'archive-capture-posts',
+            type: ARCHIVE_MESSAGES.capturePosts,
             id: owner.id,
             run: owner.run,
             posts: batch,
@@ -86,7 +87,7 @@ export function observeProfile(ctx: ContentScriptContext) {
 
       binding = undefined
       browser.runtime
-        .sendMessage({ type: 'archive-detach', id, run })
+        .sendMessage({ type: ARCHIVE_MESSAGES.detach, id, run })
         .catch(() => undefined)
     }
 

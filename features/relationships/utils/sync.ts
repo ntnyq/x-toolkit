@@ -4,9 +4,11 @@ import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { readViewer } from '~/features/browsing-history/utils/viewer'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { activeLocale } from '~/utils/language'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { ROOTS } from '../constants/renderer'
 import { ACTION_GRACE_MS, MAX_AGE_MS } from '../constants/sync'
 import { createRelationshipFilter } from './filter'
@@ -34,12 +36,12 @@ import type { Relationship } from './model'
 const CaptureSchema = v.variant('type', [
   v.object({
     channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-    type: v.literal('viewer'),
+    type: v.literal(CAPTURE_MESSAGES.viewer),
     viewer: ViewerSchema,
   }),
   v.object({
     channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-    type: v.literal('relationships'),
+    type: v.literal(CAPTURE_MESSAGES.relationships),
     viewerId: v.optional(PostIdSchema),
     items: RelationshipsSchema,
   }),
@@ -386,7 +388,7 @@ export function observeRelationships(
 
       browser.runtime
         .sendMessage({
-          type: 'update-relationships',
+          type: RELATIONSHIP_MESSAGES.updateRelationships,
           viewerId: account,
           items: batch,
         })
@@ -540,7 +542,7 @@ export function observeRelationships(
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'relationships-enabled',
+            type: RELATIONSHIP_MESSAGES.relationshipsEnabled,
             enabled: isEnabled,
           },
           location.origin,
@@ -580,7 +582,7 @@ export function observeRelationships(
 
     const message = result.output
 
-    if (message.type === 'viewer') {
+    if (message.type === CAPTURE_MESSAGES.viewer) {
       if (identity && identity.viewerId !== message.viewer.viewerId) {
         pending.length = 0
         hasSwitched = true

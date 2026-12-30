@@ -1,4 +1,4 @@
-import { MAX_BYTES } from '../constants'
+import { MAX_BYTES, MAX_MEME_NAME_LENGTH } from '../constants/limits'
 import { inspectGif } from './gif'
 import { buildTerms, insertMeme } from './library'
 
@@ -93,7 +93,7 @@ export async function storeImage(file: File, postId?: string) {
     file.name
       .replace(/\.[^.]+$/, '')
       .trim()
-      .slice(0, 100) || hash.slice(0, 8)
+      .slice(0, MAX_MEME_NAME_LENGTH) || hash.slice(0, 8)
   const inserted = await insertMeme({
     original,
     thumbnail,

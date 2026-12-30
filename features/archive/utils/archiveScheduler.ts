@@ -4,11 +4,13 @@ import {
   ArchiveFileRecordSchema,
   RelativePathSchema,
 } from '~/schemas/archive/model'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   DownloadRequestSchema,
   DownloadRequestsSchema,
 } from '~/schemas/download/request'
 import { DownloadBatchResultSchema } from '~/schemas/download/response'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   commitMediaChanges,
   finishDownloads,
@@ -226,7 +228,7 @@ export function createArchiveScheduler(
 
             if (
               record.request.kind === 'animated_gif'
-              && record.request.type === 'file-task'
+              && record.request.type === FILE_JOB_MESSAGES.fileTask
             ) {
               isGif = true
             }
@@ -329,7 +331,7 @@ export function createArchiveScheduler(
           || parsed.output.mediaIndex !== item.index
           || parsed.output.postId !== (item.sourcePostId ?? item.postId)
           || (item.format === 'replay'
-            ? parsed.output.type !== 'download-hls'
+            ? parsed.output.type !== DOWNLOAD_MESSAGES.downloadHls
               || parsed.output.mediaId !== `broadcast-${item.broadcastId}`
             : parsed.output.kind !== item.format)
         ) {

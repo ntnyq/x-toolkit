@@ -2,6 +2,7 @@
 import { FolderArchive } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { TooltipProvider } from '~/components/ui/tooltip'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { sendArchiveRequest } from '../utils/client'
 import ArchiveIcon from './ArchiveIcon.vue'
 
@@ -36,7 +37,7 @@ const label = computed(() =>
  */
 async function open() {
   try {
-    await sendArchiveRequest({ type: 'open-archive' })
+    await sendArchiveRequest({ type: ARCHIVE_MESSAGES.open })
     hasError.value = false
   } catch {
     hasError.value = true

@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { UNFOLLOW_FRAGMENT } from '../constants/sync'
 import { UnfollowEvidenceSchema } from './unfollow'
 import type { ContentScriptContext } from '#imports'
@@ -23,7 +24,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
 
   const UnfollowMessageSchema = v.object({
     channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-    type: v.literal('unfollow-evidence'),
+    type: v.literal(RELATIONSHIP_MESSAGES.unfollowEvidence),
     evidence: UnfollowEvidenceSchema,
   })
   const profiles = new Map<string, string>()

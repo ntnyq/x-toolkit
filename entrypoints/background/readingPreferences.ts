@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { KeywordFilterSchema } from '~/features/browsing/utils/keywords'
 import { ReadingSchema } from '~/features/browsing/utils/model'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { isRecord } from '~/utils/isRecord'
 import { isXUrl } from '~/utils/video/identity'
 import type { Sender } from './historyTabs'
@@ -12,7 +13,7 @@ import type { Sender } from './historyTabs'
  * schema checks both values before the background opens storage.
  */
 const EditSchema = v.strictObject({
-  type: v.literal('save-reading'),
+  type: v.literal(PREFERENCE_MESSAGES.saveReading),
   key: v.keyof(ReadingSchema),
   previous: v.unknown(),
   value: v.unknown(),

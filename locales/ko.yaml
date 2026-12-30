@@ -877,7 +877,13 @@ cleanup:
   views: 조회수
   whole: 전체 숨김
 commandPalette:
+  activeMode: 이미 적용된 모드입니다.
   adStatistics: 광고 통계 보기
+  aliasError: 별칭 개수와 길이를 확인하고 분류 접두사를 피하세요.
+  aliasHint: 쉼표로 구분하여 최대 5개까지 입력하세요. 각 별칭은 32자 이내이며 비워 두고 저장하면 삭제됩니다.
+  aliases: 검색 별칭 편집
+  allCommands: 전체
+  assign: 키 입력
   authorBookmarks: 작성자별 북마크 보기
   authorDownloads: 작성자별 다운로드 기록 보기
   authorHandle: 작성자 사용자 아이디 복사
@@ -885,14 +891,48 @@ commandPalette:
   authorPosts: 이 작성자의 게시물 검색
   authorProfile: 작성자 프로필 링크 복사
   available: 사용 가능한 명령 $1개
+  backupAliases: 검색 별칭
+  backupApply: 교체 확인
+  backupChanged: 다른 탭에서 설정이 변경되었습니다. 다시 가져와 확인하세요.
+  backupConflict: 단축키가 중복되거나 유효하지 않습니다. 수정 후 다시 가져오세요.
+  backupDone: 명령 팔레트 설정을 복원했습니다.
+  backupExport: JSON 내보내기
+  backupHint: 팔레트 사용 여부, 단축키, 고정 순서, 숨긴 명령과 별칭을 저장합니다. 사용 횟수와 최근 기록은 제외합니다.
+  backupImport: JSON 가져오기
+  backupInvalid: 형식 또는 버전이 잘못되었습니다. 이 확장 프로그램에서 내보낸 JSON을 선택하세요.
+  backupOff: 꺼짐
+  backupOn: 켜짐
+  backupOrder: 고정 순서
+  backupPreview: 복원 미리보기
+  backupReassign: 다음 단축키가 다른 명령에 할당됩니다.
+  backupSame: 현재 설정과 같습니다.
+  backupTitle: 설정 백업 및 복원
+  bindings: 명령별 단축키
+  bindingsHint: 오른쪽 입력란에서 키 조합을 누르세요. Backspace로 해제할 수 있습니다. 명령 팔레트가 켜져 있고 명령을 사용할 수 있을 때만 작동합니다.
+  browse: 모든 명령 보기
   card: 공유 카드 만들기
+  categoryAll: 모든 분류
+  categoryAuthor: 작성자
+  categoryMedia: 미디어
+  categoryPage: 페이지
+  categoryPost: 게시물
+  categorySettings: 확장 프로그램 설정
+  categoryTools: 도구
   changes: 팔로우 관계 변화 보기
   clean: 게시물 링크 복사
+  clearBinding: 단축키 해제
+  clearRecent: 최근 사용 지우기
   collectPhoto: 밈으로 저장
+  completed: 완료 · $1
+  confirmRecent: 최근 사용한 명령을 지울까요?
+  confirmUsage: 모든 사용 횟수와 상황별 정렬 데이터를 초기화할까요?
   conflict: 예약된 단축키입니다. 다른 조합을 선택하세요.
+  copied: 클립보드에 복사했습니다
+  copyFailed: 클립보드에 쓸 수 없습니다. 권한을 확인하세요.
   darkMode: 다크 모드로 전환
   download: 현재 게시물의 미디어 다운로드
   downloads: 다운로드 기록 보기
+  editBinding: 단축키 편집
   empty: 일치하는 명령이 없습니다
   enabled: 명령 팔레트 사용
   features: 사용 중인 기능
@@ -900,45 +940,109 @@ commandPalette:
   focusedPost: 포커스된 게시물
   following: 팔로잉 목록 보기
   frequency: 사용 빈도순 정렬
-  frequencyHint: 기기에 명령별 사용 횟수를 저장하고 그룹 내에서 자주 쓰는 명령을 먼저 표시합니다. 검색 시 일치도를 우선합니다. 끄면 집계를 멈추고 기본 순서로 돌아갑니다.
+  frequencyHint: 명령별 사용 횟수를 상황별로 기기에 기록합니다. 그룹 안에서 검색 일치도, 현재 상황의 사용 횟수, 전체 사용 횟수 순으로 정렬합니다. 끄면 집계를 멈추고 기본 순서로 돌아갑니다.
   fx: FXTwitter 링크 복사
+  hidden: 숨김
+  hiddenHint: 숨겨도 지정된 단축키와 고정 위치는 유지됩니다.
   hideAds: 광고 다시 숨기기
+  hideCommand: 패널에서 숨기기
   hideReplies: 필터링된 답글 다시 접기
   hint: Alt와 영문자 또는 Alt + Shift와 영문자나 숫자를 누르세요. Alt와 D, E, F, O 또는 숫자의 조합은 예약되어 있습니다.
+  keepOpen: 연속 실행
+  keptOpen: “$1” 실행 완료. 다음 명령을 선택하세요.
+  keyboardHelp: 위아래 키로 선택하고 Enter로 실행합니다. Shift + F10으로 메뉴를 열고 Esc로 돌아갑니다.
   lightMode: 라이트 모드로 전환
   links: 바로가기
+  locate: 지정된 항목으로 이동
+  manageHidden: 숨긴 명령 관리
   markdown: Markdown 링크 복사
+  markedAll: 모두 읽음으로 표시했습니다
+  markedRead: 읽음으로 표시했습니다
+  markedUnread: 읽지 않음으로 표시했습니다
+  matchKeyword: 키워드
+  matchPinyin: 병음
+  matchSimilar: 유사 검색
+  matches: 전체 $2개 중 $1개 일치
   media: 현재 페이지 미디어 보기
+  needAI: AI를 설정하고 지원되는 게시물을 여세요.
+  needAccount: 사용 가능한 계정으로 로그인하세요.
+  needAds: 광고 숨기기를 켜고 진행 중인 검사를 종료하세요.
+  needAuthor: 프로필을 열거나 작성자를 확인할 수 있는 게시물에 초점을 맞추세요.
+  needCleanup: 화면 정리 규칙을 먼저 설정하세요.
+  needFocus: Tab 키로 타임라인 게시물에 초점을 맞추세요.
+  needHistory: 로그인하고 방문 기록을 켜세요.
+  needMedia: 다운로드 가능한 미디어가 있는 게시물을 여세요.
+  needPhoto: 게시물 사진에 마우스를 올리거나 링크에 초점을 맞추세요.
+  needPlayer: 플레이어 기능을 켜고 동영상에 초점을 맞추세요.
+  needPost: 게시물을 열거나 Tab 키로 초점을 맞추세요.
+  needProfile: 프로필을 여세요.
+  needReader: 읽을 본문이 있는 게시물을 여세요.
+  needReading: 읽음 표시를 켜고 대상 게시물을 불러오세요.
+  needReplies: 필터링된 답글이 없습니다.
+  needReply: AI를 켜고 답글 편집기를 여세요.
+  needText: 복사할 본문이 있는 게시물을 선택하세요.
+  needVideo: 현재 동영상에서 이 작업을 사용할 수 없습니다.
+  noHidden: 숨긴 명령이 없습니다.
+  noMatchHint: 짧은 검색어, 별칭 또는 아래 명령을 사용하세요.
+  noPins: 전체 목록이나 명령 팔레트에서 명령을 고정하세요.
+  noUsage: 사용 빈도순 정렬을 켜면 성공적으로 실행한 명령의 횟수가 표시됩니다.
   notes: 계정 메모 편집
+  occupied: $1 키는 ‘$2’에 지정되어 있습니다.
+  onlyBound: 지정됨
   openAuthor: 작성자 프로필 열기
+  openFailed: 페이지를 열 수 없습니다. 확장 프로그램을 확인하고 다시 시도하세요.
+  orderHint: 왼쪽 핸들을 끌거나 ↑ ↓ 키로 순서를 바꾸세요. 초기화하면 최근 고정한 명령부터 표시됩니다.
   page: 현재 페이지
   pageMode: X 모드 따르기
   pauseCleanup: 화면 정리 일시 중지
   pauseHistory: 방문 기록 저장 일시 중지
+  pin: 고정
+  pinned: 고정됨
   post: 현재 게시물
   postId: 게시물 ID 복사
+  pressKeys: 키 조합을 누르면 저장됩니다. Backspace로 지우고 Esc로 취소하세요.
   read: 읽음으로 표시
   reader: 읽기 모드 열기
+  recent: 최근 사용
+  recentHint: 최근 실행한 서로 다른 명령을 기기에 최대 5개 저장합니다. 비공개 창에서는 최근 사용 내역과 횟수를 기록하지 않습니다.
   record: 실행 단축키
   replyAssistant: AI 답글 도우미 열기
+  reserved: $1 키는 브라우저에서 예약되어 있습니다.
   reset: 초기화
+  resetUsage: 통계 초기화
   restoreReading: 읽은 게시물 표시 설정 복원
   resumeCleanup: 화면 정리 재개
   resumeHistory: 방문 기록 저장 재개
   revealReading: 모든 게시물 일시 표시
   run: 실행
+  running: ‘$1’ 실행 중…
+  saveAliases: 별칭 저장
   search: 명령 검색…
   select: 선택
   settings: 확장 프로그램 설정
   shortcuts: 단축키
+  showCommand: 패널에 표시
   showReplies: 필터링된 답글 표시
+  stale: 대상이 변경되었습니다. 명령을 다시 선택하세요.
+  stateEnabled: 사용 중
+  stateHidden: 숨김
+  statePaused: 일시 중지됨
+  stateRead: 읽음
+  stateUnread: 읽지 않음
+  stateVisible: 표시됨
+  stats: 명령 사용 통계
+  suggestions: 추천 명령
   summary: AI로 대화 요약
   systemMode: 시스템 모드 따르기
   text: 게시물 본문 복사
   title: 명령 팔레트
   translate: AI로 게시물 번역
+  unavailable: 현재 사용 불가
+  unpin: 고정 해제
   unread: 읽지 않음으로 표시
   unsupported: 지원하지 않는 조합입니다. 위 설명에 따라 입력하세요.
+  updateFailed: 변경 사항이 저장되지 않았습니다. 상태를 확인하고 다시 시도하세요.
+  usageTotal: 총 $1회 실행
   vx: VXTwitter 링크 복사
 common:
   bearerToken: X API Bearer 토큰

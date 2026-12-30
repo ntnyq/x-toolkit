@@ -1,3 +1,4 @@
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { sendArchiveRequest } from '../utils/client'
 import type {
   ArchiveMediaRecord,
@@ -156,7 +157,7 @@ export function useArchivePage(options: UseArchivePageOptions) {
         }
 
         const page = await sendArchiveRequest({
-          type: 'archive-page',
+          type: ARCHIVE_MESSAGES.page,
           id: options.task.id,
           offset: start,
           posts: isPostsTab,

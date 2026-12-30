@@ -3,7 +3,8 @@ import { useEventListener } from '@vueuse/core'
 import { computed, onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
-import { MAX_BYTES } from '~/features/memes/constants'
+import { MAX_BYTES } from '~/features/memes/constants/limits'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   BlobSaveCancelledError,
   BlobSaveError,
@@ -17,6 +18,7 @@ import {
   toTaskUpdate,
 } from '../utils/taskQueue'
 import type { DownloadRequest } from '~/features/downloads'
+import type { MemeSaveResult } from '~/features/memes'
 import type { FileJobProgress } from '../types'
 
 /**
@@ -38,14 +40,7 @@ type FileJobItemState =
       /**
        * Local collection status independent of download completion.
        */
-      collection?:
-        | 'busy'
-        | 'added'
-        | 'duplicate'
-        | 'failed'
-        | 'invalid'
-        | 'limit'
-        | 'quota'
+      collection?: MemeSaveResult['status'] | 'busy' | 'failed' | 'quota'
     }
   | { status: 'active'; progress: FileJobProgress }
 
@@ -66,6 +61,11 @@ interface FileJobItem {
    */
   state: FileJobItemState
 }
+
+/**
+ * Maximum combined size of completed GIFs retained for collection in this tab.
+ */
+const MAX_RETAINED_GIF_BYTES = convertToBytes(32, 'MB')
 
 /**
  * Origin access required to fetch the animation's source MP4.
@@ -107,14 +107,14 @@ export function useFileJobRunner() {
       return
     }
 
-    let remaining = convertToBytes(32, 'MB') - gif.size
+    let remainingBytes = MAX_RETAINED_GIF_BYTES - gif.size
 
     for (const { state } of items.value.toReversed()) {
       if (state.status === 'complete' && state.gif) {
-        if (state.gif.size > remaining) {
+        if (state.gif.size > remainingBytes) {
           state.gif = undefined
         } else {
-          remaining -= state.gif.size
+          remainingBytes -= state.gif.size
         }
       }
     }
@@ -401,7 +401,7 @@ export function useFileJobRunner() {
 
     if (job) {
       browser.runtime
-        .sendMessage({ type: 'release-gif-page', pageId })
+        .sendMessage({ type: FILE_JOB_MESSAGES.releaseGifPage, pageId })
         .catch(error => log.warn('Could not release GIF page', error))
     }
   }

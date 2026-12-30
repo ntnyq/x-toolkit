@@ -1,6 +1,7 @@
 import { isArray, isUndefined, keyBy, toArray } from '@ntnyq/utils'
 import { onScopeDispose, readonly, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { localizeDownloadError } from '~/utils/i18n'
 import { submitDownloadRequests } from '../utils/submission'
 import type { Arrayable } from '@ntnyq/utils'
@@ -39,7 +40,7 @@ function getSourceId(request: DownloadRequest, post: MediaPost | undefined) {
     return
   }
 
-  if (request.type === 'download-hls') {
+  if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
     return media.kind === 'video'
       && media.hasHls
       && media.id === request.mediaId
@@ -47,7 +48,7 @@ function getSourceId(request: DownloadRequest, post: MediaPost | undefined) {
       : undefined
   }
 
-  if (request.type === 'download-image') {
+  if (request.type === DOWNLOAD_MESSAGES.downloadImage) {
     const kind = media.kind === 'photo' ? 'photo' : 'poster'
 
     return kind === request.kind && media.imageUrl === request.url

@@ -5,6 +5,7 @@ import {
   OPERATIONS,
 } from '~/features/ad-stats/constants/counters'
 import { STRUCTURE_KEYS } from '~/features/ad-stats/constants/diagnostics'
+import { AD_MESSAGES } from '~/features/ad-stats/constants/messages'
 import { addType } from '~/features/ad-stats/utils/diagnostics'
 import { addField } from '~/features/ad-stats/utils/fields'
 import { AdReportSchema, readAdCounts } from '~/features/ad-stats/utils/model'
@@ -112,7 +113,10 @@ export async function handleAdStats(message: unknown, sender: AdSender) {
     }
   } else if (
     sender.url?.split('#')[0] !== browser.runtime.getURL('/options.html')
-    || !v.is(v.strictObject({ type: v.literal('clear-ad-stats') }), message)
+    || !v.is(
+      v.strictObject({ type: v.literal(AD_MESSAGES.clearAdStats) }),
+      message,
+    )
   ) {
     return false
   }

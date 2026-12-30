@@ -177,19 +177,23 @@ const selectedPreset = computed(
 /**
  * Supported episode widths, including unpadded numbers.
  */
-const paddingOptions = [0, 2, 3, 4] as const
+const PADDING_OPTIONS = [0, 2, 3, 4] as const
 /**
  * Basic filters for episodes and parts.
  */
-const basicRules = ['requireEpisode', 'allowEpisodeRange', 'allowPart'] as const
+const BASIC_RULES = [
+  'requireEpisode',
+  'allowEpisodeRange',
+  'allowPart',
+] as const
 /**
  * Additional post and season constraints.
  */
-const advancedRules = ['requireSeason', 'allowMultipleMedia'] as const
+const ADVANCED_RULES = ['requireSeason', 'allowMultipleMedia'] as const
 /**
  * Optional numeric filters for the model.
  */
-const bounds = [
+const BOUNDS = [
   'minEpisode',
   'maxEpisode',
   'minSeriesLength',
@@ -198,11 +202,11 @@ const bounds = [
 /**
  * Exact title lists edited one series per line.
  */
-const lists = ['includeSeries', 'excludeSeries'] as const
+const LISTS = ['includeSeries', 'excludeSeries'] as const
 /**
  * Fields shown for an accepted title.
  */
-const resultFields = [
+const RESULT_FIELDS = [
   'series',
   'season',
   'episode',
@@ -213,7 +217,7 @@ const resultFields = [
 /**
  * Model decision codes mapped to localized explanations.
  */
-const reasons = {
+const REASONS = {
   'multiple-media': 'multipleMedia',
   'invalid-media-count': 'invalid',
   'post-too-long': 'postTooLong',
@@ -436,7 +440,7 @@ onMounted(async () => {
               /></SelectTrigger>
               <SelectContent
                 ><SelectItem
-                  v-for="n in paddingOptions"
+                  v-for="n in PADDING_OPTIONS"
                   :key="n"
                   :value="n"
                   >{{ n || i18n.t('videoTitle.none') }}</SelectItem
@@ -445,7 +449,7 @@ onMounted(async () => {
             </Select>
           </div>
           <Label
-            v-for="key in basicRules"
+            v-for="key in BASIC_RULES"
             :key
             class="flex items-center gap-2"
             ><Checkbox
@@ -462,7 +466,7 @@ onMounted(async () => {
                 class="size-4 text-muted-foreground group-data-[state=open]:rotate-180" /></CollapsibleTrigger
             ><CollapsibleContent class="space-y-4 pt-3">
               <Label
-                v-for="key in advancedRules"
+                v-for="key in ADVANCED_RULES"
                 :key
                 class="flex items-center gap-2"
                 ><Checkbox
@@ -487,7 +491,7 @@ onMounted(async () => {
               >
               <div class="grid gap-3 sm:grid-cols-2">
                 <Label
-                  v-for="key in bounds"
+                  v-for="key in BOUNDS"
                   :key
                   class="flex items-center justify-between gap-2"
                   >{{ i18n.t(`videoTitle.${key}`) }}
@@ -505,7 +509,7 @@ onMounted(async () => {
               </p>
               <div class="grid gap-3 sm:grid-cols-2">
                 <Label
-                  v-for="key in lists"
+                  v-for="key in LISTS"
                   :key
                   >{{ i18n.t(`videoTitle.${key}`)
                   }}<Textarea
@@ -559,13 +563,13 @@ onMounted(async () => {
                   </p>
                   <p v-if="preview.result.fallback">
                     {{ i18n.t('videoTitle.fallback') }} ·
-                    {{ i18n.t(`videoTitle.${reasons[preview.result.reason]}`) }}
+                    {{ i18n.t(`videoTitle.${REASONS[preview.result.reason]}`) }}
                   </p>
                   <template v-else>
                     <strong>{{ i18n.t('videoTitle.success') }}</strong>
                     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                       <template
-                        v-for="key in resultFields"
+                        v-for="key in RESULT_FIELDS"
                         :key
                         ><dt>{{ i18n.t(`videoTitle.${key}`) }}</dt>
                         <dd>{{ preview.result[key] ?? '—' }}</dd></template

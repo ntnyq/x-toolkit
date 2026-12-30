@@ -28,7 +28,31 @@ Files go to your browser's download folder by default. Enable **Choose a save lo
 
 Press `Alt + K` on X to search the command palette. Change or disable the shortcut in Settings → Keyboard shortcuts. Press Alt with a letter, or Alt + Shift with a letter or digit. Alt + D, E, F, O and Alt + digits are reserved.
 
-The palette shows up to 12 commands by default. Search to see all matches. Post and page actions come first. Quick access fills any remaining slots with history, downloads, bookmarks and settings when available. The footer counts all commands available on this page, including those shown only in search.
+Assign individual commands in Settings → Keyboard shortcuts → Command shortcuts to run them directly on X. Commands start unassigned. Search for a command or select **Assigned**, then focus its field and press a combination. For example, assign `Alt + B` to open the bookmark library. Press Backspace or Delete, or click × to clear it. Reserved keys, the palette trigger and other assignments cannot be reused. Shortcuts skip text fields, IME composition, an open palette and unavailable actions. Disabling the palette also disables command shortcuts while keeping their assignments.
+
+Select a category or type @Authors, >Settings or #Media to narrow results. The palette shows matching keywords, pinyin in Chinese interfaces and spelling suggestions. Add a space before your search terms, as in `@Authors copy`. Select the same category again to remove the filter and keep your terms. When no regular results match, English words and Chinese pinyin queries of 4–48 letters allow one missing, extra or incorrect letter or a swap of adjacent letters. For example, `downlaod` matches `download`.
+
+Select a command and press `F2` or click its keyboard icon. Press a combination to save, Backspace or Delete to clear, or Esc to cancel and return to your search. If the combination is taken, use **Go to binding** to inspect its owner. The original assignment stays in place. In Shortcuts, filter by posts, media, authors, page, tools or settings and search within a category. Pinned commands keep their manual order.
+
+Right-click a command or press `Shift + F10` to pin, hide or edit shortcuts and search aliases. Press Ctrl or Cmd with Enter to keep the palette open after copying, marking posts as read or toggling settings. You can also open the menu with ⋯. Use the arrow keys to move, Enter to select and Esc to return. Enter up to five comma-separated aliases per command, each up to 32 characters. Avoid category prefixes at the start. Both directions of a toggle share aliases. Save an empty field to clear them. The footer identifies commands that can keep the palette open.
+
+In Keyboard shortcuts, export a JSON backup of the command palette and review changes and conflicts before restoring it. The backup includes the palette switch, shortcuts, pin order, hidden commands and aliases. Usage counts and recent history stay unchanged. Fix duplicate or reserved keys before importing. Review any reassignments and select **Confirm replacement**. If another tab edits your settings after the preview, import the file again. Changes from open tabs are saved in sequence. Screen readers can identify the active command and pin changes. High contrast mode outlines the current selection.
+
+Search explains why commands are unavailable. If nothing matches, try a suggestion, browse all available commands or manage hidden commands.
+
+Paired actions such as pause and resume share a pin, usage count and shortcut. If you previously assigned two shortcuts, each keeps its direction. Clear one to use the other for both. The palette shows the running command and blocks duplicate execution. If it fails, follow the guidance and select Retry to check the target again before running the command.
+
+Recent commands is off by default. When enabled, it stores only the last five distinct successful command IDs locally, shared by X accounts in this browser profile. Private windows skip this list. Turning it off stops recording and hides the list. Clear it separately from usage counts.
+
+In Keyboard shortcuts, expand Command usage to view totals or reset both global and context counts. Pins and shortcuts stay intact. Recent commands appear below pins without duplicates or unavailable actions. Search keeps its usual ranking. The palette shows the current and next playback speeds, history recording status and interface cleanup status.
+
+Click the pin at the end of a row or press `Shift + Enter` to pin or unpin a command. Search shows matching and available command counts. Pinned actions identify the target post or account.
+
+In Settings → Shortcuts → Command shortcuts, use the pin and eye icons in All. In Pinned, drag the handle or focus it and press ↑ or ↓. Reset order puts the newest pins first. Hidden commands disappear from the palette, search and counts. Their shortcuts and pin positions are preserved. Use Hidden to show them again.
+
+Pinning or unpinning keeps the same command selected while it remains visible. Moving the pointer out of the panel also preserves the selection. A brief confirmation appears after copying, marking posts as read or changing appearance.
+
+Clear the search to see all available pins, newest first, even if you pin more than 12. Post and page actions fill the list up to 12 rows. Search keeps the original groups and puts pins first within a group when relevance is equal. Quick access fills any remaining slots with history, downloads, bookmarks and settings when available. The footer counts all commands available on this page, including those shown only in search.
 
 Use `Tab` to focus a timeline post or one of its buttons, then press `Alt + K`. Check the handle or post ID in the group heading. You can open the original post or search for “author” to open the author’s profile. The palette skips embedded quotes and never selects a post based on its position on screen.
 
@@ -44,11 +68,13 @@ With read tracking enabled, mark all posts loaded on the current page as read or
 
 Search for “appearance” to use light, dark, system or X colors. By default the extension matches X on the site and the system on standalone pages. This local preference affects only extension surfaces.
 
-Turn on frequency sorting in Keyboard shortcuts to put frequently used commands first within each group. Frequency sorting is off by default. When enabled, the extension stores only command IDs and usage counts locally for ranking, shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
+Enable frequency sorting in Keyboard shortcuts to rank commands within each group by usage in the current context. Overall usage breaks ties. Frequency sorting is off by default. When enabled, the extension stores command IDs, fixed context categories (photo, player, focused post, post detail, profile or other) and usage counts locally for ranking. These counts exclude URLs, usernames and search terms. Counts are shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
 
 Open a profile to check visibility, edit a private note when signed in, or start an archive. Captured media and browsing history appear when available. History requires enabling it for the current account. Search for settings to jump to a section, or open bookmarks, help or the changelog.
 
 Use ↑ and ↓ to select, Enter to run and Esc to close. The shortcut skips text fields and IME composition. Chinese interfaces also accept full or abbreviated pinyin.
+
+Search by alias such as “hotkey” or combine keywords with spaces. On a profile, combine `downloads` with the current @handle to find that author’s downloads. In Chinese, try `账号kjx` or `xianliu` for account visibility.
 
 ## Find a post you've viewed {#browsing-history}
 
@@ -78,6 +104,8 @@ Open **Settings → Appearance → Interface language** to choose English, Simpl
 ![Interface language menu in dark mode](/screenshots/en/language.webp)
 
 Version updates open the bundled changelog in a new tab. You can also open it from **Settings → About → View changelog**. Release notes follow the extension language and are available offline.
+
+If Settings stops loading, select **Reload page** to reopen the current section. If the saved language takes longer to load, Settings briefly uses the browser language.
 
 ## Interface preview
 

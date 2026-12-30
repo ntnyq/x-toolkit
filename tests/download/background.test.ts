@@ -1665,6 +1665,7 @@ test('opens only registered command destinations from the content script', async
 
   for (const section of [
     'shortcuts',
+    'shortcuts/hidden',
     'help',
     'support',
     'changelog',
@@ -1681,6 +1682,7 @@ test('opens only registered command destinations from the content script', async
 
   expect(background.openedUrls).toEqual([
     'chrome-extension://test/options.html#shortcuts',
+    'chrome-extension://test/options.html#shortcuts/hidden',
     'chrome-extension://test/options.html#help',
     'chrome-extension://test/options.html#support',
     'chrome-extension://test/changelog.html',
@@ -1798,4 +1800,36 @@ test('only forwards valid bookmark author filters from trusted top frames', asyn
   expect(openedUrls).toEqual([
     'chrome-extension://test/bookmark-library.html#@Example_1:72',
   ])
+})
+
+test('rejects unauthorized command edits, unknown fields and private usage records', async () => {
+  const { send, browser } = await createBackground()
+  const sender = {
+    id: 'test',
+    frameId: 0,
+    url: 'https://x.com/home',
+    tab: { id: 7 },
+  }
+  const change = { action: 'record', id: 'downloads', scope: 'profile' }
+  const message = { type: 'update-command', change }
+
+  for (const invalid of [
+    { id: 'other' },
+    { frameId: 2 },
+    { url: 'https://example.org' },
+    { tab: { id: 7, incognito: true } },
+  ]) {
+    expect(await send(message, { ...sender, ...invalid })).toBeUndefined()
+  }
+
+  for (const update of [
+    { ...change, scope: 'https://x.com/home' },
+    { ...change, id: 'unknown' },
+    { ...change, extra: 'x' },
+    { action: 'trigger', value: 'Alt+J', previous: 'Alt+K' },
+  ]) {
+    expect(await send({ ...message, change: update }, sender)).toBeUndefined()
+  }
+
+  expect(browser.storage.local.set).not.toHaveBeenCalled()
 })

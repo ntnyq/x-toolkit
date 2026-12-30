@@ -877,7 +877,13 @@ cleanup:
   views: View count
   whole: Entire sidebar
 commandPalette:
+  activeMode: This mode is already active.
   adStatistics: View ad statistics
+  aliasError: Check alias count and length and avoid category prefixes.
+  aliasHint: Separate up to 5 aliases with commas. Each can have up to 32 characters. Save an empty field to clear them.
+  aliases: Edit search aliases
+  allCommands: All
+  assign: Record
   authorBookmarks: Filter bookmarks by author
   authorDownloads: Filter downloads by author
   authorHandle: Copy author handle
@@ -885,14 +891,48 @@ commandPalette:
   authorPosts: Search posts by this author
   authorProfile: Copy author profile link
   available: $1 commands available
+  backupAliases: Search aliases
+  backupApply: Confirm replacement
+  backupChanged: Settings changed in another tab. Import again to review the changes.
+  backupConflict: Conflicting or invalid shortcuts. Correct the file before importing again.
+  backupDone: Command palette settings restored.
+  backupExport: Export JSON
+  backupHint: Includes the palette switch, shortcuts, pin order, hidden commands and aliases. Excludes usage counts and recent commands.
+  backupImport: Import JSON
+  backupInvalid: Invalid backup format or version. Choose a JSON file exported by this extension.
+  backupOff: Off
+  backupOn: On
+  backupOrder: Pin order
+  backupPreview: Restore preview
+  backupReassign: These shortcuts will be reassigned.
+  backupSame: This backup matches your settings.
+  backupTitle: Backup and restore
+  bindings: Command shortcuts
+  bindingsHint: Select a field and press a key combination. Backspace clears it. Shortcuts run only when the command is available and the palette is enabled.
+  browse: Browse all commands
   card: Create share card
+  categoryAll: All categories
+  categoryAuthor: Authors
+  categoryMedia: Media
+  categoryPage: Page
+  categoryPost: Posts
+  categorySettings: Settings
+  categoryTools: Tools
   changes: View relationship changes
   clean: Copy post link
+  clearBinding: Clear shortcut
+  clearRecent: Clear recent
   collectPhoto: Save as meme
+  completed: Done · $1
+  confirmRecent: Clear recent commands?
+  confirmUsage: Reset all usage counts and context rankings?
   conflict: This shortcut is reserved. Choose another combination.
+  copied: Copied to clipboard
+  copyFailed: Clipboard write failed. Check clipboard access.
   darkMode: Switch to dark mode
   download: Download media from this post
   downloads: View download history
+  editBinding: Edit shortcut
   empty: No matching commands
   enabled: Enable command palette
   features: Enabled features
@@ -900,45 +940,109 @@ commandPalette:
   focusedPost: Focused post
   following: View following list
   frequency: Sort by usage frequency
-  frequencyHint: Count command uses locally and show frequent commands first within each group. Search relevance takes priority. Turning this off stops counting and restores the default order.
+  frequencyHint: Count command uses locally by context. Within each group, search relevance comes first, followed by usage in the current context and then overall usage. Turning this off stops counting and restores the default order.
   fx: Copy FXTwitter link
+  hidden: Hidden
+  hiddenHint: Hidden commands keep their shortcuts and pin positions.
   hideAds: Resume hiding ads
+  hideCommand: Hide from palette
   hideReplies: Collapse filtered replies again
   hint: Press Alt with a letter, or Alt + Shift with a letter or digit. Alt + D, E, F, O and Alt + digits are reserved.
+  keepOpen: Keep open
+  keptOpen: Ran “$1”. Choose another command.
+  keyboardHelp: Use Up and Down to select, Enter to run, Shift + F10 for actions and Esc to return.
   lightMode: Switch to light mode
   links: Quick links
+  locate: Go to binding
+  manageHidden: Manage hidden commands
   markdown: Copy Markdown link
+  markedAll: All marked as read
+  markedRead: Marked as read
+  markedUnread: Marked as unread
+  matchKeyword: Keyword
+  matchPinyin: Pinyin
+  matchSimilar: Similar
+  matches: $1 of $2 commands
   media: View page media
+  needAI: Configure AI and open a supported post.
+  needAccount: Sign in with a supported account.
+  needAds: Enable ad hiding and finish any active review.
+  needAuthor: Open a profile or focus a post with an identifiable author.
+  needCleanup: Configure an interface cleanup rule first.
+  needFocus: Focus a timeline post with Tab.
+  needHistory: Sign in and enable browsing history.
+  needMedia: Open a post with downloadable media.
+  needPhoto: Hover over a post photo or focus its link.
+  needPlayer: Enable player enhancements and focus a video.
+  needPost: Open a post or focus one with Tab.
+  needProfile: Open a profile.
+  needReader: Open a post with readable content.
+  needReading: Enable read tracking and load eligible posts.
+  needReplies: No filtered replies on this page.
+  needReply: Open a reply editor with AI enabled.
+  needText: Choose a post with copyable text.
+  needVideo: This video does not support this action yet.
+  noHidden: No hidden commands.
+  noMatchHint: Try a shorter keyword, an alias or a command below.
+  noPins: Pin commands from All or the command palette.
+  noUsage: Enable frequency sorting to count successful commands.
   notes: Edit account note
+  occupied: $1 is assigned to “$2”.
+  onlyBound: Assigned
   openAuthor: Open author profile
+  openFailed: Could not open the destination. Check the extension and try again.
+  orderHint: Drag the handle or use ↑ ↓ to reorder. Reset puts the newest pins first.
   page: Current page
   pageMode: Match X appearance
   pauseCleanup: Pause interface cleanup
   pauseHistory: Pause browsing history recording
+  pin: Pin
+  pinned: Pinned
   post: Current post
   postId: Copy post ID
+  pressKeys: Press a shortcut. Backspace clears it and Esc cancels.
   read: Mark as read
   reader: Open reader mode
+  recent: Recent commands
+  recentHint: Keep the last 5 distinct commands on this device. Private windows skip recent commands and usage counts.
   record: Activation shortcut
   replyAssistant: Open AI reply assistant
+  reserved: $1 is reserved by the browser.
   reset: Reset
+  resetUsage: Reset counts
   restoreReading: Restore read post display rules
   resumeCleanup: Resume interface cleanup
   resumeHistory: Resume browsing history recording
   revealReading: Temporarily show all posts
   run: Run
+  running: Running $1…
+  saveAliases: Save aliases
   search: Search commands…
   select: Select
   settings: Extension settings
   shortcuts: Keyboard shortcuts
+  showCommand: Show in palette
   showReplies: Show filtered replies
+  stale: The target changed. Select the command again.
+  stateEnabled: Enabled
+  stateHidden: Hidden
+  statePaused: Paused
+  stateRead: Read
+  stateUnread: Unread
+  stateVisible: Shown
+  stats: Command usage
+  suggestions: Try these commands
   summary: Summarize conversation with AI
   systemMode: Use system appearance
   text: Copy post text
   title: Command palette
   translate: Translate post with AI
+  unavailable: Unavailable here
+  unpin: Unpin
   unread: Mark as unread
   unsupported: Unsupported combination. Use one of the formats above.
+  updateFailed: Could not save the change. Check the current state and try again.
+  usageTotal: $1 executions
   vx: Copy VXTwitter link
 common:
   bearerToken: X API Bearer Token

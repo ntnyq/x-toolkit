@@ -53,14 +53,27 @@ import {
 } from '~/features/ad-stats/constants/counters'
 import { sendArchiveRequest } from '~/features/archive/utils/client'
 import { changeHistory } from '~/features/browsing-history/utils/client'
-import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
+import { NOTE_MESSAGES } from '~/features/notes/constants'
+import {
+  PREFERENCE_SECTIONS,
+  PREFERENCE_SUBPATHS,
+} from '~/features/preferences/constants/sections'
 import { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { AuthorSchema } from '~/schemas/shared/identity'
 import { activeLocale } from '~/utils/language'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
-import { COMMAND_LABELS } from '../constants/catalog'
+import { COMMAND_ALIASES, COMMAND_LABELS } from '../constants/catalog'
+import { SEARCH_RANK } from '../constants/search'
 import { openPage, openTool } from './actions'
-import { findMatch, normalizeQuery } from './search'
+import { getCommandCategory } from './bindings'
+import { getCategorySearch, getSuggestions, getUnavailable } from './discovery'
+import { getCommandScope, getRecentCommands } from './frequency'
+import { findCommandMatch, getCommandIndex, normalizeQuery } from './search'
+import { getCommandKey, getPartner } from './toggles'
 import type { CommandContext } from '../types'
 
 /**
@@ -92,18 +105,18 @@ interface Command {
    */
   count?: number
   /**
+   * Context lost when a pinned command moves out of its original group.
+   */
+  target?: string
+  /**
+   * Localized state before the command is run.
+   */
+  status?: string
+  /**
    * Run the existing page or background action.
    */
   run: (event: Event) => unknown
 }
-
-/**
- * Generated at build time from the same translations used for display.
- */
-const indexes = import.meta.glob<Record<string, string[]>>(
-  '../../../locales/zh_*.yaml',
-  { eager: true, import: 'default', query: '?command-pinyin' },
-)
 
 /**
  * Build post actions separately so search never promotes links above the target.
@@ -177,7 +190,7 @@ function getPostCommands(context: CommandContext) {
   items.push({
     id: 'card',
     label: i18n.t(COMMAND_LABELS.card),
-    keywords: ['card', 'screenshot', '截图', '截圖'],
+    keywords: ['card', 'screenshot'],
     icon: Camera,
     run: post.card,
   })
@@ -219,6 +232,9 @@ function getPostCommands(context: CommandContext) {
       id,
       label: i18n.t(COMMAND_LABELS[id]),
       keywords: [id],
+      status: i18n.t(
+        post.isRead ? 'commandPalette.stateRead' : 'commandPalette.stateUnread',
+      ),
       icon: post.isRead ? Undo : Check,
       run: post.toggleRead,
     })
@@ -257,7 +273,10 @@ function getPageCommands(context: CommandContext) {
           id,
           label:
             i18n.t(COMMAND_LABELS[id])
-            + (id === 'rate' ? ` → ${player.rate}×` : ''),
+            + (id === 'rate'
+              ? `${player.currentRate ? ` ${player.currentRate}×` : ''} → ${player.rate}×`
+              : ''),
+          target: player.postId ? `#${player.postId}` : undefined,
           keywords: [...terms, id, alias, i18n.t(COMMAND_LABELS[id])],
           icon,
           run,
@@ -290,7 +309,7 @@ function getPageCommands(context: CommandContext) {
     items.push({
       id: 'visibility',
       label: i18n.t(COMMAND_LABELS.visibility),
-      keywords: ['visibility', 'shadowban', '限流'],
+      keywords: ['visibility'],
       icon: ScanEye,
       run: () => openTool(VISIBILITY_MESSAGES.open),
     })
@@ -301,16 +320,21 @@ function getPageCommands(context: CommandContext) {
         label: i18n.t(COMMAND_LABELS.note),
         keywords: ['note', 'memo'],
         icon: NotebookPen,
-        run: () => openPage({ type: 'open-profile-note', author: profile }),
+        run() {
+          return openPage({
+            type: NOTE_MESSAGES.openProfileNote,
+            author: profile,
+          })
+        },
       })
     }
 
     items.push({
       id: 'archive',
       label: i18n.t(COMMAND_LABELS.archive),
-      keywords: ['archive', '账号媒体归档', '帳號媒體封存'],
+      keywords: ['archive'],
       icon: FolderArchive,
-      run: () => sendArchiveRequest({ type: 'open-archive' }),
+      run: () => sendArchiveRequest({ type: ARCHIVE_MESSAGES.open }),
     })
   }
 
@@ -334,7 +358,7 @@ function getPageCommands(context: CommandContext) {
       {
         id: 'markAll',
         label: i18n.t(COMMAND_LABELS.markAll),
-        keywords: ['mark all read', '全部已读', '全部已讀'],
+        keywords: ['mark all read'],
         icon: ListCheck,
         count: reading.count,
         run: reading.mark,
@@ -342,9 +366,7 @@ function getPageCommands(context: CommandContext) {
       {
         id,
         label: i18n.t(COMMAND_LABELS[id]),
-        keywords: reading.revealed
-          ? ['restore', '恢复折叠', '恢復摺疊']
-          : ['reveal', 'show all'],
+        keywords: reading.revealed ? ['restore'] : ['reveal', 'show all'],
         icon: reading.revealed ? EyeOff : Eye,
         run: reading.toggle,
       },
@@ -361,6 +383,11 @@ function getPageCommands(context: CommandContext) {
       label: i18n.t(COMMAND_LABELS[id]),
       keywords: ['replies'],
       count: replies.count,
+      status: i18n.t(
+        replies.revealed
+          ? 'commandPalette.stateVisible'
+          : 'commandPalette.stateHidden',
+      ),
       icon: replies.revealed ? EyeOff : Eye,
       run: replies.toggle,
     })
@@ -454,7 +481,7 @@ function getAuthorCommands(context: CommandContext, author: string): Command[] {
        */
       run() {
         return changeHistory({
-          type: 'visits-author',
+          type: HISTORY_MESSAGES.author,
           viewerId: historyViewer,
           author,
         })
@@ -480,12 +507,36 @@ function getAuthorCommands(context: CommandContext, author: string): Command[] {
        * Keep the author filter separate from the account owning the bookmarks.
        */
       run() {
-        return openTool('open-bookmarks', { author, viewerId: bookmarkViewer })
+        return openTool(BOOKMARK_MESSAGES.openBookmarks, {
+          author,
+          viewerId: bookmarkViewer,
+        })
       },
     })
   }
 
   return items
+}
+
+/**
+ * Keep a pinned support shortcut distinct from the general About destination.
+ * @param keywords - Localized aliases recognized by the search input.
+ * @returns A direct link to the support section of About.
+ */
+function getSupportCommand(keywords: string[] = []): Command {
+  return {
+    id: 'settings-support',
+    label: `${i18n.t('sponsor.title')} · ${i18n.t('about.title')}`,
+    keywords,
+    isSettings: true,
+    icon: Settings,
+    run() {
+      return openPage({
+        type: PREFERENCE_MESSAGES.openSettings,
+        section: 'support',
+      })
+    },
+  }
 }
 
 /**
@@ -503,7 +554,7 @@ function getLinks(query: string, following: boolean) {
       label: i18n.t(COMMAND_LABELS.bookmarks),
       keywords: ['bookmarks'],
       icon: Bookmark,
-      run: () => openTool('open-bookmarks'),
+      run: () => openTool(BOOKMARK_MESSAGES.openBookmarks),
     })
   }
 
@@ -513,7 +564,7 @@ function getLinks(query: string, following: boolean) {
       label: i18n.t(COMMAND_LABELS.settings),
       keywords: ['settings', 'options'],
       icon: Settings,
-      run: () => openPage({ type: 'open-settings' }),
+      run: () => openPage({ type: PREFERENCE_MESSAGES.openSettings }),
     },
     {
       id: 'shortcuts',
@@ -526,21 +577,36 @@ function getLinks(query: string, following: boolean) {
       ],
       isSettings: true,
       icon: Keyboard,
-      run: () => openPage({ type: 'open-settings', section: 'shortcuts' }),
+      run() {
+        return openPage({
+          type: PREFERENCE_MESSAGES.openSettings,
+          section: 'shortcuts',
+        })
+      },
     },
     {
       id: 'changelog',
       label: i18n.t(COMMAND_LABELS.changelog),
       keywords: ['changelog', 'updates'],
       icon: ScrollText,
-      run: () => openPage({ type: 'open-settings', section: 'changelog' }),
+      run() {
+        return openPage({
+          type: PREFERENCE_MESSAGES.openSettings,
+          section: 'changelog',
+        })
+      },
     },
     {
       id: 'help',
       label: i18n.t(COMMAND_LABELS.help),
       keywords: ['help', 'guide'],
       icon: BookOpen,
-      run: () => openPage({ type: 'open-settings', section: 'help' }),
+      run() {
+        return openPage({
+          type: PREFERENCE_MESSAGES.openSettings,
+          section: 'help',
+        })
+      },
     },
   )
 
@@ -561,7 +627,10 @@ function getLinks(query: string, following: boolean) {
         ],
         icon: Users,
         run() {
-          return openPage({ type: 'open-settings', section: 'relationships' })
+          return openPage({
+            type: PREFERENCE_MESSAGES.openSettings,
+            section: 'relationships',
+          })
         },
       },
       {
@@ -575,8 +644,8 @@ function getLinks(query: string, following: boolean) {
         icon: UserRoundCheck,
         run() {
           return openPage({
-            type: 'open-settings',
-            section: 'relationships/activity',
+            type: PREFERENCE_MESSAGES.openSettings,
+            section: PREFERENCE_SUBPATHS.relationshipActivity,
           })
         },
       },
@@ -584,23 +653,13 @@ function getLinks(query: string, following: boolean) {
   }
 
   for (const [id, icon, url, terms] of [
-    [
-      'website',
-      Globe,
-      getSiteUrl(activeLocale.value),
-      ['homepage', '官网', '官網'],
-    ],
-    [
-      'repository',
-      CodeXml,
-      REPOSITORY_URL,
-      ['github', 'source', '源码', '原始碼'],
-    ],
+    ['website', Globe, getSiteUrl(activeLocale.value), ['homepage']],
+    ['repository', CodeXml, REPOSITORY_URL, ['github', 'source']],
     [
       'feedback',
       MessageSquareWarning,
       `${REPOSITORY_URL}/issues/new`,
-      ['issue', 'bug', '反馈', '回報'],
+      ['issue', 'bug'],
     ],
   ] as const) {
     items.push({
@@ -611,8 +670,6 @@ function getLinks(query: string, following: boolean) {
         ...terms,
         'project',
         'X Toolkit',
-        '项目',
-        '專案',
         'プロジェクト',
         '프로젝트',
       ],
@@ -658,21 +715,19 @@ function getLinks(query: string, following: boolean) {
       id === 'about'
       && supportTerms.some(term => normalizeQuery(term).startsWith(query))
 
+    if (support) {
+      items.push(getSupportCommand(supportTerms))
+      continue
+    }
+
     items.push({
       id: `settings-${id}`,
-      label: support
-        ? `${i18n.t('sponsor.title')} · ${i18n.t(label)}`
-        : i18n.t(label),
-      keywords: support
-        ? supportTerms
-        : [id, 'settings', `${id.replaceAll('-', ' ')} settings`],
+      label: i18n.t(label),
+      keywords: [id, 'settings', `${id.replaceAll('-', ' ')} settings`],
       isSettings: true,
       icon: Settings,
       run() {
-        return openPage({
-          type: 'open-settings',
-          section: support ? 'support' : id,
-        })
+        return openPage({ type: PREFERENCE_MESSAGES.openSettings, section: id })
       },
     })
   }
@@ -686,28 +741,19 @@ function getLinks(query: string, following: boolean) {
 const DEFAULT_COMMAND_LIMIT = 12
 
 /**
- * Search within each group without promoting a static link over a page action.
- * @param context - Current page state.
- * @param input - Raw filter text.
- * @param usage - Local command counts when frequency sorting is enabled.
- * @returns Visible groups and the number of available commands before filtering.
+ * Resolve the entire command registry before applying search or display limits.
+ * @param context - Verified targets and account state at invocation.
+ * @param query - Normalized search text for the support destination.
+ * @returns All actions available on this page, grouped by target.
  */
-export function getCommandPalette(
-  context: CommandContext,
-  input: string,
-  usage: Record<string, number> = {},
-) {
-  const query = normalizeQuery(input)
+function getCommandGroups(context: CommandContext, query: string) {
   const author = getCommandAuthor(context)
-  const index =
-    indexes[`../../../locales/${activeLocale.value.replace('-', '_')}.yaml`]
-  const settings = i18n.t(COMMAND_LABELS.settingsSuffix)
   const history: Command = {
     id: 'history',
     label: i18n.t(COMMAND_LABELS.history),
     keywords: ['history'],
     icon: History,
-    run: () => changeHistory({ type: 'visits-open' }),
+    run: () => changeHistory({ type: HISTORY_MESSAGES.open }),
   }
 
   const features: Command[] = context.hasHistory ? [history] : []
@@ -720,10 +766,13 @@ export function getCommandPalette(
       id,
       label: i18n.t(COMMAND_LABELS[id]),
       keywords: ['history', id],
+      status: i18n.t(
+        historyPaused ? 'commandPalette.statePaused' : 'browsingHistory.active',
+      ),
       icon: historyPaused ? Play : Pause,
       run() {
         return changeHistory({
-          type: 'visits-pause',
+          type: HISTORY_MESSAGES.pause,
           viewerId: historyViewer,
           paused: !historyPaused,
         })
@@ -738,6 +787,11 @@ export function getCommandPalette(
       id,
       label: i18n.t(COMMAND_LABELS[id]),
       keywords: ['cleanup', id],
+      status: i18n.t(
+        cleanup.enabled
+          ? 'commandPalette.stateEnabled'
+          : 'commandPalette.statePaused',
+      ),
       icon: cleanup.enabled ? Pause : Play,
       run: cleanup.toggle,
     })
@@ -753,6 +807,11 @@ export function getCommandPalette(
         id,
         label: i18n.t(COMMAND_LABELS[id]),
         keywords: ['ads', id],
+        status: i18n.t(
+          ads.reviewing
+            ? 'commandPalette.stateVisible'
+            : 'commandPalette.stateHidden',
+        ),
         icon: ads.reviewing ? EyeOff : Eye,
         run() {
           return ads.reviewing
@@ -771,8 +830,8 @@ export function getCommandPalette(
       icon: ChartColumn,
       run() {
         return openPage({
-          type: 'open-settings',
-          section: 'interface-cleanup/statistics',
+          type: PREFERENCE_MESSAGES.openSettings,
+          section: PREFERENCE_SUBPATHS.cleanupStatistics,
         })
       },
     })
@@ -825,18 +884,144 @@ export function getCommandPalette(
   const post = getPostCommands(context)
   const page = getPageCommands(context)
   const authors = author ? getAuthorCommands(context, author) : []
+
+  return {
+    author,
+    post,
+    authors,
+    page,
+    features,
+    links,
+  }
+}
+
+/**
+ * Limit continuous execution to actions that leave the original page in place.
+ * @param id - Live command identifier, including either direction of a toggle.
+ * @returns Whether the palette can retain focus after a successful action.
+ */
+export function canKeepOpen(id: string) {
+  return [
+    'clean',
+    'markdown',
+    'fx',
+    'vx',
+    'postId',
+    'text',
+    'authorHandle',
+    'authorProfile',
+    'read',
+    'markAll',
+    'lightMode',
+    'darkMode',
+    'systemMode',
+    'pageMode',
+    'pauseHistory',
+    'pauseCleanup',
+    'showAds',
+    'showReplies',
+    'revealReading',
+  ].includes(getCommandKey(id))
+}
+
+/**
+ * Look up a direct shortcut independently of pins, usage and the default limit.
+ * @param context - Current page state captured on the trusted keydown.
+ * @param id - Validated executable identifier.
+ * @param bindings - Existing paired assignments retain their original directions.
+ * @returns The action when its target is still available.
+ */
+export function findBoundCommand(
+  context: CommandContext,
+  id: string,
+  bindings: Record<string, string> = {},
+) {
+  if (id === 'settings-support') {
+    return getSupportCommand()
+  }
+
+  const { post, authors, page, features, links } = getCommandGroups(context, '')
+
+  const partner = getPartner(id)
+
+  return [...post, ...authors, ...page, ...features, ...links].find(
+    item =>
+      item.id === id
+      || (item.id === partner && (!bindings[id] || !bindings[partner])),
+  )
+}
+
+/**
+ * Search within each group without promoting a static link over a page action.
+ * @param context - Current page state.
+ * @param input - Raw filter text.
+ * @param usage - Local command counts when frequency sorting is enabled.
+ * @param pinnedIds - Saved display order, including temporarily unavailable commands.
+ * @param hiddenIds - Commands excluded from browsing, searching and counts.
+ * @param recentIds - Recent successful commands, newest first.
+ * @param browse - Include every available action without the default limit.
+ * @param aliases - Local search names keyed by shared command ID.
+ * @returns Visible groups and the number of available commands before filtering.
+ */
+export function getCommandPalette(
+  context: CommandContext,
+  input: string,
+  usage: Record<string, number> = {},
+  pinnedIds: readonly string[] = [],
+  hiddenIds: readonly string[] = [],
+  recentIds: readonly string[] = [],
+  browse = false,
+  aliases: Record<string, string[]> = {},
+) {
+  const scope = getCommandScope(context)
+  const { categories, category, terms, token } = getCategorySearch(input)
+  const query = normalizeQuery(terms)
+  const tokens = terms.trim().split(/\s+/).map(normalizeQuery)
+  const { author, ...sections } = getCommandGroups(context, query)
+  const hidden = new Set(hiddenIds.map(getCommandKey))
+  const visible = (item: Command) => !hidden.has(getCommandKey(item.id))
+  const post = sections.post.filter(visible)
+  const authors = sections.authors.filter(visible)
+  const page = sections.page.filter(visible)
+  const features = sections.features.filter(visible)
+  const links = sections.links.filter(visible)
+
+  // Support normally replaces About only for built-in support terms.
+  if (
+    query
+    && aliases['settings-support']?.some(name =>
+      normalizeQuery(name).includes(query),
+    )
+    && !hidden.has('settings-support')
+    && !links.some(item => item.id === 'settings-support')
+  ) {
+    links.push(getSupportCommand())
+  }
+
+  const index = getCommandIndex(activeLocale.value)
+  const settings = i18n.t(COMMAND_LABELS.settingsSuffix)
   const total =
     post.length + authors.length + page.length + features.length + links.length
+  const postTarget = context.post
+    ? [
+        i18n.t(
+          context.post.focused
+            ? 'commandPalette.focusedPost'
+            : 'commandPalette.post',
+        ),
+        author ? `@${author}` : extractPostIdFromUrl(context.post.links.clean),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : undefined
+  const pinned = new Set(pinnedIds.map(getCommandKey))
+  const recent = getRecentCommands(recentIds).filter(id => !pinned.has(id))
+  const all = [...post, ...authors, ...page, ...features, ...links]
+  const shouldShowAll = !!query || !!category || browse
   const groups = [
     {
-      heading: context.post?.focused
-        ? `${i18n.t('commandPalette.focusedPost')} · ${
-            author
-              ? `@${author}`
-              : extractPostIdFromUrl(context.post.links.clean)
-          }`
-        : i18n.t('commandPalette.post'),
-      items: query
+      heading: postTarget ?? i18n.t('commandPalette.post'),
+      items: shouldShowAll
         ? post
         : post.filter(
             item => !['markdown', 'fx', 'vx', 'postId'].includes(item.id),
@@ -844,7 +1029,7 @@ export function getCommandPalette(
     },
     {
       heading: `@${author}`,
-      items: query ? authors : [],
+      items: shouldShowAll ? authors : [],
     },
     {
       heading:
@@ -854,11 +1039,11 @@ export function getCommandPalette(
     },
     {
       heading: i18n.t('commandPalette.features'),
-      items: query ? features : [],
+      items: shouldShowAll ? features : [],
     },
     {
       heading: i18n.t('commandPalette.links'),
-      items: query
+      items: shouldShowAll
         ? links
         : [...features, ...links].filter(item =>
             ['history', 'downloads', 'bookmarks', 'settings'].includes(item.id),
@@ -868,33 +1053,165 @@ export function getCommandPalette(
     heading,
     items: items
       .flatMap(item => {
-        // Preserve exact label matches before trying the qualified settings name.
-        const name = item.label + settings
-        const match =
-          findMatch(item.label, query, item.keywords, index?.[item.label])
-          ?? (item.isSettings
-            ? findMatch(name, query, [], index?.[name])
-            : undefined)
+        const key = getCommandKey(item.id)
 
-        return match ? [{ ...item, ...match }] : []
+        if (category && getCommandCategory(item.id) !== category) {
+          return []
+        }
+
+        if (!shouldShowAll && (pinned.has(key) || recent.includes(key))) {
+          return []
+        }
+
+        const match = findCommandMatch(
+          item.label,
+          query,
+          tokens,
+          [
+            ...(aliases[key] ?? []),
+            ...item.keywords,
+            ...(COMMAND_ALIASES[item.id] ?? []),
+          ],
+          index,
+          item.isSettings ? settings : '',
+          true,
+        )
+
+        return match ? [{ ...item, ...match, isPinned: pinned.has(key) }] : []
       })
       .sort(
-        (a, b) => a.rank - b.rank || (usage[b.id] ?? 0) - (usage[a.id] ?? 0),
+        // Global totals also cover installations without per-category counts.
+        (a, b) =>
+          a.rank - b.rank
+          || Number(b.isPinned) - Number(a.isPinned)
+          || (usage[`${scope}:${getCommandKey(b.id)}`] ?? 0)
+            - (usage[`${scope}:${getCommandKey(a.id)}`] ?? 0)
+          || (usage[getCommandKey(b.id)] ?? 0)
+            - (usage[getCommandKey(a.id)] ?? 0),
       ),
   }))
 
-  // Limit only after ranking, so frequency can promote an item across the cutoff.
-  if (!query) {
-    let remaining = DEFAULT_COMMAND_LIMIT
+  if (!shouldShowAll) {
+    // Only resolve stored identifiers against current, verified actions. A pin
+    // may surface a search-only command but cannot make an absent target valid.
+    const available = new Map(all.map(item => [getCommandKey(item.id), item]))
+
+    if (
+      (pinned.has('settings-support') || recent.includes('settings-support'))
+      && !hidden.has('settings-support')
+    ) {
+      available.set('settings-support', getSupportCommand())
+    }
+
+    const resolve = (id: string) => {
+      const item = available.get(id)
+
+      if (!item) {
+        return []
+      }
+
+      // A focused post can belong to someone other than the profile owner.
+      let target = item.target
+
+      if (post.includes(item)) {
+        target = postTarget
+      } else if (authors.includes(item)) {
+        target = `@${author}`
+      } else if (
+        ['visibility', 'note', 'archive'].includes(id)
+        && context.profile
+      ) {
+        target = `@${context.profile}`
+      } else if (page.includes(item) && !target) {
+        target = i18n.t('commandPalette.page')
+      }
+
+      return [
+        {
+          ...item,
+          target,
+          rank: SEARCH_RANK.exact,
+          hint: undefined,
+          start: 0,
+          end: 0,
+          isPinned: pinned.has(id),
+        },
+      ]
+    }
+    const items = [...pinned].flatMap(resolve)
+    const recentItems = recent
+      .flatMap(resolve)
+      .slice(0, Math.max(0, DEFAULT_COMMAND_LIMIT - items.length))
+
+    // Fill remaining slots after ranking. Explicit pins are never truncated.
+    let remaining = Math.max(
+      0,
+      DEFAULT_COMMAND_LIMIT - items.length - recentItems.length,
+    )
 
     for (const group of groups) {
       group.items = group.items.slice(0, remaining)
       remaining -= group.items.length
     }
+
+    groups.unshift(
+      { heading: i18n.t('commandPalette.pinned'), items },
+      { heading: i18n.t('commandPalette.recent'), items: recentItems },
+    )
   }
 
-  return {
-    groups: groups.filter(group => group.items.length),
-    total,
+  const unavailable =
+    query || category
+      ? getUnavailable(
+          context,
+          terms,
+          category,
+          aliases,
+          new Set([...hidden, ...all.map(item => getCommandKey(item.id))]),
+        )
+      : []
+
+  // Never let an approximate result in an earlier group displace a literal hit.
+  const exact =
+    groups.some(group =>
+      group.items.some(item => item.rank < SEARCH_RANK.correction),
+    ) || unavailable.some(item => item.rank < SEARCH_RANK.correction)
+
+  if (exact) {
+    for (const group of groups) {
+      group.items = group.items.filter(
+        item => item.rank < SEARCH_RANK.correction,
+      )
+    }
   }
+
+  const visibleGroups = groups.filter(group => group.items.length)
+
+  return {
+    categories,
+    token,
+    category,
+    terms,
+    scope,
+    unavailable: exact
+      ? unavailable.filter(item => item.rank < SEARCH_RANK.correction)
+      : unavailable,
+    suggestions:
+      query && !visibleGroups.length && !unavailable.length
+        ? getSuggestions(
+            terms,
+            all
+              .filter(
+                item => !category || getCommandCategory(item.id) === category,
+              )
+              .map(item => item.label),
+          )
+        : [],
+    matched:
+      query || category
+        ? groups.reduce((sum, group) => sum + group.items.length, 0)
+        : undefined,
+    groups: visibleGroups,
+    total,
+  } as const
 }

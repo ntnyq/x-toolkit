@@ -37,11 +37,11 @@ const { t } = i18n
 /**
  * Supported retention periods in calendar days.
  */
-const periods = [7, 30, 90] as const
+const PERIODS_DAYS = [7, 30, 90] as const
 /**
  * Optional collection settings presented before and after consent.
  */
-const fields = [
+const FIELDS = [
   { key: 'excerpts', help: 'excerptHelp' },
   { key: 'playback', help: 'playHelp' },
 ] as const
@@ -51,7 +51,7 @@ const fields = [
  * @param value - Numeric retention period selected for the account.
  */
 function changeDays(value: unknown) {
-  const days = periods.find(item => item === value)
+  const days = PERIODS_DAYS.find(item => item === value)
 
   if (days) {
     emit('change', { days })
@@ -61,7 +61,7 @@ function changeDays(value: unknown) {
 
 <template>
   <Label
-    v-for="field in fields"
+    v-for="field in FIELDS"
     :key="field.key"
     class="flex items-center justify-between gap-4 border-b py-5 text-sm font-medium"
   >
@@ -94,7 +94,7 @@ function changeDays(value: unknown) {
       </SelectTrigger>
       <SelectContent>
         <SelectItem
-          v-for="days in periods"
+          v-for="days in PERIODS_DAYS"
           :key="days"
           :value="days"
         >

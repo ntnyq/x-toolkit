@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { SYNC_FRAGMENT } from '../constants/sync'
 import { createFollowingScan, EvidenceSchema, TotalSchema } from './following'
 
@@ -59,7 +60,7 @@ export async function runFollowing(
       }
 
       const reply = await browser.tabs
-        .sendMessage(id, { type: 'read-following', path })
+        .sendMessage(id, { type: RELATIONSHIP_MESSAGES.readFollowing, path })
         .catch(() => null)
 
       signal.throwIfAborted()
@@ -133,7 +134,7 @@ export async function runFollowing(
   } finally {
     // Leave the tab alone if the user navigated elsewhere.
     const current = await browser.tabs
-      .sendMessage(id, { type: 'check-following', path })
+      .sendMessage(id, { type: RELATIONSHIP_MESSAGES.checkFollowing, path })
       .catch(() => false)
 
     if (current === true) {

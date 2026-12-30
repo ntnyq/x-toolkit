@@ -85,11 +85,13 @@ const version = browser.runtime.getManifest().version
       >
         {{ group.title }}
       </h3>
-      <Card class="gap-0 overflow-hidden py-0"
-        ><template
+      <Card class="gap-0 overflow-hidden py-0">
+        <template
           v-for="(link, index) in group.links"
           :key="link.href"
-          ><Separator v-if="index" /><Item
+        >
+          <Separator v-if="index" />
+          <Item
             class="flex-nowrap rounded-none border-0 gap-3 hover:bg-secondary focus-visible:bg-secondary"
             as-child
           >
@@ -121,8 +123,11 @@ const version = browser.runtime.getManifest().version
               <UiIcon
                 name="external"
                 class="size-4 text-muted-foreground"
-              /> </a></Item></template
-      ></Card>
+              />
+            </a>
+          </Item>
+        </template>
+      </Card>
     </div>
   </section>
 </template>

@@ -4,6 +4,7 @@ import { PostIdSchema } from '~/schemas/shared/identity'
 import { ForceSchema } from '~/schemas/shared/message'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
+import { DOWNLOAD_MESSAGES } from './messageTypes'
 
 /**
  * Operations supported by the background download manager.
@@ -16,7 +17,7 @@ export const DownloadActionSchema = v.picklist(DOWNLOAD_ACTIONS)
 export const DownloadActionRequestSchema = v.pipe(
   RecordSchema,
   v.object({
-    type: v.literal('download-action'),
+    type: v.literal(DOWNLOAD_MESSAGES.downloadAction),
     force: ForceSchema,
     action: DownloadActionSchema,
     downloadId: SafeIntegerSchema,
@@ -29,7 +30,7 @@ export const DownloadActionRequestSchema = v.pipe(
 export const GetDownloadsRequestSchema = v.pipe(
   RecordSchema,
   v.object({
-    type: v.literal('get-downloads'),
+    type: v.literal(DOWNLOAD_MESSAGES.getDownloads),
     force: ForceSchema,
     postId: v.optional(PostIdSchema),
   }),
@@ -41,7 +42,7 @@ export const GetDownloadsRequestSchema = v.pipe(
 export const ClearDownloadsRequestSchema = v.pipe(
   RecordSchema,
   v.object({
-    type: v.literal('clear-downloads'),
+    type: v.literal(DOWNLOAD_MESSAGES.clearDownloads),
     force: ForceSchema,
     includeLegacy: v.exactOptional(v.boolean()),
     ids: v.optional(v.array(SafeIntegerSchema)),

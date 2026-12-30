@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import IconButton from '~/components/shared/IconButton.vue'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { changeHistory } from '../utils/client'
 
 /**
@@ -13,7 +14,7 @@ const hasError = shallowRef(false)
  */
 async function open() {
   try {
-    await changeHistory({ type: 'visits-open' })
+    await changeHistory({ type: HISTORY_MESSAGES.open })
     hasError.value = false
   } catch {
     hasError.value = true

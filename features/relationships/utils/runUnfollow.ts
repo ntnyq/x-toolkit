@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import {
   FOLLOWING_WRITE_LOCK,
   UNFOLLOW_FRAGMENT,
@@ -140,7 +141,7 @@ async function runTarget(
     id,
     handle,
     token,
-    type: 'unfollow',
+    type: RELATIONSHIP_MESSAGES.unfollow,
     phase: 'prepare',
   })
   const url = `https://x.com/${handle}${UNFOLLOW_FRAGMENT}${token}`

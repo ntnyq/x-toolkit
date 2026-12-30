@@ -5,7 +5,7 @@ import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
-import { MEME_MESSAGES } from '../constants'
+import { MEME_MESSAGES } from '../constants/messages'
 import { findPhoto, PhotoResultSchema } from '../utils/photo'
 
 useEventListener(document, 'pointerover', select, true)

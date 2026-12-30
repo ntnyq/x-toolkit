@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { shallowRef } from 'vue'
 import { requestHistory } from '~/features/browsing-history/utils/client'
 import { canResume } from '~/features/browsing/utils/model'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { normalizeMediaId } from '~/utils/video/identity'
 import { findPosterId, findVideoIndex, isPlaybackSurface } from './native'
 import type { PlayerPreferences } from '~/schemas/preference/player'
@@ -78,7 +79,7 @@ export function bindProgress(
   let lastPosition: number | undefined
   let timer: number | undefined
   let sample: { time: number; duration: number; at: number } | undefined
-  const request = { type: 'visits-activity', viewerId } as const
+  const request = { type: HISTORY_MESSAGES.activity, viewerId } as const
 
   function close() {
     window.clearTimeout(timer)

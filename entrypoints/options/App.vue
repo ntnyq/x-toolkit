@@ -26,6 +26,7 @@ import {
   DownloadSettings,
   PlayerSettings,
   PostBarSettings,
+  PREFERENCE_HASHES,
   PREFERENCE_SECTIONS,
   ReadingSettings,
   ThemeSettings,
@@ -77,11 +78,15 @@ const sectionHash = computed(() => {
     return '#about'
   }
 
-  if (hash.value === '#relationships/activity') {
+  if (hash.value === PREFERENCE_HASHES.relationshipActivity) {
     return '#relationships'
   }
 
-  if (hash.value === '#interface-cleanup/statistics') {
+  if (hash.value === PREFERENCE_HASHES.hiddenCommands) {
+    return '#shortcuts'
+  }
+
+  if (hash.value === PREFERENCE_HASHES.cleanupStatistics) {
     return '#interface-cleanup'
   }
 
@@ -134,6 +139,12 @@ function changeSection(value: unknown) {
 
 // Wait for About to mount before focusing a direct link or a history navigation.
 watchPostEffect(() => {
+  if (hash.value === PREFERENCE_HASHES.hiddenCommands) {
+    document
+      .querySelector('[data-view="hidden"]')
+      ?.scrollIntoView({ block: 'center' })
+  }
+
   if (hash.value === '#support') {
     const heading = document.querySelector<HTMLElement>('#support')
 
@@ -166,7 +177,7 @@ watchPostEffect(() => {
         ><a
           :aria-label="t('guide.title')"
           href="#help"
-          class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary"
+          class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary pointer-coarse:size-11"
           ><UiIcon name="help" /></a
       ></HintTooltip>
     </SurfaceHeader>
@@ -227,7 +238,10 @@ watchPostEffect(() => {
         <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
         <CleanupSettings v-if="section.id === 'interface-cleanup'" />
         <ThemeSettings v-if="section.id === 'appearance'" />
-        <ShortcutSettings v-if="section.id === 'shortcuts'" />
+        <ShortcutSettings
+          v-if="section.id === 'shortcuts'"
+          :key="hash"
+        />
         <ExtensionHelp v-if="section.id === 'help'" />
         <ExtensionAbout v-if="section.id === 'about'" />
       </div>

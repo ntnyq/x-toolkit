@@ -1,4 +1,6 @@
-import { getBinding } from '~/features/ai/utils/actions'
+import { DEFAULT_PANEL_SHORTCUT } from '~/constants/keyboard'
+import { getBinding } from '~/utils/keyboard'
+import type { KeyInput } from '~/types/keyboard'
 
 /**
  * Distinguish reserved browser and download shortcuts from unsupported formats.
@@ -10,7 +12,7 @@ export function getShortcutError(value: unknown) {
     return 'commandPalette.unsupported'
   }
 
-  if (/^Alt\+[DEFO0-9]$/.test(value)) {
+  if (value === DEFAULT_PANEL_SHORTCUT || /^Alt\+[DEF0-9]$/.test(value)) {
     return 'commandPalette.conflict'
   }
 }
@@ -32,7 +34,7 @@ export function isShortcut(value: unknown): value is string {
  * @returns Whether the event can toggle the palette.
  */
 export function matchesShortcut(
-  event: Parameters<typeof getBinding>[0] & Pick<KeyboardEvent, 'repeat'>,
+  event: KeyInput & Pick<KeyboardEvent, 'repeat'>,
   shortcut: string,
 ) {
   return (
@@ -67,13 +69,13 @@ export function isEditing(path: EventTarget[]) {
  * Keep candidate navigation, confirmation and cancellation inside the IME.
  * Stop propagation before Listbox and Dialog handlers, preserving native defaults.
  * @param event - Captured keydown within the palette.
- * @param composing - Whether compositionstart is still awaiting compositionend.
+ * @param isComposing - Whether compositionstart is still awaiting compositionend.
  */
 export function guardComposition(
   event: Pick<KeyboardEvent, 'isComposing' | 'key' | 'stopPropagation'>,
-  composing = false,
+  isComposing = false,
 ) {
-  if (composing || event.isComposing || event.key === 'Process') {
+  if (isComposing || event.isComposing || event.key === 'Process') {
     event.stopPropagation()
   }
 }

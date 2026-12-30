@@ -5,6 +5,8 @@ import { browser } from '#imports'
 import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
 import { Progress } from '~/components/ui/progress'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
+import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import { HlsJobSchema } from '~/schemas/replay/queue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import { getProgressPercent } from '~/utils/ui/progress'
@@ -69,7 +71,7 @@ function useQueuedHls() {
 
 async function report(update: TaskUpdate) {
   const response: unknown = await browser.runtime.sendMessage({
-    type: 'update-hls-job',
+    type: REPLAY_MESSAGES.updateHlsJob,
     update,
   })
 
@@ -98,7 +100,10 @@ function onMessage(
     sender.id === browser.runtime.id
     && !sender.tab
     && v.is(
-      v.object({ type: v.literal('cancel-queue-task'), id: v.literal(id) }),
+      v.object({
+        type: v.literal(DOWNLOAD_MESSAGES.cancelQueueTask),
+        id: v.literal(id),
+      }),
       message,
     )
   ) {
@@ -188,7 +193,7 @@ onMounted(async () => {
 
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'claim-hls-job',
+      type: REPLAY_MESSAGES.claimHlsJob,
     })
     const parsed = v.safeParse(
       v.object({ ok: v.literal(true), job: HlsJobSchema }),

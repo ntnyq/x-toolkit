@@ -14,7 +14,7 @@ import coast from '~/assets/images/coast.svg'
 import lighthouse from '~/assets/images/lighthouse.svg'
 import mountain from '~/assets/images/mountain.svg'
 import station from '~/assets/images/station.svg'
-import { cleanupIcons } from '../constants/cleanup'
+import { CLEANUP_ICONS } from '../constants/cleanup'
 import type { CleanupGroup, CleanupRule } from '../types'
 
 /**
@@ -152,12 +152,16 @@ const mediaSize = computed(() => {
 /**
  * Hosts in the horizontal Space recommendation strip.
  */
-const hosts = ['Orbit', 'Studio']
+const HOSTS = ['Orbit', 'Studio']
 
 /**
  * Preview each placement separately so the three switches remain independent.
  */
-const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
+const PROMOTION_RULES = [
+  'ads',
+  'searchReplyAds',
+  'promotedSuggestions',
+] as const
 </script>
 
 <template>
@@ -185,7 +189,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
             class="flex items-center gap-1 rounded-full bg-sky-600 px-2 py-1 font-semibold text-white"
           >
             <component
-              :is="cleanupIcons.subscribeButton"
+              :is="CLEANUP_ICONS.subscribeButton"
               class="size-3.5 shrink-0"
             />{{ i18n.t('cleanup.subscribe') }}
           </span>
@@ -196,7 +200,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
         <strong class="flex items-center gap-1 text-sm"
           >Orbit<component
             v-if="visible.has('blueChecks')"
-            :is="cleanupIcons.blueChecks"
+            :is="CLEANUP_ICONS.blueChecks"
             class="size-4 fill-sky-500 text-white"
         /></strong>
         <span class="text-muted-foreground">@orbit</span>
@@ -224,7 +228,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
           v-if="visible.has('subscriberTab')"
           class="flex items-center gap-1"
           ><component
-            :is="cleanupIcons.subscriberTab"
+            :is="CLEANUP_ICONS.subscriberTab"
             class="size-3.5 shrink-0"
           />{{ i18n.t('cleanup.subscribers') }}</span
         >
@@ -247,12 +251,12 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
       class="flex gap-2 overflow-hidden border-b p-2"
     >
       <span
-        v-for="name in hosts"
+        v-for="name in HOSTS"
         :key="name"
         class="flex items-center gap-1.5 rounded-full bg-violet-600 px-2.5 py-1 font-semibold whitespace-nowrap text-white"
       >
         <component
-          :is="cleanupIcons.homeSpaces"
+          :is="CLEANUP_ICONS.homeSpaces"
           class="size-4"
         />{{ name }} · {{ i18n.t('cleanup.sample.space') }}
       </span>
@@ -278,7 +282,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
         />
         <component
           v-if="shouldShowSpaceRing && author.name === 'Orbit'"
-          :is="cleanupIcons.spaceCards"
+          :is="CLEANUP_ICONS.spaceCards"
           class="absolute -right-1 -bottom-1 size-4 rounded-full bg-violet-600 p-0.5 text-white"
         />
       </div>
@@ -287,13 +291,13 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
           <strong>{{ author.name }}</strong>
           <component
             v-if="visible.has(author.badge)"
-            :is="cleanupIcons[author.badge]"
+            :is="CLEANUP_ICONS[author.badge]"
             :class="author.color"
             class="size-4 shrink-0 text-white"
           />
           <component
             v-if="author.name === 'Orbit' && visible.has('affiliations')"
-            :is="cleanupIcons.affiliations"
+            :is="CLEANUP_ICONS.affiliations"
             class="size-3.5 shrink-0 rounded-xs bg-foreground p-0.5 text-background"
           />
           <span class="mr-auto truncate text-muted-foreground"
@@ -301,7 +305,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
           >
           <component
             v-if="visible.has('postGrok')"
-            :is="cleanupIcons.postGrok"
+            :is="CLEANUP_ICONS.postGrok"
             class="size-4 shrink-0 text-muted-foreground"
           />
           <Ellipsis class="size-4 shrink-0 text-muted-foreground" />
@@ -314,7 +318,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
           >
             <div class="flex items-center gap-1.5">
               <component
-                :is="cleanupIcons.spaceCards"
+                :is="CLEANUP_ICONS.spaceCards"
                 class="size-4"
               />{{ i18n.t('cleanup.sample.space') }} · Orbit
             </div>
@@ -351,7 +355,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
             v-if="visible.has('views')"
             class="flex items-center gap-1"
             ><component
-              :is="cleanupIcons.views"
+              :is="CLEANUP_ICONS.views"
               class="size-3.5"
             />2.4K</span
           >
@@ -366,7 +370,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
       >
         <strong class="flex items-center gap-2"
           ><component
-            :is="cleanupIcons.recommendations"
+            :is="CLEANUP_ICONS.recommendations"
             class="size-4"
           />{{ i18n.t('cleanup.suggestions') }}</strong
         >
@@ -391,7 +395,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
       >
         <strong class="flex items-center gap-2"
           ><component
-            :is="cleanupIcons.liveCards"
+            :is="CLEANUP_ICONS.liveCards"
             class="size-4"
           />{{ i18n.t('cleanup.sidebarLive') }}</strong
         >
@@ -404,7 +408,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
           <span
             class="absolute bottom-2 left-2 flex items-center gap-1 rounded-sm bg-rose-600 px-1.5 py-0.5 text-white"
             ><component
-              :is="cleanupIcons.sidebarLive"
+              :is="CLEANUP_ICONS.sidebarLive"
               class="size-3.5"
             />Studio · 326</span
           >
@@ -413,7 +417,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
     </template>
     <template v-if="group === 'promotions'">
       <div
-        v-for="key in promotionRules.filter(rule => visible.has(rule))"
+        v-for="key in PROMOTION_RULES.filter(rule => visible.has(rule))"
         :key
         class="flex items-center gap-2 border-t p-3"
       >
@@ -423,7 +427,7 @@ const promotionRules = ['ads', 'searchReplyAds', 'promotedSuggestions'] as const
           class="size-7 rounded-md"
         /><b class="mr-auto">{{ i18n.t(`cleanup.${key}`) }}</b>
         <component
-          :is="cleanupIcons[key]"
+          :is="CLEANUP_ICONS[key]"
           class="size-4"
         />{{ i18n.t('cleanup.promoted') }}
       </div>

@@ -40,7 +40,7 @@ import type { CleanupRule } from '../types'
 /**
  * Additive preset keeps search, profile information and promoted content untouched.
  */
-export const recommendedRules: readonly CleanupRule[] = [
+export const RECOMMENDED_RULES: readonly CleanupRule[] = [
   'news',
   'trends',
   'suggestions',
@@ -102,7 +102,7 @@ export const MORE_MENU_ITEMS = [
 /**
  * Every rule has a switch icon. The navigation previews share these icons.
  */
-export const cleanupIcons: Record<CleanupRule, LucideIcon> = {
+export const CLEANUP_ICONS: Record<CleanupRule, LucideIcon> = {
   ads: Megaphone,
   affiliations: Building2,
   blueChecks: BadgeCheck,

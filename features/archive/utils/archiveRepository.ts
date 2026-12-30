@@ -12,6 +12,7 @@ import {
   projectPost,
 } from './archiveFilter'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
+import type { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import type {
   ArchiveMediaRecord,
   ArchivePost,
@@ -464,7 +465,7 @@ export async function finishScan(
  */
 export async function readArchivePage(
   db: ArchiveDatabase,
-  query: Extract<ArchiveRequest, { type: 'archive-page' }>,
+  query: Extract<ArchiveRequest, { type: typeof ARCHIVE_MESSAGES.page }>,
 ) {
   const { id, status, format, offset } = query
   const tx = db.transaction(['posts', 'media'])
@@ -571,7 +572,10 @@ export async function removeTask(db: ArchiveDatabase, task: ArchiveTask) {
  */
 export async function setPageMediaSelection(
   db: ArchiveDatabase,
-  request: Extract<ArchiveRequest, { type: 'archive-select-page' }>,
+  request: Extract<
+    ArchiveRequest,
+    { type: typeof ARCHIVE_MESSAGES.selectPage }
+  >,
 ) {
   const tx = db.transaction(['tasks', 'media'], 'readwrite')
   const tasks = tx.objectStore('tasks')

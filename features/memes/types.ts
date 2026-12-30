@@ -1,4 +1,5 @@
 import type { findTarget } from './utils/attachment'
+import type { storeImage } from './utils/images'
 import type { readShortcut } from './utils/shortcut'
 
 /**
@@ -108,3 +109,8 @@ export type Target = NonNullable<ReturnType<typeof findTarget>>
  * A draft snapshot valid only until another edit or selection change.
  */
 export type Shortcut = NonNullable<ReturnType<typeof readShortcut>>
+
+/**
+ * Result of storing one local image, before the caller handles storage errors.
+ */
+export type MemeSaveResult = Awaited<ReturnType<typeof storeImage>>

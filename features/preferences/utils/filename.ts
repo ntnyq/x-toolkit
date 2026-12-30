@@ -1,3 +1,4 @@
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { normalizeVariants } from '~/utils/video/variants'
 import {
   DEFAULT_FILENAME_TEMPLATE,
@@ -105,7 +106,7 @@ export function buildFilename(
     ? DEFAULT_FILENAME_TEMPLATE
     : template
   const stemTemplate = resolvedTemplate.replace(
-    request.type === 'download-image'
+    request.type === DOWNLOAD_MESSAGES.downloadImage
       ? /\.(?:jpe?g|png|webp|gif|mp4)$/i
       : extension === 'gif'
         ? /\.(?:gif|mp4)$/i

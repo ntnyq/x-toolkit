@@ -8,7 +8,10 @@ import type { PostBarSchema } from '~/schemas/preference/postBar'
 import type { useReadingPreferences } from './composables/useReadingPreferences'
 import type { CLEANUP_GROUPS } from './constants/cleanup'
 import type { CLEANUP_FIELDS } from './constants/cleanupFields'
-import type { PREFERENCE_SECTIONS } from './constants/sections'
+import type {
+  PREFERENCE_DESTINATIONS,
+  PREFERENCE_SECTIONS,
+} from './constants/sections'
 
 /**
  * Layout and action choices shared by the settings page and post controls.
@@ -41,6 +44,11 @@ export type MixedMediaPriority = DownloadPreferences['mixedMediaPriority']
  * Settings entries retain their original labels, icons and deep links.
  */
 export type Section = (typeof PREFERENCE_SECTIONS)[number]
+
+/**
+ * Section or deep link accepted by the background settings router.
+ */
+export type PreferenceDestination = (typeof PREFERENCE_DESTINATIONS)[number]
 
 /**
  * The master switch and each opt-in hiding rule.

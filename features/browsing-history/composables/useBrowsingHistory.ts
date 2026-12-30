@@ -4,6 +4,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import { PageSchema } from '~/schemas/browsing-history/messages'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { LinkedTaskSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema } from '~/schemas/shared/identity'
 import { isPostId } from '~/utils/video/identity'
@@ -49,10 +50,11 @@ export function useBrowsingHistory() {
   // A numeric fragment targets one post. A leading @ selects an exact author.
   const filter = location.hash.slice(1)
   const postId = isPostId(filter) ? filter : undefined
-  const byAuthor = filter.startsWith('@') && v.is(AuthorSchema, filter.slice(1))
+  const isAuthorFilter =
+    filter.startsWith('@') && v.is(AuthorSchema, filter.slice(1))
   const filters = shallowRef<VisitFilters>({
     postId,
-    query: postId ?? (byAuthor ? filter : ''),
+    query: postId ?? (isAuthorFilter ? filter : ''),
     kind: '',
     behavior: '',
   })
@@ -97,7 +99,7 @@ export function useBrowsingHistory() {
       do {
         result = await requestHistory(
           {
-            type: 'visits-query',
+            type: HISTORY_MESSAGES.query,
             viewerId: id,
             filters: filters.value,
             cursor,
@@ -151,7 +153,7 @@ export function useBrowsingHistory() {
 
     try {
       await changeHistory({
-        type: 'visits-save',
+        type: HISTORY_MESSAGES.save,
         preferences: { ...prefs, paused: !prefs.paused },
       })
       await refresh()
@@ -176,7 +178,7 @@ export function useBrowsingHistory() {
 
     try {
       const expected = await requestHistory(
-        { type: 'visits-count', viewerId: visit.viewerId, range },
+        { type: HISTORY_MESSAGES.count, viewerId: visit.viewerId, range },
         v.number(),
       )
 
@@ -195,7 +197,7 @@ export function useBrowsingHistory() {
 
     try {
       await changeHistory({
-        type: 'visits-delete',
+        type: HISTORY_MESSAGES.delete,
         viewerId: viewerId.value,
         ...removal.value,
       })
@@ -221,7 +223,7 @@ export function useBrowsingHistory() {
     try {
       const reply = await requestHistory(
         {
-          type: locate ? 'visits-locate' : 'visits-select',
+          type: locate ? HISTORY_MESSAGES.locate : HISTORY_MESSAGES.select,
           viewerId: visit.viewerId,
           day: visit.day,
           source: locate ? visit.source : undefined,
@@ -265,7 +267,7 @@ export function useBrowsingHistory() {
     { immediate: true },
   )
   watch(filters, (current, old, onCleanup) => {
-    if (byAuthor && location.hash && current.query !== filter) {
+    if (isAuthorFilter && location.hash && current.query !== filter) {
       history.replaceState(null, '', location.pathname + location.search)
     }
 
@@ -313,7 +315,7 @@ export function useBrowsingHistory() {
 
     try {
       const tasks = await requestHistory(
-        { type: 'visits-tasks', viewerId: viewerId.value },
+        { type: HISTORY_MESSAGES.tasks, viewerId: viewerId.value },
         v.array(LinkedTaskSchema),
       )
 
@@ -382,7 +384,7 @@ export function useBrowsingHistory() {
       sender.id !== browser.runtime.id
       || !v.is(
         v.object({
-          type: v.literal('visits-changed'),
+          type: v.literal(HISTORY_MESSAGES.changed),
           viewerId: v.string(),
           change: v.string(),
         }),

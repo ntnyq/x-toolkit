@@ -1,7 +1,9 @@
 import { isArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { FileHistoryRecordSchema } from '~/schemas/fileJob/history'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { sha256Hex } from '~/utils/sha256Hex'
 import { normalizeImageUrl } from '~/utils/video/images'
 import type {
@@ -12,7 +14,10 @@ import type {
 const IMAGE_HISTORY = 'imageDownloadHistory'
 const GIF_HISTORY = 'gifDownloadHistory'
 
-type FileRequest = Extract<DownloadRecord['request'], { type: 'file-task' }>
+type FileRequest = Extract<
+  DownloadRecord['request'],
+  { type: typeof FILE_JOB_MESSAGES.fileTask }
+>
 
 /**
  * Lists the preferred GIF key first and includes the legacy post position for lookups.
@@ -32,7 +37,9 @@ function getGifKeys(
  */
 export function getFileKey(request: DownloadRequest) {
   return sha256Hex(
-    request.type === 'download-image' ? request.url : getGifKeys(request)[0]!,
+    request.type === DOWNLOAD_MESSAGES.downloadImage
+      ? request.url
+      : getGifKeys(request)[0]!,
   )
 }
 
@@ -89,7 +96,7 @@ export function createLegacyHistory() {
    */
   async function hasLegacyDownload(request: DownloadRequest, key: string) {
     const previous =
-      request.type === 'download-image'
+      request.type === DOWNLOAD_MESSAGES.downloadImage
         ? (await readImages()).find(item => imageKeys.get(item.key) === key)
         : (await readGifs()).find(item =>
             getGifKeys(request).includes(item.key),
@@ -114,7 +121,7 @@ export function createLegacyHistory() {
     const animations = new Set<string>()
 
     for (const { request, fileKey } of records) {
-      if (request.type !== 'file-task') {
+      if (request.type !== FILE_JOB_MESSAGES.fileTask) {
         continue
       }
 

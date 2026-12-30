@@ -1,4 +1,5 @@
 import { GifEncoder } from '@ntnyq/gifkit'
+import { GIF_ENCODER_MESSAGES } from '../../constants'
 import type { GifEncoderRequest } from '../../types'
 
 /**
@@ -9,7 +10,7 @@ let encoder: GifEncoder | undefined
 self.addEventListener(
   'message',
   ({ data }: MessageEvent<GifEncoderRequest>) => {
-    if (data.type === 'finish') {
+    if (data.type === GIF_ENCODER_MESSAGES.finish) {
       if (!encoder) {
         throw new Error('Cannot finish a GIF without frames')
       }

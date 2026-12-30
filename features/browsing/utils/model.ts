@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { isBookmarkPath } from '~/features/bookmarks/utils/routes'
 import { getSource } from '~/features/browsing-history/utils/viewer'
 import { ReaderSettingsSchema } from '~/features/reader/utils/settings'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { DEFAULT_KEYWORD_FILTER, DUPLICATE_SCOPES } from '../constants'
@@ -57,7 +58,7 @@ export const ReaderPositionSchema = v.object({
  * Bounded operations accepted from a verified X tab.
  */
 export const ActivitySchema = v.strictObject({
-  type: v.literal('visits-activity'),
+  type: v.literal(HISTORY_MESSAGES.activity),
   viewerId: PostIdSchema,
   operation: v.variant('action', [
     v.strictObject({

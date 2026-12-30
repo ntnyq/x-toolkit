@@ -5,10 +5,10 @@ import { i18n } from '#i18n'
 import mountain from '~/assets/images/mountain.svg'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import {
-  cleanupIcons,
+  CLEANUP_ICONS,
   MORE_MENU_ITEMS,
   NAVIGATION_LINKS,
-  recommendedRules,
+  RECOMMENDED_RULES,
 } from '../constants/cleanup'
 import { CLEANUP_FIELDS } from '../constants/cleanupFields'
 import CleanupFeedPreview from './CleanupFeedPreview.vue'
@@ -67,7 +67,7 @@ const visible = computed(() => {
     }
 
     const hidden = props.suggest
-      ? recommendedRules.includes(key)
+      ? RECOMMENDED_RULES.includes(key)
       : props.preferences[key]
 
     if (view.value === 'before' || !hidden) {
@@ -82,7 +82,7 @@ const visible = computed(() => {
  * Reserve the full scene height for each editor, independent of the active rules.
  * Longer translations and promoted cards scroll within the preview.
  */
-const previewHeights: Record<CleanupGroup['id'], string> = {
+const PREVIEW_HEIGHTS: Record<CleanupGroup['id'], string> = {
   actions: 'h-74',
   badges: 'h-68',
   moreMenu: 'h-67',
@@ -133,7 +133,7 @@ watch(
     >
       <div
         :key="group ?? view"
-        :class="group ? previewHeights[group] : 'h-120'"
+        :class="group ? PREVIEW_HEIGHTS[group] : 'h-120'"
         class="@container flex w-full min-w-0 justify-center overflow-y-auto"
       >
         <div
@@ -159,7 +159,7 @@ watch(
                 class="flex items-center gap-3 px-2 py-1"
               >
                 <component
-                  :is="cleanupIcons[key]"
+                  :is="CLEANUP_ICONS[key]"
                   class="size-4 shrink-0"
                 />
                 <span class="hidden @min-[480px]:inline">{{
@@ -182,7 +182,7 @@ watch(
                 class="mt-2 rounded-full bg-foreground p-2 text-center text-background"
               >
                 <component
-                  :is="cleanupIcons.navPost"
+                  :is="CLEANUP_ICONS.navPost"
                   class="size-4 @min-[480px]:hidden"
                 />
                 <span class="hidden @min-[480px]:inline">{{
@@ -220,7 +220,7 @@ watch(
                 class="flex items-center gap-3 px-3 py-1"
               >
                 <component
-                  :is="cleanupIcons[key]"
+                  :is="CLEANUP_ICONS[key]"
                   class="size-4 shrink-0"
                 />
                 {{ i18n.t(`cleanup.${key}`) }}
@@ -245,7 +245,7 @@ watch(
             >
               <component
                 v-if="visible.has(key)"
-                :is="cleanupIcons[key]"
+                :is="CLEANUP_ICONS[key]"
                 class="size-4"
               />
             </template>

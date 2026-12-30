@@ -1,103 +1,104 @@
-import { browser, storage } from '#imports'
+import { browser } from '#imports'
+import { COMMAND_LOCK, USAGE_KEYS } from '../constants/storage'
+import { getCommandCounts, getRecentCommands } from '../utils/frequency'
+import { writeCommand } from '../utils/write'
+import type { CommandScope } from '../types'
 
 /**
- * Opt in separately from the keyboard binding. Private windows never count.
- */
-const frequency = storage.defineItem<boolean>('local:commandFrequency', {
-  fallback: false,
-})
-
-/**
- * Store only stable command identifiers and totals, shared by local tabs.
- */
-const counts = storage.defineItem<Record<string, number>>(
-  'local:commandCounts',
-  { fallback: {} },
-)
-
-/**
- * Read the ranking preference and ignore stale initialization after a switch.
- * @returns Local preference, its writer and the current palette's usage snapshot.
+ * Keep optional recent commands separate from usage-based sorting.
+ * @returns Live local preferences, management actions and recording for successful commands.
  */
 export function useFrequency() {
-  const isEnabled = shallowRef<boolean>()
-  const usage = shallowRef<Record<string, number>>({})
+  const isPrivate = !!browser.extension?.inIncognitoContext
+  const isEnabled = shallowRef(false)
+  const isRecentEnabled = shallowRef(false)
+  const counts = shallowRef<Record<string, number>>({})
+  const recent = shallowRef<string[]>([])
+  const usage = computed(() => (isEnabled.value ? counts.value : {}))
+  const recentIds = computed(() => (isRecentEnabled.value ? recent.value : []))
   const hasFailed = shallowRef(false)
-  const isReady = shallowRef(false)
+  const isReady = shallowRef(isPrivate)
+  let revision = 0
 
-  onScopeDispose(
-    frequency.watch(value => {
-      isEnabled.value = value === true
-    }),
-  )
-  frequency
-    .getValue()
-    .then(value => {
-      isEnabled.value ??= value === true
-    })
-    .catch(() => {
-      hasFailed.value = true
-    })
-
-  watch(isEnabled, async (value, _, onCleanup) => {
-    usage.value = {}
-    isReady.value = true
-
-    if (!value || browser.extension?.inIncognitoContext) {
-      return
-    }
-
-    isReady.value = false
-    let isStale = false
-
-    onCleanup(() => {
-      isStale = true
-    })
+  /**
+   * Ignore older reads that finish after a newer storage change.
+   */
+  async function refresh() {
+    const current = ++revision
 
     try {
-      const snapshot = await counts.getValue()
+      const values = await browser.storage.local.get(USAGE_KEYS)
 
-      if (!isStale) {
-        usage.value = snapshot
+      if (current !== revision) {
+        return
       }
+
+      isEnabled.value = values['commandFrequency'] === true
+      isRecentEnabled.value = values['commandRecentEnabled'] === true
+      counts.value = getCommandCounts(values['commandCounts'])
+      recent.value = getRecentCommands(values['recentCommands'])
+      hasFailed.value = false
     } catch {
       hasFailed.value = true
     } finally {
-      if (!isStale) {
+      if (current === revision) {
         isReady.value = true
       }
     }
-  })
+  }
 
   /**
-   * Save only the preference so turning off sorting preserves prior totals.
-   * @param value - Whether to count subsequent activations.
+   * Synchronize the settings page and preloaded shortcut runners.
+   * @param changes - Local storage updates from any tab.
    */
-  async function saveFrequency(value: boolean) {
-    hasFailed.value = false
+  function handleChange(changes: Record<string, unknown>) {
+    if (USAGE_KEYS.some(key => key in changes)) {
+      refresh()
+    }
+  }
+
+  if (!isPrivate) {
+    browser.storage.local.onChanged.addListener(handleChange)
+    onScopeDispose(() =>
+      browser.storage.local.onChanged.removeListener(handleChange),
+    )
+    refresh()
+  }
+
+  /**
+   * Write only the requested preference or confirmed reset.
+   * @param patch - Fields owned by the usage controls.
+   */
+  async function save(patch: Record<string, unknown>) {
+    if (isPrivate) {
+      return
+    }
 
     try {
-      await frequency.setValue(value)
+      await navigator.locks.request(COMMAND_LOCK, () =>
+        browser.storage.local.set(patch),
+      )
+      await refresh()
     } catch {
       hasFailed.value = true
     }
   }
 
   /**
-   * Keep storage failure independent of the completed operation.
-   * @param id - Registered command identifier without search or page data.
+   * Recheck both opt-ins before writing, including after palette unmount.
+   * @param id - Successfully executed command.
+   * @param scope - Fixed context captured before the action changed page state.
    */
-  async function record(id: string) {
-    if (!isEnabled.value || browser.extension?.inIncognitoContext) {
+  async function record(id: string, scope: CommandScope) {
+    if (
+      isPrivate
+      || (isReady.value && !isEnabled.value && !isRecentEnabled.value)
+    ) {
       return
     }
 
     try {
-      const current = await counts.getValue()
-
-      if (isEnabled.value) {
-        await counts.setValue({ ...current, [id]: (current[id] ?? 0) + 1 })
-      }
+      await writeCommand({ action: 'record', id, scope })
     } catch {
       hasFailed.value = true
     }
@@ -105,10 +106,15 @@ export function useFrequency() {
 
   return {
     isEnabled,
+    isRecentEnabled,
+    isPrivate,
+    counts,
+    recent,
+    recentIds,
     usage,
     hasFailed,
     isReady,
-    saveFrequency,
+    save,
     record,
   }
 }

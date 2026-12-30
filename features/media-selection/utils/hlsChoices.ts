@@ -1,6 +1,7 @@
 import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import { HlsChoicesSchema } from '~/schemas/replay/queue'
 import type { HlsVideoIdentity } from '~/schemas/replay/video'
 import type { MediaPost } from '~/types/video'
@@ -46,7 +47,7 @@ export async function readHlsChoices(
 ): Promise<ReplayRendition[]> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'get-hls-choices',
+      type: REPLAY_MESSAGES.getHlsChoices,
       ...identity,
     })
     const parsed = v.safeParse(HlsChoicesSchema, response)

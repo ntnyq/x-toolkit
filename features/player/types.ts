@@ -7,6 +7,10 @@ export interface PlayerActions {
    */
   floating: boolean
   /**
+   * Actual playback rate before applying the next preset.
+   */
+  currentRate?: number
+  /**
    * Post owning the verified gallery entry.
    */
   postId?: string

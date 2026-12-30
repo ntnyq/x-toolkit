@@ -18,7 +18,7 @@ import type {
 /**
  * Limit each UTF-8 volume to 32 MiB, including metadata.
  */
-export const MAX_VOLUME_BYTES = 32 * 1024 * 1024
+const MAX_VOLUME_BYTES = 32 * 1024 * 1024
 
 /**
  * Verify that the original link is exactly the one derived from validated identifiers.

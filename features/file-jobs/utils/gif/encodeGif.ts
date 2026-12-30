@@ -1,5 +1,6 @@
 import { convertToBytes, createDeferred, raceWithSignal } from '@ntnyq/utils'
 import { normalizeVideoUrl } from '~/utils/video/variants'
+import { GIF_ENCODER_MESSAGES } from '../../constants'
 import { readBoundedBlob } from '../readBlob'
 import type { GifEncoderRequest } from '../../types'
 
@@ -191,7 +192,7 @@ export async function encodeGif(
       context.drawImage(video, 0, 0, width, height)
       const pixels = context.getImageData(0, 0, width, height).data
       const frame: GifEncoderRequest = {
-        type: 'frame',
+        type: GIF_ENCODER_MESSAGES.frame,
         pixels,
         width,
         height,
@@ -206,7 +207,9 @@ export async function encodeGif(
     }
 
     const result = await waitForStep(encoder, 'message', signal, () => {
-      encoder.postMessage({ type: 'finish' } satisfies GifEncoderRequest)
+      encoder.postMessage({
+        type: GIF_ENCODER_MESSAGES.finish,
+      } satisfies GifEncoderRequest)
     })
 
     if (!(result instanceof MessageEvent) || !(result.data instanceof Blob)) {

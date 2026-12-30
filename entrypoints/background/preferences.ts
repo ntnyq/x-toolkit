@@ -3,6 +3,7 @@ import { browser } from '#imports'
 import { AI_SETTINGS_LOCK } from '~/features/ai/constants/editor'
 import { AI_MESSAGES } from '~/features/ai/constants/messages'
 import { createPreferences } from '~/features/ai/utils/model'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import {
   normalizePostBarPreferences,
   POST_ACTIONS,
@@ -14,13 +15,13 @@ import type { Preferences, Settings } from '~/features/ai/types'
  */
 export const PostBarUpdateSchema = v.union([
   v.strictObject({
-    type: v.literal('update-post-bar'),
+    type: v.literal(PREFERENCE_MESSAGES.updatePostBar),
     move: v.picklist(POST_ACTIONS),
     offset: v.picklist([-1, 1]),
     standalone: v.boolean(),
   }),
   v.strictObject({
-    type: v.literal('update-post-bar'),
+    type: v.literal(PREFERENCE_MESSAGES.updatePostBar),
     changes: v.pipe(
       v.record(v.string(), v.union([v.string(), v.boolean()])),
       v.check(changes => {

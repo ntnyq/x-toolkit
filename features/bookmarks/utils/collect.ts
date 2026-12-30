@@ -1,6 +1,8 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 import { ReplySchema } from '~/schemas/bookmarks/model'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import { BOOKMARK_FRAGMENT } from '../constants'
 import { createPageTracker } from './capture'
@@ -76,7 +78,10 @@ async function openSource(path: string, active = true) {
         .sendMessage(
           id,
           {
-            type: action === 'verify' ? 'verify-bookmarks' : 'read-bookmarks',
+            type:
+              action === 'verify'
+                ? BOOKMARK_MESSAGES.verifyBookmarks
+                : BOOKMARK_MESSAGES.readBookmarks,
             path,
             run,
             scroll: action === 'scroll',
@@ -123,7 +128,12 @@ async function openSource(path: string, active = true) {
         try {
           current = await browser.tabs.sendMessage(
             id,
-            { type: 'check-bookmarks', path, run, scroll: false },
+            {
+              type: BOOKMARK_MESSAGES.checkBookmarks,
+              path,
+              run,
+              scroll: false,
+            },
             { frameId: 0 },
           )
         } catch {
@@ -351,7 +361,7 @@ export async function refreshSources(account: Account, row: StoredBookmark) {
           PageMediaSnapshotSchema,
           await browser.tabs.sendMessage(
             source.id,
-            { type: 'get-page-videos' },
+            { type: CAPTURE_MESSAGES.getPageVideos },
             { frameId: 0 },
           ),
         )

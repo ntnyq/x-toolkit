@@ -23,7 +23,7 @@ export function formatDay(time = Date.now(), offset = 0) {
 /**
  * Inclusive date and post bounds shared by removal and count previews.
  */
-export function matchesRange(visit: Visit, range: VisitRange) {
+function matchesRange(visit: Visit, range: VisitRange) {
   return (
     (!range.from || visit.day >= range.from)
     && (!range.to || visit.day <= range.to)

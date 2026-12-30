@@ -45,7 +45,7 @@ export async function inspectGif(bytes: ArrayBuffer) {
       return 'invalid'
     }
 
-    let lastYield = performance.now()
+    let lastYieldMs = performance.now()
 
     // Release each patch immediately and let the settings page paint during long imports.
     for (const frame of decodeGifFrames(bytes, {
@@ -57,9 +57,9 @@ export async function inspectGif(bytes: ArrayBuffer) {
       }
 
       // Yield after roughly one display frame at 60 Hz.
-      if (performance.now() - lastYield > 16) {
+      if (performance.now() - lastYieldMs > 16) {
         await new Promise(resolve => setTimeout(resolve, 0))
-        lastYield = performance.now()
+        lastYieldMs = performance.now()
       }
     }
 

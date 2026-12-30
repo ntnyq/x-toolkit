@@ -1,6 +1,7 @@
 import { memoize } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { DirectorySchema } from '~/schemas/archive/model'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { DownloadRequestSchema } from '~/schemas/download/request'
 import { sha256Hex } from '~/utils/sha256Hex'
 import { normalizeMediaId } from '~/utils/video/identity'
@@ -62,7 +63,7 @@ const getLocalDateFormatter = memoize(
  * @param timeZone - Time zone used to resolve the calendar day.
  * @returns The local date in YYYY-MM-DD form.
  */
-export function formatLocalDate(ms: number, timeZone: string) {
+function formatLocalDate(ms: number, timeZone: string) {
   return getLocalDateFormatter(timeZone).format(ms)
 }
 
@@ -73,7 +74,7 @@ export function formatLocalDate(ms: number, timeZone: string) {
  * @param zone - Time zone in which the date was selected.
  * @returns Milliseconds since the Unix epoch.
  */
-export function getStartOfDay(day: string, zone: string) {
+function getStartOfDay(day: string, zone: string) {
   // Search one day either side of UTC midnight to cover local time offsets.
   let low = Date.parse(day) - 86400000
   let high = low + 172800000
@@ -140,7 +141,7 @@ export function getDateBounds(scope: ArchiveTask['options']['scope']) {
  *
  * @param post - Post whose timestamp and ID determine its index position.
  */
-export function getPostSortKey(post: ArchivePost) {
+function getPostSortKey(post: ArchivePost) {
   const date = post.createdAt ? Date.parse(post.createdAt) : 0
 
   // Subtract from the maximum Date timestamp and invert ID digits to reverse both sort fields.
@@ -165,10 +166,10 @@ export async function projectPost(
   const { media, ...fields } = input
   const { options } = task
   const date = fields.createdAt ? Date.parse(fields.createdAt) : undefined
-  const incremental = options.scope.mode === 'incremental'
+  const isIncremental = options.scope.mode === 'incremental'
   // Search moves the upper bound between pages. Keep the original cutoff for projection.
   const { after, before, upper } = task.checkpoint
-  const isInRange = incremental
+  const isInRange = isIncremental
     ? date === undefined
       ? after === 0
       : date >= after && date < (upper ?? before)
@@ -217,7 +218,7 @@ export async function projectPost(
     const localSpec =
       task.source === 'local'
       && parsed.success
-      && parsed.output.type === 'download-video'
+      && parsed.output.type === DOWNLOAD_MESSAGES.downloadVideo
       && (media[index - 1]?.variants.length ?? 0) > 1
         ? `local:${new URL(parsed.output.url).pathname}`
         : 'local'
@@ -283,7 +284,7 @@ export async function projectPost(
       const request = variant
         ? {
             ...common,
-            type: 'download-video',
+            type: DOWNLOAD_MESSAGES.downloadVideo,
             kind,
             url: variant.url,
             mediaId: normalizeMediaId(entry.id),
@@ -291,7 +292,7 @@ export async function projectPost(
         : entry.hasHls && kind === 'video'
           ? {
               ...common,
-              type: 'download-hls',
+              type: DOWNLOAD_MESSAGES.downloadHls,
               kind,
               mediaId: entry.id,
               quality: task.settings.quality,
@@ -317,7 +318,12 @@ export async function projectPost(
         format: kind,
         id: entry.imageUrl ?? id,
         request: isAvailable
-          ? { ...common, type: 'download-image', kind, url: entry.imageUrl }
+          ? {
+              ...common,
+              type: DOWNLOAD_MESSAGES.downloadImage,
+              kind,
+              url: entry.imageUrl,
+            }
           : undefined,
       })
     }
@@ -331,7 +337,7 @@ export async function projectPost(
       request: {
         ...base,
         mediaIndex: 1,
-        type: 'download-hls',
+        type: DOWNLOAD_MESSAGES.downloadHls,
         kind: 'video',
         mediaId: `broadcast-${post.broadcastId}`,
         quality: task.settings.quality,

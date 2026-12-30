@@ -1,5 +1,6 @@
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { NOTE_MESSAGES } from '~/features/notes/constants'
 import type * as v from 'valibot'
 import type { NoteFrameRequestSchema, NoteTarget } from '~/features/notes'
 import type { Viewer } from '~/schemas/browsing-history/model'
@@ -103,7 +104,7 @@ export function createNoteDialog(getViewer: () => Viewer | undefined) {
       }
 
       if (
-        message.type === 'close-note-frame'
+        message.type === NOTE_MESSAGES.closeNoteFrame
         || getViewer()?.viewerId !== session.target.viewerId
       ) {
         close()

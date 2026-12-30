@@ -14,6 +14,7 @@ import { Button } from '~/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { LINK_FORMATS } from '~/schemas/preference/postBar'
 import { useDownloadPreferences } from '../composables/useDownloadPreferences'
 import { usePostBarPreferences } from '../composables/usePostBarPreferences'
@@ -112,8 +113,10 @@ async function save(
         : { changes }
 
     hasError.value =
-      (await browser.runtime.sendMessage({ type: 'update-post-bar', ...edit }))
-      !== true
+      (await browser.runtime.sendMessage({
+        type: PREFERENCE_MESSAGES.updatePostBar,
+        ...edit,
+      })) !== true
   } catch {
     hasError.value = true
   } finally {

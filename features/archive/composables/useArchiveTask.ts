@@ -2,6 +2,7 @@ import { useIntervalFn } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { ARCHIVE_API_PERMISSION } from '../constants'
 import { ArchiveManifestSchema, exportTask } from '../utils/archiveExport'
 import { sendArchiveRequest } from '../utils/client'
@@ -76,7 +77,9 @@ export function useArchiveTask() {
     isLoading = true
 
     try {
-      const result = await sendArchiveRequest({ type: 'archive-get-tasks' })
+      const result = await sendArchiveRequest({
+        type: ARCHIVE_MESSAGES.getTasks,
+      })
 
       if (token !== sequence) {
         return
@@ -163,7 +166,7 @@ export function useArchiveTask() {
 
       const credential = await authorize(source.value)
       const result = await sendArchiveRequest({
-        type: 'archive-create',
+        type: ARCHIVE_MESSAGES.create,
         options,
         source: source.value,
         profile: target.value,
@@ -204,7 +207,7 @@ export function useArchiveTask() {
       }
 
       const result = await sendArchiveRequest({
-        type: 'archive-action',
+        type: ARCHIVE_MESSAGES.action,
         id,
         action: name,
         access: credential,
@@ -235,7 +238,7 @@ export function useArchiveTask() {
   ) {
     return perform(async () => {
       const { task: updated } = await sendArchiveRequest({
-        type: 'archive-select',
+        type: ARCHIVE_MESSAGES.select,
         id: item.taskId,
         sort: item.sort,
         action,
@@ -253,7 +256,7 @@ export function useArchiveTask() {
 
     return perform(async () => {
       await sendArchiveRequest({
-        type: 'archive-select-page',
+        type: ARCHIVE_MESSAGES.selectPage,
         id,
         sorts,
         selected: checked,
@@ -265,7 +268,7 @@ export function useArchiveTask() {
     const id = selectedTaskId.value
 
     return perform(async () => {
-      await sendArchiveRequest({ type: 'archive-focus', id })
+      await sendArchiveRequest({ type: ARCHIVE_MESSAGES.focus, id })
     })
   }
 
@@ -303,7 +306,7 @@ export function useArchiveTask() {
   function revokeArchiveApiAccess() {
     return perform(async () => {
       access.value = ''
-      await sendArchiveRequest({ type: 'archive-forget' })
+      await sendArchiveRequest({ type: ARCHIVE_MESSAGES.forget })
       await browser.permissions.remove(ARCHIVE_API_PERMISSION)
     })
   }

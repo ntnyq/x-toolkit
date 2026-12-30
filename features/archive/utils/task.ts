@@ -5,6 +5,7 @@ import {
 } from '~/schemas/archive/model'
 import { getDateBounds } from './archiveFilter'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
+import type { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import type { ArchiveTask } from '~/schemas/archive/model'
 
 /**
@@ -16,7 +17,7 @@ import type { ArchiveTask } from '~/schemas/archive/model'
  * @returns A new task with separate task and run IDs and empty status counters.
  */
 export function createTask(
-  request: Extract<ArchiveRequest, { type: 'archive-create' }>,
+  request: Extract<ArchiveRequest, { type: typeof ARCHIVE_MESSAGES.create }>,
   preferences: unknown,
   previous?: ArchiveTask,
 ) {

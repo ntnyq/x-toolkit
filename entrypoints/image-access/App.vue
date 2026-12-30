@@ -6,7 +6,8 @@ import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
 import { IMAGE_PERMISSION } from '~/features/file-jobs'
 import { PhotoResultSchema } from '~/features/memes'
-import { MEME_MESSAGES } from '~/features/memes/constants'
+import { MEME_MESSAGES } from '~/features/memes/constants/messages'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 
 /**
@@ -62,7 +63,7 @@ async function authorize(event: MouseEvent) {
     }
 
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'image-access-granted',
+      type: FILE_JOB_MESSAGES.imageAccessGranted,
     })
 
     if (v.is(AcknowledgementSchema, response)) {

@@ -295,11 +295,11 @@ const pageLabel = computed(() =>
 /**
  * Display controls shared by every post on the path.
  */
-const checks = ['author', 'avatar', 'date', 'stats', 'media'] as const
+const CHECKS = ['author', 'avatar', 'date', 'stats', 'media'] as const
 /**
  * Dimension keys, minimums, maximums and increments in pixels.
  */
-const sliders = [
+const SLIDERS = [
   ['width', 800, 2000, 100],
   ['radius', 0, 40, 2],
   ['padding', 16, 56, 2],
@@ -312,7 +312,7 @@ const images = new Map<string, ImageBitmap>()
 /**
  * Available background margins in design pixels.
  */
-const margins = ['0', '16', '36', '56']
+const MARGINS = ['0', '16', '36', '56']
 /**
  * Each revision owns its pending image decodes and archive writes.
  */
@@ -324,7 +324,7 @@ let job = new AbortController()
  * @param value - Current thumb positions.
  */
 function setSlider(
-  key: (typeof sliders)[number][0],
+  key: (typeof SLIDERS)[number][0],
   value: number[] | undefined,
 ) {
   options[key] = value?.[0] ?? options[key]
@@ -875,7 +875,7 @@ onBeforeUnmount(() => {
               <template #content>
                 <div class="checks">
                   <div
-                    v-for="(label, i) in checks"
+                    v-for="(label, i) in CHECKS"
                     :key="i"
                     class="check"
                   >
@@ -892,7 +892,7 @@ onBeforeUnmount(() => {
               </template>
               <template #layout>
                 <div
-                  v-for="([name, min, max, step], i) in sliders"
+                  v-for="([name, min, max, step], i) in SLIDERS"
                   :key="i"
                   class="setting"
                 >
@@ -914,7 +914,7 @@ onBeforeUnmount(() => {
                     v-model="options.margin"
                     :aria-label="i18n.t('postCard.margin')"
                     ><ToggleGroupItem
-                      v-for="value in margins"
+                      v-for="value in MARGINS"
                       :key="value"
                       :value
                       >{{ value }}</ToggleGroupItem

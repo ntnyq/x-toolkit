@@ -15,6 +15,8 @@ import {
   ReaderPostSchema,
   readReaderPost,
 } from '~/features/reader/utils/posts'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import {
   closePostMenu,
   findMenuArticle,
@@ -34,7 +36,7 @@ import type { createPageMedia } from './pageMedia'
  */
 const batch = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-  type: v.literal('reader-posts'),
+  type: v.literal(CAPTURE_MESSAGES.readerPosts),
   items: v.pipe(v.array(ReaderPostSchema), v.maxLength(25)),
 })
 
@@ -88,7 +90,7 @@ export function createReaderCache(
     window.postMessage(
       {
         channel: MEDIA_CAPTURE_CHANNEL,
-        type: 'reader-enabled',
+        type: CAPTURE_MESSAGES.readerEnabled,
         enabled: !ctx.isInvalid && enabled(),
         duplicates: !ctx.isInvalid && settings.preferences.value.duplicates,
         replies: !ctx.isInvalid && settings.preferences.value.replies,
@@ -124,12 +126,12 @@ export function createReaderCache(
 
     if (
       event.data?.channel === MEDIA_CAPTURE_CHANNEL
-      && event.data?.type === 'capture-ready'
+      && event.data?.type === CAPTURE_MESSAGES.captureReady
     ) {
       publish()
     }
 
-    if (!enabled() || event.data?.type !== 'reader-posts') {
+    if (!enabled() || event.data?.type !== CAPTURE_MESSAGES.readerPosts) {
       return
     }
 
@@ -512,7 +514,7 @@ export function observeReader(
     const position = account
       ? await requestHistory(
           {
-            type: 'visits-activity',
+            type: HISTORY_MESSAGES.activity,
             viewerId: account,
             operation: { action: 'position', id: entry },
           },
@@ -560,7 +562,7 @@ export function observeReader(
 
     if (account) {
       changeHistory({
-        type: 'visits-activity',
+        type: HISTORY_MESSAGES.activity,
         viewerId: account,
         operation: { action: 'bookmark', id: entry, branch, ratio },
       }).catch(() => {})

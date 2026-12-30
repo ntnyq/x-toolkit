@@ -7,7 +7,9 @@ import {
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
 import { buildFilename } from '~/features/preferences/utils/filename'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 import { DownloadBatchResultSchema } from '~/schemas/download/response'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { normalizeMediaId } from '~/utils/video/identity'
 import { selectPreferredVariant } from '~/utils/video/variants'
 import {
@@ -54,7 +56,7 @@ export async function readLinks(viewer: string) {
 
     if (
       record?.progress?.phase === 'permission'
-      && record.request.type === 'file-task'
+      && record.request.type === FILE_JOB_MESSAGES.fileTask
       && record.request.kind === 'photo'
     ) {
       link.needsImagePermission = true
@@ -197,7 +199,7 @@ export async function submitBatch(
     const results = v.parse(
       v.array(DownloadBatchResultSchema),
       await browser.runtime.sendMessage({
-        type: 'bookmark-download',
+        type: BOOKMARK_MESSAGES.bookmarkDownload,
         requests,
         gifDownloadFormat,
         force,

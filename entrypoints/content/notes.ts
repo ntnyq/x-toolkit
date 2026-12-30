@@ -12,6 +12,7 @@ import { NoteTargetSchema } from '~/features/notes/utils/model'
 import { HOVER_CARDS } from '~/features/relationships/constants/renderer'
 import { RelationshipsSchema } from '~/features/relationships/utils/model'
 import { findRelationshipTargets } from '~/features/relationships/utils/renderer'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { activeLocale } from '~/utils/language'
 import { isQuotedContent, resolveArticlePostId } from './articleMedia'
 import { createNoteDialog } from './noteDialog'
@@ -27,7 +28,7 @@ import type { createPageMedia } from './pageMedia'
  */
 const ProfilesSchema = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-  type: v.literal('relationships'),
+  type: v.literal(CAPTURE_MESSAGES.relationships),
   items: RelationshipsSchema,
 })
 
@@ -36,7 +37,7 @@ const ProfilesSchema = v.object({
  */
 const IdentityChangeSchema = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-  type: v.picklist(['profile', 'viewer']),
+  type: v.picklist([CAPTURE_MESSAGES.profile, CAPTURE_MESSAGES.viewer]),
 })
 
 /**

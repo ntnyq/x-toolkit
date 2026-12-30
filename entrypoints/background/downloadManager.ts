@@ -7,7 +7,9 @@ import {
 import { DEFAULT_FILENAME_TEMPLATE } from '~/features/preferences/constants/filename'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { createVideoTitleResolver } from '~/features/video-title/utils/filename'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   BlobSaveCancelledError,
   BlobSaveError,
@@ -277,7 +279,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   function ownsTaskTab(record: DownloadRecord, tabId: number) {
     const { request } = record
 
-    return request.type === 'download-hls'
+    return request.type === DOWNLOAD_MESSAGES.downloadHls
       ? ports.ownsHlsTab?.({ id: record.id, tabId })
       : files?.ownsTab(tabId, request.kind !== 'animated_gif')
   }
@@ -336,7 +338,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
             id < 0
             && (starting
               || (state === 'in_progress'
-                && record.request.type === 'download-video'))
+                && record.request.type === DOWNLOAD_MESSAGES.downloadVideo))
 
           if (
             starting
@@ -362,17 +364,23 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     for (const record of records) {
       const { request, taskTabId, state } = record
 
-      if (request.type === 'download-video') {
+      if (request.type === DOWNLOAD_MESSAGES.downloadVideo) {
         continue
       }
 
-      if (request.type === 'download-hls' && state !== 'in_progress') {
+      if (
+        request.type === DOWNLOAD_MESSAGES.downloadHls
+        && state !== 'in_progress'
+      ) {
         needsPersist ||= !isUndefined(taskTabId)
         delete record.taskTabId
         continue
       }
 
-      if (request.type === 'file-task' && request.kind !== 'animated_gif') {
+      if (
+        request.type === FILE_JOB_MESSAGES.fileTask
+        && request.kind !== 'animated_gif'
+      ) {
         // A native save may have started before shutdown. Require explicit retry.
         if ((state !== 'queued' && state !== 'paused') || !record.fileKey) {
           detachTaskTab(record)
@@ -416,7 +424,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     for (const record of owned) {
       if (
         record.id < 0
-        || record.request.type !== 'download-video'
+        || record.request.type !== DOWNLOAD_MESSAGES.downloadVideo
         || (isUndefined(id) ? !isOutstanding(record) : record.id !== id)
       ) {
         continue
@@ -512,7 +520,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     const ids = removed
       .filter(
         item =>
-          item.request.type === 'file-task'
+          item.request.type === FILE_JOB_MESSAGES.fileTask
           && item.request.kind !== 'animated_gif',
       )
       .map(item => item.id)
@@ -643,13 +651,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         break
       }
 
-      if (record.request.type === 'file-task') {
+      if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
         if (record.request.kind === 'animated_gif') {
           if (
             !record.claimed
             || owned.some(
               item =>
-                item.request.type === 'file-task'
+                item.request.type === FILE_JOB_MESSAGES.fileTask
                 && item.request.kind === 'animated_gif'
                 && item.state === 'in_progress',
             )
@@ -662,10 +670,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       if (
-        record.request.type === 'download-hls'
+        record.request.type === DOWNLOAD_MESSAGES.downloadHls
         && owned.some(
           item =>
-            item.request.type === 'download-hls'
+            item.request.type === DOWNLOAD_MESSAGES.downloadHls
             && item.state === 'in_progress',
         )
       ) {
@@ -683,7 +691,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       try {
-        if (record.request.type === 'file-task') {
+        if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
           if (record.request.kind === 'animated_gif') {
             if (
               !(await files?.sendGifTaskAction(
@@ -697,7 +705,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           } else {
             await startImage(record)
           }
-        } else if (record.request.type === 'download-hls') {
+        } else if (record.request.type === DOWNLOAD_MESSAGES.downloadHls) {
           if (!ports.openHls || isUndefined(record.sourceTabId)) {
             throw new Error(
               record.archiveRefs?.length
@@ -811,7 +819,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       && !retryRecord
       && requests.some(
         item =>
-          item.type === 'download-video'
+          item.type === DOWNLOAD_MESSAGES.downloadVideo
           && item.kind !== 'animated_gif'
           && item.videoTitleContext,
       )
@@ -841,7 +849,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       let request = submitted
       let titleFilename: string | undefined
 
-      if (submitted.type === 'download-video') {
+      if (submitted.type === DOWNLOAD_MESSAGES.downloadVideo) {
         // Never retain the post preview in records, file tasks or responses.
         const { videoTitleContext, ...identity } = submitted
 
@@ -872,13 +880,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         request.kind === 'animated_gif'
         && (retryFormat ?? preferences.gifDownloadFormat) === 'gif'
 
-      if ((gif || request.type === 'download-image') && !files) {
+      if ((gif || request.type === DOWNLOAD_MESSAGES.downloadImage) && !files) {
         entries.push({ request, error: 'actionFailed' })
         continue
       }
 
       const key =
-        gif || request.type === 'download-image'
+        gif || request.type === DOWNLOAD_MESSAGES.downloadImage
           ? await getFileKey(request)
           : undefined
       const filename =
@@ -886,10 +894,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         ?? (directory ?? '')
           + buildFilename(request, preferences.filenameTemplate, {
             dimensions:
-              request.type === 'download-hls' ? request.rendition : undefined,
+              request.type === DOWNLOAD_MESSAGES.downloadHls
+                ? request.rendition
+                : undefined,
             extension: gif
               ? 'gif'
-              : request.type === 'download-image'
+              : request.type === DOWNLOAD_MESSAGES.downloadImage
                 ? 'jpg'
                 : 'mp4',
           })
@@ -914,9 +924,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         }
 
         if (directory || record.directory) {
-          if (request.type === 'download-hls') {
+          if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
             return (
-              previous.type === 'download-hls'
+              previous.type === DOWNLOAD_MESSAGES.downloadHls
               && previous.mediaId === request.mediaId
               && previous.quality === request.quality
               && previous.rendition?.width === request.rendition?.width
@@ -927,8 +937,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
           if (
             !key
-            && request.type === 'download-video'
-            && (previous.type !== 'download-video'
+            && request.type === DOWNLOAD_MESSAGES.downloadVideo
+            && (previous.type !== DOWNLOAD_MESSAGES.downloadVideo
               || previous.url !== request.url)
           ) {
             return false
@@ -937,15 +947,15 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         if (key) {
           return (
-            previous.type === 'file-task'
+            previous.type === FILE_JOB_MESSAGES.fileTask
             && previous.kind === request.kind
             && record.fileKey === key
           )
         }
 
         if (
-          previous.type === 'file-task'
-          || request.type === 'download-image'
+          previous.type === FILE_JOB_MESSAGES.fileTask
+          || request.type === DOWNLOAD_MESSAGES.downloadImage
         ) {
           return false
         }
@@ -1007,11 +1017,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const id = allocateQueueId(owned)
       let identity: DownloadRecord['request']
 
-      if (request.type === 'download-image' || gif) {
+      if (request.type === DOWNLOAD_MESSAGES.downloadImage || gif) {
         identity = {
-          type: 'file-task',
+          type: FILE_JOB_MESSAGES.fileTask,
           kind:
-            request.type === 'download-image' ? request.kind : 'animated_gif',
+            request.type === DOWNLOAD_MESSAGES.downloadImage
+              ? request.kind
+              : 'animated_gif',
           postId: request.postId,
           mediaIndex: request.mediaIndex,
           author: request.author,
@@ -1019,7 +1031,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           mediaId: request.mediaId,
         }
 
-        if (request.type === 'download-image') {
+        if (request.type === DOWNLOAD_MESSAGES.downloadImage) {
           images.set(id, request)
         } else {
           gifs.set(id, request)
@@ -1033,7 +1045,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         queueId: id,
         request: identity,
         ...(key ? { fileKey: key } : {}),
-        ...(key || directory || request.type === 'download-hls'
+        ...(key || directory || request.type === DOWNLOAD_MESSAGES.downloadHls
           ? { filenameTemplate: preferences.filenameTemplate }
           : {}),
         ...(item?.submission
@@ -1044,7 +1056,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           : {}),
         filename,
         ...(directory ? { directory, archiveKey } : {}),
-        ...(request.type === 'download-hls'
+        ...(request.type === DOWNLOAD_MESSAGES.downloadHls
           ? { sourceTabId, broadcastId }
           : {}),
         saveAs: preferences.saveAs,
@@ -1113,7 +1125,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         const waiting = owned.find(
           item =>
-            item.request.type === 'file-task'
+            item.request.type === FILE_JOB_MESSAGES.fileTask
             && item.request.kind !== 'animated_gif'
             && item.state === 'queued'
             && item.progress?.phase === 'permission'
@@ -1233,7 +1245,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           id: record.id,
           postId: record.request.postId,
           mediaIndex: record.request.mediaIndex,
-          ...(record.request.type === 'file-task'
+          ...(record.request.type === FILE_JOB_MESSAGES.fileTask
             ? {
                 format:
                   record.request.kind === 'animated_gif'
@@ -1248,7 +1260,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
                 progress: record.progress,
               }
             : {}),
-          ...(record.request.type === 'download-hls'
+          ...(record.request.type === DOWNLOAD_MESSAGES.downloadHls
             ? { format: 'hls' as const, progress: record.progress }
             : {}),
           ...(normalizeMediaId(record.request.mediaId)
@@ -1281,19 +1293,22 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       if (
-        record.request.type === 'download-hls'
-        || (record.request.type === 'file-task'
+        record.request.type === DOWNLOAD_MESSAGES.downloadHls
+        || (record.request.type === FILE_JOB_MESSAGES.fileTask
           && isUndefined(record.taskTabId))
       ) {
         if (
-          record.request.type === 'file-task'
+          record.request.type === FILE_JOB_MESSAGES.fileTask
           && record.request.kind !== 'animated_gif'
           && (await files?.readImageRequest(record))
         ) {
           return
         }
 
-        if (record.request.type === 'download-hls' && record.broadcastId) {
+        if (
+          record.request.type === DOWNLOAD_MESSAGES.downloadHls
+          && record.broadcastId
+        ) {
           return {
             type: 'replay',
             broadcastId: record.broadcastId,
@@ -1323,8 +1338,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     if (action !== 'cancel') {
       // A running conversion, image save or HLS job cannot be suspended.
       if (
-        (request.type === 'file-task' && !archive)
-        || (request.type !== 'download-video' && record.state === 'in_progress')
+        (request.type === FILE_JOB_MESSAGES.fileTask && !archive)
+        || (request.type !== DOWNLOAD_MESSAGES.downloadVideo
+          && record.state === 'in_progress')
       ) {
         return 'pauseUnavailable'
       }
@@ -1346,7 +1362,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       return
     }
 
-    if (request.type === 'file-task') {
+    if (request.type === FILE_JOB_MESSAGES.fileTask) {
       if (request.kind === 'animated_gif') {
         await files?.sendGifTaskAction(id, 'cancel', record.gifPageId)
       } else {
@@ -1354,7 +1370,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         imageControllers.delete(id)
         delete record.taskTabId
       }
-    } else if (request.type === 'download-hls') {
+    } else if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
       if (!isUndefined(record.taskTabId)) {
         await ports.cancelHls?.(id)
         delete record.taskTabId
@@ -1366,7 +1382,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     record.state = 'cancelled'
     delete record.progress
     delete record.claimed
-    record.error = request.type === 'file-task' ? undefined : 'USER_CANCELED'
+    record.error =
+      request.type === FILE_JOB_MESSAGES.fileTask ? undefined : 'USER_CANCELED'
   }
 
   function controlArchive(
@@ -1436,7 +1453,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           }
         }
 
-        if (record.request.type !== 'file-task') {
+        if (record.request.type !== FILE_JOB_MESSAGES.fileTask) {
           return (
             await enqueue([record.request], {
               force: true,
@@ -1589,7 +1606,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         !record
-        || record.request.type !== 'download-hls'
+        || record.request.type !== DOWNLOAD_MESSAGES.downloadHls
         || record.taskTabId !== tabId
         || record.state !== 'in_progress'
         || isUndefined(record.sourceTabId)
@@ -1623,7 +1640,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       for (const item of owned) {
         if (
           item.taskTabId === tabId
-          && item.request.type === 'file-task'
+          && item.request.type === FILE_JOB_MESSAGES.fileTask
           && item.request.kind !== 'animated_gif'
           && (item.state === 'queued' || item.state === 'paused')
         ) {
@@ -1662,7 +1679,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       for (const record of await loadDownloadRecords()) {
         if (
           record.taskTabId !== tabId
-          || record.request.type !== 'file-task'
+          || record.request.type !== FILE_JOB_MESSAGES.fileTask
           || record.request.kind !== 'animated_gif'
           || (release
             ? record.gifPageId !== pageId
@@ -1706,7 +1723,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       if (
         !record
         || record.gifPageId !== pageId
-        || record.request.type !== 'file-task'
+        || record.request.type !== FILE_JOB_MESSAGES.fileTask
         || record.request.kind !== 'animated_gif'
       ) {
         return false
@@ -1782,9 +1799,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         format === 'hls'
-          ? record.request.type !== 'download-hls'
+          ? record.request.type !== DOWNLOAD_MESSAGES.downloadHls
           : record.gifPageId !== pageId
-            || record.request.type !== 'file-task'
+            || record.request.type !== FILE_JOB_MESSAGES.fileTask
             || record.request.kind !== 'animated_gif'
       ) {
         return false
@@ -1822,7 +1839,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       record.totalBytes = update.bytes
       removeImageSources([record])
 
-      if (record.request.type === 'file-task') {
+      if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
         await files
           ?.clearLegacyDownloads([record])
           .catch(error => log.warn('Could not retire legacy download', error))
@@ -1853,7 +1870,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         !record
-        || record.request.type !== 'file-task'
+        || record.request.type !== FILE_JOB_MESSAGES.fileTask
         || record.state === 'complete'
         || isOutstanding(record)
         || record.request.kind !== request.kind

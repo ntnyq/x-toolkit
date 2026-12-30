@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { ImageDownloadRequestSchema } from '~/schemas/download/request'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import { createLegacyHistory, getFileKey } from './fileHistory'
 import { downloadImage } from './imageDownload'
@@ -116,7 +117,12 @@ export const fileTasks = {
     }
 
     const response: unknown = await browser.runtime
-      .sendMessage({ type: 'file-task-action', id, action, pageId })
+      .sendMessage({
+        type: FILE_JOB_MESSAGES.fileTaskAction,
+        id,
+        action,
+        pageId,
+      })
       .catch(() => undefined)
 
     return v.is(AcknowledgementSchema, response)

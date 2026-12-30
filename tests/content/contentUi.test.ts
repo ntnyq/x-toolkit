@@ -299,6 +299,14 @@ async function createContent(
   using _imports = vi.doMock('#imports', () => ({
     defineContentScript,
     browser,
+    storage: {
+      defineItem(_key: string, { fallback }: { fallback: unknown }) {
+        return {
+          getValue: async () => fallback,
+          watch: () => () => {},
+        }
+      },
+    },
   }))
   using _postBar = vi.doMock(
     '../../features/preferences/utils/postBarPreferences',

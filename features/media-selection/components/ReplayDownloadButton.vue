@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import { useOpenHlsTask } from '../composables/useOpenHlsTask'
 
 /**
@@ -25,7 +26,7 @@ const { isPending, hasError, openTask } = useOpenHlsTask()
  */
 function openReplay(event: MouseEvent) {
   return openTask(event, {
-    type: 'open-broadcast-replay-v1',
+    type: REPLAY_MESSAGES.openBroadcastReplay,
     broadcastId: props.broadcastId,
   })
 }

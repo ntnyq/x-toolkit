@@ -1,6 +1,8 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { buildFilename } from '~/features/preferences/utils/filename'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { FileJobResponseSchema } from '~/schemas/fileJob/request'
 import { saveBlob } from '~/utils/download/saveBlob'
 import type { DownloadRequest, DownloadSaveOptions } from '~/features/downloads'
@@ -29,7 +31,7 @@ interface FileJobDownloadOptions extends DownloadSaveOptions {
  */
 export async function readFileJob(pageId: string) {
   const response: unknown = await browser.runtime.sendMessage({
-    type: 'get-gif-job',
+    type: FILE_JOB_MESSAGES.getGifJob,
     pageId,
   })
   const result = v.safeParse(FileJobResponseSchema, response)
@@ -61,7 +63,10 @@ export async function downloadFileJobItem(
     onProgress,
   }: FileJobDownloadOptions,
 ) {
-  if (request.type !== 'download-video' || request.kind !== 'animated_gif') {
+  if (
+    request.type !== DOWNLOAD_MESSAGES.downloadVideo
+    || request.kind !== 'animated_gif'
+  ) {
     throw new Error('invalidRequest')
   }
 

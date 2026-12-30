@@ -8,7 +8,17 @@ Last updated / 最后更新：2026-12-30
 
 ### Command palette
 
-Frequency sorting is off by default. When enabled, the extension stores only command IDs and usage counts locally for ranking, shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
+Command palette JSON backups include the palette switch, shortcuts, pin order, hidden commands and aliases. They exclude usage counts and recent history. Files are processed locally.
+
+Custom search aliases and their command IDs are stored locally and shared across X accounts in this browser profile. Saving an empty field removes the entry.
+
+Command shortcuts store only command IDs and assigned key combinations locally, shared across X accounts in this browser profile. Clearing a shortcut removes its entry.
+
+Pinning stores only an ordered list of command IDs locally, shared across X accounts in this browser profile. Unpinning removes the ID. Pins work independently of frequency sorting.
+
+Frequency sorting is off by default. When enabled, the extension stores command IDs, fixed context categories (photo, player, focused post, post detail, profile or other) and usage counts locally for ranking. These counts exclude URLs, usernames and search terms. Counts are shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
+
+Recent commands is off by default. When enabled, it stores only the last five distinct successful command IDs locally, shared by X accounts in this browser profile. Private windows skip this list. Turning it off stops recording and hides the list. Clear it separately from usage counts.
 
 ### Bookmark library
 
@@ -162,7 +172,17 @@ This policy may be updated when the extension's behavior changes. The revision d
 
 ### 命令面板
 
-按使用频率排序默认关闭。开启后，排序仅在本机保存命令标识和使用次数，同一浏览器配置中的 X 账号共用。隐私窗口跳过计数和排序。搜索时优先考虑匹配度。关闭后停止计数，恢复默认顺序，保留已有次数。
+命令面板 JSON 备份包含面板开关、快捷键、置顶顺序、隐藏命令及别名。使用次数和最近记录不会导出。文件仅在本机处理。
+
+自定义搜索别名及对应的命令 ID 保存在本机，同一浏览器配置中的 X 账号共用。留空保存可移除对应记录。
+
+命令快捷键仅在本机保存命令标识和用户指定的组合键，同一浏览器配置中的 X 账号共用。清除绑定会移除对应记录。
+
+置顶操作只在本机保存有序的命令标识，同一浏览器配置中的 X 账号共用。取消置顶会移除对应标识。置顶与使用频率排序相互独立。
+
+按使用频率排序默认关闭。开启后，排序仅在本机保存命令标识、固定场景类别（图片、播放器、已聚焦的帖子、帖子详情、个人主页或其他）和使用次数，不记录网址、用户名或搜索词，同一浏览器配置中的 X 账号共用。隐私窗口跳过计数和排序。搜索时优先考虑匹配度。关闭后停止计数，恢复默认顺序，保留已有次数。
+
+「最近使用」默认关闭。开启后仅在本机按顺序保存最近成功执行的 5 条不同命令的标识，同一浏览器配置中的 X 账号共用，隐私窗口跳过记录和展示。关闭后停止记录并隐藏列表，已有记录可单独清空。
 
 ### 书签库
 
@@ -316,7 +336,17 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 
 ### 命令面板
 
-依使用頻率排序預設關閉。開啟後，排序僅在本機儲存命令識別碼和使用次數，同一瀏覽器設定檔中的 X 帳號共用。隱私視窗略過計數與排序。搜尋時優先考慮符合程度。關閉後停止計數，恢復預設順序，保留已有次數。
+命令面板 JSON 備份包含面板開關、快捷鍵、置頂順序、隱藏命令及別名。使用次數與最近紀錄不會匯出。檔案僅在本機處理。
+
+自訂搜尋別名及對應命令 ID 儲存在本機，同一瀏覽器設定檔中的 X 帳號共用。留空儲存可移除對應記錄。
+
+命令快速鍵僅在本機儲存命令識別碼和指定的組合鍵，同一瀏覽器設定檔中的 X 帳號共用。清除綁定會刪除對應紀錄。
+
+置頂只在本機儲存依序排列的命令識別碼，同一瀏覽器設定檔中的 X 帳號共用。取消置頂會移除對應的識別碼。置頂與使用頻率排序彼此獨立。
+
+依使用頻率排序預設關閉。開啟後，排序僅在本機儲存命令識別碼、固定情境類別（圖片、播放器、已聚焦的貼文、貼文詳情、個人檔案或其他）及使用次數，不記錄網址、使用者名稱或搜尋字詞，同一瀏覽器設定檔中的 X 帳號共用。隱私視窗略過計數與排序。搜尋時優先考慮符合程度。關閉後停止計數，恢復預設順序，保留已有次數。
+
+「最近使用」預設關閉。開啟後僅在本機依序儲存最近成功執行的 5 個不同命令的識別碼，同一瀏覽器設定檔的 X 帳號共用，隱私視窗不記錄也不顯示。關閉後會停止記錄並隱藏清單，既有紀錄可單獨清空。
 
 ### 書籤庫
 
@@ -466,7 +496,17 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 
 ### コマンドパレット
 
-使用頻度順は既定でオフです。有効にすると並べ替え用にコマンド ID と使用回数のみを端末に保存し、同じブラウザプロファイルの X アカウント間で共有します。プライベートウィンドウでは集計も並べ替えもしません。検索時は一致度を優先します。オフにすると既存の回数を保持したまま集計を停止し、既定の順序に戻ります。
+コマンドパレットの JSON バックアップには有効状態、ショートカット、ピン留め順、非表示のコマンド、別名が含まれます。使用回数や最近の履歴は含みません。ファイルは端末内で処理されます。
+
+入力した検索用の別名とコマンド ID はブラウザーのプロファイル内に保存され、同じプロファイルの X アカウントで共有されます。空欄で保存すると削除されます。
+
+コマンド ID と割り当てたキーの組み合わせのみが端末に保存され、同じブラウザプロファイルの X アカウント間で共有されます。割り当てを解除すると該当する記録が削除されます。
+
+固定するとコマンド ID のみが順番に端末に保存され、同じブラウザプロファイルの X アカウント間で共有されます。固定を解除すると該当する ID が削除されます。使用頻度順がオフでも固定できます。
+
+使用頻度順は既定でオフです。有効にすると並べ替え用にコマンド ID、状況の分類（画像、プレーヤー、フォーカス中のポスト、ポスト詳細、プロフィール、その他）、使用回数を端末に保存します。URL、ユーザー名、検索語は記録せず、同じブラウザプロファイルの X アカウント間で共有します。プライベートウィンドウでは集計も並べ替えもしません。検索時は一致度を優先します。オフにすると既存の回数を保持したまま集計を停止し、既定の順序に戻ります。
+
+「最近使用したコマンド」は既定でオフです。有効にすると、実行に成功した異なるコマンドの ID のみを新しい順に最大 5 件端末に保存し、同じブラウザープロファイルの X アカウント間で共有します。プライベートウィンドウでは記録も表示もしません。オフにすると記録と表示を停止します。履歴は使用回数とは別に消去できます。
 
 ### ブックマーク管理
 
@@ -610,7 +650,17 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 
 ### 명령 팔레트
 
-사용 빈도순 정렬은 기본적으로 꺼져 있습니다. 켜면 정렬을 위해 명령 ID와 사용 횟수만 기기에 저장하며 같은 브라우저 프로필의 X 계정이 공유합니다. 비공개 창에서는 집계와 정렬을 건너뜁니다. 검색 시 일치도를 우선합니다. 끄면 기존 횟수를 보존하고 집계를 멈추며 기본 순서로 돌아갑니다.
+명령 팔레트 JSON 백업에는 단축키, 고정 순서, 숨긴 명령, 별칭 및 사용 여부가 포함됩니다. 사용 횟수와 최근 기록은 제외됩니다. 파일은 로컬에서 처리됩니다.
+
+사용자가 입력한 검색 별칭과 명령 ID는 이 브라우저 프로필에 로컬로 저장되어 X 계정 간에 공유됩니다. 별칭을 비우고 저장하면 해당 항목이 삭제됩니다.
+
+명령 ID와 지정한 키 조합만 기기에 저장되며 같은 브라우저 프로필의 X 계정이 공유합니다. 단축키를 해제하면 해당 기록이 삭제됩니다.
+
+고정하면 명령 ID만 순서대로 기기에 저장되며 같은 브라우저 프로필의 X 계정이 공유합니다. 고정을 해제하면 해당 ID가 삭제됩니다. 사용 빈도순 정렬을 꺼도 고정할 수 있습니다.
+
+사용 빈도순 정렬은 기본적으로 꺼져 있습니다. 켜면 정렬을 위해 명령 ID, 상황 분류(사진, 플레이어, 포커스된 게시물, 게시물 상세, 프로필, 기타)와 사용 횟수를 기기에 저장합니다. URL, 사용자명, 검색어는 기록하지 않으며 횟수는 같은 브라우저 프로필의 X 계정이 공유합니다. 비공개 창에서는 집계와 정렬을 건너뜁니다. 검색 시 일치도를 우선합니다. 끄면 기존 횟수를 보존하고 집계를 멈추며 기본 순서로 돌아갑니다.
+
+최근 사용은 기본적으로 꺼져 있습니다. 켜면 최근 실행에 성공한 서로 다른 명령의 ID만 최대 5개까지 기기에 순서대로 저장하며 같은 브라우저 프로필의 X 계정이 공유합니다. 비공개 창에서는 기록하거나 표시하지 않습니다. 끄면 기록과 표시가 중지됩니다. 최근 기록은 사용 횟수와 별도로 지울 수 있습니다.
 
 ### 북마크 보관함
 

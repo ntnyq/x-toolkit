@@ -2,13 +2,14 @@ import * as v from 'valibot'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { readField } from '~/utils/video/entities'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { extractRelationships, parseRelationships } from './model'
 
 /**
  * Bind each settings command to a specific document, viewer and target.
  */
 export const UnfollowRequestSchema = v.strictObject({
-  type: v.literal('unfollow'),
+  type: v.literal(RELATIONSHIP_MESSAGES.unfollow),
   phase: v.picklist(['prepare', 'commit', 'result', 'check']),
   viewer: ViewerSchema,
   id: PostIdSchema,

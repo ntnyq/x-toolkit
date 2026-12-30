@@ -8,6 +8,7 @@ import {
 } from '~/schemas/archive/model'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
+import { BOOKMARK_MESSAGES } from './messageTypes'
 
 /**
  * Bookmarks may include authors other than the signed-in viewer.
@@ -53,7 +54,11 @@ export type Page = v.InferOutput<typeof PageSchema>
  * The polling document requests scrolling only after the previous commit.
  */
 export const PollSchema = v.strictObject({
-  type: v.picklist(['read-bookmarks', 'verify-bookmarks', 'check-bookmarks']),
+  type: v.picklist([
+    BOOKMARK_MESSAGES.readBookmarks,
+    BOOKMARK_MESSAGES.verifyBookmarks,
+    BOOKMARK_MESSAGES.checkBookmarks,
+  ]),
   run: UuidSchema,
   path: v.union([
     v.picklist(BOOKMARK_PATHS),

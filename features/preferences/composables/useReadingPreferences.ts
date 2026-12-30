@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { onScopeDispose, shallowRef } from 'vue'
 import { browser } from '#imports'
 import { ReadingSchema } from '~/features/browsing'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { stopExtensionListener } from '~/utils/extension/context'
 
 /**
@@ -64,7 +65,7 @@ export function useReadingPreferences() {
 
     try {
       const saved: unknown = await browser.runtime.sendMessage({
-        type: 'save-reading',
+        type: PREFERENCE_MESSAGES.saveReading,
         key,
         previous: preferences.value[key],
         value,

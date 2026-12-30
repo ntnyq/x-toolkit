@@ -1,14 +1,4 @@
 /**
- * Bound each result page and request thumbnails separately.
- */
-export const PAGE_SIZE = 12
-
-/**
- * Bound compressed input and decoded pixels independently.
- */
-export const MAX_BYTES = 10 * 1024 * 1024
-
-/**
  * Meme library requests shared by extension pages and the background router.
  */
 export const MEME_MESSAGES = {

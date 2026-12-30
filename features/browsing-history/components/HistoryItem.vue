@@ -173,7 +173,7 @@ const clock = computed(
 /**
  * Icons for the supported history media types.
  */
-const mediaIcons = {
+const MEDIA_ICONS = {
   video: Clapperboard,
   photo: Images,
   animated_gif: Film,
@@ -245,7 +245,7 @@ const { t } = i18n
               v-for="item in media"
               :key="item.kind"
               class="flex items-center gap-1"
-              ><component :is="mediaIcons[item.kind]" />{{ item.label }}</span
+              ><component :is="MEDIA_ICONS[item.kind]" />{{ item.label }}</span
             >
             <span
               v-if="!media.length"

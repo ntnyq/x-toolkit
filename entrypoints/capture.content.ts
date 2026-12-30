@@ -29,6 +29,7 @@ import {
 import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
 import { readPostAuthor } from '~/features/notes/utils/authors'
 import { readReaderPost } from '~/features/reader/utils/posts'
+import { RELATIONSHIP_MESSAGES } from '~/features/relationships/constants/messages'
 import {
   RELATIONSHIP_PATH,
   SYNC_FRAGMENT,
@@ -49,7 +50,9 @@ import { getCheck } from '~/features/visibility/utils/checks'
 import { enableBackgroundFrames } from '~/features/visibility/utils/frames'
 import { getInitialTarget } from '~/features/visibility/utils/local'
 import { createPassiveObserver } from '~/features/visibility/utils/passive'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import {
   createBroadcastCapture,
   extractBroadcastMediaKey,
@@ -105,7 +108,11 @@ export default defineContentScript({
     const postById = new Map<string, MediaPost>()
     const broadcastCapture = createBroadcastCapture(replay => {
       window.postMessage(
-        { channel: MEDIA_CAPTURE_CHANNEL, type: 'broadcast-replay', replay },
+        {
+          channel: MEDIA_CAPTURE_CHANNEL,
+          type: CAPTURE_MESSAGES.broadcastReplay,
+          replay,
+        },
         location.origin,
       )
     })
@@ -228,7 +235,11 @@ export default defineContentScript({
 
       if (viewer) {
         window.postMessage(
-          { channel: MEDIA_CAPTURE_CHANNEL, type: 'viewer', viewer },
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: CAPTURE_MESSAGES.viewer,
+            viewer,
+          },
           location.origin,
         )
       }
@@ -357,7 +368,7 @@ export default defineContentScript({
           window.postMessage(
             {
               channel: MEDIA_CAPTURE_CHANNEL,
-              type: 'unfollow-evidence',
+              type: RELATIONSHIP_MESSAGES.unfollowEvidence,
               evidence,
             },
             location.origin,
@@ -374,7 +385,7 @@ export default defineContentScript({
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'bookmark-page',
+            type: BOOKMARK_MESSAGES.bookmarkPage,
             viewerId,
             page: parseBookmarkPage(new URL(url, location.href), payload),
           },
@@ -393,7 +404,7 @@ export default defineContentScript({
           window.postMessage(
             {
               channel: MEDIA_CAPTURE_CHANNEL,
-              type: 'following-sync',
+              type: RELATIONSHIP_MESSAGES.followingSync,
               evidence,
             },
             location.origin,
@@ -447,7 +458,7 @@ export default defineContentScript({
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'relationships',
+            type: CAPTURE_MESSAGES.relationships,
             viewerId,
             items: items.slice(i, i + 100),
           },
@@ -469,7 +480,7 @@ export default defineContentScript({
             window.postMessage(
               {
                 channel: MEDIA_CAPTURE_CHANNEL,
-                type: 'profile',
+                type: CAPTURE_MESSAGES.profile,
                 route,
                 profile: result.profile,
                 signals: i === 0 ? result.signals : undefined,
@@ -542,7 +553,7 @@ export default defineContentScript({
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'post-authors',
+            type: CAPTURE_MESSAGES.postAuthors,
             items: authors.slice(i, i + 100),
           },
           location.origin,
@@ -555,7 +566,7 @@ export default defineContentScript({
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'reader-posts',
+            type: CAPTURE_MESSAGES.readerPosts,
             items: readerPosts.slice(i, i + 25),
           },
           location.origin,
@@ -566,7 +577,7 @@ export default defineContentScript({
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'timeline-identities',
+            type: CAPTURE_MESSAGES.timelineIdentities,
             items: identities.slice(i, i + 100),
           },
           location.origin,
@@ -588,7 +599,7 @@ export default defineContentScript({
         }
 
         window.postMessage(
-          { channel: MEDIA_CAPTURE_CHANNEL, type: 'post', post },
+          { channel: MEDIA_CAPTURE_CHANNEL, type: CAPTURE_MESSAGES.post, post },
           location.origin,
         )
       }
@@ -625,7 +636,10 @@ export default defineContentScript({
         && new URL(url, location.href).pathname.endsWith('/Bookmarks')
       ) {
         window.postMessage(
-          { channel: MEDIA_CAPTURE_CHANNEL, type: 'bookmark-page' },
+          {
+            channel: MEDIA_CAPTURE_CHANNEL,
+            type: BOOKMARK_MESSAGES.bookmarkPage,
+          },
           location.origin,
         )
       }
@@ -641,7 +655,7 @@ export default defineContentScript({
         window.postMessage(
           {
             channel: MEDIA_CAPTURE_CHANNEL,
-            type: 'unfollow-evidence',
+            type: RELATIONSHIP_MESSAGES.unfollowEvidence,
             evidence: { kind: status === 429 ? 'limited' : 'failed' },
           },
           location.origin,
@@ -880,7 +894,7 @@ export default defineContentScript({
         v.is(
           v.object({
             channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-            type: v.literal('relationships-enabled'),
+            type: v.literal(RELATIONSHIP_MESSAGES.relationshipsEnabled),
             enabled: v.boolean(),
           }),
           event.data,
@@ -895,7 +909,7 @@ export default defineContentScript({
         v.is(
           v.object({
             channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-            type: v.literal('reader-enabled'),
+            type: v.literal(CAPTURE_MESSAGES.readerEnabled),
             enabled: v.boolean(),
             duplicates: v.boolean(),
             replies: v.boolean(),
@@ -915,7 +929,7 @@ export default defineContentScript({
         v.is(
           v.object({
             channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-            type: v.literal('request-viewer'),
+            type: v.literal(CAPTURE_MESSAGES.requestViewer),
           }),
           event.data,
         )
@@ -935,7 +949,7 @@ export default defineContentScript({
 
       lastCaptureReplyMs = Date.now()
       window.postMessage(
-        { channel: MEDIA_CAPTURE_CHANNEL, type: 'capture-ready' },
+        { channel: MEDIA_CAPTURE_CHANNEL, type: CAPTURE_MESSAGES.captureReady },
         location.origin,
       )
 
@@ -943,13 +957,13 @@ export default defineContentScript({
 
       for (const post of postById.values()) {
         window.postMessage(
-          { channel: MEDIA_CAPTURE_CHANNEL, type: 'post', post },
+          { channel: MEDIA_CAPTURE_CHANNEL, type: CAPTURE_MESSAGES.post, post },
           location.origin,
         )
       }
     })
     window.postMessage(
-      { channel: MEDIA_CAPTURE_CHANNEL, type: 'capture-ready' },
+      { channel: MEDIA_CAPTURE_CHANNEL, type: CAPTURE_MESSAGES.captureReady },
       location.origin,
     )
   },

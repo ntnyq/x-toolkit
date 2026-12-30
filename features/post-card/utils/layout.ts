@@ -262,7 +262,7 @@ interface Block {
 /**
  * Positioned content and complete design height including margins.
  */
-export type Page = {
+type Page = {
   items: { block: Block; y: number; height: number; header: boolean }[]
   height: number
 }

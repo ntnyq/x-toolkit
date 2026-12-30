@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { AD_COUNTERS, OPERATIONS } from '../constants/counters'
 import { STRUCTURE_KEYS } from '../constants/diagnostics'
+import { AD_MESSAGES } from '../constants/messages'
 import { addType, isTypeName } from './diagnostics'
 import { addField, FieldSchema } from './fields'
 import { StructureSchema } from './structure'
@@ -10,7 +11,7 @@ import type { AdCounts } from '../types'
  * Reject unrelated fields, including identifiers or post data.
  */
 export const AdReportSchema = v.strictObject({
-  type: v.literal('record-hidden-ads'),
+  type: v.literal(AD_MESSAGES.recordHiddenAds),
   structure: v.optional(StructureSchema),
   matches: v.pipe(
     v.array(v.picklist(AD_COUNTERS)),

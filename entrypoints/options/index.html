@@ -13,6 +13,16 @@
   </head>
 
   <body>
+    <div
+      id="settings-startup"
+      role="status"
+      style="padding: 3rem 1rem; text-align: center; font: 1rem system-ui"
+    >
+      <strong>X Toolkit</strong>
+      <progress style="display: block; margin: 1rem auto"></progress>
+      <button type="button" hidden>Reload page</button>
+    </div>
+    <script src="/settings-startup.js"></script>
     <div id="app"></div>
     <script type="module" src="./main.ts"></script>
   </body>

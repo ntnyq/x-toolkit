@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { MAX_BYTES, MEME_MESSAGES } from '../constants'
+import { MAX_BYTES, MAX_IMPORT_FILENAME_LENGTH } from '../constants/limits'
+import { MEME_MESSAGES } from '../constants/messages'
 import { PhotoResultSchema } from './photo'
 
 /**
@@ -26,7 +27,7 @@ export async function importPickerImage(file: File) {
     PhotoResultSchema,
     await browser.runtime.sendMessage({
       type: MEME_MESSAGES.import,
-      name: file.name.slice(-255),
+      name: file.name.slice(-MAX_IMPORT_FILENAME_LENGTH),
       data: btoa(chunks.join('')),
     }),
   )

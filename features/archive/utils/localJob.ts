@@ -1,5 +1,7 @@
 import * as v from 'valibot'
 import { buildFilename } from '~/features/preferences/utils/filename'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { selectPreferredVariant } from '~/utils/video/variants'
 import { sendArchiveRequest } from './client'
@@ -35,7 +37,7 @@ export async function runLocalArchiveTask(
       const posts = data.posts.slice(position, position + 50)
 
       await sendArchiveRequest({
-        type: 'archive-local',
+        type: ARCHIVE_MESSAGES.local,
         id,
         run,
         position,
@@ -53,7 +55,7 @@ export async function runLocalArchiveTask(
 
   while (!signal.aborted) {
     const { items } = await sendArchiveRequest({
-      type: 'archive-claim',
+      type: ARCHIVE_MESSAGES.claim,
       id,
       run,
       fingerprint: data.fingerprint,
@@ -92,7 +94,9 @@ export async function runLocalArchiveTask(
 
         const filename = buildFilename(
           {
-            type: isImage ? 'download-image' : 'download-video',
+            type: isImage
+              ? DOWNLOAD_MESSAGES.downloadImage
+              : DOWNLOAD_MESSAGES.downloadVideo,
             postId,
             mediaIndex: index,
             createdAt: post.createdAt,
@@ -125,7 +129,7 @@ export async function runLocalArchiveTask(
     }
 
     await sendArchiveRequest({
-      type: 'archive-saved',
+      type: ARCHIVE_MESSAGES.saved,
       id,
       run,
       submission,

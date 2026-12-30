@@ -31,6 +31,7 @@ import {
   requestHistory,
   useHistoryAccounts,
 } from '~/features/browsing-history'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import HistoryFields from './HistoryFields.vue'
 import type {
   BrowsingHistoryPreferences,
@@ -251,7 +252,7 @@ async function save(prefs: BrowsingHistoryPreferences, clear = false) {
       }
 
       await changeHistory({
-        type: 'visits-delete',
+        type: HISTORY_MESSAGES.delete,
         range: range.value,
         viewerId: prefs.viewerId,
         expected: expected.value,
@@ -259,7 +260,7 @@ async function save(prefs: BrowsingHistoryPreferences, clear = false) {
       })
     } else {
       await changeHistory({
-        type: 'visits-save',
+        type: HISTORY_MESSAGES.save,
         preferences: prefs,
         clear,
         expected: expected.value,
@@ -330,7 +331,11 @@ watch(
 
     try {
       const result = await requestHistory(
-        { type: 'visits-count', viewerId: prefs.viewerId, range: scope },
+        {
+          type: HISTORY_MESSAGES.count,
+          viewerId: prefs.viewerId,
+          range: scope,
+        },
         v.number(),
       )
 

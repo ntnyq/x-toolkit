@@ -1,6 +1,7 @@
 import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
+import { AD_MESSAGES } from '~/features/ad-stats/constants/messages'
 import { AI_MESSAGES } from '~/features/ai/constants/messages'
 import { registerAiService, updateAiHistory } from '~/features/ai/service'
 import { createArchiveManager } from '~/features/archive/utils/archiveManager'
@@ -16,18 +17,21 @@ import {
 } from '~/features/browsing-history/utils/repository'
 import { expireActivity } from '~/features/browsing/utils/clear'
 import { expireDuplicates } from '~/features/browsing/utils/duplicateStore'
+import { CommandRequestSchema } from '~/features/command-palette/utils/changes'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
-import { MEME_MESSAGES } from '~/features/memes/constants'
+import { MEME_MESSAGES } from '~/features/memes/constants/messages'
+import { NOTE_MESSAGES } from '~/features/notes/constants'
 import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
-import { PREFERENCE_SECTIONS } from '~/features/preferences/constants/sections'
+import { PREFERENCE_DESTINATIONS } from '~/features/preferences/constants/sections'
 import {
   concurrencySetting,
   readDownloadPreferences,
 } from '~/features/preferences/utils/downloadPreferences'
+import { RELATIONSHIP_MESSAGES } from '~/features/relationships/constants/messages'
 import { UpdateSchema } from '~/features/relationships/utils/model'
 import { saveRelationships } from '~/features/relationships/utils/storage'
 import { readVideoTitlePreferences } from '~/features/video-title/utils/preferences'
@@ -40,22 +44,30 @@ import {
   restoreRecoveryAlarms,
   updateRecovery,
 } from '~/features/visibility/utils/recoveryStorage'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import {
   ClearDownloadsRequestSchema,
   DownloadActionRequestSchema,
   GetDownloadsRequestSchema,
 } from '~/schemas/download/action'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   DownloadRequestsSchema,
   DownloadSubmissionSchema,
 } from '~/schemas/download/request'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   FileJobSchema,
   FileTaskMessageSchema,
   GetFileJobRequestSchema,
 } from '~/schemas/fileJob/request'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import { GifDownloadFormatSchema } from '~/schemas/preference/download'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
+import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import {
   HlsChoicesRequestSchema,
   HlsTaskMessageSchema,
@@ -85,6 +97,7 @@ import {
   createHistoryReservationHandler,
   handleHistory,
 } from './browsingHistory'
+import { updateCommand } from './commandPreferences'
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
@@ -110,37 +123,40 @@ const log = logger.withTag('background')
 const MEME_MESSAGE_TYPES = new Set<string>(Object.values(MEME_MESSAGES))
 
 /**
+ * Route preference writes to their shared sender and payload checks.
+ */
+const PREFERENCE_WRITE_TYPES = new Set<string>([
+  PREFERENCE_MESSAGES.updateCommand,
+  PREFERENCE_MESSAGES.updatePostBar,
+  AI_MESSAGES.clearHistory,
+  AI_MESSAGES.rememberLanguage,
+  AI_MESSAGES.saveDefaults,
+])
+
+/**
  * Payloads accepted from the popup or an X content script. Tab-bound job
  * lookups have their own sender checks before this dispatch table.
  */
 const popupAndContentSchemas = {
-  'open-profile-note': v.strictObject({
-    type: v.literal('open-profile-note'),
+  [NOTE_MESSAGES.openProfileNote]: v.strictObject({
+    type: v.literal(NOTE_MESSAGES.openProfileNote),
     author: AuthorSchema,
   }),
-  'open-settings': v.object({
-    type: v.literal('open-settings'),
-    section: v.optional(
-      v.picklist([
-        ...PREFERENCE_SECTIONS.map(section => section.id),
-        'interface-cleanup/statistics',
-        'relationships/activity',
-        'changelog',
-        'support',
-      ]),
-    ),
+  [PREFERENCE_MESSAGES.openSettings]: v.object({
+    type: v.literal(PREFERENCE_MESSAGES.openSettings),
+    section: v.optional(v.picklist(PREFERENCE_DESTINATIONS)),
     force: ForceSchema,
   }),
-  'open-hls-video-v1': OpenHlsVideoRequestSchema,
-  'open-broadcast-replay-v1': OpenBroadcastReplayRequestSchema,
-  'get-hls-choices': HlsChoicesRequestSchema,
-  'download-hls': DownloadSubmissionSchema,
-  'download-video': DownloadSubmissionSchema,
-  'download-image': DownloadSubmissionSchema,
-  'download-videos': DownloadSubmissionSchema,
-  'get-downloads': GetDownloadsRequestSchema,
-  'clear-downloads': ClearDownloadsRequestSchema,
-  'download-action': DownloadActionRequestSchema,
+  [REPLAY_MESSAGES.openHlsVideo]: OpenHlsVideoRequestSchema,
+  [REPLAY_MESSAGES.openBroadcastReplay]: OpenBroadcastReplayRequestSchema,
+  [REPLAY_MESSAGES.getHlsChoices]: HlsChoicesRequestSchema,
+  [DOWNLOAD_MESSAGES.downloadHls]: DownloadSubmissionSchema,
+  [DOWNLOAD_MESSAGES.downloadVideo]: DownloadSubmissionSchema,
+  [DOWNLOAD_MESSAGES.downloadImage]: DownloadSubmissionSchema,
+  [DOWNLOAD_MESSAGES.downloadVideos]: DownloadSubmissionSchema,
+  [DOWNLOAD_MESSAGES.getDownloads]: GetDownloadsRequestSchema,
+  [DOWNLOAD_MESSAGES.clearDownloads]: ClearDownloadsRequestSchema,
+  [DOWNLOAD_MESSAGES.downloadAction]: DownloadActionRequestSchema,
 }
 
 function isPopupOrContentRequestType(
@@ -156,7 +172,10 @@ function isPopupOrContentRequestType(
  * @param result - Unvalidated media snapshot returned by the source tab.
  */
 function resolveFileRetry(
-  source: Extract<DownloadRecord['request'], { type: 'file-task' }>,
+  source: Extract<
+    DownloadRecord['request'],
+    { type: typeof FILE_JOB_MESSAGES.fileTask }
+  >,
   result: unknown,
 ) {
   const snapshot = v.safeParse(PageMediaSnapshotSchema, result)
@@ -311,7 +330,7 @@ export default defineBackground(() => {
     },
     async cancelHls(id) {
       await browser.runtime
-        .sendMessage({ type: 'cancel-queue-task', id })
+        .sendMessage({ type: DOWNLOAD_MESSAGES.cancelQueueTask, id })
         .catch(() => undefined)
     },
     /**
@@ -476,7 +495,12 @@ export default defineBackground(() => {
   ) {
     const response: unknown = await browser.tabs.sendMessage(
       tabId,
-      { type: 'get-captured-hls-video', postId, mediaIndex, mediaId },
+      {
+        type: CAPTURE_MESSAGES.getCapturedHlsVideo,
+        postId,
+        mediaIndex,
+        mediaId,
+      },
       { frameId: 0 },
     )
     const result = v.safeParse(HlsVideoSchema, response)
@@ -494,7 +518,7 @@ export default defineBackground(() => {
   async function readCapturedReplay(tabId: number, broadcastId: string) {
     const response: unknown = await browser.tabs.sendMessage(
       tabId,
-      { type: 'get-captured-broadcast-replay', broadcastId },
+      { type: CAPTURE_MESSAGES.getCapturedBroadcastReplay, broadcastId },
       { frameId: 0 },
     )
     const replay = normalizeBroadcastReplay(response)
@@ -528,15 +552,7 @@ export default defineBackground(() => {
         return true
       }
 
-      if (
-        typeof type === 'string'
-        && [
-          'update-post-bar',
-          AI_MESSAGES.clearHistory,
-          AI_MESSAGES.rememberLanguage,
-          AI_MESSAGES.saveDefaults,
-        ].includes(type)
-      ) {
+      if (typeof type === 'string' && PREFERENCE_WRITE_TYPES.has(type)) {
         const options = browser.runtime.getURL('/options.html')
         const page = sender.url?.split('#')[0]
         const isOptions = page === options || page === `${options}?privacy=1`
@@ -552,7 +568,21 @@ export default defineBackground(() => {
 
         let operation: Promise<boolean>
 
-        if (type === 'update-post-bar' && v.is(PostBarUpdateSchema, message)) {
+        if (type === PREFERENCE_MESSAGES.updateCommand) {
+          if (
+            !v.is(CommandRequestSchema, message)
+            || (message.change.action === 'record'
+              && (!isContent || sender.tab?.incognito))
+            || (message.change.action === 'trigger' && !isOptions)
+          ) {
+            return
+          }
+
+          operation = updateCommand(message.change)
+        } else if (
+          type === PREFERENCE_MESSAGES.updatePostBar
+          && v.is(PostBarUpdateSchema, message)
+        ) {
           operation = updatePostBar(message).then(() => true)
         } else if (
           isOptions
@@ -585,7 +615,10 @@ export default defineBackground(() => {
       }
 
       // Route the editor only to the isolated script in its own regular tab.
-      if (type === 'claim-note-frame' || type === 'close-note-frame') {
+      if (
+        type === NOTE_MESSAGES.claimNoteFrame
+        || type === NOTE_MESSAGES.closeNoteFrame
+      ) {
         if (
           sender.id !== browser.runtime.id
           || sender.tab?.id === undefined
@@ -605,12 +638,14 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'open-bookmarks') {
+      if (type === BOOKMARK_MESSAGES.openBookmarks) {
         const parsed = v.safeParse(
           v.union([
-            v.strictObject({ type: v.literal('open-bookmarks') }),
             v.strictObject({
-              type: v.literal('open-bookmarks'),
+              type: v.literal(BOOKMARK_MESSAGES.openBookmarks),
+            }),
+            v.strictObject({
+              type: v.literal(BOOKMARK_MESSAGES.openBookmarks),
               author: AuthorSchema,
               viewerId: v.optional(PostIdSchema),
             }),
@@ -643,7 +678,7 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'bookmark-download') {
+      if (type === BOOKMARK_MESSAGES.bookmarkDownload) {
         if (
           sender.id !== browser.runtime.id
           || sender.url !== browser.runtime.getURL(BOOKMARK_LIBRARY_PATH)
@@ -656,7 +691,7 @@ export default defineBackground(() => {
 
         const parsed = v.safeParse(
           v.strictObject({
-            type: v.literal('bookmark-download'),
+            type: v.literal(BOOKMARK_MESSAGES.bookmarkDownload),
             gifDownloadFormat: GifDownloadFormatSchema,
             requests: DownloadRequestsSchema,
             force: v.boolean(),
@@ -666,7 +701,9 @@ export default defineBackground(() => {
 
         if (
           !parsed.success
-          || parsed.output.requests.some(item => item.type === 'download-hls')
+          || parsed.output.requests.some(
+            item => item.type === DOWNLOAD_MESSAGES.downloadHls,
+          )
         ) {
           return
         }
@@ -681,7 +718,7 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'save-reading') {
+      if (type === PREFERENCE_MESSAGES.saveReading) {
         saveReadingPreference(message, sender)
           .then(sendResponse)
           .catch(() => sendResponse(false))
@@ -689,7 +726,10 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'record-hidden-ads' || type === 'clear-ad-stats') {
+      if (
+        type === AD_MESSAGES.recordHiddenAds
+        || type === AD_MESSAGES.clearAdStats
+      ) {
         handleAdStats(message, sender).then(sendResponse)
 
         return true
@@ -772,7 +812,7 @@ export default defineBackground(() => {
         return true
       }
 
-      if (type === 'update-relationships') {
+      if (type === RELATIONSHIP_MESSAGES.updateRelationships) {
         if (
           sender.id !== browser.runtime.id
           || !sender.tab
@@ -798,7 +838,7 @@ export default defineBackground(() => {
       if (
         isString(type)
         && type.startsWith('visits-')
-        && type !== 'visits-changed'
+        && type !== HISTORY_MESSAGES.changed
       ) {
         handleHistory(message, sender, manager.getHistorySnapshot)
           .then(sendResponse)
@@ -809,7 +849,7 @@ export default defineBackground(() => {
 
       if (
         isString(type)
-        && (type === 'open-archive' || type.startsWith('archive-'))
+        && (type === ARCHIVE_MESSAGES.open || type.startsWith('archive-'))
       ) {
         archive.handleArchiveMessage(message, sender).then(sendResponse)
 
@@ -817,7 +857,7 @@ export default defineBackground(() => {
       }
 
       if (!isPopupOrContentRequestType(type)) {
-        if (type === 'image-access-granted') {
+        if (type === FILE_JOB_MESSAGES.imageAccessGranted) {
           const tabId = sender.tab?.id
 
           if (
@@ -825,7 +865,9 @@ export default defineBackground(() => {
             || sender.url !== getImageAccessPageUrl()
             || isUndefined(tabId)
             || !v.is(
-              v.strictObject({ type: v.literal('image-access-granted') }),
+              v.strictObject({
+                type: v.literal(FILE_JOB_MESSAGES.imageAccessGranted),
+              }),
               message,
             )
           ) {
@@ -859,9 +901,9 @@ export default defineBackground(() => {
 
           const task = file.output
           const result =
-            task.type === 'release-gif-page'
+            task.type === FILE_JOB_MESSAGES.releaseGifPage
               ? manager.bindGifPage(tabId, task.pageId, true)
-              : task.type === 'ready-file-task'
+              : task.type === FILE_JOB_MESSAGES.readyFileTask
                 ? manager.markGifReady({
                     id: task.id,
                     tabId,
@@ -904,7 +946,7 @@ export default defineBackground(() => {
           const payload = task.output
 
           async function handleTask(owner: number) {
-            if (payload.type === 'update-hls-job') {
+            if (payload.type === REPLAY_MESSAGES.updateHlsJob) {
               return {
                 ok: await manager.updateTask({
                   id,
@@ -1100,7 +1142,7 @@ export default defineBackground(() => {
           }
         }
 
-        if (request.type === 'get-hls-choices') {
+        if (request.type === REPLAY_MESSAGES.getHlsChoices) {
           const tabId = await getSourceTabId()
           const video = isUndefined(tabId)
             ? undefined
@@ -1109,7 +1151,7 @@ export default defineBackground(() => {
           return video ? inspectHlsChoices(video.playlist) : []
         }
 
-        if (request.type === 'open-profile-note') {
+        if (request.type === NOTE_MESSAGES.openProfileNote) {
           const tabId = await getSourceTabId()
 
           if (isUndefined(tabId) || sender.tab?.incognito) {
@@ -1127,7 +1169,7 @@ export default defineBackground(() => {
           }
         }
 
-        if (request.type === 'open-settings') {
+        if (request.type === PREFERENCE_MESSAGES.openSettings) {
           if (request.section) {
             await browser.tabs.create({
               url:
@@ -1145,8 +1187,8 @@ export default defineBackground(() => {
         }
 
         if (
-          request.type === 'open-broadcast-replay-v1'
-          || request.type === 'open-hls-video-v1'
+          request.type === REPLAY_MESSAGES.openBroadcastReplay
+          || request.type === REPLAY_MESSAGES.openHlsVideo
         ) {
           const tabId = await getSourceTabId()
 
@@ -1157,7 +1199,7 @@ export default defineBackground(() => {
             }
           }
 
-          const isVideo = request.type === 'open-hls-video-v1'
+          const isVideo = request.type === REPLAY_MESSAGES.openHlsVideo
           const source = await (
             isVideo
               ? readCapturedVideo(tabId, request)
@@ -1182,14 +1224,14 @@ export default defineBackground(() => {
           }
         }
 
-        if (request.type === 'get-downloads') {
+        if (request.type === DOWNLOAD_MESSAGES.getDownloads) {
           return {
             ok: true,
             downloads: await manager.list(request.postId),
           }
         }
 
-        if (request.type === 'clear-downloads') {
+        if (request.type === DOWNLOAD_MESSAGES.clearDownloads) {
           return {
             ok: true,
             removed: await manager.clearHistory(
@@ -1199,28 +1241,33 @@ export default defineBackground(() => {
           }
         }
 
-        if (request.type === 'download-action' && request.action !== 'retry') {
+        if (
+          request.type === DOWNLOAD_MESSAGES.downloadAction
+          && request.action !== 'retry'
+        ) {
           return manager.performAction(request.downloadId, request.action)
         }
 
         const onReserved = await createHistoryReservationHandler(
           sender,
-          request.type === 'download-action' ? request.downloadId : undefined,
+          request.type === DOWNLOAD_MESSAGES.downloadAction
+            ? request.downloadId
+            : undefined,
         ).catch(() => undefined)
 
-        if (request.type === 'download-action') {
+        if (request.type === DOWNLOAD_MESSAGES.downloadAction) {
           const source = await manager.findRetrySource(request.downloadId)
 
           if (source) {
             const tabId = await getSourceTabId()
 
-            if (source.type === 'file-task') {
+            if (source.type === FILE_JOB_MESSAGES.fileTask) {
               const result = isUndefined(tabId)
                 ? undefined
                 : await browser.tabs
                     .sendMessage(
                       tabId,
-                      { type: 'get-page-videos' },
+                      { type: CAPTURE_MESSAGES.getPageVideos },
                       { frameId: 0 },
                     )
                     .catch(() => undefined)
@@ -1259,12 +1306,14 @@ export default defineBackground(() => {
         const { force, ...submission } = request
 
         const needsTab =
-          submission.type === 'download-videos'
-            ? submission.requests.some(item => item.type === 'download-hls')
-            : submission.type === 'download-hls'
+          submission.type === DOWNLOAD_MESSAGES.downloadVideos
+            ? submission.requests.some(
+                item => item.type === DOWNLOAD_MESSAGES.downloadHls,
+              )
+            : submission.type === DOWNLOAD_MESSAGES.downloadHls
         const sourceTabId = needsTab ? await getSourceTabId() : undefined
 
-        if (submission.type === 'download-videos') {
+        if (submission.type === DOWNLOAD_MESSAGES.downloadVideos) {
           return {
             ok: true,
             results: await manager.enqueueBatch(submission.requests, {
@@ -1310,7 +1359,9 @@ export default defineBackground(() => {
     }
 
     try {
-      await browser.tabs.sendMessage(tab.id, { type: 'toggle-panel' })
+      await browser.tabs.sendMessage(tab.id, {
+        type: CAPTURE_MESSAGES.togglePanel,
+      })
     } catch {
       // An already-open tab needs a refresh after installation.
     }

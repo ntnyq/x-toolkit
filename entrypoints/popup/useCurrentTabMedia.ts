@@ -6,6 +6,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { PAGE_MEDIA_REFRESH_INTERVAL_MS } from '~/constants/video'
 import { extractProfileHandleFromUrl } from '~/features/archive/utils/sources/pageCapture'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { PageMediaSnapshotSchema } from '~/schemas/media/snapshot'
 import { isXUrl } from '~/utils/video/identity'
 import type { PageMediaSnapshot } from '~/types/video'
@@ -55,7 +56,7 @@ export function useCurrentTabMedia() {
 
     try {
       const result: unknown = await browser.tabs.sendMessage(tabId, {
-        type: 'get-page-videos',
+        type: CAPTURE_MESSAGES.getPageVideos,
       })
 
       if (disposed) {

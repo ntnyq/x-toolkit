@@ -4,7 +4,7 @@ import type { Excerpt } from '../types'
 /**
  * Standard X post budget when the composer exposes no explicit limit.
  */
-export const POST_LIMIT = 280
+const POST_LIMIT = 280
 
 /**
  * X counts URLs and emoji sequences independently of UTF-16 length.

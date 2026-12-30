@@ -22,10 +22,11 @@ import { AdStatistics } from '~/features/ad-stats'
 import { useCleanupPreferences } from '../composables/useCleanupPreferences'
 import {
   CLEANUP_GROUPS,
-  cleanupIcons,
-  recommendedRules,
+  CLEANUP_ICONS,
+  RECOMMENDED_RULES,
 } from '../constants/cleanup'
 import { CLEANUP_FIELDS } from '../constants/cleanupFields'
+import { PREFERENCE_HASHES } from '../constants/sections'
 import CleanupPreview from './CleanupPreview.vue'
 import type { CleanupGroup, CleanupRule } from '../types'
 
@@ -47,7 +48,7 @@ const {
  * A statistics link starts on promotions. Ordinary visits show the overview.
  */
 const group = shallowRef<CleanupGroup | undefined>(
-  location.hash === '#interface-cleanup/statistics'
+  location.hash === PREFERENCE_HASHES.cleanupStatistics
     ? CLEANUP_GROUPS.find(item => item.id === 'promotions')
     : undefined,
 )
@@ -70,7 +71,7 @@ const shouldSuggestRules = computed(
  * Keep the primary action available until all recommended rules are selected.
  */
 const canApply = computed(() =>
-  recommendedRules.some(key => !preferences.value[key]),
+  RECOMMENDED_RULES.some(key => !preferences.value[key]),
 )
 
 /**
@@ -196,7 +197,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           ></HintTooltip
         >
         <Button
-          @click="saveRules(recommendedRules, true, true)"
+          @click="saveRules(RECOMMENDED_RULES, true, true)"
           v-if="!group && canApply"
           :disabled="!isReady"
           ><WandSparkles aria-hidden="true" />{{
@@ -238,7 +239,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           class="flex items-center justify-between gap-3 py-3.5"
         >
           <component
-            :is="cleanupIcons[key]"
+            :is="CLEANUP_ICONS[key]"
             class="size-4.5 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />

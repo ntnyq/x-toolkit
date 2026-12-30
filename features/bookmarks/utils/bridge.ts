@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 import { PageSchema } from '~/schemas/bookmarks/model'
 import { BOOKMARK_FRAGMENT } from '../constants'
 import { parseBookmarkTimeline } from './capture'
@@ -13,7 +14,7 @@ import type { Viewer } from '~/schemas/browsing-history/model'
  * Wait for the selected History tab before consuming a response or scrolling.
  * @returns An explicit native empty state, an active list or a pending tab.
  */
-export function readBookmarkState() {
+function readBookmarkState() {
   const column = document.querySelector('[data-testid="primaryColumn"]')
 
   if (
@@ -64,7 +65,7 @@ export function observeBookmarks(ctx: ContentScriptContext) {
   if (list) {
     const BookmarkPageSchema = v.object({
       channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-      type: v.literal('bookmark-page'),
+      type: v.literal(BOOKMARK_MESSAGES.bookmarkPage),
       page: v.optional(PageSchema),
       viewerId: v.optional(v.string()),
     })
@@ -117,7 +118,7 @@ export function observeBookmarks(ctx: ContentScriptContext) {
         return
       }
 
-      if (request.type === 'check-bookmarks') {
+      if (request.type === BOOKMARK_MESSAGES.checkBookmarks) {
         return documentId
       }
 
@@ -141,7 +142,7 @@ export function observeBookmarks(ctx: ContentScriptContext) {
       const isVisible = !document.hidden && document.hasFocus()
       // A paused scan may verify the document and account without consuming its queue.
       const state =
-        request.type === 'read-bookmarks' && list && isVisible
+        request.type === BOOKMARK_MESSAGES.readBookmarks && list && isVisible
           ? readBookmarkState()
           : 'pending'
       const item = !hasFailed && state !== 'pending' ? pages[0] : undefined

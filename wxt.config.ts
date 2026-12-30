@@ -6,6 +6,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import vueComponents from 'unplugin-vue-components/vite'
 import { defineConfig } from 'wxt'
+import { DEFAULT_PANEL_SHORTCUT } from './constants/keyboard'
 import { REPLAY_HOST_PERMISSIONS, X_MATCHES } from './constants/video'
 import pkg from './package.json'
 import { buildLicenseAssets } from './scripts/licenses'
@@ -104,7 +105,7 @@ export default defineConfig({
         toggleExtension: {
           description: '__MSG_panel_toggle__',
           suggested_key: {
-            default: 'Alt+O',
+            default: DEFAULT_PANEL_SHORTCUT,
           },
         },
       },

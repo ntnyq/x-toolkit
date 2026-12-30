@@ -8,6 +8,7 @@ import {
 } from '~/features/browsing-history/utils/client'
 import { isVisible } from '~/features/browsing-history/utils/visibility'
 import { getReadingSource } from '~/features/browsing/utils/model'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { stopExtensionListener } from '~/utils/extension/context'
 import {
@@ -78,7 +79,7 @@ export function observeReading(
   let style: HTMLStyleElement | undefined
   const request = () =>
     ({
-      type: 'visits-activity',
+      type: HISTORY_MESSAGES.activity,
       viewerId: account,
     }) as const
   const current = () =>

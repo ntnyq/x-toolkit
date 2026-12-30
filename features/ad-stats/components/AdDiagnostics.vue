@@ -169,7 +169,7 @@ const TABS = ['details', 'diagnostics', 'structure'] as const
 /**
  * Display GraphQL names exactly as recorded by X.
  */
-const operationNames = {
+const OPERATION_NAMES = {
   /**
    * Ranked Home timeline.
    */
@@ -298,7 +298,7 @@ function metricLabel(metric: (typeof DIAGNOSTIC_METRICS)[number]) {
                 v-for="key in OPERATIONS"
                 :key
                 :value="key"
-                >{{ operationNames[key] }}</SelectItem
+                >{{ OPERATION_NAMES[key] }}</SelectItem
               ></SelectContent
             >
           </Select>

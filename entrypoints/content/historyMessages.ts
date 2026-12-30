@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { getSource } from '~/features/browsing-history/utils/viewer'
 import { TabRequestSchema } from '~/schemas/browsing-history/messages'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { extractPostIdFromUrl, normalizeMediaId } from '~/utils/video/identity'
 import { resolveArticlePostId } from './articleMedia'
@@ -68,7 +69,7 @@ export function listenForHistoryMessages(
     const postId = extractPostIdFromUrl(location.href)
     const request = parsed.output
 
-    if (request.type === 'visits-viewer') {
+    if (request.type === HISTORY_MESSAGES.viewer) {
       if (!current && source) {
         const url = location.href
 
@@ -87,7 +88,7 @@ export function listenForHistoryMessages(
       return
     }
 
-    if (request.type === 'visits-invalidate') {
+    if (request.type === HISTORY_MESSAGES.invalidate) {
       if (current?.viewerId === request.viewerId) {
         invalidate(request.range)
       }
@@ -117,7 +118,7 @@ export function listenForHistoryMessages(
       node => resolveArticlePostId(node, postId) === request.postId,
     )
 
-    if (request.type === 'visits-scroll') {
+    if (request.type === HISTORY_MESSAGES.scroll) {
       article?.scrollIntoView({ block: 'center', behavior: 'instant' })
       respond(!!article)
 

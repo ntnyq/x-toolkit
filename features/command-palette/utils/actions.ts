@@ -1,8 +1,11 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
-import type { Section } from '~/features/preferences'
+import type { NOTE_MESSAGES } from '~/features/notes/constants'
+import type { PreferenceDestination } from '~/features/preferences'
 import type { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks'
+import type { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
+import type { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 
 /**
  * Require a positive acknowledgment before closing the dialog.
@@ -11,15 +14,10 @@ import type { VISIBILITY_MESSAGES } from '~/features/visibility/constants/checks
 export async function openPage(
   request:
     | {
-        type: 'open-settings'
-        section?:
-          | Section['id']
-          | 'changelog'
-          | 'interface-cleanup/statistics'
-          | 'relationships/activity'
-          | 'support'
+        type: typeof PREFERENCE_MESSAGES.openSettings
+        section?: PreferenceDestination
       }
-    | { type: 'open-profile-note'; author: string },
+    | { type: typeof NOTE_MESSAGES.openProfileNote; author: string },
 ) {
   v.parse(AcknowledgementSchema, await browser.runtime.sendMessage(request))
 }
@@ -32,7 +30,9 @@ export async function openPage(
  * @param filter.viewerId - Account whose saved bookmarks should be shown.
  */
 export async function openTool(
-  type: typeof VISIBILITY_MESSAGES.open | 'open-bookmarks',
+  type:
+    | typeof VISIBILITY_MESSAGES.open
+    | typeof BOOKMARK_MESSAGES.openBookmarks,
   filter?: { author: string; viewerId?: string },
 ) {
   v.parse(

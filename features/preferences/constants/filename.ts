@@ -1,3 +1,4 @@
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import type { VideoDownloadRequest } from '~/features/downloads'
 
 /**
@@ -42,6 +43,6 @@ export const FILENAME_PREVIEW_REQUEST: VideoDownloadRequest = {
   createdAt: '2026-10-02T12:00:00.000Z',
   mediaIndex: 1,
   postId: '2105974296740811141',
-  type: 'download-video',
+  type: DOWNLOAD_MESSAGES.downloadVideo,
   url: 'https://video.twimg.com/ext_tw_video/1/pu/vid/1920x1080/sample.mp4',
 }

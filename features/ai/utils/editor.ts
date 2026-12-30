@@ -166,10 +166,10 @@ export function readContext(
     ?.querySelector<HTMLElement>('article')
   // X omits lang on very short posts. Embedded cards have their own article.
   const composerBody = 'div[dir].whitespace-pre-wrap'
-  const replyDialog =
+  const isReplyDialog =
     !!dialog && !!composer && !!editor.closest('[data-compose-post-id]')
   const route = extractPostIdFromUrl(location.href)
-  const media = /\/(?:photo|video)\/\d+/.test(location.pathname)
+  const isMediaPage = /\/(?:photo|video)\/\d+/.test(location.pathname)
   const articles = [
     ...(dialog ?? document).querySelectorAll<HTMLElement>('article'),
   ].filter(
@@ -180,16 +180,16 @@ export function readContext(
   )
   const clickedId = clicked && resolveArticlePostId(clicked, route)
   // A direct /compose/post link has no preceding timeline click.
-  const composePage = /^\/compose\/(?:post|tweet)\/?$/.test(location.pathname)
+  const isComposePage = /^\/compose\/(?:post|tweet)\/?$/.test(location.pathname)
   const replyId =
-    composePage || dialog
+    isComposePage || dialog
       ? new URL(location.href).searchParams.get('in_reply_to')
       : null
   const target =
     replyId && /^\d+$/.test(replyId)
       ? replyId
       : dialog
-        ? clickedId || (media ? route : undefined)
+        ? clickedId || (isMediaPage ? route : undefined)
         : route
   const matched =
     target && articles.find(a => resolveArticlePostId(a, route) === target)
@@ -199,7 +199,7 @@ export function readContext(
       || matched
       || (dialog
         ? (clickedId === target ? clicked : undefined)
-          || (target || replyDialog ? undefined : articles.at(-1))
+          || (target || isReplyDialog ? undefined : articles.at(-1))
         : undefined)
   const quoteSelector =
     '[data-testid="quoteTweet"],[data-slot="embedded-tweet-frame"]'
@@ -208,13 +208,14 @@ export function readContext(
     ?? (article || (articles.length ? null : dialog))?.querySelector(
       quoteSelector,
     )
-    ?? (replyDialog && !article && !media
+    ?? (isReplyDialog && !article && !isMediaPage
       ? articles.find(
           item => item !== article && !item.closest('[data-compose-post-id]'),
         )
       : null)
-  const hasQuote = !article && !!quoteRoot && (!replyDialog || !!quotedArticle)
-  const preview = dialog || (composePage ? composer : null)
+  const hasQuote =
+    !article && !!quoteRoot && (!isReplyDialog || !!quotedArticle)
+  const preview = dialog || (isComposePage ? composer : null)
   const body = quotedArticle
     ? undefined
     : article

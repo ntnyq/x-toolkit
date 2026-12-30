@@ -27,6 +27,7 @@ import {
 } from '~/features/browsing/utils/repository'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import { HistoryRequestSchema } from '~/schemas/browsing-history/messages'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
 import {
@@ -51,7 +52,7 @@ function notify(
   change: 'visit' | 'scope' | 'links' | 'error',
 ) {
   browser.runtime
-    .sendMessage({ type: 'visits-changed', viewerId, change })
+    .sendMessage({ type: HISTORY_MESSAGES.changed, viewerId, change })
     .catch(() => undefined)
 }
 
@@ -133,7 +134,7 @@ async function announceChange(viewerId: string, range?: VisitRange) {
         browser.tabs
           .sendMessage(
             tab.id,
-            { type: 'visits-invalidate', viewerId, range },
+            { type: HISTORY_MESSAGES.invalidate, viewerId, range },
             { frameId: 0 },
           )
           .catch(() => undefined),
@@ -188,7 +189,7 @@ export async function handleHistory(
     && sender.tab?.id !== undefined
     && sender.frameId === 0
 
-  if (request.type === 'visits-author') {
+  if (request.type === HISTORY_MESSAGES.author) {
     const tab = content && (await readTab(sender.tab?.id))
 
     if (!tab || tab.viewerId !== request.viewerId) {
@@ -198,14 +199,17 @@ export async function handleHistory(
     return openTimeline(tab.viewerId, `@${request.author}`)
   }
 
-  if (request.type === 'visits-open' || request.type === 'visits-links') {
+  if (
+    request.type === HISTORY_MESSAGES.open
+    || request.type === HISTORY_MESSAGES.links
+  ) {
     if (!popup && !content) {
       return false
     }
 
     const tab = await readTab(await getSourceTab(sender))
 
-    if (request.type === 'visits-links') {
+    if (request.type === HISTORY_MESSAGES.links) {
       if (!tab) {
         return []
       }
@@ -238,10 +242,10 @@ export async function handleHistory(
   }
 
   if (
-    request.type === 'visits-pause'
-    || request.type === 'visits-scope'
-    || request.type === 'visits-duplicates'
-    || request.type === 'visits-activity'
+    request.type === HISTORY_MESSAGES.pause
+    || request.type === HISTORY_MESSAGES.scope
+    || request.type === HISTORY_MESSAGES.duplicates
+    || request.type === HISTORY_MESSAGES.activity
     || 'event' in request
   ) {
     if (!content) {
@@ -254,7 +258,7 @@ export async function handleHistory(
       return false
     }
 
-    if (request.type === 'visits-duplicates') {
+    if (request.type === HISTORY_MESSAGES.duplicates) {
       const surface = route && getReadingSource(route)
 
       if (
@@ -281,7 +285,7 @@ export async function handleHistory(
       return compareDuplicates(tab.viewerId, request.scope, request.rows)
     }
 
-    if (request.type === 'visits-activity') {
+    if (request.type === HISTORY_MESSAGES.activity) {
       const { operation, viewerId } = request
 
       if (tab.viewerId !== viewerId || tab.source !== source) {
@@ -343,7 +347,7 @@ export async function handleHistory(
       return updateActivity(viewerId, operation, prefs.days)
     }
 
-    if (request.type === 'visits-pause') {
+    if (request.type === HISTORY_MESSAGES.pause) {
       if (tab.viewerId !== request.viewerId || !sender.tab?.active) {
         return false
       }
@@ -363,7 +367,7 @@ export async function handleHistory(
       return announceChange(tab.viewerId)
     }
 
-    if (request.type === 'visits-scope') {
+    if (request.type === HISTORY_MESSAGES.scope) {
       // The first route-change callback can precede the browser's tab URL update.
       if (
         request.viewerId !== tab.viewerId
@@ -385,7 +389,7 @@ export async function handleHistory(
       || event.source !== source
       // Only new observations have a 30-second delivery window. Media updates
       // must match the original timestamp already held in IndexedDB.
-      || (request.type === 'visits-record'
+      || (request.type === HISTORY_MESSAGES.record
         && (Math.abs(event.at - Date.now()) > 30000
           || (request.event.action === 'open'
             && (tab.postId !== event.postId
@@ -396,7 +400,7 @@ export async function handleHistory(
 
     try {
       const ok =
-        request.type === 'visits-media'
+        request.type === HISTORY_MESSAGES.media
           ? await updateVisitMedia(request.event)
           : await recordVisit(request.event)
 
@@ -418,7 +422,7 @@ export async function handleHistory(
 
   const db = await openHistory()
 
-  if (request.type === 'visits-accounts') {
+  if (request.type === HISTORY_MESSAGES.accounts) {
     const accounts = new Map(
       (await db.getAll('meta')).map(prefs => [
         prefs.viewerId,
@@ -435,7 +439,7 @@ export async function handleHistory(
     return [...accounts.values()]
   }
 
-  if (request.type === 'visits-save') {
+  if (request.type === HISTORY_MESSAGES.save) {
     const prefs = request.preferences
     const { viewerId } = prefs
     const old = await db.get('meta', viewerId)
@@ -484,17 +488,17 @@ export async function handleHistory(
       ? readTasks(viewerId, await readSnapshot())
       : readStoredViewerTasks(viewerId)
 
-  if (request.type === 'visits-tasks') {
+  if (request.type === HISTORY_MESSAGES.tasks) {
     return history ? readViewerTasks() : false
   }
 
   await expireVisits(viewerId)
 
-  if (request.type === 'visits-count') {
+  if (request.type === HISTORY_MESSAGES.count) {
     return countVisits(viewerId, request.range)
   }
 
-  if (request.type === 'visits-delete') {
+  if (request.type === HISTORY_MESSAGES.delete) {
     if (history && (!request.range.postId || request.field)) {
       return false
     }
@@ -523,7 +527,7 @@ export async function handleHistory(
     return false
   }
 
-  if (request.type === 'visits-query') {
+  if (request.type === HISTORY_MESSAGES.query) {
     return queryVisits(
       viewerId,
       request.filters,
@@ -538,7 +542,7 @@ export async function handleHistory(
     return 'absent'
   }
 
-  if (request.type === 'visits-locate') {
+  if (request.type === HISTORY_MESSAGES.locate) {
     const source = request.source ?? visit.source
     const bookmark = await db.get('positions', [viewerId, source])
 

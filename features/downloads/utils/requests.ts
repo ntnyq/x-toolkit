@@ -1,5 +1,6 @@
 import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   DownloadBatchSchema,
   DownloadRequestSchema,
@@ -31,7 +32,7 @@ export function createVideoDownloadRequest(
   const mediaId = normalizeMediaId(media?.id)
 
   return {
-    type: 'download-video',
+    type: DOWNLOAD_MESSAGES.downloadVideo,
     postId: post.id,
     mediaIndex,
     url: variant.url,
@@ -87,7 +88,7 @@ export function createImageDownloadRequest(
   }
 
   return {
-    type: 'download-image',
+    type: DOWNLOAD_MESSAGES.downloadImage,
     kind: media.kind === 'photo' ? 'photo' : 'poster',
     postId: post.id,
     mediaIndex,

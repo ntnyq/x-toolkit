@@ -249,11 +249,11 @@ const scanHint = computed(() => {
 /**
  * Boolean archive options shown in the task settings summary.
  */
-const settings = ['text', 'skip', 'stream'] as const
+const SETTING_KEYS = ['text', 'skip', 'stream'] as const
 /**
  * Export filenames paired with their translation keys and icons.
  */
-const outputs = [
+const OUTPUTS = [
   ['archive.json', 'manifest', FileJson],
   ['posts.jsonl', 'posts', FileText],
   ['media.csv', 'media', FileSpreadsheet],
@@ -272,7 +272,7 @@ function idle(t: ArchiveTask) {
   )
 }
 
-function getOutputLabel(file: string, label: (typeof outputs)[number][1]) {
+function getOutputLabel(file: string, label: (typeof OUTPUTS)[number][1]) {
   const failure = props.exportFailure
 
   if (!failure) {
@@ -601,7 +601,7 @@ watch(
       >
       <template v-if="modal === 'export'">
         <div
-          v-for="[file, key, icon] in outputs"
+          v-for="[file, key, icon] in OUTPUTS"
           :key="file"
           class="output"
         >
@@ -649,7 +649,7 @@ watch(
               {{
                 exportFailure
                   ? i18n.t('archive.retryExport', [exportFailure.remaining])
-                  : i18n.t('archive.exportFiles', [outputs.length])
+                  : i18n.t('archive.exportFiles', [OUTPUTS.length])
               }}</Button
             ></HintTooltip
           >
@@ -684,7 +684,7 @@ watch(
         </p>
         <p>{{ i18n.t(`archive.${task.options.layout}`) }}</p>
         <p
-          v-for="key in settings"
+          v-for="key in SETTING_KEYS"
           :key
         >
           {{ task.options[key] ? '✓' : '–' }} {{ i18n.t(`archive.${key}`) }}

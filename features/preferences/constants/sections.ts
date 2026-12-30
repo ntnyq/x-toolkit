@@ -18,3 +18,49 @@ export const PREFERENCE_SECTIONS = [
   { icon: 'help', id: 'help', label: 'guide.title' },
   { icon: 'info', id: 'about', label: 'about.title' },
 ] as const
+
+/**
+ * Nested destinations accepted by the settings message and the options page.
+ */
+export const PREFERENCE_SUBPATHS = {
+  /**
+   * Statistics for interface cleanup rules.
+   */
+  cleanupStatistics: 'interface-cleanup/statistics',
+  /**
+   * Recovery list for commands hidden from the palette.
+   */
+  hiddenCommands: 'shortcuts/hidden',
+  /**
+   * Recent changes to followed accounts.
+   */
+  relationshipActivity: 'relationships/activity',
+} as const
+
+/**
+ * Match browser fragments without duplicating the message payload strings.
+ */
+export const PREFERENCE_HASHES = {
+  /**
+   * Open the cleanup diagnostics.
+   */
+  cleanupStatistics: `#${PREFERENCE_SUBPATHS.cleanupStatistics}`,
+  /**
+   * Select the hidden commands view.
+   */
+  hiddenCommands: `#${PREFERENCE_SUBPATHS.hiddenCommands}`,
+  /**
+   * Select the activity view.
+   */
+  relationshipActivity: `#${PREFERENCE_SUBPATHS.relationshipActivity}`,
+} as const
+
+/**
+ * Complete allowlist for the background settings router, including standalone links.
+ */
+export const PREFERENCE_DESTINATIONS = [
+  ...PREFERENCE_SECTIONS.map(section => section.id),
+  ...Object.values(PREFERENCE_SUBPATHS),
+  'changelog',
+  'support',
+] as const

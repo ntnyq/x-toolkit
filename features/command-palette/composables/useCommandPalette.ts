@@ -11,6 +11,10 @@ interface UseCommandPaletteOptions {
    */
   isBlocked: () => boolean
   /**
+   * Dispatch a trusted key while browser user activation is still available.
+   */
+  runShortcut: (id: string, event: KeyboardEvent) => void
+  /**
    * Current route for dismissing stale actions.
    */
   getPageUrl: () => string
@@ -25,7 +29,13 @@ export function useCommandPalette(options: UseCommandPaletteOptions) {
   /**
    * Observe changes from options without reloading the page.
    */
-  const { shortcut, isEnabled } = useShortcut()
+  const { shortcut, bindings, isEnabled } = useShortcut()
+  /**
+   * Load the command runner only for users with explicit assignments.
+   */
+  const hasBindings = computed(
+    () => isEnabled.value && Object.keys(bindings.value).length > 0,
+  )
   /**
    * Mount the search UI only while the palette is visible.
    */
@@ -58,16 +68,43 @@ export function useCommandPalette(options: UseCommandPaletteOptions) {
     'keydown',
     event => {
       if (
-        !isEnabled.value
+        !event.isTrusted
+        || !event.altKey
+        || !isEnabled.value
         || !shortcut.value
-        || !matchesShortcut(event, shortcut.value)
       ) {
         return
       }
 
       const path = event.composedPath()
 
+      // The recorder must see the palette trigger to explain a collision.
+      if (
+        isPaletteOpen.value
+        && path.some(
+          node =>
+            node instanceof HTMLElement
+            && Object.hasOwn(node.dataset, 'shortcutRecorder'),
+        )
+      ) {
+        return
+      }
+
       if (!isPaletteOpen.value && (isEditing(path) || options.isBlocked())) {
+        return
+      }
+
+      if (!matchesShortcut(event, shortcut.value)) {
+        if (!isPaletteOpen.value) {
+          const entry = Object.entries(bindings.value).find(([, key]) =>
+            matchesShortcut(event, key),
+          )
+
+          if (entry) {
+            options.runShortcut(entry[0], event)
+          }
+        }
+
         return
       }
 
@@ -92,6 +129,8 @@ export function useCommandPalette(options: UseCommandPaletteOptions) {
   }
 
   return {
+    bindings,
+    hasBindings,
     isPaletteOpen,
     closePalette,
     releaseFocus,

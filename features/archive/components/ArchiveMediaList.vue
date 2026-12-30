@@ -189,11 +189,11 @@ const checked = computed(() => {
 /**
  * Layout choices with matching localized tooltips.
  */
-const views = { grid: LayoutGrid, list: List }
+const VIEWS = { grid: LayoutGrid, list: List }
 /**
  * Both tabs reuse the same page renderer with different data sources.
  */
-const panels = ['media', 'posts']
+const PANELS = ['media', 'posts']
 /**
  * Localized media status filters including the unfiltered option.
  */
@@ -342,7 +342,7 @@ defineExpose({
         class="views"
       >
         <Tooltip
-          v-for="(icon, key) in views"
+          v-for="(icon, key) in VIEWS"
           :key
         >
           <TooltipTrigger as-child>
@@ -360,7 +360,7 @@ defineExpose({
       </ToggleGroup>
     </div>
     <TabsContent
-      v-for="panel in panels"
+      v-for="panel in PANELS"
       :key="panel"
       :value="panel"
     >

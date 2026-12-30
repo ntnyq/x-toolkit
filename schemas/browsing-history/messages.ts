@@ -3,6 +3,7 @@ import { FingerprintSchema } from '~/features/browsing/utils/duplicates'
 import { ActivitySchema } from '~/features/browsing/utils/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
+import { HISTORY_MESSAGES } from './messageTypes'
 import {
   BrowsingHistoryPreferencesSchema,
   DaySchema,
@@ -40,61 +41,70 @@ export type VisitMedia = v.InferOutput<typeof VisitMediaSchema>
 export const HistoryRequestSchema = v.variant('type', [
   ActivitySchema,
   v.strictObject({
-    type: v.literal('visits-duplicates'),
+    type: v.literal(HISTORY_MESSAGES.duplicates),
     viewerId: PostIdSchema,
     scope: v.picklist(['session', 'day', 'week', 'month']),
     rows: v.pipe(v.array(FingerprintSchema), v.nonEmpty(), v.maxLength(100)),
   }),
-  v.strictObject({ type: v.literal('visits-media'), event: VisitMediaSchema }),
   v.strictObject({
-    type: v.literal('visits-pause'),
+    type: v.literal(HISTORY_MESSAGES.media),
+    event: VisitMediaSchema,
+  }),
+  v.strictObject({
+    type: v.literal(HISTORY_MESSAGES.pause),
     viewerId: PostIdSchema,
     paused: v.boolean(),
   }),
-  v.strictObject({ type: v.literal('visits-scope'), viewerId: PostIdSchema }),
   v.strictObject({
-    type: v.literal('visits-record'),
+    type: v.literal(HISTORY_MESSAGES.scope),
+    viewerId: PostIdSchema,
+  }),
+  v.strictObject({
+    type: v.literal(HISTORY_MESSAGES.record),
     event: ObservationSchema,
   }),
   v.strictObject({
-    type: v.literal('visits-author'),
+    type: v.literal(HISTORY_MESSAGES.author),
     viewerId: PostIdSchema,
     author: AuthorSchema,
   }),
   v.strictObject({
-    type: v.literal('visits-open'),
+    type: v.literal(HISTORY_MESSAGES.open),
     downloadId: v.optional(SafeIntegerSchema),
     startedAt: v.optional(SafeIntegerSchema),
   }),
-  v.strictObject({ type: v.literal('visits-accounts') }),
+  v.strictObject({ type: v.literal(HISTORY_MESSAGES.accounts) }),
   v.strictObject({
-    type: v.literal('visits-count'),
+    type: v.literal(HISTORY_MESSAGES.count),
     viewerId: PostIdSchema,
     range: RangeSchema,
   }),
   v.strictObject({
-    type: v.literal('visits-save'),
+    type: v.literal(HISTORY_MESSAGES.save),
     preferences: BrowsingHistoryPreferencesSchema,
     clear: v.optional(v.boolean()),
     expected: v.optional(SafeIntegerSchema),
   }),
   v.strictObject({
-    type: v.literal('visits-delete'),
+    type: v.literal(HISTORY_MESSAGES.delete),
     viewerId: PostIdSchema,
     range: RangeSchema,
     expected: SafeIntegerSchema,
     field: v.optional(v.picklist(['excerpt', 'played'])),
   }),
   v.strictObject({
-    type: v.literal('visits-query'),
+    type: v.literal(HISTORY_MESSAGES.query),
     viewerId: PostIdSchema,
     filters: VisitFiltersSchema,
     cursor: v.optional(v.tuple([SafeIntegerSchema, PostIdSchema])),
   }),
-  v.strictObject({ type: v.literal('visits-tasks'), viewerId: PostIdSchema }),
-  v.strictObject({ type: v.literal('visits-links') }),
   v.strictObject({
-    type: v.picklist(['visits-select', 'visits-locate']),
+    type: v.literal(HISTORY_MESSAGES.tasks),
+    viewerId: PostIdSchema,
+  }),
+  v.strictObject({ type: v.literal(HISTORY_MESSAGES.links) }),
+  v.strictObject({
+    type: v.picklist([HISTORY_MESSAGES.select, HISTORY_MESSAGES.locate]),
     source: v.optional(ObservationSchema.entries.source),
     viewerId: PostIdSchema,
     postId: PostIdSchema,
@@ -120,14 +130,14 @@ export const TabSchema = v.strictObject({
  * Commands reserved for background-to-tab communication.
  */
 export const TabRequestSchema = v.union([
-  v.strictObject({ type: v.literal('visits-viewer') }),
+  v.strictObject({ type: v.literal(HISTORY_MESSAGES.viewer) }),
   v.strictObject({
-    type: v.literal('visits-invalidate'),
+    type: v.literal(HISTORY_MESSAGES.invalidate),
     viewerId: PostIdSchema,
     range: v.optional(RangeSchema),
   }),
   v.strictObject({
-    type: v.picklist(['visits-focus', 'visits-scroll']),
+    type: v.picklist([HISTORY_MESSAGES.focus, HISTORY_MESSAGES.scroll]),
     viewerId: PostIdSchema,
     postId: PostIdSchema,
     completed: v.array(SafeIntegerSchema),

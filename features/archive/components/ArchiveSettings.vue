@@ -275,12 +275,12 @@ const sourceChoices = computed(() => [
 /**
  * Icons for text retention, skipping existing files and downloading during collection.
  */
-const switches = { text: FileText, skip: FileStack, stream: CloudDownload }
+const SWITCHES = { text: FileText, skip: FileStack, stream: CloudDownload }
 
 /**
  * Suggested post counts for the latest-post scope.
  */
-const presets = [100, 500, 1000]
+const PRESETS = [100, 500, 1000]
 
 /**
  * Apply the selected calendar days without converting them to UTC.
@@ -444,7 +444,7 @@ watch([source, () => props.profile?.userId], () => {
             <ComboboxList
               ><ComboboxViewport class="p-1"
                 ><ComboboxItem
-                  v-for="n in presets"
+                  v-for="n in PRESETS"
                   :key="n"
                   :value="String(n)"
                   >{{ n }}</ComboboxItem
@@ -507,7 +507,7 @@ watch([source, () => props.profile?.userId], () => {
         <h2><Settings2 />{{ i18n.t('archive.preferences') }}</h2>
         <div class="switches">
           <template
-            v-for="(icon, key) in switches"
+            v-for="(icon, key) in SWITCHES"
             :key
           >
             <Label v-if="key !== 'stream' || source !== 'local'"

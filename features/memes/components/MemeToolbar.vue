@@ -5,7 +5,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { EDITORS, findToolbar } from '~/utils/ui/composer'
-import { MEME_MESSAGES } from '../constants'
+import { MEME_MESSAGES } from '../constants/messages'
 import {
   captureFocus,
   findTarget,
@@ -77,7 +77,7 @@ const previewController = shallowRef(new AbortController())
 /**
  * The X toolbar sits outside the extension stylesheet.
  */
-const triggerStyle = {
+const TRIGGER_STYLE = {
   display: 'grid',
   placeItems: 'center',
   width: '32px',
@@ -500,7 +500,7 @@ onUnmounted(() => {
       :aria-label="i18n.t('memes.insert')"
       :title="i18n.t('memes.insert')"
       :aria-expanded="panel?.target.editor === editor"
-      :style="triggerStyle"
+      :style="TRIGGER_STYLE"
       type="button"
       aria-haspopup="dialog"
     >

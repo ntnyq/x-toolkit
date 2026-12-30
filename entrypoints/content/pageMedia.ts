@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { shallowRef } from 'vue'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { CaptureMessageSchema } from '~/schemas/media/capture'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import {
   isFinishedBroadcast,
   normalizeBroadcastReplay,
@@ -286,7 +287,7 @@ export function createPageMedia(
     }
 
     window.postMessage(
-      { channel: MEDIA_CAPTURE_CHANNEL, type: 'ready' },
+      { channel: MEDIA_CAPTURE_CHANNEL, type: CAPTURE_MESSAGES.ready },
       location.origin,
     )
     scheduleScan()
@@ -312,12 +313,12 @@ export function createPageMedia(
 
     const { output } = message
 
-    if (output.type === 'capture-ready') {
+    if (output.type === CAPTURE_MESSAGES.captureReady) {
       if (!snapshot.value.captureReady) {
         snapshot.value = { ...snapshot.value, captureReady: true }
         requestCachedMedia()
       }
-    } else if (output.type === 'post') {
+    } else if (output.type === CAPTURE_MESSAGES.post) {
       capturePost(output.post)
     } else {
       const { replay } = output

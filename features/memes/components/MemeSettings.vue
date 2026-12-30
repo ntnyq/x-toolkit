@@ -20,6 +20,11 @@ import {
 } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
 import { formatBytes } from '~/utils/formatBytes'
+import {
+  MAX_GROUP_NAME_LENGTH,
+  MAX_MEME_NAME_LENGTH,
+  MAX_TERM_LENGTH,
+} from '../constants/limits'
 import { importImage } from '../utils/images'
 import {
   deleteMeme,
@@ -155,11 +160,11 @@ const { t } = i18n
 /**
  * Directory operations in display order.
  */
-const groupActions = ['up', 'down', 'remove'] as const
+const GROUP_ACTIONS = ['up', 'down', 'remove'] as const
 /**
  * Icons keyed by the corresponding edit operation.
  */
-const icons = { up: ArrowUp, down: ArrowDown, remove: Trash2 }
+const GROUP_ACTION_ICONS = { up: ArrowUp, down: ArrowDown, remove: Trash2 }
 
 /**
  * Keep other settings tabs up to date when they regain focus.
@@ -360,7 +365,7 @@ function isUnavailable(action: string, index: number) {
  * @param entry - Exact group name.
  * @param action - Requested edit.
  */
-function changeGroup(entry: string, action: (typeof groupActions)[number]) {
+function changeGroup(entry: string, action: (typeof GROUP_ACTIONS)[number]) {
   return commit(() => editGroup(entry, action))
 }
 
@@ -502,7 +507,7 @@ onMounted(async () => {
           v-model="newGroup"
           :aria-label="t('memes.newGroup')"
           :placeholder="t('memes.newGroup')"
-          maxlength="48"
+          :maxlength="MAX_GROUP_NAME_LENGTH"
         /><Button
           :disabled="
             isBusy || !newGroup.trim() || groups.includes(newGroup.trim())
@@ -520,13 +525,13 @@ onMounted(async () => {
         <span class="flex-1 truncate">{{ entry }}</span>
         <Button
           @click="changeGroup(entry, action)"
-          v-for="action in groupActions"
+          v-for="action in GROUP_ACTIONS"
           :key="action"
           :aria-label="`${t(`memes.${action}`)} ${entry}`"
           :disabled="isUnavailable(action, index)"
           variant="ghost"
           size="icon-sm"
-          ><component :is="icons[action]"
+          ><component :is="GROUP_ACTION_ICONS[action]"
         /></Button>
       </div>
     </div>
@@ -634,20 +639,20 @@ onMounted(async () => {
             >{{ t('memes.name')
             }}<Input
               v-model="name"
-              maxlength="100"
+              :maxlength="MAX_MEME_NAME_LENGTH"
               required
           /></label>
           <label class="grid gap-1.5"
             >{{ t('memes.tags')
             }}<Input
               v-model="tags"
-              maxlength="512"
+              :maxlength="MAX_TERM_LENGTH"
           /></label>
           <label class="grid gap-1.5"
             >{{ t('memes.aliases')
             }}<Input
               v-model="aliases"
-              maxlength="512"
+              :maxlength="MAX_TERM_LENGTH"
           /></label>
           <div
             v-if="groups.length"

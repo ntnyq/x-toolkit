@@ -1,5 +1,10 @@
 import * as v from 'valibot'
-import { MAX_BYTES, MEME_MESSAGES } from './constants'
+import {
+  MAX_BYTES,
+  MAX_IMPORT_FILENAME_LENGTH,
+  MAX_SEARCH_QUERY_LENGTH,
+} from './constants/limits'
+import { MEME_MESSAGES } from './constants/messages'
 import { MemeKeySchema } from './utils/photo'
 
 /**
@@ -8,7 +13,11 @@ import { MemeKeySchema } from './utils/photo'
 export const PickerRequestSchema = v.union([
   v.strictObject({
     type: v.literal(MEME_MESSAGES.import),
-    name: v.pipe(v.string(), v.minLength(1), v.maxLength(255)),
+    name: v.pipe(
+      v.string(),
+      v.minLength(1),
+      v.maxLength(MAX_IMPORT_FILENAME_LENGTH),
+    ),
     data: v.pipe(
       v.string(),
       v.minLength(4),
@@ -18,7 +27,7 @@ export const PickerRequestSchema = v.union([
   }),
   v.strictObject({
     type: v.literal(MEME_MESSAGES.list),
-    query: v.pipe(v.string(), v.maxLength(100)),
+    query: v.pipe(v.string(), v.maxLength(MAX_SEARCH_QUERY_LENGTH)),
     group: v.nullable(v.string()),
     preferred: v.optional(MemeKeySchema),
     offset: v.pipe(v.number(), v.integer(), v.minValue(0)),

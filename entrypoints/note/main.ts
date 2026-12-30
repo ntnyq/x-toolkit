@@ -7,6 +7,7 @@ import {
   NoteFrameRequestSchema,
   NoteFrameSessionSchema,
 } from '~/features/notes'
+import { NOTE_MESSAGES } from '~/features/notes/constants'
 import { initializeLocalizedDocument } from '~/utils/i18n'
 
 /**
@@ -14,7 +15,7 @@ import { initializeLocalizedDocument } from '~/utils/i18n'
  */
 async function mountEditor() {
   const token = location.hash.slice(1)
-  const request = { type: 'claim-note-frame', token }
+  const request = { type: NOTE_MESSAGES.claimNoteFrame, token }
 
   if (window === window.top || !v.is(NoteFrameRequestSchema, request)) {
     return
@@ -47,7 +48,10 @@ async function mountEditor() {
         h(NoteEditor, {
           target,
           onClose() {
-            browser.runtime.sendMessage({ type: 'close-note-frame', token })
+            browser.runtime.sendMessage({
+              type: NOTE_MESSAGES.closeNoteFrame,
+              token,
+            })
           },
         })
     },

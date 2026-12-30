@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { Switch } from '~/components/ui/switch'
+import { PREFERENCE_HASHES } from '~/features/preferences/constants/sections'
 import { activeLocale } from '~/utils/language'
 import {
   AD_MATCHES,
@@ -22,6 +23,7 @@ import {
   AD_REVIEW_MS,
   AD_STATS_KEY,
 } from '../constants/counters'
+import { AD_MESSAGES } from '../constants/messages'
 import { readAdCounts } from '../utils/model'
 import AdDiagnostics from './AdDiagnostics.vue'
 import ReviewCountdown from './ReviewCountdown.vue'
@@ -53,7 +55,8 @@ const props = defineProps<Props>()
 /**
  * A direct link opens the diagnostics once. Subsequent visits use the overview.
  */
-const shouldOpenDiagnostics = location.hash === '#interface-cleanup/statistics'
+const shouldOpenDiagnostics =
+  location.hash === PREFERENCE_HASHES.cleanupStatistics
 
 if (shouldOpenDiagnostics) {
   history.replaceState(history.state, '', '#interface-cleanup')
@@ -147,7 +150,8 @@ async function update(action: 'clear' | 'review' | 'observe') {
   try {
     if (action === 'clear') {
       hasFailed.value =
-        (await browser.runtime.sendMessage({ type: 'clear-ad-stats' })) !== true
+        (await browser.runtime.sendMessage({ type: AD_MESSAGES.clearAdStats }))
+        !== true
       await refresh()
     } else if (action === 'observe') {
       await browser.storage.local.set({ [AD_OBSERVE_KEY]: !props.observing })

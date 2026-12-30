@@ -9,6 +9,7 @@ import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { normalizeMediaId } from '~/utils/video/identity'
 import {
   selectVariantFromSortedList,
@@ -166,7 +167,7 @@ export function createSelectedDownloadRequests(
 
       return [
         {
-          type: 'download-hls',
+          type: DOWNLOAD_MESSAGES.downloadHls,
           postId: row.post.id,
           mediaIndex: row.mediaIndex,
           mediaId: row.media.id,
@@ -235,8 +236,9 @@ export function selectPreferredDownloads(
 
   const preferred = requests.filter(request =>
     priority === 'photo'
-      ? request.type === 'download-image'
-      : request.type !== 'download-image' && request.kind !== 'animated_gif',
+      ? request.type === DOWNLOAD_MESSAGES.downloadImage
+      : request.type !== DOWNLOAD_MESSAGES.downloadImage
+        && request.kind !== 'animated_gif',
   )
 
   return preferred.length ? preferred : requests

@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { readDownloadPreferences } from '~/features/preferences/utils/downloadPreferences'
 import { ArchiveRequestSchema } from '~/schemas/archive/messages'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { ArchiveProfileSchema } from '~/schemas/archive/model'
 import { resolveSavedFileInfo } from '~/utils/download/savedFile'
 import { isXUrl } from '~/utils/video/identity'
@@ -130,21 +131,21 @@ export function isArchiveCommandAllowed(
     return false
   }
 
-  if (type === 'open-archive') {
+  if (type === ARCHIVE_MESSAGES.open) {
     return sender.url === popupUrl || !!resolveProfileRoute(sender)
   }
 
-  if (type === 'archive-detach') {
+  if (type === ARCHIVE_MESSAGES.detach) {
     return sender.tab?.id !== undefined && isXUrl(sender.url)
   }
 
-  if (type === 'archive-capture-posts') {
+  if (type === ARCHIVE_MESSAGES.capturePosts) {
     return !!resolveProfileRoute(sender)
   }
 
   return (
     (sender.url === archiveUrl && sender.tab?.id !== undefined)
-    || (type === 'archive-get-tasks' && sender.url === popupUrl)
+    || (type === ARCHIVE_MESSAGES.getTasks && sender.url === popupUrl)
   )
 }
 
@@ -167,7 +168,7 @@ async function profileAt(tabId?: number) {
   }
 
   const raw: unknown = await browser.tabs
-    .sendMessage(tabId, { type: 'get-profile' }, { frameId: 0 })
+    .sendMessage(tabId, { type: ARCHIVE_MESSAGES.getProfile }, { frameId: 0 })
     .catch(() => undefined)
   const parsed = v.safeParse(ArchiveProfileSchema, raw)
 
@@ -202,7 +203,7 @@ async function bind(task: ArchiveTask, tabId?: number) {
   const bound: unknown = await browser.tabs.sendMessage(
     tabId,
     {
-      type: 'bind-profile',
+      type: ARCHIVE_MESSAGES.bindProfile,
       profile,
       id: task.id,
       run: task.run,
@@ -368,7 +369,10 @@ export function createArchiveManager(
   async function store(
     db: ArchiveDatabase,
     task: ArchiveTask,
-    posts: Extract<ArchiveRequest, { type: 'archive-capture-posts' }>['posts'],
+    posts: Extract<
+      ArchiveRequest,
+      { type: typeof ARCHIVE_MESSAGES.capturePosts }
+    >['posts'],
   ) {
     try {
       const skipped = await ingestArchivePosts(
@@ -484,7 +488,7 @@ export function createArchiveManager(
     task: ArchiveTask,
     request: Extract<
       ArchiveRequest,
-      { type: 'archive-create' | 'archive-action' }
+      { type: typeof ARCHIVE_MESSAGES.create | typeof ARCHIVE_MESSAGES.action }
     >,
     owner: number,
   ) {
@@ -493,7 +497,7 @@ export function createArchiveManager(
     }
 
     if (
-      request.type === 'archive-action'
+      request.type === ARCHIVE_MESSAGES.action
       && request.action === 'refill'
       && isApi(task)
     ) {
@@ -543,7 +547,7 @@ export function createArchiveManager(
       }
 
       if (
-        request.type === 'archive-action'
+        request.type === ARCHIVE_MESSAGES.action
         && task.checkpoint.used >= task.checkpoint.budget
       ) {
         task.checkpoint.budget += request.budget ?? 1
@@ -561,7 +565,7 @@ export function createArchiveManager(
   async function action(
     db: ArchiveDatabase,
     task: ArchiveTask,
-    request: Extract<ArchiveRequest, { type: 'archive-action' }>,
+    request: Extract<ArchiveRequest, { type: typeof ARCHIVE_MESSAGES.action }>,
     owner: number,
   ) {
     const { action } = request
@@ -685,7 +689,7 @@ export function createArchiveManager(
   ): Promise<ArchiveResponse> {
     const owner = sender.tab?.id ?? -1
 
-    if (request.type === 'open-archive') {
+    if (request.type === ARCHIVE_MESSAGES.open) {
       const tab =
         sender.url === popup()
           ? (await browser.tabs.query({ active: true, currentWindow: true }))[0]
@@ -710,7 +714,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-get-tasks') {
+    if (request.type === ARCHIVE_MESSAGES.getTasks) {
       const tasks = (await listTasks(db)).map(task => ({
         ...task,
         checkpoint: { ...task.checkpoint, cursor: undefined, seen: [] },
@@ -736,7 +740,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-forget') {
+    if (request.type === ARCHIVE_MESSAGES.forget) {
       for (const task of await listTasks(db)) {
         if (isApi(task) && task.scan === 'scanning') {
           stop(task, 'auth')
@@ -751,7 +755,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-create') {
+    if (request.type === ARCHIVE_MESSAGES.create) {
       if (isOfficialSource(request.source)) {
         const profile = await profileAt(request.tabId)
 
@@ -784,7 +788,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-select-page') {
+    if (request.type === ARCHIVE_MESSAGES.selectPage) {
       await setPageMediaSelection(db, request)
 
       return {
@@ -792,7 +796,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-page') {
+    if (request.type === ARCHIVE_MESSAGES.page) {
       const page = await readArchivePage(db, request)
 
       return {
@@ -806,7 +810,7 @@ export function createArchiveManager(
     }
 
     if (
-      request.type === 'archive-action'
+      request.type === ARCHIVE_MESSAGES.action
       && request.action === 'delete'
       && !(await db.get('tasks', request.id))
     ) {
@@ -817,7 +821,7 @@ export function createArchiveManager(
 
     const task = await readTask(db, request.id)
 
-    if (request.type === 'archive-action') {
+    if (request.type === ARCHIVE_MESSAGES.action) {
       await action(db, task, request, owner)
 
       return {
@@ -826,7 +830,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-focus') {
+    if (request.type === ARCHIVE_MESSAGES.focus) {
       const { tabId } = task
 
       if (
@@ -854,7 +858,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-select') {
+    if (request.type === ARCHIVE_MESSAGES.select) {
       const item = parseMediaRecord(
         await db.get('media', [task.id, request.sort]),
       )
@@ -926,7 +930,7 @@ export function createArchiveManager(
       throw new Error('closed')
     }
 
-    if (request.type === 'archive-detach') {
+    if (request.type === ARCHIVE_MESSAGES.detach) {
       if (task.source !== 'page' || task.scan !== 'scanning') {
         throw new Error('invalid')
       }
@@ -939,7 +943,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-capture-posts') {
+    if (request.type === ARCHIVE_MESSAGES.capturePosts) {
       if (
         task.scan !== 'scanning'
         || task.source !== 'page'
@@ -961,7 +965,7 @@ export function createArchiveManager(
       throw new Error('invalid')
     }
 
-    if (request.type === 'archive-local') {
+    if (request.type === ARCHIVE_MESSAGES.local) {
       if (
         task.scan !== 'scanning'
         || request.position !== task.checkpoint.position
@@ -982,7 +986,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === 'archive-claim') {
+    if (request.type === ARCHIVE_MESSAGES.claim) {
       if (
         task.download !== 'downloading'
         || task.checkpoint.fingerprint !== request.fingerprint

@@ -1,7 +1,9 @@
 import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { SignalsSchema } from '~/features/visibility/utils/profile'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { ImageUrlSchema } from '~/schemas/shared/media'
+import { ARCHIVE_MESSAGES } from './messageTypes'
 import {
   ArchiveMediaFormatSchema,
   ArchiveMediaRecordSchema,
@@ -34,7 +36,7 @@ export const Binding = v.object({
  */
 export const CapturedProfile = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-  type: v.literal('profile'),
+  type: v.literal(CAPTURE_MESSAGES.profile),
   signals: v.optional(SignalsSchema),
   route: v.string(),
   profile: ArchiveProfileSchema,
@@ -96,20 +98,20 @@ export const ARCHIVE_TASK_ACTIONS = [
  */
 export const ArchiveRequestSchema = v.variant('type', [
   v.strictObject({
-    type: v.literal('archive-detach'),
+    type: v.literal(ARCHIVE_MESSAGES.detach),
     id: UuidSchema,
     run: UuidSchema,
   }),
-  v.strictObject({ type: v.literal('open-archive') }),
-  v.strictObject({ type: v.literal('archive-get-tasks') }),
+  v.strictObject({ type: v.literal(ARCHIVE_MESSAGES.open) }),
+  v.strictObject({ type: v.literal(ARCHIVE_MESSAGES.getTasks) }),
   v.strictObject({
-    type: v.literal('archive-capture-posts'),
+    type: v.literal(ARCHIVE_MESSAGES.capturePosts),
     id: UuidSchema,
     run: UuidSchema,
     posts: Batch,
   }),
   v.strictObject({
-    type: v.literal('archive-create'),
+    type: v.literal(ARCHIVE_MESSAGES.create),
     profile: ArchiveProfileSchema,
     source: ArchiveSourceSchema,
     options: ArchiveOptionsSchema,
@@ -119,7 +121,7 @@ export const ArchiveRequestSchema = v.variant('type', [
     fingerprint: v.optional(Fingerprint),
   }),
   v.strictObject({
-    type: v.literal('archive-action'),
+    type: v.literal(ARCHIVE_MESSAGES.action),
     id: UuidSchema,
     action: v.picklist(ARCHIVE_TASK_ACTIONS),
     tabId: v.optional(NonNegativeIntegerSchema),
@@ -128,7 +130,7 @@ export const ArchiveRequestSchema = v.variant('type', [
     fingerprint: v.optional(Fingerprint),
   }),
   v.strictObject({
-    type: v.literal('archive-page'),
+    type: v.literal(ARCHIVE_MESSAGES.page),
     id: UuidSchema,
     offset: NonNegativeIntegerSchema,
     status: v.optional(ArchiveMediaStatusSchema),
@@ -136,9 +138,9 @@ export const ArchiveRequestSchema = v.variant('type', [
     posts: v.optional(v.boolean()),
     previews: v.optional(v.boolean()),
   }),
-  v.strictObject({ type: v.literal('archive-focus'), id: UuidSchema }),
+  v.strictObject({ type: v.literal(ARCHIVE_MESSAGES.focus), id: UuidSchema }),
   v.strictObject({
-    type: v.literal('archive-select-page'),
+    type: v.literal(ARCHIVE_MESSAGES.selectPage),
     id: UuidSchema,
     sorts: v.pipe(
       v.array(v.pipe(v.string(), v.maxLength(128))),
@@ -149,14 +151,14 @@ export const ArchiveRequestSchema = v.variant('type', [
     selected: v.boolean(),
   }),
   v.strictObject({
-    type: v.literal('archive-select'),
+    type: v.literal(ARCHIVE_MESSAGES.select),
     id: UuidSchema,
     sort: v.pipe(v.string(), v.maxLength(128)),
     fingerprint: v.optional(Fingerprint),
     action: v.picklist(['toggle', 'retry', 'force']),
   }),
   v.strictObject({
-    type: v.literal('archive-local'),
+    type: v.literal(ARCHIVE_MESSAGES.local),
     id: UuidSchema,
     run: UuidSchema,
     position: NonNegativeIntegerSchema,
@@ -164,13 +166,13 @@ export const ArchiveRequestSchema = v.variant('type', [
     end: v.boolean(),
   }),
   v.strictObject({
-    type: v.literal('archive-claim'),
+    type: v.literal(ARCHIVE_MESSAGES.claim),
     id: UuidSchema,
     run: UuidSchema,
     fingerprint: Fingerprint,
   }),
   v.strictObject({
-    type: v.literal('archive-saved'),
+    type: v.literal(ARCHIVE_MESSAGES.saved),
     id: UuidSchema,
     run: UuidSchema,
     submission: UuidSchema,
@@ -186,7 +188,7 @@ export const ArchiveRequestSchema = v.variant('type', [
     ),
     missing: v.boolean(),
   }),
-  v.strictObject({ type: v.literal('archive-forget') }),
+  v.strictObject({ type: v.literal(ARCHIVE_MESSAGES.forget) }),
 ])
 
 /**

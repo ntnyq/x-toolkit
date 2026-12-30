@@ -9,6 +9,8 @@ import {
   TimelineIdentitySchema,
 } from '~/features/browsing/utils/duplicates'
 import { getReadingSource } from '~/features/browsing/utils/model'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { sha256Hex } from '~/utils/sha256Hex'
 import {
   findPostBody,
@@ -30,7 +32,7 @@ import type { createPageMedia } from './pageMedia'
  */
 const captureSchema = v.object({
   channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-  type: v.literal('timeline-identities'),
+  type: v.literal(CAPTURE_MESSAGES.timelineIdentities),
   items: v.pipe(v.array(TimelineIdentitySchema), v.maxLength(100)),
 })
 
@@ -69,7 +71,7 @@ export function observeTimelineIdentities(
     if (
       event.source !== window
       || event.origin !== location.origin
-      || event.data?.type !== 'timeline-identities'
+      || event.data?.type !== CAPTURE_MESSAGES.timelineIdentities
     ) {
       return
     }
@@ -433,7 +435,7 @@ export function observeDuplicates(
             ? fingerprints.map(fp => matchDuplicate(seen, fp))
             : await requestHistory(
                 {
-                  type: 'visits-duplicates',
+                  type: HISTORY_MESSAGES.duplicates,
                   viewerId: account,
                   scope: prefs.scope,
                   rows: fingerprints,

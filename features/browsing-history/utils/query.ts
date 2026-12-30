@@ -53,7 +53,7 @@ export async function queryVisits(
   const upper = [viewerId, Number.MAX_SAFE_INTEGER, '\u{FFFF}']
   const all = IDBKeyRange.bound([viewerId, 0], upper)
   let total = 0
-  let more: boolean
+  let hasMore: boolean
   const timestamp = (visit: Visit) =>
     isPlayedFilter ? (visit.played ?? visit.last) : visit.last
 
@@ -70,7 +70,7 @@ export async function queryVisits(
       row = await row.continue()
     }
 
-    more = !!row
+    hasMore = !!row
   } else {
     // Use bounded reads instead of one round trip per row for text and compound filters.
     const range = getRange(viewerId, filters)
@@ -114,7 +114,7 @@ export async function queryVisits(
       (a, b) => timestamp(b) - timestamp(a) || (a.postId < b.postId ? 1 : -1),
     )
     visits.push(...matches.slice(0, 50))
-    more = matches.length > 50
+    hasMore = matches.length > 50
   }
 
   const last = visits.at(-1)
@@ -129,6 +129,6 @@ export async function queryVisits(
     positions: positions.sort((a, b) => b.last - a.last),
     tasks,
     total,
-    cursor: more ? next : undefined,
+    cursor: hasMore ? next : undefined,
   }
 }

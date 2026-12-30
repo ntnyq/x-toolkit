@@ -1,6 +1,7 @@
 import { isArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   DownloadBatchResponseSchema,
   DownloadBatchResultSchema,
@@ -90,7 +91,7 @@ export async function submitDownloadRequests(
   }
 
   const response: unknown = await browser.runtime.sendMessage({
-    type: 'download-videos',
+    type: DOWNLOAD_MESSAGES.downloadVideos,
     requests: input,
     force,
   })

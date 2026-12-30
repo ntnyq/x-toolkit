@@ -877,7 +877,13 @@ cleanup:
   views: 表示回数
   whole: 全体を非表示
 commandPalette:
+  activeMode: このモードは適用済みです。
   adStatistics: 広告統計を表示
+  aliasError: 別名の数と長さを確認し、分類の接頭辞は避けてください。
+  aliasHint: カンマ区切りで 5 件まで、各 32 文字以内です。空欄で保存すると削除されます。
+  aliases: 検索用の別名を編集
+  allCommands: すべて
+  assign: キーを入力
   authorBookmarks: 投稿者でブックマークを絞り込む
   authorDownloads: 投稿者でダウンロード履歴を絞り込む
   authorHandle: 投稿者のユーザー名をコピー
@@ -885,14 +891,48 @@ commandPalette:
   authorPosts: この投稿者のポストを検索
   authorProfile: 投稿者のプロフィールリンクをコピー
   available: 利用可能なコマンド $1 件
+  backupAliases: 検索用の別名
+  backupApply: 置き換える
+  backupChanged: 別のタブで設定が変更されました。再度読み込んで確認してください。
+  backupConflict: ショートカットが競合しているか無効です。修正して再度読み込んでください。
+  backupDone: コマンドパレットの設定を復元しました。
+  backupExport: JSON を出力
+  backupHint: パレットの有効状態、ショートカット、ピン留め順、非表示のコマンド、別名を保存します。使用回数と最近の履歴は含みません。
+  backupImport: JSON を読み込む
+  backupInvalid: 形式またはバージョンが無効です。この拡張機能で出力した JSON を選択してください。
+  backupOff: オフ
+  backupOn: オン
+  backupOrder: ピン留め順
+  backupPreview: 復元のプレビュー
+  backupReassign: 次のショートカットが再割り当てされます。
+  backupSame: 現在の設定と同じです。
+  backupTitle: 設定のバックアップと復元
+  bindings: コマンド別ショートカット
+  bindingsHint: 右側の欄でキーの組み合わせを押します。Backspace で解除できます。パレットが有効で、コマンドが使える場合にのみ動作します。
+  browse: すべてのコマンド
   card: 共有カードを作成
+  categoryAll: すべての分類
+  categoryAuthor: 投稿者
+  categoryMedia: メディア
+  categoryPage: ページ
+  categoryPost: ポスト
+  categorySettings: 拡張機能の設定
+  categoryTools: ツール
   changes: フォロー関係の変化を表示
   clean: ポストのリンクをコピー
+  clearBinding: 割り当てを解除
+  clearRecent: 履歴を消去
   collectPhoto: ミーム画像に保存
+  completed: 完了 · $1
+  confirmRecent: 最近使用したコマンドを消去しますか？
+  confirmUsage: すべての使用回数と状況別の並び順をリセットしますか？
   conflict: 予約済みのキーです。別の組み合わせを選んでください。
+  copied: クリップボードにコピーしました
+  copyFailed: コピーできません。クリップボードの権限を確認してください。
   darkMode: ダークモードに切り替え
   download: このポストのメディアをダウンロード
   downloads: ダウンロード履歴を表示
+  editBinding: ショートカットを編集
   empty: 一致するコマンドはありません
   enabled: コマンドパレットを有効にする
   features: 有効な機能
@@ -900,45 +940,109 @@ commandPalette:
   focusedPost: フォーカス中のポスト
   following: フォロー一覧を表示
   frequency: 使用頻度順に並べる
-  frequencyHint: 使用回数を端末内に記録し、グループ内でよく使うコマンドを上に表示します。検索時は一致度を優先します。オフにすると集計を停止し、既定の順序に戻ります。
+  frequencyHint: 状況別にコマンドの使用回数を端末に記録します。各グループでは検索の一致度、現在の状況での使用回数、合計回数の順に優先します。オフにすると集計を停止し、既定の順序に戻ります。
   fx: FXTwitter リンクをコピー
+  hidden: 非表示
+  hiddenHint: 非表示にしてもショートカットは有効で、固定位置も保持されます。
   hideAds: 広告を再び非表示にする
+  hideCommand: パネルで非表示にする
   hideReplies: フィルター済みの返信を再び折りたたむ
   hint: Alt と英字、または Alt + Shift と英数字を押します。Alt と D、E、F、O、数字の組み合わせは予約済みです。
+  keepOpen: 連続実行
+  keptOpen: 「$1」を実行しました。次のコマンドを選択できます。
+  keyboardHelp: 上下キーで選択、Enter で実行、Shift + F10 でメニュー、Esc で戻ります。
   lightMode: ライトモードに切り替え
   links: クイックリンク
+  locate: 割り当て先へ
+  manageHidden: 非表示のコマンドを管理
   markdown: Markdown リンクをコピー
+  markedAll: すべて既読にしました
+  markedRead: 既読にしました
+  markedUnread: 未読にしました
+  matchKeyword: キーワード
+  matchPinyin: ピンイン
+  matchSimilar: 近似一致
+  matches: 全 $2 件中 $1 件が一致
   media: ページのメディアを表示
+  needAI: AI を設定し、対応するポストを開いてください。
+  needAccount: 利用可能なアカウントでログインしてください。
+  needAds: 広告非表示を有効にし、実行中の確認を終了してください。
+  needAuthor: プロフィールを開くか投稿者を確認できるポストにフォーカスしてください。
+  needCleanup: 画面整理のルールを設定してください。
+  needFocus: Tab でタイムラインのポストにフォーカスしてください。
+  needHistory: ログインして閲覧履歴を有効にしてください。
+  needMedia: ダウンロード可能なメディアのあるポストを開いてください。
+  needPhoto: 画像にカーソルを合わせるか画像リンクにフォーカスしてください。
+  needPlayer: プレーヤー拡張を有効にして動画にフォーカスしてください。
+  needPost: ポストを開くか Tab でフォーカスしてください。
+  needProfile: プロフィールを開いてください。
+  needReader: 本文のあるポストを開いてください。
+  needReading: 既読管理を有効にして対象のポストを読み込んでください。
+  needReplies: このページには絞り込まれた返信がありません。
+  needReply: AI を有効にして返信欄を開いてください。
+  needText: コピーできる本文のあるポストを選んでください。
+  needVideo: 現在の動画ではこの操作を利用できません。
+  noHidden: 非表示のコマンドはありません。
+  noMatchHint: 短い語句や別名、下のコマンドを試してください。
+  noPins: 「すべて」またはコマンドパレットから固定できます。
+  noUsage: 使用頻度順を有効にすると、実行に成功したコマンドの回数が表示されます。
   notes: アカウントのメモを編集
+  occupied: $1 は「$2」に割り当て済みです。
+  onlyBound: 割り当て済み
   openAuthor: 投稿者のプロフィールを開く
+  openFailed: ページを開けません。拡張機能を確認して再試行してください。
+  orderHint: 左のハンドルをドラッグするか ↑ ↓ で並べ替えます。リセットすると固定した順に新しいものから表示されます。
   page: 現在のページ
   pageMode: X の外観に合わせる
   pauseCleanup: 画面の整理を一時停止
   pauseHistory: 閲覧履歴の記録を一時停止
+  pin: 固定
+  pinned: 固定済み
   post: 現在のポスト
   postId: ポスト ID をコピー
+  pressKeys: キーの組み合わせを押すと保存されます。Backspace で解除、Esc でキャンセルします。
   read: 既読にする
   reader: リーダーモードを開く
+  recent: 最近使用したコマンド
+  recentHint: 最近実行した異なるコマンドを端末に最大 5 件保存します。プライベートウィンドウでは履歴と回数を記録しません。
   record: 起動キー
   replyAssistant: AI 返信アシスタントを開く
+  reserved: $1 はブラウザーで予約されています。
   reset: リセット
+  resetUsage: 回数をリセット
   restoreReading: 既読ポストの表示設定に戻す
   resumeCleanup: 画面の整理を再開
   resumeHistory: 閲覧履歴の記録を再開
   revealReading: すべてのポストを一時表示
   run: 実行
+  running: 「$1」を実行中…
+  saveAliases: 別名を保存
   search: コマンドを検索…
   select: 選択
   settings: 拡張機能の設定
   shortcuts: キーボードショートカット
+  showCommand: パネルに表示する
   showReplies: フィルター済みの返信を表示
+  stale: 対象が変わりました。コマンドを選び直してください。
+  stateEnabled: 有効
+  stateHidden: 非表示
+  statePaused: 一時停止中
+  stateRead: 既読
+  stateUnread: 未読
+  stateVisible: 表示中
+  stats: コマンドの使用状況
+  suggestions: おすすめのコマンド
   summary: AI で会話を要約
   systemMode: システムの外観に合わせる
   text: ポストの本文をコピー
   title: コマンドパレット
   translate: AI でポストを翻訳
+  unavailable: 現在利用できません
+  unpin: 固定を解除
   unread: 未読にする
   unsupported: 未対応の組み合わせです。上の説明に従って入力してください。
+  updateFailed: 変更を保存できません。状態を確認して再試行してください。
+  usageTotal: 合計 $1 回
   vx: VXTwitter リンクをコピー
 common:
   bearerToken: X API ベアラートークン

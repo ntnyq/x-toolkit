@@ -2,6 +2,7 @@ import { isArray, uniqueBy } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { MAX_POST_TEXT_LENGTH } from '~/constants/video'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   MediaAttributionSchema,
   PostMetadataSchema,
@@ -19,6 +20,7 @@ import {
 import { ForceSchema } from '~/schemas/shared/message'
 import { omitUndefined, RecordSchema } from '~/schemas/shared/object'
 import { normalizeMediaId } from '~/utils/video/identity'
+import { DOWNLOAD_MESSAGES } from './messageTypes'
 
 /**
  * Optional filename metadata may be lost without invalidating the media source.
@@ -37,7 +39,7 @@ const RequestEntries = {
  */
 const VideoRequestObjectSchema = v.object({
   ...RequestEntries,
-  type: v.literal('download-video'),
+  type: v.literal(DOWNLOAD_MESSAGES.downloadVideo),
   url: VideoUrlSchema,
   // A malformed preview must never block an otherwise valid MP4.
   videoTitleContext: v.fallback(
@@ -63,7 +65,7 @@ const VideoRequestObjectSchema = v.object({
  */
 export const FileTaskIdentitySchema = v.object({
   ...RequestEntries,
-  type: v.literal('file-task'),
+  type: v.literal(FILE_JOB_MESSAGES.fileTask),
   kind: v.picklist(['photo', 'poster', 'animated_gif']),
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
   url: v.optional(v.never()),
@@ -76,7 +78,7 @@ export const FileTaskIdentitySchema = v.object({
 export const HlsDownloadRequestSchema = v.strictObject({
   ...RequestEntries,
   ...HlsVideoIdentitySchema.entries,
-  type: v.literal('download-hls'),
+  type: v.literal(DOWNLOAD_MESSAGES.downloadHls),
   kind: v.literal('video'),
   quality: QualityPreferenceSchema,
   rendition: v.optional(HlsRenditionSchema),
@@ -88,7 +90,7 @@ export const HlsDownloadRequestSchema = v.strictObject({
  */
 const ImageRequestObjectSchema = v.object({
   ...RequestEntries,
-  type: v.literal('download-image'),
+  type: v.literal(DOWNLOAD_MESSAGES.downloadImage),
   url: ImageUrlSchema,
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
   kind: v.picklist(['photo', 'poster']),
@@ -154,7 +156,7 @@ export const DownloadRequestsSchema = v.pipe(
  * A one-item batch still uses the batch message and response format.
  */
 const BatchObjectSchema = v.object({
-  type: v.literal('download-videos'),
+  type: v.literal(DOWNLOAD_MESSAGES.downloadVideos),
   requests: DownloadRequestsSchema,
   force: ForceSchema,
 })

@@ -84,7 +84,7 @@ const isVideo = computed(() => /\.mp4$/i.test(entry.value?.name ?? ''))
 /**
  * Fallback icons for media without a loadable preview.
  */
-const icons = {
+const ICONS = {
   photo: ImageIcon,
   video: Video,
   animated_gif: ImagePlay,
@@ -167,7 +167,7 @@ watch(
     />
     <component
       v-else
-      :is="item ? icons[item.format] : FileText"
+      :is="item ? ICONS[item.format] : FileText"
       class="size-6"
     />
   </span>

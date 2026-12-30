@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { TabSchema } from '~/schemas/browsing-history/messages'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
 import type { Visit } from '~/schemas/browsing-history/model'
 
@@ -29,7 +30,7 @@ export async function readTab(id?: number) {
   }
 
   const reply: unknown = await browser.tabs
-    .sendMessage(id, { type: 'visits-viewer' }, { frameId: 0 })
+    .sendMessage(id, { type: HISTORY_MESSAGES.viewer }, { frameId: 0 })
     .catch(() => null)
   const parsed = v.safeParse(TabSchema, reply)
 
@@ -129,7 +130,7 @@ export async function openSource(
         (await browser.tabs
           .sendMessage(
             tab.id,
-            { ...command, type: 'visits-scroll' },
+            { ...command, type: HISTORY_MESSAGES.scroll },
             { frameId: 0 },
           )
           .catch(() => false)) === true
@@ -166,7 +167,7 @@ export async function openSource(
     const reply: unknown = await browser.tabs
       .sendMessage(
         target.id,
-        { ...command, type: 'visits-focus' },
+        { ...command, type: HISTORY_MESSAGES.focus },
         { frameId: 0 },
       )
       .catch(() => null)

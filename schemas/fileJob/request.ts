@@ -6,6 +6,7 @@ import { TaskUpdateSchema } from '~/schemas/download/task'
 import { FilenameTemplateSchema } from '~/schemas/preference/download'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
+import { FILE_JOB_MESSAGES } from './messageTypes'
 
 /**
  * The sender's tab ID selects the saved job. The page ID binds subsequent
@@ -14,7 +15,7 @@ import { RecordSchema } from '~/schemas/shared/object'
 export const GetFileJobRequestSchema = v.pipe(
   RecordSchema,
   v.strictObject({
-    type: v.literal('get-gif-job'),
+    type: v.literal(FILE_JOB_MESSAGES.getGifJob),
     pageId: v.pipe(v.string(), v.uuid()),
   }),
 )
@@ -62,17 +63,17 @@ export const FileJobResponseSchema = v.pipe(
  */
 export const FileTaskMessageSchema = v.variant('type', [
   v.strictObject({
-    type: v.literal('release-gif-page'),
+    type: v.literal(FILE_JOB_MESSAGES.releaseGifPage),
     pageId: v.pipe(v.string(), v.uuid()),
   }),
   v.strictObject({
-    type: v.literal('ready-file-task'),
+    type: v.literal(FILE_JOB_MESSAGES.readyFileTask),
     pageId: v.pipe(v.string(), v.uuid()),
     id: v.pipe(SafeIntegerSchema, v.maxValue(-1)),
     retry: v.boolean(),
   }),
   v.strictObject({
-    type: v.literal('update-file-task'),
+    type: v.literal(FILE_JOB_MESSAGES.updateFileTask),
     pageId: v.pipe(v.string(), v.uuid()),
     id: v.pipe(SafeIntegerSchema, v.maxValue(-1)),
     update: TaskUpdateSchema,

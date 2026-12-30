@@ -1,12 +1,13 @@
 import * as v from 'valibot'
 import { AD_CHANNEL } from '../constants/counters'
+import { AD_MESSAGES } from '../constants/messages'
 
 /**
  * An opaque subscription ID is scoped to one isolated script on this page.
  */
 export const AdSubscriptionSchema = v.strictObject({
   channel: v.literal(AD_CHANNEL),
-  type: v.literal('ads-enabled'),
+  type: v.literal(AD_MESSAGES.adsEnabled),
   client: v.pipe(v.string(), v.uuid()),
   enabled: v.boolean(),
 })

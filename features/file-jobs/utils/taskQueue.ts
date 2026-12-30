@@ -1,6 +1,7 @@
 import { isString } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import type { TaskUpdate } from '~/schemas/download/task'
@@ -10,7 +11,7 @@ import type { FileJobProgress } from '../types'
  * Commands for extension tasks, identified by negative queue IDs.
  */
 const ActionSchema = v.strictObject({
-  type: v.literal('file-task-action'),
+  type: v.literal(FILE_JOB_MESSAGES.fileTaskAction),
   pageId: v.pipe(v.string(), v.uuid()),
   id: v.pipe(SafeIntegerSchema, v.maxValue(-1)),
   action: v.picklist(['start', 'cancel', 'retry']),
@@ -64,7 +65,7 @@ export async function reportFileTask(
   update: TaskUpdate,
 ) {
   const response: unknown = await browser.runtime.sendMessage({
-    type: 'update-file-task',
+    type: FILE_JOB_MESSAGES.updateFileTask,
     pageId,
     id,
     update,
@@ -87,7 +88,7 @@ export async function markFileTaskReady(
   retry: boolean,
 ) {
   const response: unknown = await browser.runtime.sendMessage({
-    type: 'ready-file-task',
+    type: FILE_JOB_MESSAGES.readyFileTask,
     pageId,
     id,
     retry,

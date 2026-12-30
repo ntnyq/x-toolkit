@@ -17,6 +17,7 @@ import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { PREFERENCE_HASHES } from '~/features/preferences/constants/sections'
 import { activeLocale } from '~/utils/language'
 import { FOLLOWING_WRITE_LOCK, UNFOLLOW_LIMIT } from '../constants/sync'
 import {
@@ -115,7 +116,7 @@ const isPrivate = browser.extension?.inIncognitoContext
 const tab = ref(
   isPrivate
     ? 'display'
-    : location.hash === '#relationships/activity'
+    : location.hash === PREFERENCE_HASHES.relationshipActivity
       ? 'activity'
       : 'list',
 )

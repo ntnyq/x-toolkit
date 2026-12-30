@@ -1,4 +1,5 @@
 import { browser } from '#imports'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { normalizeImageUrl } from '~/utils/video/images'
 import { getSourceKey } from './archiveScheduler'
 import type { ArchiveMediaRecord } from '~/schemas/archive/model'
@@ -128,7 +129,7 @@ export async function storeSessionSources(
     const key = getSourceKey(item)
     const source = disposable
       ? { request, preview, disposable }
-      : preview && request.type !== 'download-image'
+      : preview && request.type !== DOWNLOAD_MESSAGES.downloadImage
         ? { request, preview }
         : request
     const bytes = size(key, source)

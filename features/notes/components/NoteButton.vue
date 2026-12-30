@@ -4,6 +4,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import IconButton from '~/components/shared/IconButton.vue'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
+import { NOTE_MESSAGES } from '../constants'
 
 /**
  * Current X profile for this shortcut.
@@ -26,7 +27,7 @@ const hasError = shallowRef(false)
 async function openNote() {
   try {
     const result: unknown = await browser.runtime.sendMessage({
-      type: 'open-profile-note',
+      type: NOTE_MESSAGES.openProfileNote,
       author: props.profile,
     })
 

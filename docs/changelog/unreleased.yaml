@@ -1,193 +1,162 @@
 baseTag: v0.0.14
 changes:
-  - id: post-screenshot
+  - id: content-command-palette
     type: changelog.feature
     messages:
-      en: Create customizable cards from a post or a loaded thread. Copy the current image, save it as a PNG, or download all pages as a ZIP.
-      zh_CN: 将单帖或已加载的串帖生成分享卡片，自定义样式，复制当前图片、保存为 PNG 或将全部图片打包下载为 ZIP。
-      zh_TW: 將單篇貼文或已載入的串文製作成分享卡片，自訂樣式，複製目前圖片、儲存為 PNG，或將全部圖片打包下載為 ZIP。
-      ja: ポストや読み込み済みのスレッドから、スタイルを調整できる共有カードを作成できます。表示中の画像をコピーまたは PNG で保存したり、全ページを ZIP で一括ダウンロードしたりできます。
-      ko: 게시물이나 불러온 스레드로 공유 카드를 만들고 스타일을 조정할 수 있습니다. 현재 이미지를 복사하거나 PNG로 저장하고 모든 페이지를 ZIP으로 다운로드할 수 있습니다.
+      en: Press Alt + K on X to search for actions on posts, videos and authors. Pin favorites, assign shortcuts and back up your preferences.
+      zh_CN: 在 X 按 Alt + K 搜索帖子、视频和作者相关操作，支持拼音搜索。可置顶常用命令、自定义快捷键并备份配置。
+      zh_TW: 在 X 按 Alt + K 搜尋貼文、影片和作者相關操作，支援拼音搜尋。可釘選常用命令、自訂快速鍵並備份設定。
+      ja: X で Alt + K を押すと、ポスト、動画、投稿者に関する操作を検索できます。よく使うコマンドの固定、ショートカットの割り当て、設定のバックアップにも対応しました。
+      ko: X에서 Alt + K를 눌러 게시물, 동영상, 작성자 관련 명령을 검색하세요. 자주 쓰는 명령을 고정하고 단축키를 지정하거나 설정을 백업할 수 있습니다.
+    paths:
+      - entrypoints/content/App.vue
+      - features/command-palette/components/CommandPalette.vue
+      - features/command-palette/components/ShortcutSettings.vue
+      - features/command-palette/utils/commands.ts
+      - features/command-palette/composables/usePinnedCommands.ts
+      - features/command-palette/composables/useFrequency.ts
+      - entrypoints/content/index.ts
+      - features/command-palette/utils/frequency.ts
+      - entrypoints/bookmark-library/App.vue
+      - features/browsing-history/composables/useBrowsingHistory.ts
+      - features/media-selection/components/DownloadWorkspace.vue
+      - entrypoints/content/commandPost.ts
+      - features/player/utils/commands.ts
+      - features/ai/components/Assistant.vue
+      - composables/useSurfaceMode.ts
+      - entrypoints/content/reading.ts
+      - features/command-palette/utils/search.ts
+      - features/command-palette/constants/catalog.ts
+      - features/command-palette/composables/useCommandPalette.ts
+      - features/command-palette/utils/bindings.ts
+      - features/command-palette/components/CommandBackup.vue
+    commits:
+      - 5aa3e436c23ed844ef91a127f47f79d96860665d
+      - be778ec95b2dccc562f9b43911e028def2dccc43
+      - d8d2db5ae51b0f2618bec1741d6764c01bee3fdd
+  - id: meme-library
+    type: changelog.feature
+    messages:
+      en: Save photos and GIFs locally. Type a colon and a keyword in a post or reply to attach one. The library supports offline packs and ZIP backups.
+      zh_CN: 将图片和 GIF 收藏到本地图库。发帖或回复时输入冒号和关键词即可选图插入，支持离线表情包和 ZIP 备份。
+      zh_TW: 將圖片和 GIF 收藏到本機圖庫。發文或回覆時輸入冒號和關鍵字即可選圖插入，支援離線表情包和 ZIP 備份。
+      ja: 画像や GIF を端末に保存し、投稿や返信でコロンとキーワードを入力して添付できます。オフラインパックと ZIP バックアップにも対応しました。
+      ko: 이미지와 GIF를 기기에 저장하고 게시물이나 답글에 콜론과 검색어를 입력해 첨부하세요. 오프라인 팩과 ZIP 백업도 지원합니다.
+    paths:
+      - features/memes/components/MemeSettings.vue
+      - features/memes/components/PhotoAction.vue
+      - features/memes/utils/library.ts
+      - features/memes/components/MemePicker.vue
+      - features/memes/components/MemeToolbar.vue
+      - features/memes/utils/attachment.ts
+      - features/memes/components/MemeBackup.vue
+      - features/memes/utils/backup.ts
+      - features/memes/components/MemePack.vue
+      - features/memes/utils/pack.ts
+      - features/memes/components/MemeSuggestions.vue
+      - features/memes/utils/shortcut.ts
+      - features/memes/utils/gif.ts
+      - features/memes/components/MemeImage.vue
+      - features/file-jobs/composables/useFileJobRunner.ts
+    commits:
+      - 709933e4128e35d60439622fb3df798dd9a797e9
+  - id: post-action-bar
+    type: changelog.feature
+    messages:
+      en: Choose which actions appear under posts and in what order. Create share cards from a post or thread, save them as PNGs or a ZIP, and choose a default link format.
+      zh_CN: 自定义帖子操作栏的按钮和顺序，设置默认复制链接格式。可将单帖或串帖制作成分享卡片，保存为 PNG 或打包下载为 ZIP。
+      zh_TW: 自訂貼文操作列的按鈕和順序，設定預設複製連結格式。可將單篇貼文或串文製作成分享卡片，儲存為 PNG 或打包下載為 ZIP。
+      ja: ポストの操作ボタンと並び順、リンクのコピー形式を設定できます。ポストやスレッドから共有カードを作り、PNG または ZIP で保存できます。
+      ko: 게시물 작업 표시줄의 버튼과 순서, 링크 복사 형식을 설정하세요. 게시물이나 스레드를 공유 카드로 만들어 PNG 또는 ZIP으로 저장할 수 있습니다.
     paths:
       - entrypoints/content/shareMenu.ts
       - entrypoints/content/postCard.ts
       - features/post-card/components/CardDialog.vue
       - features/post-card/utils/export.ts
-    commits: []
-  - id: post-action-bar
-    type: changelog.feature
-    messages:
-      en: Open Settings → Post action bar to customize actions for downloads, reading, share cards, link copying, AI translation and summaries, and read status. Reorder actions, hide them, keep them in More, or use a single toolbox icon.
-      zh_CN: 帖子操作栏支持下载、阅读、分享卡片、复制链接、AI 翻译、AI 总结和切换已读状态。在「设置 → 帖子操作栏」中可调整顺序、隐藏操作、仅在更多菜单显示，或将整栏收起为工具箱图标。
-      zh_TW: 貼文操作列支援下載、閱讀、分享卡片、複製連結、AI 翻譯、AI 摘要和切換已讀狀態。在「設定 → 貼文操作列」中可調整順序、隱藏操作、僅在更多選單顯示，或將整列收合為工具箱圖示。
-      ja: ポストの操作バーからダウンロード、閲覧、共有カード作成、リンクのコピー、AI 翻訳・要約、既読の切り替えができます。「設定 → ポストの操作バー」では、並べ替えや非表示のほか、その他メニューだけに表示したり、バー全体をツールボックスのアイコンにまとめたりできます。
-      ko: 게시물 작업 표시줄에서 다운로드, 읽기, 공유 카드 만들기, 링크 복사, AI 번역과 요약, 읽음 전환을 사용할 수 있습니다. 설정 → 게시물 작업 표시줄에서 순서를 바꾸거나 작업을 숨기고, 더 보기 메뉴에만 표시하거나 도구 상자 아이콘 하나로 모을 수 있습니다.
-    paths:
       - entrypoints/content/InlineDownloadButton.vue
       - entrypoints/content/articleControls.ts
       - entrypoints/options/App.vue
       - features/preferences/components/PostBarSettings.vue
       - features/preferences/constants/sections.ts
-    commits: []
-  - id: post-bar-reply-spacing
-    type: changelog.improvement
-    messages:
-      en: The post action bar now leaves more space above the reply sort menu and adds a line between them when dividers are enabled.
-      zh_CN: 增大帖子操作栏与回复排序菜单之间的间距。开启分隔线后，两者之间也会显示分隔线。
-      zh_TW: 增加貼文操作列與回覆排序選單之間的間距。開啟分隔線後，兩者之間也會顯示分隔線。
-      ja: ポストの操作バーと返信の並べ替えメニューの間隔を広げました。区切り線が有効な場合は、その間にも線が表示されます。
-      ko: 게시물 작업 표시줄과 답글 정렬 메뉴 사이의 간격을 넓혔습니다. 구분선을 켜면 두 요소 사이에도 구분선이 표시됩니다.
-    paths:
-      - entrypoints/content/InlineDownloadButton.vue
-      - entrypoints/content/articleControls.ts
-    commits: []
-  - id: post-header-toolbox
-    type: changelog.improvement
-    messages:
-      en: The 32 × 32 px toolbox button now sits to the left of Grok and More in the post header, keeping the header height and both buttons’ positions unchanged.
-      zh_CN: 帖子顶部的工具箱按钮固定为 32 × 32 像素，显示在 Grok 和「更多」左侧，保持原有行高和原生按钮的位置。
-      zh_TW: 貼文頂部的工具箱按鈕固定為 32 × 32 像素，顯示在 Grok 和「更多」左側，維持原有行高和原生按鈕的位置。
-      ja: ポスト上部のツールボックスボタンを 32 × 32 px に固定し、Grok と「その他」の左側に配置しました。行の高さや各ボタンの位置は変わりません。
-      ko: 게시물 상단의 도구 상자 버튼 크기를 32 × 32px로 고정하고 Grok과 더 보기 왼쪽에 배치했습니다. 기존 행 높이와 두 버튼의 위치는 그대로 유지됩니다.
-    paths:
-      - entrypoints/content/InlineDownloadButton.vue
-      - entrypoints/content/articleControls.ts
       - docs/guide/downloads.md
       - tests/content/contentUi.test.ts
-    commits: []
-  - id: post-link-formats
+      - features/sharing/components/ShareDialog.vue
+      - entrypoints/background/preferences.ts
+      - features/preferences/utils/sectionOrder.ts
+    commits:
+      - 1942e703511b99db98a0e258ca8b16a27575ed54
+      - 9c2b3265f6a7a593c879646fbf69f7bc65f3d482
+      - 93cf2f37ddb6882550facb0038b024fb12952fc9
+  - id: ai-reply-context-and-drafts
     type: changelog.improvement
     messages:
-      en: Choose a default format for one-click copying and use the new icons to distinguish clean links, Markdown, FXTwitter and VXTwitter.
-      zh_CN: 可设置一键复制的默认链接格式，并通过图标区分纯净链接、Markdown、FXTwitter 和 VXTwitter。
-      zh_TW: 可設定一鍵複製的預設連結格式，並透過圖示區分純淨連結、Markdown、FXTwitter 和 VXTwitter。
-      ja: ワンクリックでコピーする既定の形式を選べます。クリーンなリンク、Markdown、FXTwitter、VXTwitter をアイコンで見分けられます。
-      ko: 한 번에 복사할 기본 링크 형식을 지정하고 아이콘으로 추적 정보가 없는 링크, Markdown, FXTwitter, VXTwitter를 구분할 수 있습니다.
-    paths:
-      - features/sharing/components/ShareDialog.vue
-      - entrypoints/content/shareMenu.ts
-      - features/preferences/components/PostBarSettings.vue
-    commits: []
-  - id: ai-summary-replies
-    type: changelog.fix
-    messages:
-      en: AI summaries now include loaded replies when X omits the conversation ID. Review and select posts in chronological order before sending.
-      zh_CN: 修复 X 未提供对话 ID 时 AI 总结遗漏已加载回复的问题。发送前可按发布时间查看并勾选帖子。
-      zh_TW: 修正 X 未提供對話 ID 時 AI 摘要遺漏已載入回覆的問題。傳送前可依發布時間檢視並勾選貼文。
-      ja: X が会話 ID を返さない場合に AI 要約から読み込み済みの返信が抜ける問題を修正しました。送信前に投稿順で確認し、対象を選べます。
-      ko: X에서 대화 ID를 제공하지 않을 때 AI 요약에서 불러온 답글이 누락되던 문제를 수정했습니다. 전송 전에 작성 시간순으로 게시물을 확인하고 선택할 수 있습니다.
+      en: Choose which posts to include in AI replies and summaries. The assistant asks before replacing edits made during generation. Fixed issues with API key storage and clearing usage history.
+      zh_CN: 生成 AI 回复或总结前可勾选相关帖子。生成期间若修改了草稿，覆盖前会再次确认。修复了 API 密钥保存和用量记录清除问题。
+      zh_TW: 產生 AI 回覆或摘要前可勾選相關貼文。若在產生期間修改草稿，覆寫前會再次確認。修正 API 金鑰儲存和用量紀錄清除問題。
+      ja: AI の返信や要約に含めるポストを選べます。生成中に下書きを編集すると、上書き前に確認が表示されます。API キーの保存と使用履歴の削除に関する問題も修正しました。
+      ko: AI 답글과 요약에 포함할 게시물을 선택할 수 있습니다. 생성 중 수정한 초안을 덮어쓰기 전에 확인을 요청합니다. API 키 저장과 사용 기록 삭제 문제도 수정했습니다.
     paths:
       - features/ai/utils/editor.ts
       - features/ai/components/Assistant.vue
       - features/ai/panel.css
-    commits: []
+      - features/ai/utils/storage.ts
+      - features/ai/components/AiSettings.vue
+      - entrypoints/background/preferences.ts
+      - tests/ai/storage.test.ts
+      - features/ai/service.ts
+      - features/ai/components/WritingFields.vue
+      - features/ai/client.ts
+    commits:
+      - 9c2b3265f6a7a593c879646fbf69f7bc65f3d482
+      - d73a0525202fd47f6e08873cb9416497a39a2162
+      - 93cf2f37ddb6882550facb0038b024fb12952fc9
+  - id: visibility-automatic
+    type: changelog.feature
+    messages:
+      en: Choose how many posts and replies to sample. Temporary background tabs check search results, account suggestions and reply rankings automatically.
+      zh_CN: 可设置帖子和回复的抽样数量，通过临时后台标签页自动检查帖子在搜索结果中的显示情况、账号搜索建议和回复排名。
+      zh_TW: 可設定貼文和回覆的抽樣數量，透過暫時開啟的背景分頁自動檢查貼文搜尋結果、帳號搜尋建議和回覆排名。
+      ja: ポストと返信のサンプル数を指定すると、一時的なバックグラウンドタブで検索結果、アカウントの検索候補、返信の表示順位を自動で確認できます。
+      ko: 게시물과 답글의 표본 수를 지정하면 임시 백그라운드 탭에서 검색 결과, 계정 검색 추천, 답글 순위를 자동으로 확인합니다.
+    paths:
+      - features/visibility/components/VisibilityResult.vue
+      - features/visibility/components/ProfileSignals.vue
+      - features/visibility/components/AutomaticCheck.vue
+      - features/visibility/utils/automatic.ts
+      - features/visibility/background.ts
+    commits:
+      - 4ef4f33cf037e75c6f466189a4afa577280bbbed
   - id: reader-outline-layout
     type: changelog.improvement
     messages:
-      en: Reader mode shows reading progress and remembers whether the thread outline was open on wide screens. On narrow screens the outline starts closed.
-      zh_CN: 阅读模式显示阅读进度，宽屏下会记住串帖目录的展开或收起状态，窄屏下默认收起目录。
-      zh_TW: 閱讀模式顯示閱讀進度，寬螢幕會記住討論串目錄的展開或收合狀態，窄螢幕預設收合目錄。
-      ja: リーダーモードに読書の進捗を表示します。広い画面ではスレッドの目次の開閉状態を記憶し、狭い画面では閉じた状態で開きます。
-      ko: 읽기 모드에 진행률을 표시합니다. 넓은 화면에서는 스레드 목차의 열림 상태를 기억하고 좁은 화면에서는 목차를 접은 상태로 시작합니다.
+      en: Reading mode shows progress and remembers the thread outline on wide screens. Filter offline archives by media format. Fixed missing posts when archiving a profile after navigating within X.
+      zh_CN: 阅读模式显示进度，宽屏下会记住串帖目录的展开状态。离线归档可按媒体格式筛选，修复了在 X 站内跳转到个人主页后归档可能漏帖的问题。
+      zh_TW: 閱讀模式顯示進度，寬螢幕下會記住串文目錄的展開狀態。離線封存可依媒體格式篩選，修正了在 X 站內切換至個人檔案後封存可能遺漏貼文的問題。
+      ja: 読書モードに進捗を表示し、広い画面では目次の開閉状態を記憶します。オフラインアーカイブをメディア形式で絞り込めます。X 内でプロフィールに移動した後にポストを収集できない問題を修正しました。
+      ko: 읽기 모드에 진행률이 표시되고 넓은 화면에서는 목차의 펼침 상태가 유지됩니다. 오프라인 보관함을 미디어 형식으로 필터링할 수 있습니다. X에서 프로필로 이동한 뒤 게시물 수집이 누락되던 문제도 수정했습니다.
     paths:
       - features/reader/components/ReaderDialog.vue
       - features/reader/utils/settings.ts
-    commits: []
-  - id: offline-archive-formats
-    type: changelog.improvement
-    messages:
-      en: Filter offline archives by media format using visible options and reset the format and dates together.
-      zh_CN: 离线归档页可直接点选媒体格式进行筛选，并同时重置格式和日期。
-      zh_TW: 離線封存頁面可直接點選媒體格式進行篩選，並同時重設格式和日期。
-      ja: オフラインアーカイブで表示中のメディア形式を選んで絞り込み、形式と日付をまとめてリセットできます。
-      ko: 오프라인 보관 페이지에서 미디어 형식을 바로 선택해 필터링하고 형식과 날짜를 함께 초기화할 수 있습니다.
-    paths:
       - features/archive/utils/offline/index.ts
       - features/archive/utils/offline/offline.css
-    commits: []
-  - id: ai-credential-updates
-    type: changelog.fix
-    messages:
-      en: Older settings tabs can no longer restore deleted API keys. Changing key storage keeps the original key if the destination write fails.
-      zh_CN: 修复旧设置页重新写入已删除 API 密钥的问题。更改密钥存储方式时，若目标存储写入失败，原密钥会保留。
-      zh_TW: 修正舊設定頁面重新寫入已刪除 API 金鑰的問題。變更儲存方式時，若寫入失敗，會保留原金鑰。
-      ja: 古い設定タブで削除済みの API キーが復元される問題を修正しました。保存先の変更時に書き込みが失敗しても元のキーを保持します。
-      ko: 이전 설정 탭에서 삭제한 API 키가 복원되는 문제를 수정했습니다. 저장 위치를 변경할 때 쓰기에 실패하면 기존 키를 유지합니다.
-    paths:
-      - features/ai/utils/storage.ts
-      - features/ai/components/AiSettings.vue
-      - entrypoints/background/preferences.ts
-    commits: []
-  - id: ai-session-cleanup
-    type: changelog.fix
-    messages:
-      en: AI settings now show when a save succeeded but old session credentials remain. Save again to retry cleanup without reloading.
-      zh_CN: AI 设置保存成功后，若旧会话凭据清理失败，页面会提示再次保存以重试清理，无需重新加载。
-      zh_TW: AI 設定儲存成功後，若舊的工作階段憑證清除失敗，頁面會提示再次儲存以重試，無須重新載入。
-      ja: AI 設定の保存後に古いセッションの認証情報が残った場合は、保存済みと表示され、ページを再読み込みせずにもう一度保存して削除を再試行できます。
-      ko: AI 설정을 저장한 뒤 이전 세션 인증 정보가 남아 있으면 저장 성공과 함께 안내가 표시됩니다. 페이지를 새로 고치지 않고 다시 저장하여 삭제를 재시도할 수 있습니다.
-    paths:
-      - features/ai/utils/storage.ts
-      - features/ai/components/AiSettings.vue
-      - tests/ai/storage.test.ts
-    commits: []
-  - id: ai-history-and-response-limits
-    type: changelog.fix
-    messages:
-      en: Cleared AI usage and recent languages stay cleared after pending writes. The assistant stops reading non-streaming responses, model lists and error details over 4 MiB.
-      zh_CN: 修复清除 AI 用量和最近使用的语言后旧记录重新出现的问题。非流式响应、模型列表或错误详情超过 4 MiB 时，助手会停止读取。
-      zh_TW: 修正清除 AI 用量和最近使用的語言後舊紀錄重新出現的問題。非串流回應、模型清單或錯誤詳情超過 4 MiB 時，助手會停止讀取。
-      ja: 消去した AI の使用量と最近使った言語が再表示される問題を修正しました。非ストリーミング応答、モデル一覧、エラー詳細が 4 MiB を超えると読み込みを停止します。
-      ko: 삭제한 AI 사용량과 최근 사용 언어가 다시 나타나는 문제를 수정했습니다. 비스트리밍 응답, 모델 목록 또는 오류 세부 정보가 4 MiB를 초과하면 읽기를 중단합니다.
-    paths:
-      - features/ai/service.ts
-      - features/ai/components/Assistant.vue
-    commits: []
-  - id: post-bar-concurrent-edits
-    type: changelog.fix
-    messages:
-      en: Changing different post actions in multiple tabs now preserves each edit. Older sidebar layouts keep the post action bar next to Downloads.
-      zh_CN: 在多个标签页修改帖子操作栏的不同设置时，各项修改都会保留。旧版侧栏布局升级后，帖子操作栏位于下载设置旁。
-      zh_TW: 在多個分頁修改貼文操作列的不同設定時，會保留各項變更。舊版側欄配置升級後，貼文操作列位於下載設定旁。
-      ja: 複数のタブで操作バーの異なる項目を変更しても、各変更が保持されます。以前のサイドバー配置では操作バーがダウンロード設定の隣に追加されます。
-      ko: 여러 탭에서 게시물 작업 표시줄의 서로 다른 설정을 변경해도 각 변경 사항이 유지됩니다. 이전 사이드바에서는 작업 표시줄이 다운로드 설정 옆에 추가됩니다.
-    paths:
-      - entrypoints/background/preferences.ts
-      - features/preferences/utils/sectionOrder.ts
-    commits: []
-  - id: archive-source-priority
-    type: changelog.fix
-    messages:
-      en: When archive storage runs low, the extension frees cached sources for skipped files to make room for new downloads.
-      zh_CN: 归档存储空间不足时，扩展会优先清理已跳过文件的来源缓存，为新下载保留空间。
-      zh_TW: 封存空間不足時，擴充功能會優先清除已略過檔案的來源快取，為新下載保留空間。
-      ja: アーカイブの空き容量が少ない場合、スキップしたファイルの取得元キャッシュを削除し、新しいダウンロード用の容量を確保します。
-      ko: 보관 공간이 부족하면 건너뛴 파일의 원본 주소 캐시를 지워 새 다운로드 공간을 확보합니다.
-    paths:
       - features/archive/utils/session.ts
       - features/archive/utils/archiveRepository.ts
-    commits: []
-  - id: bookmark-source-expiry
-    type: changelog.fix
-    messages:
-      en: The extension schedules bookmark media URL cleanup at the one-hour expiry and removes overdue URLs when the browser starts.
-      zh_CN: 扩展按一小时有效期安排书签媒体地址清理，并在浏览器启动时清理已过期的地址。
-      zh_TW: 擴充功能會依一小時的有效期限安排書籤媒體網址清理，並在瀏覽器啟動時清除已過期的網址。
-      ja: ブックマークのメディア URL は 1 時間の有効期限に合わせて削除を予約し、ブラウザー起動時にも期限切れの URL を削除します。
-      ko: 북마크 미디어 주소는 한 시간 후에 삭제되도록 예약하며 브라우저를 시작할 때 만료된 주소도 삭제합니다.
-    paths:
       - features/bookmarks/utils/expiry.ts
       - features/bookmarks/utils/collect.ts
       - entrypoints/background/index.ts
-    commits: []
-  - id: localized-report-and-import-controls
+      - features/archive/utils/archiveManager.ts
+      - tests/archive/manager.test.ts
+    commits:
+      - 9c2b3265f6a7a593c879646fbf69f7bc65f3d482
+      - 5aa3e436c23ed844ef91a127f47f79d96860665d
+  - id: settings-startup
     type: changelog.fix
     messages:
-      en: The monthly report link and file pickers for reports and bookmark backups now follow the extension language. Added missing translations for AI settings, API token fields, pagination and the interface cleanup preview.
-      zh_CN: 月报下载链接、月报导入和书签恢复的文件选择控件现已跟随扩展语言。补齐了 AI 设置、API 令牌字段、分页和界面清理预览的翻译。
-      zh_TW: 月報下載連結、月報匯入和書籤還原的檔案選擇器現已跟隨擴充功能的語言設定。補齊了 AI 設定、API 權杖欄位、分頁和介面清理預覽的翻譯。
-      ja: 月次レポートのダウンロードリンクと、レポートの読み込みやブックマークの復元に使うファイル選択欄が拡張機能の表示言語に従うようになりました。AI 設定、API トークン欄、ページ送り、画面整理のプレビューにも翻訳を追加しました。
-      ko: 월간 보고서 다운로드 링크와 보고서 가져오기 및 북마크 복원용 파일 선택 영역에 확장 프로그램의 표시 언어가 적용됩니다. AI 설정, API 토큰 입력란, 페이지 이동 버튼과 화면 정리 미리보기의 누락된 번역도 추가했습니다.
+      en: Settings now opens even when language preferences load slowly. Monthly reports and file pickers follow the extension language.
+      zh_CN: 读取语言偏好较慢时也能打开设置页。月报下载和文件选择控件会跟随扩展语言。
+      zh_TW: 讀取語言偏好較慢時也能開啟設定頁。月報下載和檔案選擇控制項會跟隨擴充功能的語言。
+      ja: 言語設定の読み込みが遅くても設定画面が開きます。月次レポートのダウンロードやファイル選択の表示も拡張機能の言語に合わせました。
+      ko: 언어 설정을 읽는 데 시간이 걸려도 설정 화면이 열립니다. 월간 보고서 다운로드와 파일 선택 항목에도 확장 프로그램 언어가 적용됩니다.
     paths:
       - features/visibility/components/ReportHistory.vue
       - components/shared/JsonFilePicker.vue
@@ -198,251 +167,26 @@ changes:
       - components/ui/pagination/PaginationNext.vue
       - components/ui/pagination/PaginationPrevious.vue
       - features/preferences/components/CleanupFeedPreview.vue
-    commits: []
-  - id: extension-homepage
+      - entrypoints/options/main.ts
+      - public/settings-startup.js
+    commits:
+      - 168a28bbf6f84fe765ab5e55570805b4242e12be
+  - id: project-support
     type: changelog.improvement
     messages:
-      en: The extension homepage link in your browser now opens the official X Toolkit website.
-      zh_CN: 浏览器中的扩展主页链接现已指向 X Toolkit 官网。
-      zh_TW: 瀏覽器中的擴充功能首頁連結現在會開啟 X Toolkit 官網。
-      ja: ブラウザーの拡張機能のホームページリンクから X Toolkit の公式サイトを開けるようになりました。
-      ko: 이제 브라우저에서 확장 프로그램의 홈페이지 링크를 클릭하면 X Toolkit 공식 웹사이트가 열립니다.
+      en: Find the official website and optional Patreon support in Settings. All local features remain free.
+      zh_CN: 可在设置中访问官网或通过 Patreon 自愿支持项目。所有本地功能继续免费。
+      zh_TW: 可在設定中前往官網或透過 Patreon 自願支持專案。所有本機功能仍可免費使用。
+      ja: 設定から公式サイトや任意の Patreon 支援ページを開けます。ローカル機能はすべて引き続き無料です。
+      ko: 설정에서 공식 사이트를 방문하거나 Patreon으로 프로젝트를 후원할 수 있습니다. 모든 로컬 기능은 계속 무료입니다.
     paths:
       - package.json
       - wxt.config.ts
-    commits: []
-  - id: content-command-palette
-    type: changelog.feature
-    messages:
-      en: Press Alt + K on X to search page actions, enabled features and settings. Customize or disable the shortcut in Settings → Keyboard shortcuts. Chinese interfaces also support full and abbreviated pinyin. The panel is up to 640 px wide and the results list up to 560 px tall.
-      zh_CN: 在 X 页面按 Alt + K 打开命令面板，搜索当前页面操作、已启用的功能和设置分区。支持全拼、首字母和混合拼音，可在「设置 → 快捷键」修改或禁用快捷键。面板最宽 640 像素，列表最高 560 像素。
-      zh_TW: 在 X 頁面按 Alt + K 開啟命令面板，搜尋目前頁面的操作、已啟用的功能和設定項目。支援全拼、首字母和混合拼音，可在「設定 → 快速鍵」修改或停用快速鍵。面板最寬 640 像素，清單最高 560 像素。
-      ja: X で Alt + K を押すと、現在のページの操作、有効な機能、設定項目を検索できます。「設定 → キーボードショートカット」でキーを変更または無効化できます。中国語表示ではピンインや頭文字でも検索できます。パネルの幅は最大 640 px、一覧の高さは最大 560 px です。
-      ko: X에서 Alt + K를 눌러 현재 페이지의 작업, 사용 중인 기능과 설정 항목을 검색하세요. 설정 → 단축키에서 키를 변경하거나 끌 수 있습니다. 중국어 화면에서는 병음과 첫 글자로도 검색할 수 있습니다. 패널 너비는 최대 640px이며 목록 높이는 최대 560px입니다.
-    paths:
-      - entrypoints/content/App.vue
-      - features/command-palette/components/CommandPalette.vue
-      - features/command-palette/components/ShortcutSettings.vue
-      - features/command-palette/utils/commands.ts
-    commits: []
-  - id: command-palette-defaults
-    type: changelog.improvement
-    messages:
-      en: Click the pin or press Shift + Enter to pin or unpin a command. All available pins stay visible even beyond the usual 12 rows. Search shows the match count and total available.
-      zh_CN: 点击图钉或按 Shift + Enter 置顶或取消置顶命令。默认列表显示全部可用的置顶命令，即使超过 12 条。搜索时显示匹配数和可用总数。
-      zh_TW: 點選圖釘或按 Shift + Enter 置頂或取消置頂命令。預設清單顯示所有可用的置頂命令，即使超過 12 個。搜尋時顯示相符數量和可用總數。
-      ja: ピンをクリックするか Shift + Enter でコマンドを固定または解除できます。通常の 12 件を超えても利用可能な固定項目をすべて表示し、検索時には一致件数と総数を表示します。
-      ko: 핀을 클릭하거나 Shift + Enter로 명령을 고정하거나 해제하세요. 12개를 넘어도 사용 가능한 고정 명령을 모두 표시하며 검색하면 일치하는 수와 전체 개수를 보여 줍니다.
-    paths:
-      - features/command-palette/utils/commands.ts
-      - features/command-palette/components/CommandPalette.vue
-      - features/command-palette/composables/usePinnedCommands.ts
-    commits: []
-  - id: command-palette-actions
-    type: changelog.improvement
-    messages:
-      en: Copy post text or links, read, share, translate, summarize, download media and change read status from the command palette. Show filtered replies, open download history or pause cleanup and browsing history. With frequency sorting enabled, each group favors commands used in the current context, then overall usage. Search relevance takes priority.
-      zh_CN: 命令面板支持复制主帖正文和链接、阅读、制作分享卡片、AI 翻译与总结、下载媒体和切换已读状态。还可显示或折叠已过滤回复、查看下载记录、暂停或恢复界面精简与浏览历史记录。开启按使用频率排序后，组内优先显示当前场景下常用的命令，次数相同时按总次数排序。搜索时匹配度优先。
-      zh_TW: 命令面板支援複製主貼文內文和連結、閱讀、製作分享卡片、AI 翻譯與摘要、下載媒體和切換已讀狀態。還可顯示或摺疊已過濾的回覆、查看下載紀錄、暫停或恢復介面精簡與瀏覽紀錄的儲存。開啟依使用頻率排序後，群組內優先顯示目前情境下常用的命令，次數相同時依總次數排序。搜尋時相符程度優先。
-      ja: コマンドパレットで本文やリンクのコピー、閲覧、共有カードの作成、AI 翻訳と要約、メディアのダウンロード、既読の切り替えができます。返信の表示と折りたたみ、ダウンロード履歴の表示、画面の整理や閲覧履歴の記録の一時停止と再開にも対応。使用頻度順を有効にすると、グループ内で現在の状況での使用回数、次に合計回数の順で並びます。検索時は一致度を優先します。
-      ko: 명령 팔레트에서 게시물 본문과 링크 복사, 읽기, 공유 카드 만들기, AI 번역과 요약, 미디어 다운로드, 읽음 상태 변경을 할 수 있습니다. 필터링된 답글을 표시하거나 접고 다운로드 기록을 확인하며 화면 정리와 방문 기록 저장을 일시 중지하거나 재개할 수 있습니다. 사용 빈도순 정렬을 켜면 그룹 내에서 현재 상황의 사용 횟수, 전체 사용 횟수 순으로 정렬됩니다. 검색 시 일치도가 우선합니다.
-    paths:
-      - features/command-palette/utils/commands.ts
-      - features/command-palette/components/ShortcutSettings.vue
-      - features/command-palette/composables/useFrequency.ts
-      - entrypoints/content/index.ts
-      - features/command-palette/utils/frequency.ts
-    commits: []
-  - id: command-palette-author
-    type: changelog.improvement
-    messages:
-      en: Search the command palette for “post ID” to copy the main post’s ID. On a post or profile, search for “author” to copy the handle or profile link, search the author’s posts on X, or filter your browsing history, downloads and bookmarks by author.
-      zh_CN: 在命令面板搜索「帖子 ID」可复制主帖 ID。在帖子详情页或个人主页搜索「作者」，可复制用户名或主页链接、搜索该作者的帖子，或按作者筛选浏览历史、下载记录和书签。
-      zh_TW: 在命令面板搜尋「貼文 ID」可複製主貼文 ID。在貼文詳情頁或個人檔案頁搜尋「作者」，可複製使用者名稱或個人檔案連結、搜尋該作者的貼文，或依作者篩選瀏覽紀錄、下載紀錄和書籤。
-      ja: コマンドパレットで「ポスト ID」を検索すると元のポストの ID をコピーできます。ポスト詳細やプロフィールで「投稿者」を検索すると、ユーザー名やプロフィールリンクのコピー、投稿の検索、閲覧履歴・ダウンロード履歴・ブックマークの絞り込みができます。
-      ko: 명령 팔레트에서 “게시물 ID”를 검색하면 원본 게시물의 ID를 복사할 수 있습니다. 게시물 상세 페이지나 프로필에서 “작성자”를 검색하면 아이디나 프로필 링크를 복사하고 작성자의 게시물을 검색하거나 방문 기록, 다운로드 기록과 북마크를 작성자별로 볼 수 있습니다.
-    paths:
-      - features/command-palette/utils/commands.ts
-      - entrypoints/bookmark-library/App.vue
-      - features/browsing-history/composables/useBrowsingHistory.ts
-      - features/media-selection/components/DownloadWorkspace.vue
-    commits: []
-  - id: command-palette-focused-post
-    type: changelog.improvement
-    messages:
-      en: Focus a timeline post or one of its buttons, then open the command palette to use post actions, open the original post or visit the author’s profile.
-      zh_CN: 将焦点移到时间线中的帖子或其操作按钮上，再打开命令面板，即可对该帖执行操作、打开原帖或访问作者主页。
-      zh_TW: 將焦點移到時間軸上的貼文或其操作按鈕，再開啟命令面板，即可對該貼文執行操作、開啟原貼文或前往作者的個人檔案。
-      ja: タイムラインのポストや操作ボタンにフォーカスしてコマンドパレットを開くと、そのポストを操作したり、元のポストや投稿者のプロフィールを開いたりできます。
-      ko: 타임라인의 게시물이나 작업 버튼에 포커스를 옮긴 후 명령 팔레트를 열면 해당 게시물에 작업을 실행하거나 원본 게시물과 작성자 프로필을 열 수 있습니다.
-    paths:
-      - entrypoints/content/commandPost.ts
-      - features/command-palette/utils/commands.ts
-    commits: []
-  - id: command-palette-player
-    type: changelog.improvement
-    messages:
-      en: Use the command palette to toggle picture-in-picture, capture a frame, adjust playback speed or download the active video or cover. Open the AI reply assistant, save a selected photo as a meme or search for project links and issue reporting.
-      zh_CN: 在命令面板中切换画中画、保存当前帧、调节倍速、下载当前视频或封面。还可打开 AI 回复助手、将选中的图片收藏为表情包，或搜索「项目」打开官网、GitHub 仓库和问题反馈页。
-      zh_TW: 在命令面板中切換子母畫面、儲存目前畫面、調整播放速度、下載目前影片或封面。也可開啟 AI 回覆助手、將選取的圖片收藏為表情包，或搜尋「專案」開啟官網、GitHub 儲存庫和問題回報頁面。
-      ja: コマンドパレットでピクチャーインピクチャーの切り替え、フレームの保存、再生速度の変更、動画やカバーのダウンロードができます。AI 返信アシスタントを開いたり、選択した画像をミームに保存したり、「プロジェクト」で公式サイト、GitHub、問題報告を検索したりできます。
-      ko: 명령 팔레트에서 화면 속 화면 전환, 현재 프레임 저장, 배속 조절, 동영상이나 표지 다운로드가 가능합니다. AI 답글 도우미를 열거나 선택한 사진을 밈으로 저장할 수 있습니다. “프로젝트”를 검색해 공식 사이트, GitHub 저장소 또는 문제 신고 페이지를 열 수 있습니다.
-    paths:
-      - features/command-palette/utils/commands.ts
-      - features/player/utils/commands.ts
-      - features/ai/components/Assistant.vue
-    commits: []
-  - id: command-palette-browsing
-    type: changelog.improvement
-    messages:
-      en: Use the command palette to mark loaded posts as read, temporarily show all posts or ads, view ad statistics, open your following list and activity log, or change the extension’s appearance.
-      zh_CN: 在命令面板中批量标记已加载的帖子为已读，临时显示全部帖子或广告，查看广告统计、关注列表和操作记录，或切换扩展外观。
-      zh_TW: 在命令面板中將已載入的貼文批次標為已讀，暫時顯示所有貼文或廣告，查看廣告統計、追蹤名單和操作紀錄，或切換擴充功能外觀。
-      ja: コマンドパレットから、読み込み済みのポストの一括既読、全ポストや広告の一時表示、広告統計・フォロー一覧・操作履歴の確認、拡張機能の外観の変更ができます。
-      ko: 명령 팔레트에서 불러온 게시물을 모두 읽음으로 표시하거나, 모든 게시물이나 광고를 일시적으로 표시하거나, 광고 통계와 팔로잉 목록 및 활동 기록을 확인하거나, 확장 프로그램의 모양을 변경할 수 있습니다.
-    paths:
-      - features/command-palette/utils/commands.ts
-      - composables/useSurfaceMode.ts
-      - entrypoints/content/reading.ts
-    commits: []
-  - id: archive-profile-navigation
-    type: changelog.fix
-    messages:
-      en: Fixed a problem that could prevent profile archives from collecting posts after navigating to a profile without reloading X.
-      zh_CN: 修复在 X 站内跳转到个人主页后，主页归档可能无法收集帖子的问题。
-      zh_TW: 修正在 X 站內切換至個人頁面後，封存功能可能無法收集貼文的問題。
-      ja: X 内でプロフィールに移動した後、ページを再読み込みしないとアーカイブにポストを収集できない場合がある問題を修正しました。
-      ko: X에서 페이지를 새로고침하지 않고 프로필로 이동하면 보관할 게시물을 수집하지 못하는 문제를 수정했습니다.
-    paths:
-      - features/archive/utils/archiveManager.ts
-      - tests/archive/manager.test.ts
-    commits: []
-  - id: ai-reply-context-and-drafts
-    type: changelog.improvement
-    messages:
-      en: Open reply preferences from the AI dropdown, search for a language and select visible posts from the same conversation. If you edit your draft during generation, the assistant asks before replacing your changes.
-      zh_CN: 从 AI 下拉菜单直接打开回复偏好，搜索目标语言，勾选同一对话中的可见帖子。生成期间修改草稿后，助手会在覆盖最新编辑前再次请求确认。
-      zh_TW: 從 AI 下拉選單直接開啟回覆偏好，搜尋目標語言，勾選同一對話中的可見貼文。產生回覆期間若修改草稿，助手會在覆蓋最新編輯前再次請你確認。
-      ja: AI のドロップダウンから返信設定を開き、言語を検索して、同じ会話に表示されている投稿を選べます。生成中に下書きを編集した場合は、上書きの前に確認を求めます。
-      ko: AI 드롭다운에서 답글 설정을 열고 언어를 검색하거나 같은 대화에서 화면에 표시된 게시물을 선택할 수 있습니다. 생성 중에 초안을 수정하면 덮어쓰기 전에 다시 확인합니다.
-    paths:
-      - features/ai/components/Assistant.vue
-      - features/ai/components/WritingFields.vue
-      - features/ai/client.ts
-      - features/ai/utils/editor.ts
-    commits: []
-  - id: project-support
-    type: changelog.feature
-    messages:
-      en: Open Support the project from the toolbar popup, settings, command palette or changelog to compare one-time purchases and monthly memberships on Patreon. All local features remain free.
-      zh_CN: 从工具栏弹窗、设置、命令面板或更新日志进入「支持项目」，了解 Patreon 一次性购买和月付会籍的区别。所有本地功能继续免费。
-      zh_TW: 從工具列彈出視窗、設定、命令面板或更新日誌進入「支持專案」，瞭解 Patreon 單次購買與月費會員方案的差異。所有本機功能持續免費。
-      ja: ツールバーのポップアップ、設定、コマンドパレット、更新履歴から、Patreon での単発購入と月額メンバーシップの違いを確認できます。ローカル機能は引き続きすべて無料です。
-      ko: 도구 모음 팝업, 설정, 명령 팔레트 또는 업데이트 내역에서 Patreon 일회성 구매와 월간 멤버십을 비교할 수 있습니다. 모든 로컬 기능은 계속 무료입니다.
-    paths:
       - entrypoints/options/ProjectSupport.vue
       - entrypoints/options/App.vue
       - entrypoints/popup/SupportLink.vue
       - features/command-palette/utils/commands.ts
       - components/changelog/ReleaseHistory.vue
-    commits: []
-  - id: visibility-results
-    type: changelog.improvement
-    messages:
-      en: Review profile signals and read open X tabs to see which sampled posts appeared in Latest. The reply summary excludes replies with unknown visibility.
-      zh_CN: 查看账号状态并读取已打开的 X 标签页，核对样本帖子在最新搜索结果中的显示情况。回复统计会排除可见性未知的样本。
-      zh_TW: 查看帳號狀態並讀取已開啟的 X 分頁，核對樣本貼文在最新搜尋結果中的顯示情況。回覆統計會排除可見性未知的樣本。
-      ja: アカウントの状態を確認し、開いている X タブから最新の検索結果とサンプルの一致状況を確認できます。表示の有無が不明な返信は集計から除外されます。
-      ko: 계정 상태를 확인하고 열린 X 탭을 읽어 최신 검색 결과에 표시된 표본 게시물을 확인할 수 있습니다. 표시 여부를 알 수 없는 답글은 집계에서 제외됩니다.
-    paths:
-      - features/visibility/components/VisibilityResult.vue
-      - features/visibility/components/ProfileSignals.vue
-    commits: []
-  - id: visibility-automatic
-    type: changelog.feature
-    messages:
-      en: Set post and reply sample sizes in the profile panel or visibility report. Temporary background tabs automatically check Latest results, account suggestions and reply positions.
-      zh_CN: 在个人主页悬浮面板或可见性报告中设置帖子和回复样本数，通过临时后台标签页自动核对最新搜索结果、账号搜索建议和回复排名。
-      zh_TW: 在個人檔案浮動面板或可見性報告中設定貼文和回覆樣本數，透過暫時的背景分頁自動核對最新搜尋結果、帳號搜尋建議和回覆排名。
-      ja: プロフィールのパネルまたは可視性レポートでポストと返信の件数を設定すると、一時的なバックグラウンドタブで最新の検索結果、アカウント候補、返信の順位を自動確認できます。
-      ko: 프로필 패널이나 공개 상태 보고서에서 게시물과 답글 표본 수를 설정하면 임시 백그라운드 탭에서 최신 검색 결과, 계정 추천 및 답글 순위를 자동으로 확인합니다.
-    paths:
-      - features/visibility/components/AutomaticCheck.vue
-      - features/visibility/utils/automatic.ts
-      - features/visibility/background.ts
-    commits: []
-  - id: meme-library
-    type: changelog.feature
-    messages:
-      en: Save photos from X posts or import local images. Organize your library with groups, tags and pins, then search by name or pinyin.
-      zh_CN: 收藏推文图片或导入本地图片，按分组、标签和置顶状态管理表情包，支持名称和拼音搜索。
-      zh_TW: 收藏貼文圖片或匯入本機圖片，依群組、標籤和置頂狀態管理表情包，支援名稱和拼音搜尋。
-      ja: ポストの写真や端末の画像を保存し、グループ、タグ、ピン留めで整理して、名前やピンインで検索できます。
-      ko: 게시물 사진이나 기기 이미지를 저장하고 그룹, 태그, 고정으로 정리한 뒤 이름이나 병음으로 검색할 수 있습니다.
-    paths:
-      - features/memes/components/MemeSettings.vue
-      - features/memes/components/PhotoAction.vue
-      - features/memes/utils/library.ts
-    commits: []
-  - id: meme-picker
-    type: changelog.feature
-    messages:
-      en: Search by group or import an image in the composer picker and attach it to a post or reply. Recently used images appear first after pins.
-      zh_CN: 在发帖或回复工具栏中按分组选图或导入新图片，选中后添加为附件。置顶图片之后优先显示最近使用的图片。
-      zh_TW: 在發文或回覆工具列依群組選圖或匯入新圖片，選取後加入附件。置頂圖片後優先顯示最近使用的圖片。
-      ja: ポストや返信のツールバーでグループから画像を選ぶか、新しく読み込んで添付できます。ピン留めの次に最近使った画像が表示されます。
-      ko: 게시물이나 답글 도구 모음에서 그룹별로 이미지를 찾거나 새로 가져와 첨부할 수 있습니다. 고정한 이미지 다음에 최근 사용한 이미지가 표시됩니다.
-    paths:
-      - features/memes/components/MemePicker.vue
-      - features/memes/components/MemeToolbar.vue
-      - features/memes/utils/attachment.ts
-    commits: []
-  - id: meme-backup
-    type: changelog.feature
-    messages:
-      en: Export your library or one group as a ZIP. Review duplicates and damaged files before merging a backup.
-      zh_CN: 将全部表情包或单个分组导出为 ZIP，恢复前可预览重复图片和损坏文件。
-      zh_TW: 將全部表情包或單一群組匯出為 ZIP，還原前可預覽重複圖片和損壞檔案。
-      ja: ライブラリ全体またはグループ単位で ZIP に書き出し、復元前に重複画像や破損ファイルを確認できます。
-      ko: 보관함 전체 또는 한 그룹을 ZIP으로 내보내고 복원 전에 중복 이미지와 손상된 파일을 확인할 수 있습니다.
-    paths:
-      - features/memes/components/MemeBackup.vue
-      - features/memes/utils/backup.ts
-    commits: []
-  - id: meme-packs
-    type: changelog.feature
-    messages:
-      en: Install the Developer life pack for offline use. Switch versions or save personal copies that remain after removing the pack.
-      zh_CN: 安装“程序员日常”精选包后可离线选图、切换版本。保存到个人图库的副本在移除精选包后仍会保留。
-      zh_TW: 安裝「工程師日常」精選包後可離線選圖、切換版本。移除精選包後仍會保留個人圖庫中的副本。
-      ja: 「開発者の日常」をインストールしてオフラインで使い、バージョンを切り替えられます。個別に保存したコピーはパック削除後も残ります。
-      ko: 개발자의 일상 팩을 설치해 오프라인에서 사용하거나 버전을 변경하세요. 팩을 삭제해도 개인 사본은 남습니다.
-    paths:
-      - features/memes/components/MemePack.vue
-      - features/memes/utils/pack.ts
-    commits: []
-  - id: meme-shortcuts
-    type: changelog.feature
-    messages:
-      en: Type a colon and a keyword in a post or reply to see up to four local images. Use the arrow keys and Enter to attach one.
-      zh_CN: 在发帖或回复框中输入中英文冒号和关键词，最多显示四张本地图片。用方向键选择，按回车添加附件。
-      zh_TW: 在發文或回覆框中輸入全形或半形冒號和關鍵字，最多顯示四張本機圖片。用方向鍵選擇，按 Enter 加入附件。
-      ja: ポストや返信で全角または半角のコロンに続けてキーワードを入力すると、端末内の画像が最大 4 件表示されます。矢印キーと Enter で添付できます。
-      ko: 게시물이나 답글에 콜론과 검색어를 입력하면 기기 이미지가 최대 4개 표시됩니다. 방향키로 선택하고 Enter로 첨부하세요.
-    paths:
-      - features/memes/components/MemeSuggestions.vue
-      - features/memes/utils/shortcut.ts
-    commits: []
-  - id: meme-gif
-    type: changelog.feature
-    messages:
-      en: Import animated GIFs, control playback and keep the original files in attachments and ZIP backups. Save completed GIF conversions directly to the library.
-      zh_CN: 支持导入动态 GIF、控制播放，插入附件和 ZIP 备份时保留原文件。转换完成的 GIF 可直接收藏为表情包。
-      zh_TW: 支援匯入動態 GIF、控制播放，插入附件和 ZIP 備份時保留原檔。轉換完成的 GIF 可直接收藏為表情包。
-      ja: アニメーション GIF を読み込んで再生を制御し、添付や ZIP バックアップでは元のファイルを保持できます。変換した GIF も直接保存できます。
-      ko: 움직이는 GIF를 가져와 재생을 제어하고 첨부와 ZIP 백업에 원본을 유지할 수 있습니다. 변환한 GIF도 보관함에 바로 저장할 수 있습니다.
-    paths:
-      - features/memes/utils/gif.ts
-      - features/memes/components/MemeImage.vue
-      - features/file-jobs/composables/useFileJobRunner.ts
-    commits: []
+    commits:
+      - 168a28bbf6f84fe765ab5e55570805b4242e12be
+      - cb4b3c4ca23fa165d4a1b55ec747ad18c0bd4837

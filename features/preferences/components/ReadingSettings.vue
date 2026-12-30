@@ -23,7 +23,7 @@ const { preferences, isReady, hasError, save } = settings
 /**
  * Timeline surfaces offered independently of history recording.
  */
-const sources = [
+const SOURCES = [
   'home',
   'lists',
   'search',
@@ -34,15 +34,15 @@ const sources = [
 /**
  * Supported mode selections in display order.
  */
-const modeOptions = ['badge', 'dim', 'collapse'] as const
+const MODE_OPTIONS = ['badge', 'dim', 'collapse'] as const
 /**
  * Supported seconds selections in display order.
  */
-const secondsOptions = [1, 1.5, 3, 5] as const
+const DURATION_OPTIONS_SECONDS = [1, 1.5, 3, 5] as const
 /**
  * Supported days selections in display order.
  */
-const daysOptions = [7, 30, 90] as const
+const PERIOD_OPTIONS_DAYS = [7, 30, 90] as const
 /**
  * Independent toggles share the same validated preference store.
  */
@@ -96,7 +96,7 @@ const READING_FEATURES = [
         <div class="flex flex-wrap gap-2">
           <Button
             @click="save('display', mode)"
-            v-for="mode in modeOptions"
+            v-for="mode in MODE_OPTIONS"
             :key="mode"
             :variant="preferences.display === mode ? 'default' : 'outline'"
             :aria-pressed="preferences.display === mode"
@@ -108,7 +108,7 @@ const READING_FEATURES = [
           {{ i18n.t('reading.dwell') }}
           <Button
             @click="save('dwell', seconds)"
-            v-for="seconds in secondsOptions"
+            v-for="seconds in DURATION_OPTIONS_SECONDS"
             :key="seconds"
             :variant="preferences.dwell === seconds ? 'default' : 'outline'"
             :aria-pressed="preferences.dwell === seconds"
@@ -120,7 +120,7 @@ const READING_FEATURES = [
           {{ i18n.t('reading.retention') }}
           <Button
             @click="save('days', days)"
-            v-for="days in daysOptions"
+            v-for="days in PERIOD_OPTIONS_DAYS"
             :key="days"
             :variant="preferences.days === days ? 'default' : 'outline'"
             :aria-pressed="preferences.days === days"
@@ -130,7 +130,7 @@ const READING_FEATURES = [
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <Label
-            v-for="source in sources"
+            v-for="source in SOURCES"
             :key="source"
             class="flex items-center justify-between gap-2"
             >{{ i18n.t(`reading.${source}`)

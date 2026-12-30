@@ -1,7 +1,6 @@
 export { buildFilename } from './utils/filename'
 export { moveSection } from './utils/sectionOrder'
 export { QUALITY_OPTIONS } from './constants/download'
-export { PREFERENCE_SECTIONS } from './constants/sections'
 export { useSectionOrder } from './composables/useSectionOrder'
 export { readDownloadPreferences } from './utils/downloadPreferences'
 export { default as ThemeSettings } from './components/ThemeSettings.vue'
@@ -14,6 +13,7 @@ export { default as CleanupSettings } from './components/CleanupSettings.vue'
 export { default as PostBarSettings } from './components/PostBarSettings.vue'
 export { default as ReadingSettings } from './components/ReadingSettings.vue'
 export { useDownloadPreferences } from './composables/useDownloadPreferences'
+export { PREFERENCE_HASHES, PREFERENCE_SECTIONS } from './constants/sections'
 export { default as DownloadSettings } from './components/DownloadSettings.vue'
 export { default as BrowsingHistorySettings } from './components/BrowsingHistorySettings.vue'
 export type {
@@ -23,6 +23,7 @@ export type {
   GifDownloadFormat,
   MixedMediaPriority,
   PostBarPreferences,
+  PreferenceDestination,
   ReadingPreferences,
   Section,
 } from './types'

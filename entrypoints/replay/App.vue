@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from '~/components/ui/select'
 import { QUALITY_OPTIONS, useDownloadPreferences } from '~/features/preferences'
+import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import {
   BroadcastReplayResponseSchema,
   HlsVideoResponseSchema,
@@ -145,7 +146,9 @@ async function loadSource() {
 
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: isVideo.value ? 'get-hls-video-v1' : 'get-broadcast-replay-v1',
+      type: isVideo.value
+        ? REPLAY_MESSAGES.getHlsVideo
+        : REPLAY_MESSAGES.getBroadcastReplay,
     })
 
     if (isVideo.value) {

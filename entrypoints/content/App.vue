@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { onClickOutside } from '@vueuse/core'
+import { CircleCheck } from '@lucide/vue'
+import { onClickOutside, useTimeoutFn } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
@@ -22,6 +23,7 @@ import { CardDialog } from '~/features/post-card'
 import { ReaderDialog } from '~/features/reader'
 import { ShareDialog } from '~/features/sharing'
 import { AutomaticCheck, VisibilityButton } from '~/features/visibility'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import FloatingDownloadLauncher from './FloatingDownloadLauncher.vue'
 import { usePageTheme } from './usePageTheme'
@@ -162,6 +164,13 @@ const { themeStyle } = useTheme()
 const { mode, saveMode } = useSurfaceMode()
 
 /**
+ * Allow 2.4 seconds to read each result, restarting on repeated shortcuts.
+ */
+const { start: scheduleDismissal } = useTimeoutFn(clearCommandFeedback, 2400, {
+  immediate: false,
+})
+
+/**
  * Panel surface used when moving focus into the open panel.
  */
 const surfaceRef = useTemplateRef('surfaceRef')
@@ -181,6 +190,11 @@ const toggleButtonRef = useTemplateRef('toggleButtonRef')
  * Portal container inside the content script's shadow root.
  */
 const overlayRef = useTemplateRef('overlayRef')
+
+/**
+ * Keep the last successful command visible across palette unmounts.
+ */
+const commandFeedback = shallowRef('')
 
 /**
  * Localized feedback when the extension settings page cannot be opened.
@@ -206,16 +220,25 @@ provideOverlayTarget(overlayRef)
 /**
  * Share keyboard ownership with the reader and active post dialogs.
  */
-const { isPaletteOpen, closePalette, releaseFocus } = useCommandPalette({
-  getPageUrl: () => props.pageUrl,
-  isBlocked() {
-    return !!(
-      props.shareLinks
-      || props.reader?.selected.value
-      || props.replies?.selection.value
-    )
-  },
-})
+const { bindings, hasBindings, isPaletteOpen, closePalette, releaseFocus } =
+  useCommandPalette({
+    getPageUrl: () => props.pageUrl,
+    runShortcut,
+    isBlocked() {
+      return !!(
+        props.shareLinks
+        || props.reader?.selected.value
+        || props.replies?.selection.value
+      )
+    },
+  })
+
+/**
+ * Preloaded only when direct shortcuts require synchronous user activation.
+ */
+const paletteRef = useTemplateRef<{
+  execute: (id: string, event: KeyboardEvent) => void
+}>('paletteRef')
 
 /**
  * Freeze targets before the dialog moves focus away from the page.
@@ -223,6 +246,11 @@ const { isPaletteOpen, closePalette, releaseFocus } = useCommandPalette({
 const photoActionRef = useTemplateRef<{
   getPhotoAction: () => CommandContext['collectPhoto']
 }>('photoActionRef')
+
+/**
+ * Discard previous modal state after closing a palette with active bindings.
+ */
+const paletteVersion = shallowRef(0)
 
 /**
  * Read the original player's current capabilities until dismissal.
@@ -238,11 +266,38 @@ let collectPhoto: CommandContext['collectPhoto']
 let reply: CommandContext['reply']
 
 /**
- * Defer command UI setup until the first invocation.
+ * Load the palette on demand or when the first command shortcut is enabled.
  */
 const CommandPalette = defineAsyncComponent(
   () => import('~/features/command-palette/components/CommandPalette.vue'),
 )
+
+/**
+ * Remove expired results or results from the previous page.
+ */
+function clearCommandFeedback() {
+  commandFeedback.value = ''
+}
+
+/**
+ * Announce a result without moving focus back into the extension.
+ * @param message - Localized completion message without clipboard contents.
+ */
+function showCommandFeedback(message: string) {
+  commandFeedback.value = message
+  scheduleDismissal()
+}
+
+/**
+ * Leave keyboard input to the download workspace while it is open.
+ * @param id - Validated command with a local assignment.
+ * @param event - Trusted keydown delivered by the shared listener.
+ */
+function runShortcut(id: string, event: KeyboardEvent) {
+  if (!props.isOpen) {
+    paletteRef.value?.execute(id, event)
+  }
+}
 
 /**
  * Recheck the signed-in identity when selecting an account-specific command.
@@ -267,9 +322,11 @@ function getCommandContext(): CommandContext {
 
   return {
     post: props.getCurrentPost(),
-    player: readPlayer?.(),
-    collectPhoto,
-    reply,
+    player: isPaletteOpen.value ? readPlayer?.() : findPlayerActions()?.(),
+    collectPhoto: isPaletteOpen.value
+      ? collectPhoto
+      : photoActionRef.value?.getPhotoAction(),
+    reply: isPaletteOpen.value ? reply : props.getReplyAction(),
     appearance: mode.value ? { mode: mode.value, save: saveMode } : undefined,
     reading:
       reading && loaded.length
@@ -345,10 +402,21 @@ function openBackgroundCheck() {
   isCheckOpen.value = true
 }
 
+watch([() => props.pageUrl, isPaletteOpen], ([url, open], [previous]) => {
+  if (open || url !== previous) {
+    clearCommandFeedback()
+  }
+})
+
 watch(isPaletteOpen, open => {
   readPlayer = open ? findPlayerActions() : undefined
   collectPhoto = open ? photoActionRef.value?.getPhotoAction() : undefined
   reply = open ? props.getReplyAction() : undefined
+
+  if (!open) {
+    paletteVersion.value++
+  }
+
   emit('paletteChange', open)
 })
 
@@ -375,7 +443,7 @@ async function openSettings() {
 
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'open-settings',
+      type: PREFERENCE_MESSAGES.openSettings,
     })
 
     if (!v.is(AcknowledgementSchema, response)) {
@@ -414,9 +482,30 @@ watch(
       ref="photoActionRef"
     />
     <MemeToolbar v-if="!isOpen && !browser.extension?.inIncognitoContext" />
+    <div
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none absolute inset-x-4 bottom-8 flex justify-center"
+    >
+      <div
+        v-if="commandFeedback"
+        class="flex items-center gap-2 rounded-lg border bg-popover px-4 py-2.5 text-sm font-medium text-popover-foreground shadow-lg"
+      >
+        <CircleCheck
+          class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+        />
+        {{ commandFeedback }}
+      </div>
+    </div>
     <CommandPalette
+      @feedback="showCommandFeedback"
       @close="closePalette"
-      v-if="isPaletteOpen"
+      @attention="isPaletteOpen = true"
+      v-if="isPaletteOpen || hasBindings"
+      ref="paletteRef"
+      :key="`${pageUrl}:${paletteVersion}`"
+      :open="isPaletteOpen"
+      :bindings
       :get-context="getCommandContext"
     />
     <CardDialog

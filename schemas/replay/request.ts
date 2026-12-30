@@ -3,6 +3,7 @@ import { HlsVideoIdentitySchema } from '~/schemas/replay/video'
 import { BroadcastIdSchema } from '~/schemas/shared/identity'
 import { ForceSchema } from '~/schemas/shared/message'
 import { RecordSchema } from '~/schemas/shared/object'
+import { REPLAY_MESSAGES } from './messageTypes'
 
 /**
  * Request to open a captured broadcast from the source tab or popup.
@@ -10,7 +11,7 @@ import { RecordSchema } from '~/schemas/shared/object'
 export const OpenBroadcastReplayRequestSchema = v.pipe(
   RecordSchema,
   v.object({
-    type: v.literal('open-broadcast-replay-v1'),
+    type: v.literal(REPLAY_MESSAGES.openBroadcastReplay),
     force: ForceSchema,
     broadcastId: BroadcastIdSchema,
   }),
@@ -22,7 +23,7 @@ export const OpenBroadcastReplayRequestSchema = v.pipe(
 export const GetBroadcastReplayRequestSchema = v.pipe(
   RecordSchema,
   v.object({
-    type: v.literal('get-broadcast-replay-v1'),
+    type: v.literal(REPLAY_MESSAGES.getBroadcastReplay),
   }),
 )
 
@@ -32,7 +33,7 @@ export const GetBroadcastReplayRequestSchema = v.pipe(
 export const OpenHlsVideoRequestSchema = v.pipe(
   RecordSchema,
   v.strictObject({
-    type: v.literal('open-hls-video-v1'),
+    type: v.literal(REPLAY_MESSAGES.openHlsVideo),
     ...HlsVideoIdentitySchema.entries,
   }),
 )
@@ -43,5 +44,5 @@ export const OpenHlsVideoRequestSchema = v.pipe(
  */
 export const GetHlsVideoRequestSchema = v.pipe(
   RecordSchema,
-  v.strictObject({ type: v.literal('get-hls-video-v1') }),
+  v.strictObject({ type: v.literal(REPLAY_MESSAGES.getHlsVideo) }),
 )

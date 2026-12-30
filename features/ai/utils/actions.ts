@@ -1,33 +1,7 @@
+import { getBinding } from '~/utils/keyboard'
 import { COMMANDS } from '../constants/editor'
+import type { KeyInput } from '~/types/keyboard'
 import type { Post, Preferences } from '../types'
-
-/**
- * Keyboard fields consumed by the binding matcher.
- */
-type KeyInput = Pick<
-  KeyboardEvent,
-  | 'key'
-  | 'code'
-  | 'altKey'
-  | 'shiftKey'
-  | 'ctrlKey'
-  | 'metaKey'
-  | 'isComposing'
-  | 'defaultPrevented'
->
-/**
- * Use physical letter codes for Option combinations on international keyboards.
- * @param event - Keyboard event on the active editor.
- */
-export function getBinding(event: KeyInput) {
-  const key = /^(?:Key[A-Z]|Digit\d)$/.test(event.code)
-    ? event.code.replace(/^(?:Key|Digit)/, '')
-    : event.key
-
-  return [event.altKey && 'Alt', event.shiftKey && 'Shift', key]
-    .filter(Boolean)
-    .join('+')
-}
 
 /**
  * Resolve overrides while preserving the legacy Alt key preference.

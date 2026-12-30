@@ -1,3 +1,5 @@
+import type { GIF_ENCODER_MESSAGES } from '../constants'
+
 /**
  * Worker messages that append one frame or request the finalized GIF.
  */
@@ -15,10 +17,10 @@ export type GifEncoderRequest =
        * Interleaved RGBA bytes transferred from the canvas to the worker.
        */
       pixels: Uint8ClampedArray<ArrayBuffer>
-      type: 'frame'
+      type: typeof GIF_ENCODER_MESSAGES.frame
       /**
        * Scaled frame width in pixels.
        */
       width: number
     }
-  | { type: 'finish' }
+  | { type: typeof GIF_ENCODER_MESSAGES.finish }

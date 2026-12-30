@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { isRecord } from '~/utils/isRecord'
 import { readField } from '~/utils/video/entities'
 import { AD_CHANNEL, API_SOURCES } from '../constants/counters'
+import { AD_MESSAGES } from '../constants/messages'
 import { countStructure, inspectPlacement, StructureSchema } from './structure'
 import type { readRequestFlags } from './diagnostics'
 
@@ -10,7 +11,7 @@ import type { readRequestFlags } from './diagnostics'
  */
 export const AdTimelineSchema = v.strictObject({
   channel: v.literal(AD_CHANNEL),
-  type: v.literal('ad-timeline'),
+  type: v.literal(AD_MESSAGES.adTimeline),
   feed: v.picklist(['home', 'following', 'search', 'replies']),
   parsed: v.boolean(),
   structure: StructureSchema,
@@ -105,7 +106,7 @@ export function readAdTimeline(
 
   const report: AdTimeline = {
     channel: AD_CHANNEL,
-    type: 'ad-timeline',
+    type: AD_MESSAGES.adTimeline,
     feed,
     parsed: false,
     structure: { ...flags },

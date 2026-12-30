@@ -1,7 +1,21 @@
+import type * as v from 'valibot'
 import type { SurfaceMode } from '~/composables/useSurfaceMode'
 import type { PlayerActions } from '~/features/player'
 import type { ShareLinks } from '~/features/sharing'
 import type { MediaPost } from '~/types/video'
+import type { ConfigSchema, previewBackup } from './utils/backup'
+import type { CommandChangeSchema } from './utils/changes'
+import type { getCommandScope } from './utils/frequency'
+
+/**
+ * Operation validated by the background command writer.
+ */
+export type CommandChange = v.InferOutput<typeof CommandChangeSchema>
+
+/**
+ * Only the fixed categories returned by the resolver can enter a count key.
+ */
+export type CommandScope = ReturnType<typeof getCommandScope>
 
 /**
  * Actions bound to one verified detail or focused timeline post.
@@ -131,3 +145,13 @@ export interface CommandContext {
     toggle: () => void
   }
 }
+
+/**
+ * Portable command configuration, excluding history and usage counters.
+ */
+export type CommandConfig = v.InferOutput<typeof ConfigSchema>
+
+/**
+ * Snapshot shared by the import review and the guarded storage write.
+ */
+export type CommandBackupPreview = ReturnType<typeof previewBackup>

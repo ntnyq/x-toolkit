@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { SYNC_FRAGMENT } from '../constants/sync'
 import { EvidenceSchema, readFollowingTotal } from './following'
 import type { ContentScriptContext } from '#imports'
@@ -25,7 +26,7 @@ export function observeFollowing(ctx: ContentScriptContext) {
   const totals = new Map<string, number>()
   const FollowingSyncSchema = v.object({
     channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-    type: v.literal('following-sync'),
+    type: v.literal(RELATIONSHIP_MESSAGES.followingSync),
     evidence: EvidenceSchema,
   })
   let hasFailed = false

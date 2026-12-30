@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import { NOTE_MESSAGES } from '../constants'
 import { filterNotes, NoteTargetSchema, parseGroups } from '../utils/model'
 import { readNotes } from '../utils/storage'
 import NoteEditor from './NoteEditor.vue'
@@ -166,7 +167,7 @@ async function openProfile() {
   isUnavailable.value = false
   const { tabId, author } = props.source
   const raw: unknown = await browser.tabs
-    .sendMessage(tabId, { type: 'get-note-target' }, { frameId: 0 })
+    .sendMessage(tabId, { type: NOTE_MESSAGES.getNoteTarget }, { frameId: 0 })
     .catch(() => null)
   const result = v.safeParse(NoteTargetSchema, raw)
 

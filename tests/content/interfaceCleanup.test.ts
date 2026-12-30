@@ -13,7 +13,7 @@ import {
 } from '~/features/preferences/composables/useCleanupPreferences'
 import {
   CLEANUP_GROUPS,
-  recommendedRules,
+  RECOMMENDED_RULES,
 } from '~/features/preferences/constants/cleanup'
 import { CLEANUP_FIELDS } from '~/features/preferences/constants/cleanupFields'
 import { createContentScriptContext } from '../helpers/contentScript'
@@ -510,14 +510,14 @@ test('quick cleanup activates the preset in one write without changing unrelated
   const settings = scope.run(useCleanupPreferences)!
 
   storage.local.set.mockClear()
-  await settings.saveRules(recommendedRules, true, true)
+  await settings.saveRules(RECOMMENDED_RULES, true, true)
   expect(storage.local.set).toHaveBeenCalledExactlyOnceWith(
     Object.fromEntries(
-      ['enabled', ...recommendedRules].map(key => [`cleanup.${key}`, true]),
+      ['enabled', ...RECOMMENDED_RULES].map(key => [`cleanup.${key}`, true]),
     ),
   )
-  expect(recommendedRules).toHaveLength(15)
-  expect(recommendedRules).toEqual(
+  expect(RECOMMENDED_RULES).toHaveLength(15)
+  expect(RECOMMENDED_RULES).toEqual(
     expect.arrayContaining(['navCreatorStudio', 'navBusiness', 'navAds']),
   )
 
@@ -530,7 +530,7 @@ test('quick cleanup activates the preset in one write without changing unrelated
     'subscribeButton',
     'views',
   ]) {
-    expect(recommendedRules).not.toContain(rule)
+    expect(RECOMMENDED_RULES).not.toContain(rule)
   }
 
   await settings.saveRules(['blueChecks', 'officialChecks'], false)

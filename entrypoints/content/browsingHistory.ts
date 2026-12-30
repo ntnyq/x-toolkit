@@ -5,10 +5,12 @@ import { requestHistory } from '~/features/browsing-history/utils/client'
 import { formatDay } from '~/features/browsing-history/utils/filters'
 import { getSource, readViewer } from '~/features/browsing-history/utils/viewer'
 import { isVisible } from '~/features/browsing-history/utils/visibility'
+import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import {
   BrowsingHistoryPreferencesSchema,
   ViewerSchema,
 } from '~/schemas/browsing-history/model'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { extractPostIdFromUrl, normalizeMediaId } from '~/utils/video/identity'
 import { isQuotedContent, resolveArticlePostId } from './articleMedia'
 import { listenForHistoryMessages } from './historyMessages'
@@ -248,7 +250,10 @@ export function observeBrowsingHistory(
           && exposures.get(article) === state
           && qualifies(article, postId)
         ) {
-          return requestHistory({ type: 'visits-media', event }, v.boolean())
+          return requestHistory(
+            { type: HISTORY_MESSAGES.media, event },
+            v.boolean(),
+          )
         }
       })
       .catch(() => {
@@ -322,7 +327,7 @@ export function observeBrowsingHistory(
     }
 
     const pending = requestHistory(
-      { type: 'visits-record', event },
+      { type: HISTORY_MESSAGES.record, event },
       v.literal(true),
     ).catch(() => {
       // Retry a storage failure on a later foreground visit only.
@@ -443,7 +448,7 @@ export function observeBrowsingHistory(
     }
 
     requestHistory(
-      { type: 'visits-scope', viewerId: key },
+      { type: HISTORY_MESSAGES.scope, viewerId: key },
       v.nullable(BrowsingHistoryPreferencesSchema),
     )
       .then(value => {
@@ -598,7 +603,7 @@ export function observeBrowsingHistory(
     const result = v.safeParse(
       v.object({
         channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-        type: v.literal('viewer'),
+        type: v.literal(CAPTURE_MESSAGES.viewer),
         viewer: ViewerSchema,
       }),
       event.data,
@@ -656,7 +661,7 @@ export function observeBrowsingHistory(
 
   function requestViewer() {
     window.postMessage(
-      { channel: MEDIA_CAPTURE_CHANNEL, type: 'request-viewer' },
+      { channel: MEDIA_CAPTURE_CHANNEL, type: CAPTURE_MESSAGES.requestViewer },
       location.origin,
     )
   }

@@ -9,6 +9,7 @@ import {
   AD_CHANNEL,
   AD_STATS_KEY,
 } from '~/features/ad-stats/constants/counters'
+import { AD_MESSAGES } from '~/features/ad-stats/constants/messages'
 import { AdTimelineSchema } from '~/features/ad-stats/utils/signals'
 import { observeEditors } from '~/features/ai/utils/editor'
 import { observeProfile } from '~/features/archive/utils/sources/pageBridge'
@@ -17,11 +18,13 @@ import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/constants'
 import { observeBookmarks } from '~/features/bookmarks/utils/bridge'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
+import { NOTE_MESSAGES } from '~/features/notes/constants'
 import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import {
   useCleanupPreferences,
   useReadingPreferences,
 } from '~/features/preferences'
+import { RELATIONSHIP_MESSAGES } from '~/features/relationships/constants/messages'
 import { observeFollowing } from '~/features/relationships/utils/followingBridge'
 import { observeRelationships } from '~/features/relationships/utils/sync'
 import { UnfollowRequestSchema } from '~/features/relationships/utils/unfollow'
@@ -45,8 +48,10 @@ import {
 } from '~/features/visibility/utils/local'
 import { readTimeline } from '~/features/visibility/utils/observe'
 import { createReplyScrollTracker } from '~/features/visibility/utils/scroll'
+import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { PollSchema } from '~/schemas/bookmarks/model'
 import { ContentRequestSchema } from '~/schemas/media/capture'
+import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { watchLanguage } from '~/utils/language'
 import { readField } from '~/utils/video/entities'
@@ -190,7 +195,7 @@ export default defineContentScript({
     const scope = effectScope()
     const cleanup = createInterfaceCleanup(ctx, (matches, structure) => {
       browser.runtime
-        .sendMessage({ type: 'record-hidden-ads', matches, structure })
+        .sendMessage({ type: AD_MESSAGES.recordHiddenAds, matches, structure })
         .catch(() => undefined)
     })
     const settings = scope.run(useCleanupPreferences)!
@@ -308,7 +313,12 @@ export default defineContentScript({
       subscribedToAds = enabled
 
       window.postMessage(
-        { channel: AD_CHANNEL, type: 'ads-enabled', client: adClient, enabled },
+        {
+          channel: AD_CHANNEL,
+          type: AD_MESSAGES.adsEnabled,
+          client: adClient,
+          enabled,
+        },
         location.origin,
       )
     }
@@ -332,7 +342,7 @@ export default defineContentScript({
         v.is(
           v.object({
             channel: v.literal(MEDIA_CAPTURE_CHANNEL),
-            type: v.literal('capture-ready'),
+            type: v.literal(CAPTURE_MESSAGES.captureReady),
           }),
           event.data,
         )
@@ -486,14 +496,17 @@ export default defineContentScript({
         && sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
         && v.is(
           v.strictObject({
-            type: v.picklist(['read-following', 'check-following']),
+            type: v.picklist([
+              RELATIONSHIP_MESSAGES.readFollowing,
+              RELATIONSHIP_MESSAGES.checkFollowing,
+            ]),
             path: v.string(),
           }),
           message,
         )
       ) {
         respond(
-          message.type === 'check-following'
+          message.type === RELATIONSHIP_MESSAGES.checkFollowing
             ? following.isCurrent(message.path)
             : following.read(message.path, viewer?.()),
         )
@@ -596,7 +609,10 @@ export default defineContentScript({
 
       if (
         sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
-        && v.is(v.strictObject({ type: v.literal('get-note-target') }), message)
+        && v.is(
+          v.strictObject({ type: v.literal(NOTE_MESSAGES.getNoteTarget) }),
+          message,
+        )
       ) {
         const account = viewer?.()
         const profile = archive.getCurrentProfile()
@@ -608,7 +624,10 @@ export default defineContentScript({
 
       if (
         !sender.tab
-        && v.is(v.object({ type: v.literal('get-profile') }), message)
+        && v.is(
+          v.object({ type: v.literal(ARCHIVE_MESSAGES.getProfile) }),
+          message,
+        )
       ) {
         respond(archive.getCurrentProfile() ?? null)
 
@@ -617,7 +636,10 @@ export default defineContentScript({
 
       if (
         !sender.tab
-        && v.is(v.object({ type: v.literal('bind-profile') }), message)
+        && v.is(
+          v.object({ type: v.literal(ARCHIVE_MESSAGES.bindProfile) }),
+          message,
+        )
       ) {
         respond(archive.bindProfileScan(message))
 
@@ -630,22 +652,24 @@ export default defineContentScript({
         return
       }
 
-      if (request.output.type === 'get-page-videos') {
+      if (request.output.type === CAPTURE_MESSAGES.getPageVideos) {
         pageMedia.scan()
         pageMedia.requestCachedMedia()
         respond(pageMedia.snapshot.value)
-      } else if (request.output.type === 'get-captured-hls-video') {
+      } else if (request.output.type === CAPTURE_MESSAGES.getCapturedHlsVideo) {
         if (!sender.tab) {
           respond(pageMedia.findVisibleHlsVideo(request.output) ?? null)
         }
-      } else if (request.output.type === 'get-captured-broadcast-replay') {
+      } else if (
+        request.output.type === CAPTURE_MESSAGES.getCapturedBroadcastReplay
+      ) {
         // Reserve playlist URLs for the background-to-content handoff.
         if (!sender.tab) {
           respond(
             pageMedia.findVisibleReplay(request.output.broadcastId) ?? null,
           )
         }
-      } else if (request.output.type === 'toggle-panel') {
+      } else if (request.output.type === CAPTURE_MESSAGES.togglePanel) {
         if (isOpen.value) {
           isOpen.value = false
         } else {
@@ -679,13 +703,21 @@ export default defineContentScript({
      * The palette takes focus, so keep the original target only while it is open.
      */
     let readFocusedPost: ReturnType<typeof captureFocusedPost>
+    /**
+     * Use the captured timeline row only while the palette owns focus.
+     */
+    let isPaletteOpen = false
 
     /**
      * Keep detail actions on the main article even when focus is inside a reply.
      * @returns The verified detail post or the original focused timeline post.
      */
     function getCurrentPost() {
-      const focused = readFocusedPost?.()
+      // Direct shortcuts run before a dialog takes focus. Once the palette is
+      // open, only its original target may be used, even if X recycles a row.
+      const focused = isPaletteOpen
+        ? readFocusedPost?.()
+        : captureFocusedPost(document.activeElement, cleanup.isHidden)?.()
       const id = focused?.id ?? extractPostIdFromUrl(location.href)
 
       if (
@@ -739,7 +771,13 @@ export default defineContentScript({
           : undefined,
         isRead: status,
         async toggleRead(event: Event) {
-          await reading.value?.toggleRead(article, id, event)
+          const task = reading.value?.toggleRead(article, id, event)
+
+          if (!task) {
+            throw new Error('Read target unavailable')
+          }
+
+          await task
 
           if (reading.value?.hasError.value) {
             throw new Error('Could not change read status')
@@ -750,7 +788,6 @@ export default defineContentScript({
 
     // The modal temporarily sets aria-hidden on the page. Preserve reading
     // controls during background scans without pausing media or viewer checks.
-    let isPaletteOpen = false
     const readingPage: typeof pageMedia = {
       ...pageMedia,
       observe(callback) {

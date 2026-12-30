@@ -7,6 +7,7 @@ import {
 import { FilenameTemplateSchema } from '~/schemas/preference/download'
 import { FiniteNumberSchema, SafeIntegerSchema } from '~/schemas/shared/number'
 import { RecordSchema } from '~/schemas/shared/object'
+import { DOWNLOAD_MESSAGES } from './messageTypes'
 import {
   FileTaskIdentitySchema,
   HlsDownloadRequestSchema,
@@ -92,7 +93,10 @@ const RecordEntries = {
 export const DownloadRecordSchema = v.pipe(
   RecordSchema,
   v.object(RecordEntries),
-  v.check(record => record.request.type === 'download-video' || record.id < 0),
+  v.check(
+    record =>
+      record.request.type === DOWNLOAD_MESSAGES.downloadVideo || record.id < 0,
+  ),
 )
 
 /**
@@ -135,5 +139,8 @@ export const StoredDownloadRecordSchema = v.pipe(
     displayFilename: v.fallback(RecordEntries.displayFilename, undefined),
     error: v.fallback(RecordEntries.error, undefined),
   }),
-  v.check(record => record.request.type === 'download-video' || record.id < 0),
+  v.check(
+    record =>
+      record.request.type === DOWNLOAD_MESSAGES.downloadVideo || record.id < 0,
+  ),
 )

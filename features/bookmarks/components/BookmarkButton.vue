@@ -2,6 +2,7 @@
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import IconButton from '~/components/shared/IconButton.vue'
+import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 
 /**
  * Report an unavailable background or private context through the tooltip.
@@ -26,7 +27,7 @@ const label = computed(() =>
  */
 async function open() {
   hasFailed.value = !(await browser.runtime
-    .sendMessage({ type: 'open-bookmarks' })
+    .sendMessage({ type: BOOKMARK_MESSAGES.openBookmarks })
     .catch(() => false))
 }
 </script>

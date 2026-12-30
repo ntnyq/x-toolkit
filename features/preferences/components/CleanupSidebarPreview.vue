@@ -3,7 +3,7 @@ import { Ellipsis, Search } from '@lucide/vue'
 import { i18n } from '#i18n'
 import lighthouse from '~/assets/images/lighthouse.svg'
 import mountain from '~/assets/images/mountain.svg'
-import { cleanupIcons, SIDEBAR_MODULES } from '../constants/cleanup'
+import { CLEANUP_ICONS, SIDEBAR_MODULES } from '../constants/cleanup'
 import type { CleanupRule } from '../types'
 
 /**
@@ -44,7 +44,7 @@ defineProps<Props>()
           class="flex items-center gap-1.5"
         >
           <component
-            :is="cleanupIcons[key]"
+            :is="CLEANUP_ICONS[key]"
             class="size-3.5 shrink-0"
           />
           {{ i18n.t(`cleanup.${key}`) }}
@@ -65,7 +65,7 @@ defineProps<Props>()
           <span
             class="ml-auto flex items-center gap-1 rounded-full border border-rose-500 px-1.5"
             ><component
-              :is="cleanupIcons.spaceCards"
+              :is="CLEANUP_ICONS.spaceCards"
               class="size-3 text-rose-500"
             />326</span
           >

@@ -56,7 +56,7 @@ const filter = computed(() => props.settings.preferences.value.filter)
 /**
  * Global matching options.
  */
-const flags = ['spaces', 'keepAuthor'] as const
+const FLAGS = ['spaces', 'keepAuthor'] as const
 
 /**
  * Validate all changes, including imports, before writing to local storage.
@@ -160,7 +160,7 @@ function confirmChange() {
     <h3 class="font-semibold">{{ i18n.t('keywords.rules') }}</h3>
     <div class="grid gap-3 sm:grid-cols-2">
       <Label
-        v-for="flag in flags"
+        v-for="flag in FLAGS"
         :key="flag"
         class="flex items-center justify-between gap-2"
         >{{ i18n.t(`keywords.${flag}`)

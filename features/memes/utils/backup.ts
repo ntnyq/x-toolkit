@@ -5,7 +5,12 @@ import {
   ZipWriter,
 } from '@zip.js/zip.js/lib/zip-core-native.js'
 import * as v from 'valibot'
-import { MAX_BYTES } from '../constants'
+import {
+  MAX_BYTES,
+  MAX_GROUP_NAME_LENGTH,
+  MAX_MEME_NAME_LENGTH,
+  MAX_TERM_LENGTH,
+} from '../constants/limits'
 import { prepareImage } from './images'
 import { buildTerms, readImage, readLibrary } from './library'
 import type { LibraryImage } from '../types'
@@ -28,14 +33,14 @@ const MAX_ENTRIES = 5000
 const GroupSchema = v.pipe(
   v.string(),
   v.nonEmpty(),
-  v.maxLength(48),
+  v.maxLength(MAX_GROUP_NAME_LENGTH),
   v.check(value => value.trim() === value),
 )
 /**
  * Bound each search term before pinyin indexing.
  */
 const TermsSchema = v.pipe(
-  v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))),
+  v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_TERM_LENGTH))),
   v.maxLength(1024),
 )
 /**
@@ -51,7 +56,7 @@ const ManifestSchema = v.strictObject({
         name: v.pipe(
           v.string(),
           v.nonEmpty(),
-          v.maxLength(100),
+          v.maxLength(MAX_MEME_NAME_LENGTH),
           v.check(value => !!value.trim()),
         ),
         groups: v.array(GroupSchema),

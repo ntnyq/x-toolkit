@@ -20,6 +20,8 @@ import { usePageTheme } from '~/entrypoints/content/usePageTheme'
 import { createImageDownloadRequest } from '~/features/downloads'
 import { useQuickDownload } from '~/features/media-selection'
 import { useDownloadPreferences } from '~/features/preferences'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
+import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { PLAYER_RATES } from '~/schemas/preference/player'
 import { playerActions } from '../utils/commands'
 import { saveFrame } from '../utils/frame'
@@ -279,7 +281,11 @@ async function download(posterOnly = false) {
       ? createImageDownloadRequest(props.post, props.index)
       : quickRequests.value.find(item => item.mediaIndex === props.index)
 
-  if (!request || !isReady.value || request.type === 'download-hls') {
+  if (
+    !request
+    || !isReady.value
+    || request.type === DOWNLOAD_MESSAGES.downloadHls
+  ) {
     emit('download')
 
     return
@@ -349,7 +355,7 @@ async function execute(
       await download()
     } else if (action === 'settings') {
       const result = await browser.runtime.sendMessage({
-        type: 'open-settings',
+        type: PREFERENCE_MESSAGES.openSettings,
         section: 'player',
       })
 
@@ -396,6 +402,7 @@ playerActions.set(media, () => {
         ? () => download(true)
         : undefined,
     rate,
+    currentRate: state.value.rate,
     /**
      * Reuse the temporary rate control without changing saved defaults.
      */

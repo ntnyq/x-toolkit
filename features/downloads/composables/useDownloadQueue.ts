@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { computed, onScopeDispose, readonly, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   ClearDownloadsResponseSchema,
   DownloadActionResponseSchema,
@@ -36,7 +37,7 @@ const useSharedQueue = createSharedComposable(() => {
 
     try {
       const response: unknown = await browser.runtime.sendMessage({
-        type: 'get-downloads',
+        type: DOWNLOAD_MESSAGES.getDownloads,
       })
 
       if (isDisposed) {
@@ -75,7 +76,7 @@ const useSharedQueue = createSharedComposable(() => {
       const response: unknown = await browser.runtime.sendMessage(request)
 
       const parsed = v.safeParse(
-        request.type === 'clear-downloads'
+        request.type === DOWNLOAD_MESSAGES.clearDownloads
           ? ClearDownloadsResponseSchema
           : DownloadActionResponseSchema,
         response,
@@ -168,7 +169,7 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
     requestError.value = ''
     message.value = ''
     const result = await runAction({
-      type: 'download-action',
+      type: DOWNLOAD_MESSAGES.downloadAction,
       downloadId,
       action,
     })
@@ -214,7 +215,7 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
     requestError.value = ''
     message.value = ''
     const result = await runAction({
-      type: 'clear-downloads',
+      type: DOWNLOAD_MESSAGES.clearDownloads,
       ids,
       ...(includeLegacy ? { includeLegacy: true } : {}),
     })

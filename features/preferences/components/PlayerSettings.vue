@@ -23,7 +23,7 @@ const { preferences, isReady, hasError, save } = usePlayerPreferences()
 /**
  * The master switch remains accessible when enhancements are disabled.
  */
-const switches = [
+const SWITCHES = [
   'enabled',
   'rememberVolume',
   'pauseOffscreen',
@@ -34,7 +34,7 @@ const switches = [
 /**
  * Keyboard reference in display order.
  */
-const shortcuts = [
+const SHORTCUTS = [
   ['Space', 'playPause'],
   ['← / →', 'seek'],
   ['↑ / ↓', 'adjust'],
@@ -48,7 +48,7 @@ const shortcuts = [
 /**
  * Supported mode selections in display order.
  */
-const modeOptions = ['off', 'auto', 'ask'] as const
+const MODE_OPTIONS = ['off', 'auto', 'ask'] as const
 </script>
 
 <template>
@@ -65,7 +65,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
     </p>
     <Card class="gap-0 divide-y px-4 py-0 shadow-none">
       <Label
-        v-for="key in switches"
+        v-for="key in SWITCHES"
         :key
         class="flex items-center justify-between gap-3 py-3.5 text-sm font-medium"
       >
@@ -96,7 +96,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
         <div class="flex flex-wrap gap-2">
           <Button
             @click="save('resume', mode)"
-            v-for="mode in modeOptions"
+            v-for="mode in MODE_OPTIONS"
             :key="mode"
             :disabled="!isReady || !preferences.enabled"
             :variant="mode === preferences.resume ? 'default' : 'outline'"
@@ -138,7 +138,7 @@ const modeOptions = ['off', 'auto', 'ask'] as const
           class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2.5 text-sm"
         >
           <template
-            v-for="[keys, label] in shortcuts"
+            v-for="[keys, label] in SHORTCUTS"
             :key="label"
           >
             <dt>

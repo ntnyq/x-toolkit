@@ -4,9 +4,10 @@ import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { getBinding } from '~/utils/keyboard'
 import { label } from '../client'
 import { COMMANDS } from '../constants/editor'
-import { getBinding, getShortcut } from '../utils/actions'
+import { getShortcut } from '../utils/actions'
 import type { Preferences } from '../types'
 
 /**

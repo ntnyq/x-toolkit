@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import { normalizeImageUrl } from '~/utils/video/images'
-import { MEME_MESSAGES } from '../constants'
+import { MEME_MESSAGES } from '../constants/messages'
 
 /**
  * Only post photos qualify. Normalization drops tracking parameters and forces HTTPS.
