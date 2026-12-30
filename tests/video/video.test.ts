@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
+import { REPLAY_RESOURCES } from '~/constants/replay'
 import { MAX_MEDIA_URL_LENGTH } from '../../constants/video'
 import {
   createVideoDownloadRequest,
@@ -101,7 +103,9 @@ test('applies media URL limits after percent-encoding as well as before parsing'
   const query = `?label=${'界'.repeat(Math.ceil(MAX_MEDIA_URL_LENGTH / 8))}`
 
   expect(normalizeVideoUrl(`${URL_SD}${query}`)).toBeUndefined()
-  expect(normalizeReplayUrl(`${URL_HLS}${query}`, 'playlist')).toBeUndefined()
+  expect(
+    normalizeReplayUrl(`${URL_HLS}${query}`, REPLAY_RESOURCES.playlist),
+  ).toBeUndefined()
   expect(normalizeVideoUrl(`${URL_SD}?label=界`)).toBe(
     `${URL_SD}?label=%E7%95%8C`,
   )
@@ -192,7 +196,7 @@ test('retains the verified media kind through capture and download request norma
 
     expect(normalizeVideoDownloadRequest(request)?.kind).toBe(kind)
     expect(
-      normalizeVideoDownloadRequest({ ...request, kind: 'photo' }),
+      normalizeVideoDownloadRequest({ ...request, kind: MEDIA_KINDS.photo }),
     ).toBeUndefined()
   }
 
@@ -338,13 +342,13 @@ test('reads public post media, details and quoted GIFs without merging their own
     text: 'Public post',
     createdAt: '2026-12-13T06:35:57.000Z',
     media: [
-      { id: '111', kind: 'video', hasHls: true },
-      { id: '222', kind: 'video' },
+      { id: '111', kind: MEDIA_KINDS.video, hasHls: true },
+      { id: '222', kind: MEDIA_KINDS.video },
     ],
   })
   expect(posts[1]).toMatchObject({
     id: '2131645224367562964',
-    media: [{ kind: 'animated_gif' }],
+    media: [{ kind: MEDIA_KINDS.animatedGif }],
   })
 })
 

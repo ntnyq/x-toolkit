@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { runBackgroundCheck } from '../client'
+import { CHECK_REASONS, REPLY_SORT_ORDER } from '../constants/automatic'
 import {
   DEFAULT_SAMPLE_LIMITS,
   MAX_REPLY_SAMPLES,
@@ -81,7 +82,7 @@ const row = computed(() => {
     result.replies
       .filter(item => item.parent === check.target)
       .map(({ id }) => {
-        const orders = (['relevance', 'recency'] as const).flatMap(sort => {
+        const orders = REPLY_SORT_ORDER.flatMap(sort => {
           const list = check[sort]
 
           if (!list?.ids.includes(id)) {
@@ -133,14 +134,14 @@ function getReplyVariant(status: ReplyResult['status']) {
  */
 function getIssueVariant(reason: AutomaticReport['issues'][number]['reason']) {
   switch (reason) {
-    case 'identity':
-    case 'interrupted':
-    case 'login':
-    case 'timeout':
+    case CHECK_REASONS.identity:
+    case CHECK_REASONS.interrupted:
+    case CHECK_REASONS.login:
+    case CHECK_REASONS.timeout:
       return 'danger'
-    case 'limited':
-    case 'stalled':
-    case 'noSort':
+    case CHECK_REASONS.limited:
+    case CHECK_REASONS.stalled:
+    case CHECK_REASONS.noSort:
       return 'warning'
     default:
       return 'neutral'

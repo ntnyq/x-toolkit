@@ -35,7 +35,6 @@ import {
   VideoOffIcon,
   XIcon,
 } from '@lucide/vue'
-import type { IconName } from '../types/icon'
 
 /**
  * Lucide components associated with the extension's semantic icon names.
@@ -88,4 +87,4 @@ export const ICONS = {
   users: UsersIcon,
   video: FilmIcon,
   videoOff: VideoOffIcon,
-} satisfies Record<IconName, typeof DownloadIcon>
+} satisfies Record<string, typeof DownloadIcon>

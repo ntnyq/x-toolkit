@@ -1,4 +1,7 @@
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
+import { SURFACE_MODES } from '~/constants/theme'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { COMMAND_CATEGORIES } from '~/features/command-palette/constants/categories'
 import {
   BINDABLE_COMMANDS,
@@ -41,6 +44,7 @@ import {
   isShortcut,
   matchesShortcut,
 } from '~/features/command-palette/utils/shortcut'
+import { MEDIA_VIEWS } from '~/features/media-selection/constants'
 
 const { activeLocale, sendMessage, local } = vi.hoisted(() => ({
   activeLocale: { value: 'zh-CN' },
@@ -314,8 +318,8 @@ test('limits clipboard formats to search and dispatches actions for the main pos
     'text',
     'reader',
     'card',
-    'translate',
-    'summary',
+    ASSISTANT_MODES.translate,
+    ASSISTANT_MODES.summary,
     'read',
   ])
 
@@ -326,8 +330,8 @@ test('limits clipboard formats to search and dispatches actions for the main pos
   expect(post.reader).toHaveBeenCalledWith(event)
   expect(post.card).toHaveBeenCalledWith(event)
   expect(post.assistant.mock.calls).toEqual([
-    [event, 'translate'],
-    [event, 'summary'],
+    [event, ASSISTANT_MODES.translate],
+    [event, ASSISTANT_MODES.summary],
   ])
   expect(post.toggleRead).toHaveBeenCalledWith(event)
   expect(
@@ -415,7 +419,6 @@ test('keeps media, focused posts and detail pages in fixed categories', () => {
   ).toBe('clean')
   expect(getCommandScope({ ...page, post })).toBe('post')
   expect(getCommandScope(player)).toBe('player')
-  expect(getCommandScope({ ...player, collectPhoto: vi.fn() })).toBe('photo')
   expect(getCommandScope(page)).toBe('general')
 })
 
@@ -451,7 +454,7 @@ test('shows only applicable filter and recording controls and opens the history 
     viewerId: '123',
     paused: true,
   })
-  expect(page.openMedia).toHaveBeenCalledWith('history')
+  expect(page.openMedia).toHaveBeenCalledWith(MEDIA_VIEWS.history)
   context.historyPaused = true
   context.cleanup.enabled = false
   context.replies.revealed = true
@@ -535,21 +538,25 @@ test('uses one relationship list link and opens activity independently', async (
 
 test('shows only other appearance modes when searching', async () => {
   const save = vi.fn()
-  const ctx = { ...page, appearance: { mode: 'pageMode' as const, save } }
+  const ctx = { ...page, appearance: { mode: SURFACE_MODES.pageMode, save } }
   const ids = (query: string) =>
     getCommandGroups(ctx, query).flatMap(group => group.items)
 
-  expect(ids('').some(item => item.id === 'darkMode')).toBe(false)
+  expect(ids('').some(item => item.id === SURFACE_MODES.darkMode)).toBe(false)
   expect(
     ids('外观')
       .filter(item => item.id.endsWith('Mode'))
       .map(item => item.id)
       .sort(),
-  ).toEqual(['darkMode', 'lightMode', 'systemMode'])
+  ).toEqual([
+    SURFACE_MODES.darkMode,
+    SURFACE_MODES.lightMode,
+    SURFACE_MODES.systemMode,
+  ])
   await ids('ssms')
-    .find(item => item.id === 'darkMode')!
+    .find(item => item.id === SURFACE_MODES.darkMode)!
     .run(new Event('click'))
-  expect(save).toHaveBeenCalledWith('darkMode')
+  expect(save).toHaveBeenCalledWith(SURFACE_MODES.darkMode)
 })
 
 test('shows only available player actions and changes PiP direction', () => {
@@ -583,7 +590,9 @@ test('keeps a single download for the same video and preserves a separate cover 
     media: {
       id: '123',
       text: '',
-      media: [{ kind: 'video' as const, id: '45', variants: [], hasHls: true }],
+      media: [
+        { kind: MEDIA_KINDS.video, id: '45', variants: [], hasHls: true },
+      ],
     },
   }
   const player = {
@@ -609,17 +618,13 @@ test('keeps a single download for the same video and preserves a separate cover 
   ).toContain('video')
 })
 
-test('limits reply and photo commands to bound targets and project links to searches', () => {
+test('limits the reply command to a bound target and project links to searches', () => {
   const reply = vi.fn()
-  const collectPhoto = vi.fn()
-  const items = getCommandGroups({ ...page, reply, collectPhoto }, '').flatMap(
+  const items = getCommandGroups({ ...page, reply }, '').flatMap(
     group => group.items,
   )
 
-  expect(items.slice(0, 2).map(item => item.id)).toEqual([
-    'reply',
-    'collectPhoto',
-  ])
+  expect(items[0]?.id).toBe('reply')
   expect(items.some(item => item.id === 'website')).toBe(false)
   const links = getCommandGroups(page, '项目').flatMap(group => group.items)
 
@@ -726,7 +731,7 @@ test('binds search-only author commands to the main permalink and preserves long
       viewerId: '72',
       author: 'User_1',
     })
-    expect(page.openMedia).toHaveBeenCalledWith('history', 'User_1')
+    expect(page.openMedia).toHaveBeenCalledWith(MEDIA_VIEWS.history, 'User_1')
   } finally {
     vi.unstubAllGlobals()
     sendMessage.mockReset()
@@ -931,7 +936,7 @@ test('moves available pins ahead of frequency without duplicating or rebinding c
   await getCommandGroups(other, '', {}, pins)[0]
     ?.items.find(item => item.id === 'authorDownloads')
     ?.run(new Event('click'))
-  expect(other.openMedia).toHaveBeenCalledWith('history', 'another')
+  expect(other.openMedia).toHaveBeenCalledWith(MEDIA_VIEWS.history, 'another')
   expect(getCommandGroups(profile, '', {}, [])[0]?.items[0]?.id).toBe(
     'visibility',
   )
@@ -1019,7 +1024,7 @@ test('dispatches search-only commands directly with the current verified targets
   expect(
     findBoundCommand(context, 'authorDownloads')?.run(new Event('keydown')),
   ).toBeUndefined()
-  expect(openMedia).toHaveBeenCalledWith('history', 'current_user')
+  expect(openMedia).toHaveBeenCalledWith(MEDIA_VIEWS.history, 'current_user')
   sendMessage.mockResolvedValue({ ok: true })
   await findBoundCommand(page, 'settings-support')?.run(new Event('keydown'))
   expect(sendMessage).toHaveBeenLastCalledWith({

@@ -11,6 +11,7 @@ import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { DuplicateDownloadNotice } from '~/features/downloads'
 import { useQuickDownload } from '~/features/media-selection'
+import { QUICK_DOWNLOAD_MODES } from '~/features/media-selection/constants'
 import { useDownloadPreferences } from '~/features/preferences'
 import { usePageTheme } from './usePageTheme'
 import type { MediaPost } from '~/types/video'
@@ -105,7 +106,10 @@ async function handleDoubleClick(event: MouseEvent) {
     return
   }
 
-  await submitQuickDownload('batch', preferences.value.mixedMediaPriority)
+  await submitQuickDownload(
+    QUICK_DOWNLOAD_MODES.batch,
+    preferences.value.mixedMediaPriority,
+  )
 }
 
 function confirmDuplicate(event: MouseEvent) {

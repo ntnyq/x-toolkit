@@ -1,4 +1,6 @@
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
+import { REPLAY_RESOURCES } from '~/constants/replay'
 import { MAX_MEDIA_PER_POST } from '~/constants/video'
 import { normalizeReplayUrl } from '~/utils/replay/url'
 import { normalizeImageUrl } from '~/utils/video/images'
@@ -17,7 +19,10 @@ export const MediaIndexSchema = v.pipe(
 /**
  * X media kinds with an MP4 source, including animations served as video.
  */
-export const VideoMediaKindSchema = v.picklist(['video', 'animated_gif'])
+export const VideoMediaKindSchema = v.picklist([
+  MEDIA_KINDS.video,
+  MEDIA_KINDS.animatedGif,
+])
 
 /**
  * HTTPS MP4 on video.twimg.com with the fragment removed.
@@ -43,7 +48,7 @@ export const ImageUrlSchema = v.pipe(
  */
 export const ReplayUrlSchema = v.pipe(
   v.string(),
-  v.transform(url => normalizeReplayUrl(url, 'playlist')),
+  v.transform(url => normalizeReplayUrl(url, REPLAY_RESOURCES.playlist)),
   v.string(),
 )
 

@@ -4,6 +4,10 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import {
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
+import {
   ReplayFormatError,
   ReplayLimitError,
   ReplayStorageError,
@@ -69,7 +73,12 @@ export function useReplayDownload({
    * Current transfer phase or terminal state used for status feedback.
    */
   const progress = shallowRef<
-    ReplayProgress | { phase: 'complete' | 'cancelled' }
+    | ReplayProgress
+    | {
+        phase:
+          | typeof DOWNLOAD_STATES.complete
+          | typeof DOWNLOAD_STATES.cancelled
+      }
   >()
   /**
    * Localized feedback for source lookup, permission, and transfer failures.
@@ -141,13 +150,13 @@ export function useReplayDownload({
         onProgress(state) {
           progress.value = state
 
-          if (state.phase === 'fetching') {
+          if (state.phase === DOWNLOAD_PHASES.fetching) {
             activeRendition.value = state.rendition
           }
         },
       })
 
-      progress.value = { phase: 'complete' }
+      progress.value = { phase: DOWNLOAD_STATES.complete }
 
       return saved
     } catch (error) {
@@ -158,7 +167,7 @@ export function useReplayDownload({
       progress.value = undefined
 
       if (cause instanceof ReplayCancelledError) {
-        progress.value = { phase: 'cancelled' }
+        progress.value = { phase: DOWNLOAD_STATES.cancelled }
       } else if (cause instanceof ReplayFormatError) {
         errorMessage.value = i18n.t('replay.unsupported')
       } else if (cause instanceof ReplayUnfinishedError) {

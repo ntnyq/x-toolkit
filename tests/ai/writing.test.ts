@@ -1,6 +1,7 @@
 import { parseHTML } from 'linkedom'
 import { expect, test, vi } from 'vitest'
 import { findLanguages } from '~/features/ai/client'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { LANGUAGES } from '~/features/ai/constants/regions'
 import {
   findCommand,
@@ -26,7 +27,7 @@ vi.mock('#imports', () => ({
 const direct = { text: 'Hello', id: '1', language: 'en' }
 const parent = { text: '猫', id: '2', language: 'ja' }
 const context = {
-  mode: 'rewrite',
+  mode: ASSISTANT_MODES.rewrite,
   scope: 'custom',
   input: 'PRIVATE',
   chain: [direct, parent],
@@ -37,18 +38,19 @@ const context = {
 }
 
 test('reading ignores drafts, excludes unchecked posts, and sends only explicitly requested quotes', () => {
-  expect(selectContext({ ...context, mode: 'summary' })).toEqual({
+  expect(selectContext({ ...context, mode: ASSISTANT_MODES.summary })).toEqual({
     post: 'Hello',
     postLanguage: 'en',
     input: '',
     conversation: ['猫'],
     quotedPost: '',
   })
-  expect(selectContext({ ...context, mode: 'translate' }).conversation).toEqual(
-    [],
-  )
   expect(
-    selectContext({ ...context, mode: 'summary', included: [] }).conversation,
+    selectContext({ ...context, mode: ASSISTANT_MODES.translate }).conversation,
+  ).toEqual([])
+  expect(
+    selectContext({ ...context, mode: ASSISTANT_MODES.summary, included: [] })
+      .conversation,
   ).toEqual([])
   expect(selectContext(context)).toMatchObject({
     post: '',
@@ -154,7 +156,7 @@ test('the request carries only matching terms, selected explanations and explici
       targetLanguage: 'en',
       profile: '',
       instruction: '',
-      task: 'rewrite',
+      task: ASSISTANT_MODES.rewrite,
       previous: 'A',
       refinement: getRefinement('custom', 'Two short sentences'),
       locale: 'zh-CN',

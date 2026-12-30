@@ -1,32 +1,79 @@
-<script lang="ts" setup>
+<script
+  lang="ts"
+  setup
+  generic="T extends string | number | (string | number)[] | undefined"
+>
 import { ToggleGroupRoot } from 'reka-ui'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import type { HTMLAttributes, VNode } from 'vue'
 
-const props = defineProps<{
+/**
+ * Selection behavior and layout shared by the choices.
+ */
+interface Props {
+  /**
+   * Allow clearing the active single choice by pressing it again.
+   * @default false
+   */
+  allowDeselect?: boolean
+  /**
+   * Direction for arrow key navigation.
+   * @default 'horizontal'
+   */
+  orientation?: 'horizontal' | 'vertical'
+  /**
+   * Use an array model when more than one choice can be active.
+   * @default 'single'
+   */
+  type?: 'single' | 'multiple'
+  /**
+   * Show separate outlined buttons for settings presets.
+   * @default 'default'
+   */
+  variant?: 'default' | 'outline'
+  /**
+   * Allow choices to continue on another line.
+   * @default false
+   */
+  wrap?: boolean
   /**
    * Layout of the text or icon choices in this group.
    */
   class?: HTMLAttributes['class']
-}>()
+}
+
+/**
+ * Preserve the compact segmented layout for existing callers.
+ */
+const props = withDefaults(defineProps<Props>(), {
+  variant: 'default',
+  type: 'single',
+  orientation: 'horizontal',
+})
 
 defineSlots<{
   default: () => VNode[]
 }>()
 
 /**
- * Single selection retained when the current item is activated again.
+ * Controlled choice or list of choices, including numeric zero.
  */
-const selection = defineModel<string>({ required: true })
+const selection = defineModel<T>({ required: true })
 
 /**
  * Reka emits undefined when the active item is pressed again.
  *
- * @param next - Selection reported by the single-choice group.
+ * @param next - Selection reported by Reka for the configured group type.
  */
 function selectItem(next: unknown) {
-  if (typeof next === 'string' && next) {
-    selection.value = next
+  if (
+    props.type === 'multiple'
+      ? Array.isArray(next)
+      : typeof next === 'string'
+        || typeof next === 'number'
+        || (props.allowDeselect && next === undefined)
+  ) {
+    selection.value = next as T
   }
 }
 </script>
@@ -34,10 +81,20 @@ function selectItem(next: unknown) {
 <template>
   <ToggleGroupRoot
     @update:model-value="selectItem"
-    :model-value="selection"
-    :class="cn('flex items-center gap-1 rounded-lg bg-muted p-1', props.class)"
-    type="single"
-    orientation="horizontal"
+    :model-value="selection ?? null"
+    :class="
+      cn(
+        'flex min-w-0 items-center gap-1',
+        wrap && 'flex-wrap',
+        orientation === 'vertical' && 'flex-col',
+        variant === 'outline'
+          ? '*:min-h-8 *:border *:border-input *:px-3 *:text-sm *:text-foreground *:hover:bg-accent *:aria-pressed:bg-primary *:aria-pressed:text-primary-foreground'
+          : 'rounded-lg bg-muted p-1',
+        props.class,
+      )
+    "
+    :type
+    :orientation
     data-slot="toggle-group"
   >
     <slot />

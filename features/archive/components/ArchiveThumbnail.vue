@@ -8,6 +8,7 @@ import {
   Video,
 } from '@lucide/vue'
 import { useElementVisibility } from '@vueuse/core'
+import { MEDIA_KINDS } from '~/constants/media'
 import type { ArchiveMediaRecord } from '~/schemas/archive/model'
 import type { LocalArchiveData } from '../types'
 
@@ -72,8 +73,12 @@ const entry = computed(() => {
   }
 
   return (
-    entries.get(key + (item.format === 'photo' ? 'photo' : 'poster'))
-    ?? entries.get(key + item.format)
+    entries.get(
+      key
+        + (item.format === MEDIA_KINDS.photo
+          ? MEDIA_KINDS.photo
+          : MEDIA_KINDS.poster),
+    ) ?? entries.get(key + item.format)
   )
 })
 /**

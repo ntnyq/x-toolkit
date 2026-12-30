@@ -1,5 +1,6 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import { downloadImage } from '../../entrypoints/background/imageDownload'
 
 const { createDocument, closeDocument, saveBlobUrl } = vi.hoisted(() => ({
@@ -40,7 +41,7 @@ function createWorkerDownload() {
     downloadImage(
       {
         type: 'download-image',
-        kind: 'photo',
+        kind: MEDIA_KINDS.photo,
         url: 'https://pbs.twimg.com/media/photo.jpg',
         postId: '123',
         mediaIndex,

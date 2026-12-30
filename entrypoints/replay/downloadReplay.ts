@@ -1,4 +1,5 @@
 import { noop } from '@ntnyq/utils'
+import { DOWNLOAD_PHASES } from '~/features/downloads/constants'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { ReplayStorageError } from '~/utils/replay/errors'
@@ -22,7 +23,13 @@ const REPLAY_WORKSPACE_NAME = 'broadcast-replay'
  * Progress reported to the replay task page.
  */
 export type ReplayProgress =
-  | { phase: 'waiting' | 'validating' | 'assembling' | 'saving' }
+  | {
+      phase:
+        | typeof DOWNLOAD_PHASES.waiting
+        | typeof DOWNLOAD_PHASES.validating
+        | typeof DOWNLOAD_PHASES.assembling
+        | typeof DOWNLOAD_PHASES.saving
+    }
   | ReplayFetchingProgress
 
 interface ReplayDownloadOptions
@@ -98,14 +105,14 @@ export async function downloadReplay(
     rendition,
   } = options
 
-  onProgress({ phase: 'waiting' })
+  onProgress({ phase: DOWNLOAD_PHASES.waiting })
 
   return navigator.locks.request(
     REPLAY_WORKSPACE_NAME,
     { signal },
     async () => {
       signal.throwIfAborted()
-      onProgress({ phase: 'validating' })
+      onProgress({ phase: DOWNLOAD_PHASES.validating })
       const root = await navigator.storage.getDirectory()
 
       // A previously closed or crashed task page may have left temporary files.
@@ -138,7 +145,7 @@ export async function downloadReplay(
           throw new ReplayStorageError()
         }
 
-        onProgress({ phase: 'assembling' })
+        onProgress({ phase: DOWNLOAD_PHASES.assembling })
         const result = await assembleReplay(video, {
           audio,
           directory: workspace,
@@ -161,7 +168,7 @@ export async function downloadReplay(
             { dimensions: variant },
           )
 
-          onProgress({ phase: 'saving' })
+          onProgress({ phase: DOWNLOAD_PHASES.saving })
           const saved = await saveBlob(result.file, {
             filename: directory + filename,
             saveAs,

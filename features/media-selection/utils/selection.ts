@@ -5,6 +5,7 @@ import {
   toArray,
   unique,
 } from '@ntnyq/utils'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
@@ -57,7 +58,7 @@ export function createMediaSelectionRows(
       const mediaIndex = offset + 1
       const key = `${post.id}:${mediaIndex}`
       const available = isUndefined(media.unavailableReason)
-      const hasHls = media.kind === 'video' && media.hasHls
+      const hasHls = media.kind === MEDIA_KINDS.video && media.hasHls
       const hlsVariants: QualityChoice[] = []
 
       if (available && hasHls) {
@@ -85,7 +86,9 @@ export function createMediaSelectionRows(
 
       const canDownload =
         available
-        && (media.kind === 'photo' ? Boolean(media.imageUrl) : Boolean(variant))
+        && (media.kind === MEDIA_KINDS.photo
+          ? Boolean(media.imageUrl)
+          : Boolean(variant))
 
       return {
         canDownload,
@@ -154,7 +157,7 @@ export function createSelectedDownloadRequests(
       return []
     }
 
-    if (row.media.kind === 'photo' || scope.posterOnly) {
+    if (row.media.kind === MEDIA_KINDS.photo || scope.posterOnly) {
       const request = createImageDownloadRequest(row.post, row.mediaIndex)
 
       return toArray(request)
@@ -171,7 +174,7 @@ export function createSelectedDownloadRequests(
           postId: row.post.id,
           mediaIndex: row.mediaIndex,
           mediaId: row.media.id,
-          kind: 'video',
+          kind: MEDIA_KINDS.video,
           quality: row.quality,
           ...(bitrate ? { rendition: { width, height, bitrate } } : {}),
           author: row.post.author,
@@ -235,10 +238,10 @@ export function selectPreferredDownloads(
   }
 
   const preferred = requests.filter(request =>
-    priority === 'photo'
+    priority === MEDIA_KINDS.photo
       ? request.type === DOWNLOAD_MESSAGES.downloadImage
       : request.type !== DOWNLOAD_MESSAGES.downloadImage
-        && request.kind !== 'animated_gif',
+        && request.kind !== MEDIA_KINDS.animatedGif,
   )
 
   return preferred.length ? preferred : requests
@@ -271,11 +274,13 @@ export function matchRowDownloads(
             item.mediaIndex === row.mediaIndex
             && (!item.imageKind
               || item.imageKind
-                === (row.media.kind === 'photo' ? 'photo' : 'poster'))
+                === (row.media.kind === MEDIA_KINDS.photo
+                  ? MEDIA_KINDS.photo
+                  : MEDIA_KINDS.poster))
           )
         }
 
-        if (row.media.kind === 'photo') {
+        if (row.media.kind === MEDIA_KINDS.photo) {
           return false
         }
 

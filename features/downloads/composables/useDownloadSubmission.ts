@@ -1,8 +1,10 @@
 import { isArray, isUndefined, keyBy, toArray } from '@ntnyq/utils'
 import { onScopeDispose, readonly, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
+import { MEDIA_KINDS } from '~/constants/media'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { localizeDownloadError } from '~/utils/i18n'
+import { SUBMISSION_RESULTS } from '../constants'
 import { submitDownloadRequests } from '../utils/submission'
 import type { Arrayable } from '@ntnyq/utils'
 import type { MediaPost } from '~/types/video'
@@ -41,7 +43,7 @@ function getSourceId(request: DownloadRequest, post: MediaPost | undefined) {
   }
 
   if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
-    return media.kind === 'video'
+    return media.kind === MEDIA_KINDS.video
       && media.hasHls
       && media.id === request.mediaId
       ? media.id
@@ -49,7 +51,8 @@ function getSourceId(request: DownloadRequest, post: MediaPost | undefined) {
   }
 
   if (request.type === DOWNLOAD_MESSAGES.downloadImage) {
-    const kind = media.kind === 'photo' ? 'photo' : 'poster'
+    const kind =
+      media.kind === MEDIA_KINDS.photo ? MEDIA_KINDS.photo : MEDIA_KINDS.poster
 
     return kind === request.kind && media.imageUrl === request.url
       ? media.id
@@ -180,9 +183,9 @@ export function useDownloadSubmission({
           continue
         }
 
-        if (item.status === 'duplicate') {
+        if (item.status === SUBMISSION_RESULTS.duplicate) {
           duplicates.push(item.request)
-        } else if (item.status === 'failed') {
+        } else if (item.status === SUBMISSION_RESULTS.failed) {
           errors.push(
             isSingleRequest
               ? item.error

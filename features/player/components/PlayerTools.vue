@@ -12,8 +12,16 @@ import { browser } from '#imports'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/label'
+import {
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from '~/components/ui/popover'
+import { Separator } from '~/components/ui/separator'
 import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
 import { usePageTheme } from '~/entrypoints/content/usePageTheme'
@@ -23,6 +31,7 @@ import { useDownloadPreferences } from '~/features/preferences'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { PLAYER_RATES } from '~/schemas/preference/player'
+import { RATE_DIRECTIONS } from '../constants'
 import { playerActions } from '../utils/commands'
 import { saveFrame } from '../utils/frame'
 import { findPictureInPictureButton, isPlaybackSurface } from '../utils/native'
@@ -116,7 +125,7 @@ const {
 })
 
 /**
- * Keyboard return target when the panel closes.
+ * Keyboard return target inside the player's shadow root.
  */
 const launcherRef = useTemplateRef('launcherRef')
 /**
@@ -199,42 +208,7 @@ function dismissFeedback() {
 }
 
 /**
- * Prefer the space beside the media and switch to a single column below it.
- */
-function position() {
-  const box = panelRef.value
-
-  if (!box) {
-    return
-  }
-
-  const rect = media.getBoundingClientRect()
-  // Keep an eight-pixel gutter between the card, the video and viewport edges.
-  const gap = 8
-  const maxLeft = innerWidth - box.offsetWidth - gap
-  const maxTop = innerHeight - box.offsetHeight - gap
-  let left = rect.left
-  let top = rect.top
-
-  if (rect.right + gap <= maxLeft) {
-    left = rect.right + gap
-  } else if (rect.left >= box.offsetWidth + 2 * gap) {
-    left = rect.left - box.offsetWidth - gap
-  } else if (
-    rect.bottom + gap > maxTop
-    && rect.top >= box.offsetHeight + 2 * gap
-  ) {
-    top = rect.top - box.offsetHeight - gap
-  } else {
-    top = rect.bottom + gap
-  }
-
-  box.style.left = `${Math.max(gap, Math.min(left, maxLeft))}px`
-  box.style.top = `${Math.max(gap, Math.min(top, maxTop))}px`
-}
-
-/**
- * Return keyboard focus to the originating launcher.
+ * Restore focus before hiding the native portal removes its focused child.
  */
 function close() {
   emit('toggle', false)
@@ -379,7 +353,7 @@ async function execute(
 playerActions.set(media, () => {
   const current = readState()
   const rate = current.vod
-    ? (findNextRate(current.rate, 'increase') ?? PLAYER_RATES[0])
+    ? (findNextRate(current.rate, RATE_DIRECTIONS.increase) ?? PLAYER_RATES[0])
     : undefined
   const index = props.index
   const isAvailable = !!index && !isPending.value && isReady.value
@@ -449,7 +423,7 @@ function onKeyDown(event: KeyboardEvent) {
   } else if (key === '[' || key === ']') {
     const rate = findNextRate(
       media.playbackRate,
-      key === ']' ? 'increase' : 'decrease',
+      key === ']' ? RATE_DIRECTIONS.increase : RATE_DIRECTIONS.decrease,
     )
 
     if (!current.vod || !rate) {
@@ -573,46 +547,25 @@ watch(
     props.playback.prepareVolume()
     refresh()
 
-    if (typeof box.showPopover === 'function') {
-      box.showPopover()
-    } else {
+    // Keep the portal above the native player's clipping and fullscreen layers.
+    if (typeof box.showPopover !== 'function') {
       box.removeAttribute('popover')
+
+      return
     }
 
-    position()
-    box.focus({ preventScroll: true })
-    const controller = new AbortController()
-    const options = { capture: true, signal: controller.signal }
+    const showLayer = () => {
+      if (!box.matches(':popover-open')) {
+        box.showPopover()
+      }
+    }
 
-    // Intersection ratios stay constant as a fully visible player moves during scrolling.
-    const reposition = () => position()
-
-    window.addEventListener('scroll', reposition, options)
-    window.addEventListener('resize', reposition, options)
-    document.addEventListener(
-      'fullscreenchange',
-      () => {
-        if (
-          typeof box.showPopover === 'function'
-          && !box.matches(':popover-open')
-        ) {
-          box.showPopover()
-        }
-
-        position()
-      },
-      options,
-    )
-    document.addEventListener(
-      'pointerdown',
-      event => {
-        if (!event.composedPath().includes(box.getRootNode())) {
-          emit('toggle', false)
-        }
-      },
-      options,
-    )
-    cleanup(() => controller.abort())
+    showLayer()
+    document.addEventListener('fullscreenchange', showLayer)
+    cleanup(() => {
+      document.removeEventListener('fullscreenchange', showLayer)
+      box.hidePopover()
+    })
   },
   { flush: 'post' },
 )
@@ -632,135 +585,157 @@ watch(
     :data-xtk-theme="pageTheme"
     class="font-sans text-sm text-foreground"
   >
-    <Button
-      @click.stop.prevent="emit('toggle', !expanded)"
-      v-if="preferences.showToolsButton"
-      ref="launcherRef"
-      :aria-label="t('player.tools')"
-      :title="t('player.tools')"
-      :aria-expanded="expanded"
-      :class="
-        isVisible || expanded
-          ? 'pointer-events-auto'
-          : 'pointer-events-none opacity-0'
-      "
-      size="icon"
-      type="button"
-      class="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-black/75 text-white hover:bg-black/90 shadow-sm transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2"
-    >
-      <SlidersHorizontal class="size-5" />
-    </Button>
     <div
-      @keydown.esc.stop.prevent="close"
-      v-if="expanded"
       ref="panelRef"
-      :aria-label="t('player.tools')"
       popover="manual"
-      role="dialog"
-      tabindex="-1"
-      class="pointer-events-auto fixed inset-auto m-0 max-h-[calc(100dvh-16px)] w-80 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border bg-background p-4 text-foreground shadow-xl outline-none"
+      class="pointer-events-none fixed inset-0 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0"
+    />
+    <Popover
+      @update:open="emit('toggle', $event)"
+      v-if="preferences.showToolsButton"
+      :open="expanded"
     >
-      <header class="flex items-center justify-between">
-        <strong>{{ t('player.tools') }}</strong>
-        <div>
-          <HintTooltip :text="t('common.settings')"
+      <PopoverAnchor
+        :reference="media"
+        class="hidden"
+      />
+      <PopoverTrigger as-child>
+        <Button
+          ref="launcherRef"
+          :aria-label="t('player.tools')"
+          :title="t('player.tools')"
+          :class="
+            isVisible || expanded
+              ? 'pointer-events-auto'
+              : 'pointer-events-none opacity-0'
+          "
+          size="icon"
+          type="button"
+          class="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-black/75 text-white hover:bg-black/90 shadow-sm transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2"
+        >
+          <SlidersHorizontal class="size-5" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        @escape-key-down.prevent="close"
+        :aria-label="t('player.tools')"
+        :side-offset="8"
+        side="right"
+        align="start"
+        fallback-axis-side-direction="end"
+        sticky="always"
+        class="max-h-[calc(100dvh-16px)] w-80 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl bg-background text-foreground shadow-xl"
+        prioritize-position
+      >
+        <header class="flex items-center justify-between">
+          <strong>{{ t('player.tools') }}</strong>
+          <div>
+            <HintTooltip :text="t('common.settings')"
+              ><Button
+                @click="execute('settings', $event)"
+                :aria-label="t('common.settings')"
+                variant="ghost"
+                size="icon-sm"
+                ><UiIcon name="settings" /></Button></HintTooltip
+            ><HintTooltip :text="t('player.close')"
+              ><Button
+                @click="close"
+                :aria-label="t('player.close')"
+                variant="ghost"
+                size="icon-sm"
+                ><UiIcon name="close" /></Button
+            ></HintTooltip>
+          </div>
+        </header>
+        <div class="my-3 flex items-center gap-3">
+          <HintTooltip :text="t(state.muted ? 'player.unmute' : 'player.mute')"
             ><Button
-              @click="execute('settings', $event)"
-              :aria-label="t('common.settings')"
-              variant="ghost"
+              @click="adjust()"
+              :aria-label="t(state.muted ? 'player.unmute' : 'player.mute')"
+              variant="secondary"
               size="icon-sm"
-              ><UiIcon name="settings" /></Button></HintTooltip
-          ><HintTooltip :text="t('player.close')"
-            ><Button
-              @click="close"
-              :aria-label="t('player.close')"
-              variant="ghost"
-              size="icon-sm"
-              ><UiIcon name="close" /></Button
+              ><component :is="state.muted ? VolumeX : Volume2" /></Button
           ></HintTooltip>
-        </div>
-      </header>
-      <div class="my-3 flex items-center gap-3">
-        <HintTooltip :text="t(state.muted ? 'player.unmute' : 'player.mute')"
-          ><Button
-            @click="adjust()"
-            :aria-label="t(state.muted ? 'player.unmute' : 'player.mute')"
-            variant="secondary"
-            size="icon-sm"
-            ><component :is="state.muted ? VolumeX : Volume2" /></Button
-        ></HintTooltip>
-        <Slider
-          @update:model-value="$event?.length && adjust($event[0])"
-          :aria-label="t('player.volume')"
-          :model-value="[state.volume]"
-        /><span class="w-12 text-right tabular-nums">{{ state.volume }}%</span>
-      </div>
-      <fieldset :disabled="!state.vod">
-        <legend class="mb-2">{{ t('player.rate') }}</legend>
-        <div class="grid grid-cols-4 gap-1">
-          <Button
-            @click="setRate(rate)"
-            v-for="rate in PLAYER_RATES"
-            :key="rate"
-            :variant="rate === state.rate ? 'default' : 'outline'"
-            :aria-pressed="rate === state.rate"
-            size="sm"
-            >{{ rate }}×</Button
+          <Slider
+            @update:model-value="$event?.length && adjust($event[0])"
+            :aria-label="t('player.volume')"
+            :model-value="[state.volume]"
+          /><span class="w-12 text-right tabular-nums"
+            >{{ state.volume }}%</span
           >
         </div>
-      </fieldset>
-      <Label class="my-4 flex justify-between"
-        >{{ t('player.loop')
-        }}<Switch
-          @update:model-value="setLoop"
-          :disabled="!state.vod"
-          :model-value="state.loop"
-      /></Label>
-      <div class="grid gap-2 border-t pt-3">
-        <Button
-          @click="execute('p', $event)"
-          :disabled="!state.canPip && !state.pip"
-          variant="secondary"
-          ><PictureInPicture2 />{{
-            t(state.pip ? 'player.exitPip' : 'player.pip')
-          }}</Button
-        >
-        <p
-          v-if="!state.canPip && !state.pip"
-          class="text-xs text-muted-foreground"
-        >
-          {{ t('player.nativePip') }}
-        </p>
-        <HintTooltip
-          :text="
-            t(
-              preferences.keyboardShortcuts
-                ? 'player.captureHint'
-                : 'player.frame',
-            )
-          "
-          ><Button
-            @click="execute('s', $event)"
+        <fieldset :disabled="!state.vod">
+          <legend class="mb-2">{{ t('player.rate') }}</legend>
+          <ToggleGroup
+            @update:model-value="setRate"
+            :model-value="state.rate"
+            :aria-label="i18n.t('player.rate')"
+            :disabled="!state.vod"
+            variant="outline"
+            class="grid grid-cols-4"
+          >
+            <ToggleGroupItem
+              v-for="rate in PLAYER_RATES"
+              :key="rate"
+              :value="rate"
+              >{{ rate }}×</ToggleGroupItem
+            >
+          </ToggleGroup>
+        </fieldset>
+        <Label class="my-4 flex justify-between"
+          >{{ t('player.loop')
+          }}<Switch
+            @update:model-value="setLoop"
+            :disabled="!state.vod"
+            :model-value="state.loop"
+        /></Label>
+        <Separator />
+        <div class="grid gap-2 pt-3">
+          <Button
+            @click="execute('p', $event)"
+            :disabled="!state.canPip && !state.pip"
             variant="secondary"
-            ><Camera />{{ t('player.capture') }}</Button
-          ></HintTooltip
-        >
-        <HintTooltip
-          :text="
-            t(
-              preferences.keyboardShortcuts
-                ? 'player.downloadHint'
-                : 'player.download',
-            )
-          "
-          ><Button
-            @click="execute('d', $event)"
-            :disabled="!index || isPending"
-            ><UiIcon name="download" />{{ t('download.label') }}</Button
-          ></HintTooltip
-        >
-      </div>
-    </div>
+            ><PictureInPicture2 />{{
+              t(state.pip ? 'player.exitPip' : 'player.pip')
+            }}</Button
+          >
+          <p
+            v-if="!state.canPip && !state.pip"
+            class="text-xs text-muted-foreground"
+          >
+            {{ t('player.nativePip') }}
+          </p>
+          <HintTooltip
+            :text="
+              t(
+                preferences.keyboardShortcuts
+                  ? 'player.captureHint'
+                  : 'player.frame',
+              )
+            "
+            ><Button
+              @click="execute('s', $event)"
+              variant="secondary"
+              ><Camera />{{ t('player.capture') }}</Button
+            ></HintTooltip
+          >
+          <HintTooltip
+            :text="
+              t(
+                preferences.keyboardShortcuts
+                  ? 'player.downloadHint'
+                  : 'player.download',
+              )
+            "
+            ><Button
+              @click="execute('d', $event)"
+              :disabled="!index || isPending"
+              ><UiIcon name="download" />{{ t('download.label') }}</Button
+            ></HintTooltip
+          >
+        </div>
+      </PopoverContent>
+    </Popover>
     <div
       aria-live="polite"
       class="absolute inset-0 grid place-items-center"

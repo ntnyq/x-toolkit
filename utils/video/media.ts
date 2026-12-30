@@ -1,5 +1,6 @@
 import { isArray, isNonEmptyString, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { CapturedMediaItemSchema } from '~/schemas/media/item'
 import { HlsVideoUrlSchema } from '~/schemas/shared/media'
 import {
@@ -58,7 +59,7 @@ export function normalizeMediaItem(
   }
 
   const { id, kind, altText, unavailableReason } = value
-  const isPhoto = kind === 'photo'
+  const isPhoto = kind === MEDIA_KINDS.photo
   const playlist =
     !isPhoto && !value['hlsUrl']
       ? readVideoPlaylist(value['variants'])
@@ -71,7 +72,7 @@ export function normalizeMediaItem(
     variants: isPhoto ? [] : value['variants'],
     hasHls: !isPhoto && (value['hasHls'] === true || !!playlist),
     hlsUrl:
-      kind === 'video' && !isString(unavailableReason)
+      kind === MEDIA_KINDS.video && !isString(unavailableReason)
         ? (value['hlsUrl'] ?? playlist)
         : undefined,
     imageUrl: value['imageUrl'],
@@ -116,7 +117,7 @@ function isSameMedia(a: MediaItem, b: MediaItem) {
     return firstId === secondId
   }
 
-  if ((a.kind === 'photo') !== (b.kind === 'photo')) {
+  if ((a.kind === MEDIA_KINDS.photo) !== (b.kind === MEDIA_KINDS.photo)) {
     return false
   }
 
@@ -133,7 +134,7 @@ function isSameMedia(a: MediaItem, b: MediaItem) {
       && !secondId
       && a.id === b.id
       && (!a.variants.length || !b.variants.length)
-      && a.kind !== 'photo')
+      && a.kind !== MEDIA_KINDS.photo)
   )
 }
 
@@ -173,7 +174,8 @@ export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
     }
 
     // Legacy entities may present the same video as a still photo.
-    const shouldKeepVideo = item.kind === 'photo' && previous.kind !== 'photo'
+    const shouldKeepVideo =
+      item.kind === MEDIA_KINDS.photo && previous.kind !== MEDIA_KINDS.photo
 
     const merged = {
       ...(shouldKeepVideo ? item : previous),
@@ -186,7 +188,10 @@ export function mergeMedia(...sources: MediaItem[][]): MediaItem[] {
       ),
     }
 
-    if (merged.kind !== 'video' || !isUndefined(merged.unavailableReason)) {
+    if (
+      merged.kind !== MEDIA_KINDS.video
+      || !isUndefined(merged.unavailableReason)
+    ) {
       delete merged.hlsUrl
     }
 

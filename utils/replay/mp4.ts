@@ -1,4 +1,6 @@
+import { REPLAY_TRACKS } from '~/constants/replay'
 import { ReplayFormatError } from './errors'
+import type { ReplayTrackKind } from '~/constants/replay'
 
 /**
  * An ISO base media file format box and the bounds of its payload.
@@ -130,7 +132,7 @@ function requireChildBox(data: DataView, box: Mp4Box, type: string): Mp4Box {
  */
 export function validateReplayMp4InitSegment(
   bytes: Uint8Array,
-  track: 'video' | 'audio',
+  track: ReplayTrackKind,
   audioRequired: boolean,
 ) {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -181,7 +183,7 @@ export function validateReplayMp4InitSegment(
   }
 
   if (
-    track === 'audio'
+    track === REPLAY_TRACKS.audio
       ? audioTrackCount !== 1 || videoTrackCount !== 0
       : videoTrackCount !== 1
         || audioTrackCount > 1
@@ -216,7 +218,11 @@ export async function validateReplayMp4Output(
 
   const init = await file.slice(ftyp.end, ftyp.end + movie.end).arrayBuffer()
 
-  validateReplayMp4InitSegment(new Uint8Array(init), 'video', audioRequired)
+  validateReplayMp4InitSegment(
+    new Uint8Array(init),
+    REPLAY_TRACKS.video,
+    audioRequired,
+  )
 }
 
 /**

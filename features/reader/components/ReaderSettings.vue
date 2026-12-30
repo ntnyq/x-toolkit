@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
-import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { READER_CHOICES, READER_TOGGLES } from '../constants'
 import type { ReadingPreferences } from '~/features/preferences'
 
@@ -62,15 +62,20 @@ function formatChoice(
       class="flex flex-wrap items-center gap-2"
     >
       <span class="min-w-24">{{ i18n.t(`reader.${key}`) }}</span>
-      <Button
-        @click="update(key, value)"
-        v-for="value in values"
-        :key="value"
-        :variant="layout[key] === value ? 'default' : 'outline'"
-        :aria-pressed="layout[key] === value"
-        size="sm"
-        >{{ formatChoice(key, value) }}</Button
+      <ToggleGroup
+        @update:model-value="update(key, $event)"
+        :model-value="layout[key]"
+        :aria-label="i18n.t(`reader.${key}`)"
+        variant="outline"
+        wrap
       >
+        <ToggleGroupItem
+          v-for="value in values"
+          :key="value"
+          :value
+          >{{ formatChoice(key, value) }}</ToggleGroupItem
+        >
+      </ToggleGroup>
     </div>
     <Label
       v-for="key in READER_TOGGLES"

@@ -6,6 +6,19 @@ import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
+import {
+  Pagination,
+  PaginationNext,
+  PaginationPrevious,
+} from '~/components/ui/pagination'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '~/components/ui/table'
 import { activeLocale } from '~/utils/language'
 import { filterAdRows, formatFieldPath } from '../utils/rows'
 import type { AdRow } from '../types'
@@ -146,26 +159,31 @@ watch([page, query], () => {
     :key="`${scope}:${query}:${page}`"
     class="mt-2 min-h-16 overflow-y-auto text-xs wrap-anywhere"
   >
-    <table class="w-full table-fixed text-start tabular-nums">
-      <thead class="sticky top-0 z-10 bg-muted text-muted-foreground">
-        <tr>
-          <th class="w-[52%] px-1 py-2 text-start">{{ heading }}</th>
-          <th class="px-1 text-end">{{ i18n.t('adStats.session') }}</th>
-          <th
+    <Table class="text-xs table-fixed text-start tabular-nums">
+      <TableHeader class="sticky top-0 z-10 bg-muted text-muted-foreground">
+        <TableRow>
+          <TableHead
+            class="whitespace-normal text-muted-foreground w-[52%] px-1 py-2 text-start"
+            >{{ heading }}</TableHead
+          >
+          <TableHead
+            class="whitespace-normal text-muted-foreground px-1 text-end"
+            >{{ i18n.t('adStats.session') }}</TableHead
+          >
+          <TableHead
             aria-sort="descending"
-            class="px-1 text-end"
+            class="whitespace-normal text-muted-foreground px-1 text-end"
           >
             {{ i18n.t('adStats.lifetime') }} ↓
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow
           v-for="row in visibleRows"
           :key="row.key"
-          class="border-b"
         >
-          <td class="px-1 py-2">
+          <TableCell class="whitespace-normal px-1 py-2">
             <HintTooltip
               v-if="row.path"
               :text="row.path"
@@ -188,24 +206,24 @@ watch([page, query], () => {
               class="block text-muted-foreground"
               >{{ row.detail }}</span
             >
-          </td>
-          <td class="px-1 text-end">
+          </TableCell>
+          <TableCell class="whitespace-normal px-1 text-end">
             {{ row.session.toLocaleString(activeLocale) }}
-          </td>
-          <td class="px-1 text-end">
+          </TableCell>
+          <TableCell class="whitespace-normal px-1 text-end">
             {{ row.total.toLocaleString(activeLocale) }}
-          </td>
-        </tr>
-        <tr v-if="!matches.length">
-          <td
+          </TableCell>
+        </TableRow>
+        <TableRow v-if="!matches.length">
+          <TableCell
             colspan="3"
-            class="py-5 text-center text-muted-foreground"
+            class="whitespace-normal py-5 text-center text-muted-foreground"
           >
             {{ !query && emptyLabel ? emptyLabel : i18n.t('archive.empty') }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
     <p
       v-if="hint"
       class="mt-3 text-muted-foreground"
@@ -236,27 +254,27 @@ watch([page, query], () => {
           : '')
       }}</span
     >
-    <div
+    <Pagination
+      v-model:page="page"
       v-if="pages > 1"
-      class="flex items-center gap-2"
+      :items-per-page="pageSize"
+      :total="matches.length"
+      :aria-label="heading"
+      class="mx-0 w-auto items-center gap-2"
     >
-      <Button
-        @click="page--"
-        :disabled="page === 1"
+      <PaginationPrevious
         :aria-label="i18n.t('archive.prevPage')"
-        variant="outline"
         size="icon-sm"
+        class="px-0 sm:pr-0 border border-input"
         ><ChevronLeft
-      /></Button>
+      /></PaginationPrevious>
       {{ page }} / {{ pages }}
-      <Button
-        @click="page++"
-        :disabled="page === pages"
+      <PaginationNext
         :aria-label="i18n.t('archive.nextPage')"
-        variant="outline"
         size="icon-sm"
+        class="px-0 sm:pl-0 border border-input"
         ><ChevronRight
-      /></Button>
-    </div>
+      /></PaginationNext>
+    </Pagination>
   </div>
 </template>

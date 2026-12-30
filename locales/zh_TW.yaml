@@ -922,7 +922,6 @@ commandPalette:
   clean: 複製貼文連結
   clearBinding: 清除快速鍵
   clearRecent: 清空最近使用
-  collectPhoto: 收藏為表情包
   completed: 已完成 · $1
   confirmRecent: 確定清空最近使用的命令？
   confirmUsage: 確定重設所有使用次數和各情境的排序資料？
@@ -972,7 +971,6 @@ commandPalette:
   needFocus: 請按 Tab 聚焦時間軸中的貼文。
   needHistory: 請登入並啟用瀏覽記錄。
   needMedia: 請開啟含有可下載媒體的貼文。
-  needPhoto: 請將滑鼠移至貼文圖片或聚焦圖片連結。
   needPlayer: 請開啟播放器增強並聚焦影片。
   needPost: 請開啟貼文，或按 Tab 聚焦時間軸中的貼文。
   needProfile: 請開啟使用者個人檔案。
@@ -1340,6 +1338,8 @@ keywords:
   input: 每行一個關鍵字，按 Enter 新增
   invalid: 請檢查檔案或輸入內容。最多 500 條規則，每條 1 至 128 個字元，最多 500 個有效的使用者名稱。
   keepAuthor: 保留原作者的回覆
+  matchMode: 比對模式
+  matchTarget: 比對對象
   matched: 已過濾回覆 · 符合「$1」
   name: 顯示名稱
   remove: 移除
@@ -1352,79 +1352,6 @@ keywords:
   text: 回覆內文
   title: 留言關鍵字過濾
   word: 完整單字
-memes:
-  added: 已匯入
-  aliases: 別名，以逗號分隔
-  all: 全部
-  backup: ZIP 備份與還原
-  backupError: 無法處理備份，請檢查 ZIP 檔案和版本。
-  backupHelp: 解除安裝前請備份。ZIP 包含未加密的原圖和分類資訊，省略來源和使用記錄。搜尋條件不影響匯出。
-  backupLimit: 備份超限，請分組匯出。最多 5,000 張圖片，清單不超過 4 MiB，解壓後合計不超過 256 MiB。
-  blocked: 請檢查目標編輯器並移除已有附件，再重新選擇。
-  collect: 收藏為表情包
-  confirm: 確認刪除
-  conflicts: 重複圖片（備份 → 本機）
-  count: 共 $1 張
-  create: 建立
-  damaged: 略過以下遺失或損壞的圖片
-  down: 下移
-  drop: 拖放或貼上圖片到這裡
-  duplicate: 圖片已存在
-  edit: 編輯表情包
-  empty: 匯入第一張圖片，建立個人表情庫。
-  exportAll: 匯出全部
-  exportGroup: 匯出「$1」
-  failed: 讀取或儲存失敗，請重試
-  groups: 群組管理
-  hint: 靜態 PNG、JPEG、WebP 或 GIF，每張最多 10 MiB、1600 萬像素。GIF 最多 350 幀，累計 1 億像素
-  importImage: 匯入圖片
-  importZip: 匯入 ZIP
-  insert: 插入表情包
-  invalid: 不支援的格式或圖片損毀
-  keep: 刪除群組會保留組內圖片。
-  limit: 超出大小或像素限制
-  local: 圖片僅存於目前的瀏覽器設定檔，所有 X 帳號共用。移除擴充功能會清空圖庫。
-  manual: 下載圖片
-  merge: 確認合併
-  mergeHelp: 相同圖片保留本機名稱與置頂狀態，合併標籤、別名和群組。不會刪除本機圖片。
-  more: 顯示更多
-  name: 名稱
-  newGroup: 新群組名稱
-  noMatch: 沒有符合的圖片
-  pack: 官方精選
-  packBusy: 處理中…
-  packError: 無法載入或儲存精選包，請檢查網路和儲存空間後重新展開。
-  packHint: 安裝後可在選圖面板離線使用。移除精選包後仍會保留個人圖庫中的副本。
-  packInstall: 安裝
-  packInstalled: 已安裝
-  packRemove: 移除精選包
-  packRemoved: 已移除精選包，個人副本已保留。
-  packRollback: 回復至
-  packSave: 儲存副本
-  packTitle: 工程師日常
-  packUpdate: 更新至
-  permission: 請在新分頁授權後儲存圖片。
-  permissionHelp: 允許存取 pbs.twimg.com，將這張圖片和來源貼文 ID 儲存到本機表情庫。
-  pin: 置頂
-  playGif: 播放 GIF
-  preview: 預覽備份
-  quota: 儲存空間不足，請清理後重試
-  remove: 刪除
-  report: 匯入結果
-  restored: 已新增 $1 張 · 合併 $2 張 · 略過 $3 張
-  save: 儲存
-  search: 搜尋名稱、標籤、拼音或首字母
-  shortcut: ↑↓ 選擇 · Enter 插入 · Esc 關閉
-  source: 查看來源貼文
-  stopGif: 停止播放 GIF
-  summary: 新增 $1 張 · 重複 $2 張 · 損壞 $3 張
-  tags: 標籤，以逗號分隔
-  title: 表情包
-  ungrouped: 未分組
-  unknown: 尚未確認新增成功，請先檢查 X 的附件預覽。
-  up: 上移
-  upload: 選取圖片後 X 可能立即上傳圖片，請自行確認發佈。
-  working: 正在處理 ZIP…
 notes:
   account: X 帳號
   all: 所有群組
@@ -1837,10 +1764,12 @@ sponsor:
   notice: Patreon 將在新分頁開啟，付款前請確認金額。移除擴充功能不會取消訂閱。
   once: 單次支持
   open: 支持 X Toolkit，在新分頁查看支持方式
+  preferenceError: 無法讀取或儲存此設定，請再試一次。
   products: 選擇數位感謝卡、桌布，或包含兩者的合輯。
   renews: 每月自動續訂
   shop: 查看 Patreon 商店
   short: 贊助
+  showLinks: 在其他位置顯示贊助入口
   tiers: 查看 Patreon 月費方案
   title: 支持專案
   updates: 這些更新對你有幫助嗎？

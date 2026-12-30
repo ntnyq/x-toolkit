@@ -1,5 +1,6 @@
 import { unzipSync } from 'fflate'
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import { buildFilename, createArchive } from '~/features/post-card/utils/export'
 import {
   createSettings,
@@ -101,8 +102,8 @@ test('keeps a media grid together and suppresses all hidden content', () => {
   const post = createPost('a'.repeat(50 * 10))
 
   post.media = [
-    { kind: 'photo', url: 'a' },
-    { kind: 'photo', url: 'b' },
+    { kind: MEDIA_KINDS.photo, url: 'a' },
+    { kind: MEDIA_KINDS.photo, url: 'b' },
   ]
   expect(plan(post, { mode: 'cut' }).omitted).toBe('media')
   const result = plan(post)

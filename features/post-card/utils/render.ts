@@ -1,4 +1,5 @@
 import { i18n } from '#i18n'
+import { MEDIA_KINDS } from '~/constants/media'
 import { THEMES } from '../constants'
 import type { CardLayout, Content, Images, Settings } from '../types'
 
@@ -279,10 +280,10 @@ export function drawCard(
 
       ctx.restore()
 
-      if (kind !== 'photo') {
+      if (kind !== MEDIA_KINDS.photo) {
         rect(a + 4, b + 4, 48, 22, 5, '#141923cc')
         text(
-          kind === 'animated_gif' ? 'GIF' : i18n.t('postCard.video'),
+          kind === MEDIA_KINDS.animatedGif ? 'GIF' : i18n.t('postCard.video'),
           a + 10,
           b + 20,
           12,

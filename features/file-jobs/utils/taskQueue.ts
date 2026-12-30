@@ -1,10 +1,16 @@
 import { isString } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import {
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
+import { FILE_JOB_ACTIONS } from '~/schemas/fileJob/actions'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { AcknowledgementSchema } from '~/schemas/shared/message'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import type { TaskUpdate } from '~/schemas/download/task'
+import type { FileJobAction } from '~/schemas/fileJob/actions'
 import type { FileJobProgress } from '../types'
 
 /**
@@ -14,7 +20,7 @@ const ActionSchema = v.strictObject({
   type: v.literal(FILE_JOB_MESSAGES.fileTaskAction),
   pageId: v.pipe(v.string(), v.uuid()),
   id: v.pipe(SafeIntegerSchema, v.maxValue(-1)),
-  action: v.picklist(['start', 'cancel', 'retry']),
+  action: v.picklist(Object.values(FILE_JOB_ACTIONS)),
 })
 
 /**
@@ -26,7 +32,7 @@ const ActionSchema = v.strictObject({
  */
 export function listenForFileActions(
   pageId: string,
-  handle: (id: number, action: 'start' | 'cancel' | 'retry') => boolean,
+  handle: (id: number, action: FileJobAction) => boolean,
 ) {
   const listener: Parameters<
     typeof browser.runtime.onMessage.addListener
@@ -105,11 +111,11 @@ export async function markFileTaskReady(
  */
 export function toTaskUpdate(progress: FileJobProgress): TaskUpdate {
   return {
-    state: 'in_progress',
+    state: DOWNLOAD_STATES.inProgress,
     progress: isString(progress)
-      ? progress === 'fetching'
-        ? { phase: 'fetching', completed: 0, total: 0 }
+      ? progress === DOWNLOAD_PHASES.fetching
+        ? { phase: DOWNLOAD_PHASES.fetching, completed: 0, total: 0 }
         : { phase: progress }
-      : { phase: 'fetching', ...progress },
+      : { phase: DOWNLOAD_PHASES.fetching, ...progress },
   }
 }

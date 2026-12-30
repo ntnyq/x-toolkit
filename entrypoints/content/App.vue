@@ -16,7 +16,7 @@ import { ClearActivity, KeywordEditor } from '~/features/browsing'
 import { BrowsingHistoryButton } from '~/features/browsing-history'
 import { useCommandPalette } from '~/features/command-palette'
 import { DownloadWorkspace } from '~/features/media-selection'
-import { MemeToolbar, PhotoAction } from '~/features/memes'
+import { MEDIA_VIEWS } from '~/features/media-selection/constants'
 import { NoteButton } from '~/features/notes'
 import { findPlayerActions } from '~/features/player'
 import { CardDialog } from '~/features/post-card'
@@ -241,13 +241,6 @@ const paletteRef = useTemplateRef<{
 }>('paletteRef')
 
 /**
- * Freeze targets before the dialog moves focus away from the page.
- */
-const photoActionRef = useTemplateRef<{
-  getPhotoAction: () => CommandContext['collectPhoto']
-}>('photoActionRef')
-
-/**
  * Discard previous modal state after closing a palette with active bindings.
  */
 const paletteVersion = shallowRef(0)
@@ -256,10 +249,6 @@ const paletteVersion = shallowRef(0)
  * Read the original player's current capabilities until dismissal.
  */
 let readPlayer: ReturnType<typeof findPlayerActions>
-/**
- * Photo selected by pointer or keyboard when the shortcut was pressed.
- */
-let collectPhoto: CommandContext['collectPhoto']
 /**
  * Verified reply editor for this invocation.
  */
@@ -323,9 +312,6 @@ function getCommandContext(): CommandContext {
   return {
     post: props.getCurrentPost(),
     player: isPaletteOpen.value ? readPlayer?.() : findPlayerActions()?.(),
-    collectPhoto: isPaletteOpen.value
-      ? collectPhoto
-      : photoActionRef.value?.getPhotoAction(),
     reply: isPaletteOpen.value ? reply : props.getReplyAction(),
     appearance: mode.value ? { mode: mode.value, save: saveMode } : undefined,
     reading:
@@ -389,7 +375,9 @@ function getCommandContext(): CommandContext {
     openMedia(view, author) {
       releaseFocus()
       emit('open')
-      nextTick(() => workspaceRef.value?.showView(view ?? 'videos', author))
+      nextTick(() =>
+        workspaceRef.value?.showView(view ?? MEDIA_VIEWS.videos, author),
+      )
     },
   }
 }
@@ -410,7 +398,6 @@ watch([() => props.pageUrl, isPaletteOpen], ([url, open], [previous]) => {
 
 watch(isPaletteOpen, open => {
   readPlayer = open ? findPlayerActions() : undefined
-  collectPhoto = open ? photoActionRef.value?.getPhotoAction() : undefined
   reply = open ? props.getReplyAction() : undefined
 
   if (!open) {
@@ -477,11 +464,6 @@ watch(
     :aria-label="i18n.t('extension.name')"
     class="pointer-events-none fixed inset-0 z-2147483647 text-foreground font-sans"
   >
-    <PhotoAction
-      v-if="!isOpen && !browser.extension?.inIncognitoContext"
-      ref="photoActionRef"
-    />
-    <MemeToolbar v-if="!isOpen && !browser.extension?.inIncognitoContext" />
     <div
       role="status"
       aria-live="polite"

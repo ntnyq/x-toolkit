@@ -14,6 +14,7 @@ import * as v from 'valibot'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import DateRangePicker from '~/components/shared/DateRangePicker.vue'
 import JsonFilePicker from '~/components/shared/JsonFilePicker.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { Button } from '~/components/ui/button'
@@ -26,7 +27,17 @@ import {
   DialogTitle,
 } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '~/components/ui/input-group'
 import { Label } from '~/components/ui/label'
+import {
+  Pagination,
+  PaginationNext,
+  PaginationPrevious,
+} from '~/components/ui/pagination'
 import {
   Sheet,
   SheetContent,
@@ -52,6 +63,7 @@ import {
   planGroups,
   planRestore,
   queryLibrary,
+  readFilteredRows,
   readLinks,
   readRows,
   refreshSources,
@@ -61,10 +73,16 @@ import {
   withAccountLock,
 } from '~/features/bookmarks'
 import { DOWNLOAD_STATE_LABELS } from '~/features/downloads'
+import {
+  ACTIVE_DOWNLOAD_STATES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import { GroupNameSchema } from '~/schemas/bookmarks/model'
+import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { activeLocale } from '~/utils/language'
 import type { MediaLink } from '~/features/bookmarks'
 import type { Account, Group, StoredBookmark } from '~/schemas/bookmarks/model'
+import type { BookmarkScope } from '~/schemas/bookmarks/scopes'
 
 /**
  * Apply theme tokens to the page and its overlays.
@@ -119,6 +137,11 @@ if (initialFilter) {
  * Matching IDs preserve the selected sort order across pages.
  */
 const ids = shallowRef<string[]>([])
+
+/**
+ * Only show the filtered export count after the current lookup succeeds.
+ */
+const isQueryReady = shallowRef(false)
 
 /**
  * Membership counts for sidebar navigation.
@@ -185,7 +208,7 @@ const preview = shallowRef<Account>()
 /**
  * Full backups include unused groups.
  */
-const scope = shallowRef<'selected' | 'filtered' | 'all'>('selected')
+const scope = shallowRef<BookmarkScope>(BOOKMARK_SCOPES.selected)
 
 /**
  * IDs selected for a membership edit.
@@ -221,6 +244,26 @@ const requestError = shallowRef('')
  * Account awaiting confirmation after the dedicated home page check.
  */
 const detected = shallowRef<Awaited<ReturnType<typeof identifyViewer>>>()
+
+/**
+ * Count each attachment once across output formats for both filtering and export.
+ */
+const savedCounts = computed(() => {
+  const saved = new Map<string, Set<number>>()
+
+  for (const link of links.value) {
+    if (link.state !== DOWNLOAD_STATES.complete) {
+      continue
+    }
+
+    const indices = saved.get(link.postId) ?? new Set<number>()
+
+    indices.add(link.index)
+    saved.set(link.postId, indices)
+  }
+
+  return new Map([...saved].map(([id, set]) => [id, set.size]))
+})
 
 /**
  * Hide the interrupted fallback while a live scan owns the page.
@@ -494,6 +537,16 @@ function filterBy(state: string, group?: string) {
 }
 
 /**
+ * Replace both local calendar bounds without changing other filters.
+ * @param from - Inclusive start date or an empty string.
+ * @param to - Inclusive end date or an empty string.
+ */
+function setDateRange(from: string, to: string) {
+  filters.from = from
+  filters.to = to
+}
+
+/**
  * Restore the unfiltered collection in first-seen order.
  */
 function reset() {
@@ -519,11 +572,14 @@ function select(items: StoredBookmark[], checked: boolean) {
 }
 
 /**
- * Resolve explicit IDs before opening a batch operation.
+ * Freeze the account and target rows before opening a batch operation.
+ * @param action - Operation requested by the current dialog.
+ * @param range - All rows, the current query, or the explicit selection.
+ * @param single - Single row opened from its detail drawer.
  */
 async function prepare(
   action: 'save' | 'join' | 'leave' | 'remove',
-  range: 'all' | 'filtered' | 'selected' = 'selected',
+  range: BookmarkScope = BOOKMARK_SCOPES.selected,
   single?: StoredBookmark,
 ) {
   const account = owner.value
@@ -534,21 +590,37 @@ async function prepare(
 
   const chosen = single
     ? [single.id]
-    : range === 'all'
-      ? undefined
-      : range === 'filtered'
-        ? [...ids.value]
-        : ids.value.filter(id => selected.value.has(id))
+    : range === BOOKMARK_SCOPES.selected
+      ? ids.value.filter(id => selected.value.has(id))
+      : undefined
 
   if (
     !single
-    && range === 'selected'
+    && range === BOOKMARK_SCOPES.selected
     && chosen?.length !== selected.value.size
   ) {
     throw new Error('changed')
   }
 
-  target.value = await readRows(account, chosen)
+  const rows =
+    range === BOOKMARK_SCOPES.filtered
+      ? await readFilteredRows(
+          account,
+          structuredClone(toRaw(filters)),
+          search.value,
+          savedCounts.value,
+        )
+      : await readRows(account, chosen)
+
+  if (
+    owner.value?.viewerId !== account.viewerId
+    || owner.value.revision !== account.revision
+    || (range === BOOKMARK_SCOPES.filtered && !rows.length)
+  ) {
+    throw new Error('changed')
+  }
+
+  target.value = rows
   preview.value = account
   scope.value = range
   groupIds.value = []
@@ -862,13 +934,15 @@ function openAction(
   action: (typeof DETAIL_ACTIONS)[number],
   row?: StoredBookmark,
 ) {
-  return perform(() => prepare(action, 'selected', row))
+  return perform(() => prepare(action, BOOKMARK_SCOPES.selected, row))
 }
 
 /**
  * Preview the entire account or the current search results.
  */
-function openSave(range: 'all' | 'filtered') {
+function openSave(
+  range: Exclude<BookmarkScope, typeof BOOKMARK_SCOPES.selected>,
+) {
   return perform(() => prepare('save', range))
 }
 
@@ -919,6 +993,8 @@ watch([search, filters], () => {
 watch(
   [owner, filters, links],
   async ([account], _, cleanup) => {
+    isQueryReady.value = false
+
     if (!account) {
       return
     }
@@ -928,23 +1004,10 @@ watch(
     cleanup(() => controller.abort())
 
     try {
-      const saved = new Map<string, Set<number>>()
-
-      for (const link of links.value) {
-        if (link.state !== 'complete') {
-          continue
-        }
-
-        const indices = saved.get(link.postId) ?? new Set<number>()
-
-        indices.add(link.index)
-        saved.set(link.postId, indices)
-      }
-
       const result = await queryLibrary(
         account,
         structuredClone(toRaw(filters)),
-        new Map([...saved].map(([id, set]) => [id, set.size])),
+        savedCounts.value,
         controller.signal,
       )
 
@@ -954,6 +1017,7 @@ watch(
 
       ids.value = result.ids
       counts.value = result.counts
+      isQueryReady.value = true
 
       // Remote edits and download progress can remove matches without a filter change.
       if (selected.value.size) {
@@ -1032,9 +1096,7 @@ onMounted(() => {
   timer = setInterval(() => {
     if (
       owner.value
-      && links.value.some(l =>
-        ['queued', 'in_progress', 'paused'].includes(l.state),
-      )
+      && links.value.some(l => ACTIVE_DOWNLOAD_STATES.includes(l.state))
     ) {
       updateLinks(owner.value.viewerId)
     }
@@ -1241,17 +1303,16 @@ onUnmounted(() => {
           <div
             class="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto_9rem]"
           >
-            <div class="relative col-span-2 min-w-0 sm:col-span-1">
-              <Search
-                class="absolute top-2.5 left-3 size-4 text-muted-foreground"
-              /><Input
+            <InputGroup class="col-span-2 min-w-0 sm:col-span-1">
+              <InputGroupAddon><Search /></InputGroupAddon
+              ><InputGroupInput
                 v-model="search"
                 :placeholder="i18n.t('bookmarks.search')"
                 :aria-label="i18n.t('bookmarks.search')"
                 type="search"
-                class="pl-9 text-ellipsis"
+                class="text-ellipsis"
               />
-            </div>
+            </InputGroup>
             <Button
               @click="mode = 'filter'"
               variant="outline"
@@ -1388,23 +1449,23 @@ onUnmounted(() => {
               </span>
             </Button>
           </article>
-          <nav
+          <Pagination
+            @update:page="page = $event - 1"
             v-if="ids.length > 50"
-            class="flex items-center justify-center gap-3 py-5"
+            :page="page + 1"
+            :items-per-page="50"
+            :total="ids.length"
+            :aria-label="i18n.t('bookmarks.title')"
+            class="items-center gap-3 py-5"
           >
-            <Button
-              @click="page--"
-              :disabled="!page"
-              variant="outline"
-              >{{ i18n.t('archive.previous') }}</Button>{{ page + 1 }} /
-            {{ Math.ceil(ids.length / 50)
-            }}<Button
-              @click="page++"
-              :disabled="(page + 1) * 50 >= ids.length"
-              variant="outline"
-              >{{ i18n.t('archive.next') }}</Button
-            >
-          </nav>
+            <PaginationPrevious class="border border-input">{{
+              i18n.t('archive.previous')
+            }}</PaginationPrevious>
+            {{ page + 1 }} / {{ Math.ceil(ids.length / 50) }}
+            <PaginationNext class="border border-input">{{
+              i18n.t('archive.next')
+            }}</PaginationNext>
+          </Pagination>
           <div
             v-if="selected.size"
             class="sticky bottom-3 mt-4 flex flex-wrap items-center gap-2 rounded-xl border bg-background p-3 shadow-lg"
@@ -1640,19 +1701,12 @@ onUnmounted(() => {
                 published: i18n.t('bookmarks.published'),
               }"
             />
-            <div class="flex flex-wrap gap-2">
-              <Input
-                v-model="filters.from"
-                :aria-label="i18n.t('archive.from')"
-                type="date"
-                class="min-w-36 flex-1"
-              /><Input
-                v-model="filters.to"
-                :aria-label="i18n.t('archive.to')"
-                type="date"
-                class="min-w-36 flex-1"
-              />
-            </div>
+            <DateRangePicker
+              @select="setDateRange"
+              :from="filters.from"
+              :to="filters.to"
+              allow-partial
+            />
             <Label class="flex items-center gap-2"
               ><Checkbox v-model="filters.allGroups" />{{
                 i18n.t('bookmarks.matchAll')
@@ -1693,14 +1747,14 @@ onUnmounted(() => {
           </template>
           <template v-else-if="mode === 'backup'">
             <Button
-              @click="openSave('all')"
+              @click="openSave(BOOKMARK_SCOPES.all)"
               v-if="owner"
               :disabled="busy"
               >{{ i18n.t('bookmarks.all') }} · {{ owner.count }}</Button
             >
             <Button
-              @click="openSave('filtered')"
-              v-if="ids.length"
+              @click="openSave(BOOKMARK_SCOPES.filtered)"
+              v-if="isQueryReady && filters.query === search && ids.length"
               :disabled="busy"
               variant="outline"
               >{{ i18n.t('bookmarks.filtered') }} · {{ ids.length }}</Button
@@ -1721,7 +1775,7 @@ onUnmounted(() => {
               @{{ backup.viewer.handle }} · {{ backup.viewer.viewerId }} ·
               {{ format(backup.at) }} ·
               {{
-                backup.scope === 'selected'
+                backup.scope === BOOKMARK_SCOPES.selected
                   ? i18n.t('bookmarks.selected', [backup.count])
                   : i18n.t(`bookmarks.${backup.scope}`)
               }}

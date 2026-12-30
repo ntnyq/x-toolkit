@@ -1,5 +1,6 @@
 import { i18n } from '#i18n'
 import { activeLocale } from '~/utils/language'
+import { RELATIONSHIP_DIRECTIONS } from '../constants/directory'
 import { BADGES, CARDS, PROFILES, ROOTS, ROWS } from '../constants/renderer'
 import type { Relationship } from './model'
 
@@ -14,11 +15,13 @@ export function getBadge(user: Relationship) {
   }
 
   if (user.following) {
-    return user.followedBy ? 'mutual' : 'outgoing'
+    return user.followedBy
+      ? RELATIONSHIP_DIRECTIONS.mutual
+      : RELATIONSHIP_DIRECTIONS.outgoing
   }
 
   if (user.followedBy) {
-    return 'incoming'
+    return RELATIONSHIP_DIRECTIONS.incoming
   }
 }
 

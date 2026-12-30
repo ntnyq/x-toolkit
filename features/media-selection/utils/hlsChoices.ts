@@ -1,6 +1,7 @@
 import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { MEDIA_KINDS } from '~/constants/media'
 import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import { HlsChoicesSchema } from '~/schemas/replay/queue'
 import type { HlsVideoIdentity } from '~/schemas/replay/video'
@@ -27,7 +28,7 @@ export function getHlsKey({ postId, mediaIndex, mediaId }: HlsVideoIdentity) {
 export function listHlsSources(posts: MediaPost[]) {
   return posts.flatMap(post =>
     post.media.flatMap((media, index) =>
-      media.kind === 'video'
+      media.kind === MEDIA_KINDS.video
       && media.hasHls
       && isUndefined(media.unavailableReason)
         ? [{ postId: post.id, mediaIndex: index + 1, mediaId: media.id }]

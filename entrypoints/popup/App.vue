@@ -4,6 +4,7 @@ import { browser } from '#imports'
 import IconButton from '~/components/shared/IconButton.vue'
 import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
+import { useSponsorLinks } from '~/composables/useSponsorLinks'
 import { useTheme } from '~/composables/useTheme'
 import { ArchiveButton } from '~/features/archive'
 import { BookmarkButton } from '~/features/bookmarks'
@@ -13,6 +14,11 @@ import { NoteButton } from '~/features/notes'
 import { VisibilityButton } from '~/features/visibility'
 import SupportLink from './SupportLink.vue'
 import { useCurrentTabMedia } from './useCurrentTabMedia'
+
+/**
+ * Visibility of support links outside the About card.
+ */
+const { showSponsorLinks } = useSponsorLinks()
 
 const {
   profile,
@@ -58,7 +64,10 @@ provideOverlayTarget(overlayRef)
       :request-error
       :can-reload-tab="isDisconnected"
     >
-      <template #actions>
+      <template
+        v-if="showSponsorLinks"
+        #actions
+      >
         <SupportLink />
       </template>
     </DownloadWorkspace>

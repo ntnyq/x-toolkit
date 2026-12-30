@@ -1,2 +1,2 @@
 export { default as PopoverContent } from './PopoverContent.vue'
-export { PopoverRoot as Popover, PopoverTrigger } from 'reka-ui'
+export { PopoverRoot as Popover, PopoverAnchor, PopoverTrigger } from 'reka-ui'

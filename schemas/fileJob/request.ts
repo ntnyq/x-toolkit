@@ -1,5 +1,6 @@
 import { unique } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { DirectorySchema } from '~/schemas/archive/model'
 import { DownloadRequestsSchema } from '~/schemas/download/request'
 import { TaskUpdateSchema } from '~/schemas/download/task'
@@ -30,7 +31,7 @@ export const FileJobSchema = v.pipe(
     requests: v.pipe(
       DownloadRequestsSchema,
       v.check(requests =>
-        requests.every(request => request.kind === 'animated_gif'),
+        requests.every(request => request.kind === MEDIA_KINDS.animatedGif),
       ),
     ),
     queueIds: v.array(v.pipe(SafeIntegerSchema, v.maxValue(-1))),

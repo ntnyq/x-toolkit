@@ -1,8 +1,12 @@
 import { createDeferred } from '@ntnyq/utils'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { effectScope } from 'vue'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
+import { FILE_JOB_STATES } from '~/features/file-jobs/constants'
+import { FILE_JOB_ACTIONS } from '~/schemas/fileJob/actions'
 import { useFileJobRunner } from '../../features/file-jobs/composables/useFileJobRunner'
 import { createClick } from '../helpers/events'
+import type { FileJobAction } from '~/schemas/fileJob/actions'
 
 const { read, save, contains, request } = vi.hoisted(() => ({
   read: vi.fn(),
@@ -11,7 +15,7 @@ const { read, save, contains, request } = vi.hoisted(() => ({
   request: vi.fn(),
 }))
 
-let action: (id: number, action: 'start' | 'cancel' | 'retry') => boolean
+let action: (id: number, action: FileJobAction) => boolean
 const ready = vi.fn()
 const report = vi.fn()
 
@@ -75,7 +79,10 @@ beforeEach(() => {
   })
   contains.mockResolvedValue(true)
   request.mockResolvedValue(true)
-  save.mockResolvedValue({ status: 'complete', filename: 'sample.gif' })
+  save.mockResolvedValue({
+    status: FILE_JOB_STATES.complete,
+    filename: 'sample.gif',
+  })
 })
 test.each(['pagehide', 'dispose'])(
   'ignores late permission checks after %s',
@@ -140,8 +147,8 @@ test('GIFs register once after a trusted permission gesture and wait for the man
         signal.addEventListener('abort', () => reject(signal.reason)),
       ),
   )
-  expect(action(-1, 'start')).toBe(true)
-  expect(action(-2, 'start')).toBe(false)
+  expect(action(-1, FILE_JOB_ACTIONS.start)).toBe(true)
+  expect(action(-2, FILE_JOB_ACTIONS.start)).toBe(false)
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({ mediaIndex: 1 }),
     expect.objectContaining({
@@ -154,16 +161,18 @@ test('GIFs register once after a trusted permission gesture and wait for the man
   )
   job.cancelJob()
   await vi.waitFor(() =>
-    expect(report).toHaveBeenCalledWith(pageId, -1, { state: 'cancelled' }),
+    expect(report).toHaveBeenCalledWith(pageId, -1, {
+      state: DOWNLOAD_STATES.cancelled,
+    }),
   )
   await job.retry(0, click)
   expect(ready).toHaveBeenLastCalledWith(pageId, -1, true)
-  expect(action(-1, 'start')).toBe(true)
+  expect(action(-1, FILE_JOB_ACTIONS.start)).toBe(true)
   await vi.waitFor(() =>
-    expect(job.items.value[0]?.state.status).toBe('complete'),
+    expect(job.items.value[0]?.state.status).toBe(FILE_JOB_STATES.complete),
   )
-  expect(action(-2, 'cancel')).toBe(true)
-  expect(action(-2, 'start')).toBe(false)
+  expect(action(-2, FILE_JOB_ACTIONS.cancel)).toBe(true)
+  expect(action(-2, FILE_JOB_ACTIONS.start)).toBe(false)
   expect(save).toHaveBeenCalledTimes(2)
 })
 
@@ -180,51 +189,53 @@ test('permission denial leaves conversion pending and disposal ignores later sta
   expect(job.pageError.value).toBe('gif.permissionDenied')
   expect(ready).not.toHaveBeenCalled()
   scope.stop()
-  expect(action(-1, 'start')).toBe(false)
+  expect(action(-1, FILE_JOB_ACTIONS.start)).toBe(false)
 })
 
-test('collects a completed GIF only on a trusted action and keeps bytes out of queue updates', async ({
+test('a remote cancellation reserves the next GIF until the old save settles', async ({
   onTestFinished,
 }) => {
   const scope = effectScope()
-  const store = vi.fn().mockResolvedValue({ status: 'added' })
 
-  onTestFinished(() => {
-    scope.stop()
-    vi.doUnmock('../../features/memes/utils/images')
-  })
-  vi.doMock('../../features/memes/utils/images', () => ({
-    storeImage: store,
-  }))
-  const gif = new Blob(['encoded'], { type: 'image/gif' })
+  onTestFinished(() => scope.stop())
+  const saving = createDeferred<void>()
 
-  save.mockResolvedValueOnce({
-    status: 'complete',
-    filename: 'sample.gif',
-    bytes: gif.size,
-    gif,
-  })
-  const job = scope.run(() => useFileJobRunner())
+  save.mockReturnValueOnce(saving.promise)
+  const job = scope.run(() => useFileJobRunner())!
 
-  expect.assert(job)
   await mount()
-  expect(action(-1, 'start')).toBe(true)
+  expect(action(-1, FILE_JOB_ACTIONS.start)).toBe(true)
+  expect(action(-1, FILE_JOB_ACTIONS.cancel)).toBe(true)
+  expect(action(-2, FILE_JOB_ACTIONS.start)).toBe(true)
+  expect(save).toHaveBeenCalledOnce()
+  saving.resolve()
   await vi.waitFor(() =>
-    expect(job.items.value[0]?.state.status).toBe('complete'),
+    expect(job.items.value[1]?.state.status).toBe(FILE_JOB_STATES.complete),
   )
-  expect(report.mock.calls.at(-1)?.[2]).not.toHaveProperty('gif')
-  await job.collectGif(0, createClick(false))
-  expect(store).not.toHaveBeenCalled()
-  await Promise.all([job.collectGif(0, click), job.collectGif(0, click)])
-  expect(store).toHaveBeenCalledOnce()
-  const [file, postId] = store.mock.calls[0]!
+  expect(save).toHaveBeenCalledTimes(2)
+  expect(report).toHaveBeenCalledOnce()
+  expect(job.items.value[0]?.state.status).toBe(FILE_JOB_STATES.cancelled)
+})
 
-  expect(postId).toBe('123')
-  expect(file.name).toBe('X-123-1.gif')
-  expect(await file.text()).toBe('encoded')
-  expect(job.items.value[0]?.state).toMatchObject({
-    status: 'complete',
-    collection: 'added',
-    gif: undefined,
-  })
+test('a late cancellation cannot settle a retry of the same GIF', async ({
+  onTestFinished,
+}) => {
+  const scope = effectScope()
+
+  onTestFinished(() => scope.stop())
+  const saving = createDeferred<void>()
+
+  save.mockReturnValueOnce(saving.promise)
+  const job = scope.run(() => useFileJobRunner())!
+
+  await mount()
+  expect(action(-1, FILE_JOB_ACTIONS.start)).toBe(true)
+  expect(action(-1, FILE_JOB_ACTIONS.cancel)).toBe(true)
+  expect(action(-1, FILE_JOB_ACTIONS.retry)).toBe(true)
+  expect(action(-1, FILE_JOB_ACTIONS.start)).toBe(true)
+  saving.reject(new Error('cancelled'))
+  await vi.waitFor(() =>
+    expect(job.items.value[0]?.state.status).toBe(FILE_JOB_STATES.complete),
+  )
+  expect(report).toHaveBeenCalledOnce()
 })

@@ -1,8 +1,65 @@
 import { openDB } from 'idb'
 import { openHistory } from '~/features/browsing-history/utils/database'
+import {
+  ACTIVITY_ACTIONS,
+  MAINTENANCE_ACTIONS,
+} from '~/schemas/browsing-history/activity'
 import { canResume } from './model'
 import type { DBSchema, IDBPDatabase } from 'idb'
+import type { MaintenanceAction } from '~/schemas/browsing-history/activity'
 import type { Activity } from './model'
+
+/**
+ * Tab operations and local maintenance commands handled by the same stores.
+ */
+type ActivityAction = Activity['action'] | MaintenanceAction
+
+/**
+ * Operations on saved reader positions.
+ */
+const POSITION_ACTIONS: ReadonlySet<ActivityAction> = new Set([
+  ACTIVITY_ACTIONS.bookmark,
+  ACTIVITY_ACTIONS.position,
+  MAINTENANCE_ACTIONS.clearPositions,
+  MAINTENANCE_ACTIONS.countPositions,
+])
+
+/**
+ * Operations on saved playback times.
+ */
+const PLAYBACK_ACTIONS: ReadonlySet<ActivityAction> = new Set([
+  ACTIVITY_ACTIONS.save,
+  ACTIVITY_ACTIONS.resume,
+  MAINTENANCE_ACTIONS.countProgress,
+  MAINTENANCE_ACTIONS.clearProgress,
+])
+
+/**
+ * Operations that delete every account record in the selected store.
+ */
+const CLEAR_ACTIONS: ReadonlySet<ActivityAction> = new Set([
+  ACTIVITY_ACTIONS.clearRead,
+  MAINTENANCE_ACTIONS.clearProgress,
+  MAINTENANCE_ACTIONS.clearPositions,
+])
+
+/**
+ * Writes that can increase the number of retained records.
+ */
+const WRITE_ACTIONS: ReadonlySet<ActivityAction> = new Set([
+  ACTIVITY_ACTIONS.mark,
+  ACTIVITY_ACTIONS.save,
+  ACTIVITY_ACTIONS.bookmark,
+])
+
+/**
+ * Settings requests for the number of retained entries.
+ */
+const COUNT_ACTIONS: ReadonlySet<ActivityAction> = new Set([
+  MAINTENANCE_ACTIONS.countRead,
+  MAINTENANCE_ACTIONS.countProgress,
+  MAINTENANCE_ACTIONS.countPositions,
+])
 
 /**
  * Independent stores share a chronological index within each account.
@@ -39,7 +96,9 @@ interface ActivityDatabase extends DBSchema {
    */
   progress: {
     key: [string, string]
-    value: Extract<Activity, { action: 'save' }> & { viewerId: string }
+    value: Extract<Activity, { action: typeof ACTIVITY_ACTIONS.save }> & {
+      viewerId: string
+    }
     indexes: { recent: [string, number] }
   }
 }
@@ -145,32 +204,18 @@ export async function updateActivity(
   operation:
     | Activity
     | {
-        action:
-          | 'countRead'
-          | 'countProgress'
-          | 'clearProgress'
-          | 'clearPositions'
-          | 'countPositions'
+        action: MaintenanceAction
       },
   days = 30,
 ) {
   const db = await openActivity()
 
-  if (operation.action === 'clearRead') {
+  if (operation.action === ACTIVITY_ACTIONS.clearRead) {
     await db.put('initialized', true, viewerId)
   }
 
-  const positions = [
-    'bookmark',
-    'position',
-    'clearPositions',
-    'countPositions',
-  ].includes(operation.action)
-  const progress =
-    positions
-    || ['save', 'resume', 'countProgress', 'clearProgress'].includes(
-      operation.action,
-    )
+  const positions = POSITION_ACTIONS.has(operation.action)
+  const progress = positions || PLAYBACK_ACTIONS.has(operation.action)
   const tx = db.transaction(
     positions ? 'positions' : progress ? 'progress' : 'read',
     'readwrite',
@@ -180,9 +225,7 @@ export async function updateActivity(
   const range = IDBKeyRange.bound([viewerId], [viewerId, Infinity])
   const now = Date.now()
   const cutoff = now - (progress ? 90 : days) * 86400000
-  const shouldClear = ['clearRead', 'clearProgress', 'clearPositions'].includes(
-    operation.action,
-  )
+  const shouldClear = CLEAR_ACTIONS.has(operation.action)
 
   if (shouldClear) {
     // Primary keys use decimal strings. Delete the account in one request
@@ -203,7 +246,7 @@ export async function updateActivity(
     | { branch: string; ratio: number }
     | null = true
 
-  if (operation.action === 'bookmark') {
+  if (operation.action === ACTIVITY_ACTIONS.bookmark) {
     await tx.objectStore('positions').put({
       viewerId,
       id: operation.id,
@@ -211,29 +254,35 @@ export async function updateActivity(
       branch: operation.branch,
       ratio: operation.ratio,
     })
-  } else if (operation.action === 'position') {
+  } else if (operation.action === ACTIVITY_ACTIONS.position) {
     const row = await tx.objectStore('positions').get([viewerId, operation.id])
 
     result = row ? { branch: row.branch, ratio: row.ratio } : null
-  } else if (operation.action === 'lookup') {
+  } else if (operation.action === ACTIVITY_ACTIONS.lookup) {
     const keys = await Promise.all(
       operation.ids.map(id => store.getKey([viewerId, id])),
     )
 
     result = keys.flatMap(key => (key ? [key[1]] : []))
-  } else if (operation.action === 'mark' || operation.action === 'unmark') {
+  } else if (
+    operation.action === ACTIVITY_ACTIONS.mark
+    || operation.action === ACTIVITY_ACTIONS.unmark
+  ) {
     await Promise.all(
       operation.ids.map(id =>
-        operation.action === 'mark'
+        operation.action === ACTIVITY_ACTIONS.mark
           ? tx.objectStore('read').put({ viewerId, id, at: now })
           : store.delete([viewerId, id]),
       ),
     )
-  } else if (operation.action === 'resume' || operation.action === 'save') {
+  } else if (
+    operation.action === ACTIVITY_ACTIONS.resume
+    || operation.action === ACTIVITY_ACTIONS.save
+  ) {
     const key: [string, string] = [viewerId, operation.id]
     const old = await store.get(key)
 
-    if (operation.action === 'resume') {
+    if (operation.action === ACTIVITY_ACTIONS.resume) {
       result = old && 'time' in old ? old.time : null
     } else if (!old || old.at <= operation.at) {
       if (canResume(operation.time, operation.duration)) {
@@ -244,7 +293,7 @@ export async function updateActivity(
     }
   }
 
-  if (['mark', 'save', 'bookmark'].includes(operation.action)) {
+  if (WRITE_ACTIONS.has(operation.action)) {
     const excess = (await recent.count(range)) - (progress ? 2000 : 50000)
 
     if (excess > 0) {
@@ -254,9 +303,7 @@ export async function updateActivity(
     }
   }
 
-  if (
-    ['countRead', 'countProgress', 'countPositions'].includes(operation.action)
-  ) {
+  if (COUNT_ACTIONS.has(operation.action)) {
     result = await recent.count(range)
   }
 

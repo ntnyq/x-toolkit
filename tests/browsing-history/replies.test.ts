@@ -4,7 +4,10 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { effectScope, nextTick, shallowRef } from 'vue'
 import { canRecord } from '~/entrypoints/content/browsingHistory'
 import { observeReplies } from '~/entrypoints/content/replies'
-import { DEFAULT_KEYWORD_FILTER } from '~/features/browsing/constants'
+import {
+  DEFAULT_KEYWORD_FILTER,
+  KEYWORD_MODES,
+} from '~/features/browsing/constants'
 import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
 import {
   createKeywordMatcher,
@@ -26,7 +29,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const rule: KeywordRule = {
   keyword: 'free',
-  mode: 'contains',
+  mode: KEYWORD_MODES.contains,
   target: 'text',
   caseSensitive: false,
   enabled: true,
@@ -36,20 +39,27 @@ test('normalizes literal rules, preserves case and whitespace options and segmen
   const match = createKeywordMatcher({
     ...DEFAULT_KEYWORD_FILTER,
     rules: [
-      { ...rule, mode: 'word' },
-      { ...rule, keyword: '加入 群聊', target: 'name', mode: 'exact' },
+      { ...rule, mode: KEYWORD_MODES.word },
+      {
+        ...rule,
+        keyword: '加入 群聊',
+        target: 'name',
+        mode: KEYWORD_MODES.exact,
+      },
       { ...rule, keyword: 'Sales', target: 'bio', caseSensitive: true },
       { ...rule, enabled: false, target: 'handle' },
     ],
   })
 
-  expect(match({ text: 'ＦＲ\u{200B}ee!' })).toMatchObject({ mode: 'word' })
+  expect(match({ text: 'ＦＲ\u{200B}ee!' })).toMatchObject({
+    mode: KEYWORD_MODES.word,
+  })
   expect(
     match({ text: 'freedom', bio: 'sales', handle: 'free' }),
   ).toBeUndefined()
   const phrase = createKeywordMatcher({
     ...DEFAULT_KEYWORD_FILTER,
-    rules: [{ ...rule, keyword: 'free trial', mode: 'word' }],
+    rules: [{ ...rule, keyword: 'free trial', mode: KEYWORD_MODES.word }],
   })
 
   expect(phrase({ text: 'free trials' })).toBeUndefined()

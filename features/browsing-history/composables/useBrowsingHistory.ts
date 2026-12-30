@@ -2,7 +2,12 @@ import { useDebounceFn, useDocumentVisibility } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
+import {
+  HISTORY_CHANGES,
+  HISTORY_RESULTS,
+} from '~/schemas/browsing-history/changes'
 import { PageSchema } from '~/schemas/browsing-history/messages'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { LinkedTaskSchema } from '~/schemas/browsing-history/model'
@@ -229,17 +234,20 @@ export function useBrowsingHistory() {
           source: locate ? visit.source : undefined,
           postId: visit.postId,
         },
-        v.picklist(['opened', 'absent', 'cancel', 'pending', 'disconnected']),
+        v.picklist(Object.values(HISTORY_RESULTS)),
       )
 
-      if (visit.viewerId !== viewerId.value || reply === 'opened') {
+      if (
+        visit.viewerId !== viewerId.value
+        || reply === HISTORY_RESULTS.opened
+      ) {
         return
       }
 
       actionError.value = t(
-        reply === 'cancel'
+        reply === HISTORY_RESULTS.cancel
           ? 'browsingHistory.unknown'
-          : reply === 'disconnected'
+          : reply === HISTORY_RESULTS.disconnected
             ? 'page.disconnected'
             : `browsingHistory.${reply}`,
       )
@@ -364,7 +372,9 @@ export function useBrowsingHistory() {
   watch(
     () =>
       visibility.value === 'visible'
-      && page.value?.tasks.some(task => task.state === 'in_progress'),
+      && page.value?.tasks.some(
+        task => task.state === DOWNLOAD_STATES.inProgress,
+      ),
     (active, _, onCleanup) => {
       if (active) {
         // Byte counters are transient. Poll only while a linked download is running.
@@ -395,11 +405,11 @@ export function useBrowsingHistory() {
       return
     }
 
-    if (message.change === 'links') {
+    if (message.change === HISTORY_CHANGES.links) {
       scheduleRefresh()
-    } else if (message.change === 'error') {
+    } else if (message.change === HISTORY_CHANGES.error) {
       requestError.value = t('archive.storage')
-    } else if (message.change === 'visit') {
+    } else if (message.change === HISTORY_CHANGES.visit) {
       if (window.scrollY > 20 || hasActiveFilters.value) {
         hasNewVisits.value = true
       } else {

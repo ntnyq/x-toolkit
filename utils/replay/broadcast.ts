@@ -1,5 +1,6 @@
 import { isNumber, isString } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { REPLAY_RESOURCES } from '~/constants/replay'
 import { BroadcastPostSchema } from '~/schemas/media/post'
 import { BroadcastReplaySchema } from '~/schemas/replay/broadcast'
 import { MAX_CACHED_POSTS } from '../../constants/video'
@@ -175,8 +176,10 @@ export function createBroadcastCapture(
       }
 
       const playlist =
-        normalizeReplayUrl(source['noRedirectPlaybackUrl'], 'playlist')
-        ?? normalizeReplayUrl(source['location'], 'playlist')
+        normalizeReplayUrl(
+          source['noRedirectPlaybackUrl'],
+          REPLAY_RESOURCES.playlist,
+        ) ?? normalizeReplayUrl(source['location'], REPLAY_RESOURCES.playlist)
 
       if (playlist) {
         upsertCacheEntry(playlistByMediaKey, mediaKey, playlist)

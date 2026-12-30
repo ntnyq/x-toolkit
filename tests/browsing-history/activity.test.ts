@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { afterEach, expect, test, vi } from 'vitest'
+import { READING_DISPLAYS, TIMELINE_SCOPE } from '~/features/browsing/constants'
 import {
   ActivitySchema,
   canResume,
@@ -9,6 +10,10 @@ import {
   readActivityAccounts,
   updateActivity,
 } from '~/features/browsing/utils/repository'
+import {
+  ACTIVITY_ACTIONS,
+  MAINTENANCE_ACTIONS,
+} from '~/schemas/browsing-history/activity'
 import 'fake-indexeddb/auto'
 
 afterEach(() => vi.useRealTimers())
@@ -37,7 +42,7 @@ test('defaults to opt-in reading on home and lists with an uninterrupted 1.5s dw
     replies: false,
     filter: { rules: [], spaces: true, keepAuthor: true, allow: [] },
     duplicates: false,
-    scope: 'timeline',
+    scope: TIMELINE_SCOPE,
     post: true,
     repost: true,
     text: false,
@@ -45,7 +50,7 @@ test('defaults to opt-in reading on home and lists with an uninterrupted 1.5s dw
     photo: false,
     days: 30,
     dwell: 1.5,
-    display: 'badge',
+    display: READING_DISPLAYS.badge,
     home: true,
     lists: true,
     profile: false,
@@ -61,7 +66,7 @@ test('rejects unbounded batches and non-finite progress', () => {
     v.is(ActivitySchema, {
       ...request,
       operation: {
-        action: 'mark',
+        action: ACTIVITY_ACTIONS.mark,
         ids: Array.from({ length: 501 }, () => '12'),
       },
     }),
@@ -70,7 +75,7 @@ test('rejects unbounded batches and non-finite progress', () => {
     v.is(ActivitySchema, {
       ...request,
       operation: {
-        action: 'save',
+        action: ACTIVITY_ACTIONS.save,
         postId: '1',
         id: '2',
         time: 8,
@@ -91,14 +96,14 @@ test('progress excludes short clips, the opening seconds and completed videos', 
 test('serializes progress updates across tabs, keeps viewers isolated and clears completion', async () => {
   const at = Date.now()
   const save = {
-    action: 'save',
+    action: ACTIVITY_ACTIONS.save,
     postId: '1',
     id: '2',
     time: 40,
     duration: 100,
     at,
   } as const
-  const resume = { action: 'resume', id: '2' } as const
+  const resume = { action: ACTIVITY_ACTIONS.resume, id: '2' } as const
 
   await updateActivity('11', save)
   await updateActivity('11', { ...save, time: 12, at: at - 10 })
@@ -110,12 +115,12 @@ test('serializes progress updates across tabs, keeps viewers isolated and clears
 test('read removal, expiration and full cleanup preserve unrelated accounts and progress', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const ids = ['123', '456']
-  const query = { action: 'lookup', ids } as const
+  const query = { action: ACTIVITY_ACTIONS.lookup, ids } as const
 
-  await updateActivity('21', { action: 'mark', ids })
-  await updateActivity('22', { action: 'mark', ids })
+  await updateActivity('21', { action: ACTIVITY_ACTIONS.mark, ids })
+  await updateActivity('22', { action: ACTIVITY_ACTIONS.mark, ids })
   await updateActivity('21', {
-    action: 'save',
+    action: ACTIVITY_ACTIONS.save,
     postId: '123',
     id: '123-1',
     time: 9,
@@ -123,29 +128,37 @@ test('read removal, expiration and full cleanup preserve unrelated accounts and 
     at: Date.now(),
   })
   expect(await readActivityAccounts('read')).toEqual(['21', '22'])
-  await updateActivity('21', { action: 'unmark', ids: ['123'] })
+  await updateActivity('21', { action: ACTIVITY_ACTIONS.unmark, ids: ['123'] })
   expect(await updateActivity('21', query)).toEqual(['456'])
-  await updateActivity('21', { action: 'clearRead' })
+  await updateActivity('21', { action: ACTIVITY_ACTIONS.clearRead })
   expect(await updateActivity('21', query)).toEqual([])
   expect(await updateActivity('22', query)).toEqual(ids)
   vi.setSystemTime(Date.now() + 31 * 86400000)
   expect(await updateActivity('22', query)).toEqual([])
-  expect(await updateActivity('21', { action: 'resume', id: '123-1' })).toBe(9)
+  expect(
+    await updateActivity('21', {
+      action: ACTIVITY_ACTIONS.resume,
+      id: '123-1',
+    }),
+  ).toBe(9)
   vi.setSystemTime(Date.now() + 60 * 86400000)
   expect(
-    await updateActivity('21', { action: 'resume', id: '123-1' }),
+    await updateActivity('21', {
+      action: ACTIVITY_ACTIONS.resume,
+      id: '123-1',
+    }),
   ).toBeNull()
 })
 
 test('validates reader bookmarks, isolates accounts and expires only after 90 days', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   const save = {
-    action: 'bookmark',
+    action: ACTIVITY_ACTIONS.bookmark,
     id: '123',
     branch: '456',
     ratio: 0.38,
   } as const
-  const read = { action: 'position', id: '123' } as const
+  const read = { action: ACTIVITY_ACTIONS.position, id: '123' } as const
 
   expect(
     v.is(ActivitySchema, {
@@ -156,7 +169,7 @@ test('validates reader bookmarks, isolates accounts and expires only after 90 da
   ).toBe(false)
   await updateActivity('51', save)
   await updateActivity('52', save)
-  await updateActivity('51', { action: 'clearPositions' })
+  await updateActivity('51', { action: MAINTENANCE_ACTIONS.clearPositions })
   expect(await updateActivity('51', read)).toBeNull()
   vi.setSystemTime(Date.now() + 89 * 86400000)
   expect(await updateActivity('52', read)).toEqual({

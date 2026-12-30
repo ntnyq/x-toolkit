@@ -1,5 +1,6 @@
 import { isArray, uniqueBy } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MAX_POST_TEXT_LENGTH } from '~/constants/video'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
@@ -66,7 +67,11 @@ const VideoRequestObjectSchema = v.object({
 export const FileTaskIdentitySchema = v.object({
   ...RequestEntries,
   type: v.literal(FILE_JOB_MESSAGES.fileTask),
-  kind: v.picklist(['photo', 'poster', 'animated_gif']),
+  kind: v.picklist([
+    MEDIA_KINDS.photo,
+    MEDIA_KINDS.poster,
+    MEDIA_KINDS.animatedGif,
+  ]),
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
   url: v.optional(v.never()),
 })
@@ -79,7 +84,7 @@ export const HlsDownloadRequestSchema = v.strictObject({
   ...RequestEntries,
   ...HlsVideoIdentitySchema.entries,
   type: v.literal(DOWNLOAD_MESSAGES.downloadHls),
-  kind: v.literal('video'),
+  kind: v.literal(MEDIA_KINDS.video),
   quality: QualityPreferenceSchema,
   rendition: v.optional(HlsRenditionSchema),
   url: v.optional(v.never()),
@@ -93,7 +98,7 @@ const ImageRequestObjectSchema = v.object({
   type: v.literal(DOWNLOAD_MESSAGES.downloadImage),
   url: ImageUrlSchema,
   mediaId: v.optional(v.pipe(v.unknown(), v.transform(normalizeMediaId))),
-  kind: v.picklist(['photo', 'poster']),
+  kind: v.picklist([MEDIA_KINDS.photo, MEDIA_KINDS.poster]),
 })
 
 /**

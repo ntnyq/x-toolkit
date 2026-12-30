@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import { MEDIA_KINDS } from '~/constants/media'
 import { formatDay } from '../utils/filters'
 import type { VisitFilters } from '~/schemas/browsing-history/model'
 
@@ -103,10 +104,10 @@ const choices = [
     items: [
       ['', t('archive.allFormats')],
       ['text', t('browsingHistory.text')],
-      ['photo', t('archive.photo')],
-      ['video', t('archive.video')],
-      ['animated_gif', t('archive.animated_gif')],
-      ['replay', t('archive.replay')],
+      [MEDIA_KINDS.photo, t('archive.photo')],
+      [MEDIA_KINDS.video, t('archive.video')],
+      [MEDIA_KINDS.animatedGif, t('archive.animated_gif')],
+      [MEDIA_KINDS.replay, t('archive.replay')],
     ],
   },
   {

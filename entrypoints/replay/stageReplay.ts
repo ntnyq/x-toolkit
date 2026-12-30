@@ -1,4 +1,6 @@
 import { isUndefined, noop } from '@ntnyq/utils'
+import { REPLAY_TRACKS } from '~/constants/replay'
+import { DOWNLOAD_PHASES } from '~/features/downloads/constants'
 import {
   ReplayFormatError,
   ReplayLimitError,
@@ -19,6 +21,7 @@ import { validateReplayTransportSegment } from '~/utils/replay/transport'
 import { fetchReplayPlaylist, fetchReplayResource } from './fetchReplay'
 import { ReplayFetchError, ReplaySegmentError } from './replayErrors'
 import type { RemuxInput } from 'media-remux'
+import type { ReplayTrackKind } from '~/constants/replay'
 import type {
   ReplayRendition,
   ReplaySelectionOptions,
@@ -32,7 +35,7 @@ export interface ReplayFetchingProgress {
   /**
    * Discriminator for replay segment download progress.
    */
-  phase: 'fetching'
+  phase: typeof DOWNLOAD_PHASES.fetching
   /**
    * Number of media segments written to temporary storage.
    */
@@ -115,7 +118,7 @@ export async function stageReplay(
 
   const reportFetching = () =>
     onProgress({
-      phase: 'fetching',
+      phase: DOWNLOAD_PHASES.fetching,
       completed,
       total,
       rendition: variant,
@@ -182,7 +185,7 @@ export async function stageReplay(
    */
   async function writeTrack(
     track: ReplayTrack,
-    kind: 'video' | 'audio',
+    kind: ReplayTrackKind,
   ): Promise<RemuxInput> {
     const extension = track.init ? 'mp4' : 'ts'
     const handle = await directory.getFileHandle(`${kind}.${extension}`, {
@@ -195,7 +198,7 @@ export async function stageReplay(
       ? validateReplayMp4Segment
       : validateReplayTransportSegment
     const canUseBackup =
-      kind === 'video'
+      kind === REPLAY_TRACKS.video
       && !isUndefined(track.transportTimeline)
       && backupPlaylists.length > 0
     const renditionSwitches: number[] = []
@@ -311,8 +314,10 @@ export async function stageReplay(
     }
   }
 
-  const video = await writeTrack(videoTrack, 'video')
-  const audio = audioTrack ? await writeTrack(audioTrack, 'audio') : undefined
+  const video = await writeTrack(videoTrack, REPLAY_TRACKS.video)
+  const audio = audioTrack
+    ? await writeTrack(audioTrack, REPLAY_TRACKS.audio)
+    : undefined
 
   return {
     video,

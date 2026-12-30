@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { POST_MEDIA_KINDS } from '~/constants/media'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { readAuthor, readField } from '~/utils/video/entities'
 import { DUPLICATE_RULES } from '../constants'
@@ -19,7 +20,7 @@ export const TimelineIdentitySchema = v.object({
       v.array(
         v.object({
           id: PostIdSchema,
-          type: v.picklist(['photo', 'video', 'animated_gif']),
+          type: v.picklist(POST_MEDIA_KINDS),
         }),
       ),
       v.nonEmpty(),

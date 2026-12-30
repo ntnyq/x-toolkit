@@ -53,19 +53,28 @@ export function updateAiHistory(language?: string) {
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 
 /**
+ * Limit each SSE line to one million UTF-16 code units, regardless of chunking.
+ */
+const MAX_EVENT_LINE_LENGTH = 1_000_000
+
+/**
+ * Publish at most twenty intermediate previews per second.
+ */
+const PROGRESS_INTERVAL_MS = 50
+
+/**
  * Stop reading as soon as the declared or received response exceeds the budget.
  * @param response - Provider response consumed once.
- * @returns UTF-8 text for JSON parsing.
+ * @yields UTF-8 text decoded across chunk boundaries.
  */
-async function readResponseText(response: Response) {
+async function* readResponseChunks(response: Response) {
   if (!response.body) {
-    return ''
+    return
   }
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let bytes = 0
-  let text = ''
 
   try {
     if (Number(response.headers.get('content-length')) > MAX_RESPONSE_BYTES) {
@@ -76,7 +85,9 @@ async function readResponseText(response: Response) {
       const { done, value } = await reader.read()
 
       if (done) {
-        return text + decoder.decode()
+        yield decoder.decode()
+
+        return
       }
 
       bytes += value.byteLength
@@ -85,11 +96,69 @@ async function readResponseText(response: Response) {
         throw new Error('responseTooLarge')
       }
 
-      text += decoder.decode(value, { stream: true })
+      yield decoder.decode(value, { stream: true })
     }
   } finally {
-    await reader.cancel().catch(() => {})
+    // A provider may keep the transport open after its terminal event.
+    reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
+}
+
+/**
+ * Decode provider event lines without rescanning a long partial line on each read.
+ * @param response - SSE response subject to the shared byte limit.
+ * @yields Nonempty lines, including a final line without a newline.
+ */
+async function* readEventLines(response: Response) {
+  let buffer = ''
+
+  for await (const chunk of readResponseChunks(response)) {
+    let start = 0
+
+    // CR and LF each delimit a line. Ignore the empty half of CRLF pairs.
+    for (let i = 0; i < chunk.length; i++) {
+      if (chunk[i] !== '\n' && chunk[i] !== '\r') {
+        continue
+      }
+
+      if (buffer.length + i - start > MAX_EVENT_LINE_LENGTH) {
+        throw new Error('limit')
+      }
+
+      if (buffer || i > start) {
+        yield buffer + chunk.slice(start, i)
+        buffer = ''
+      }
+
+      start = i + 1
+    }
+
+    buffer += chunk.slice(start)
+
+    if (buffer.length > MAX_EVENT_LINE_LENGTH) {
+      throw new Error('limit')
+    }
+  }
+
+  if (buffer) {
+    yield buffer
+  }
+}
+
+/**
+ * Read a non-streaming response under the same byte limit as SSE.
+ * @param response - Provider response consumed once.
+ * @returns Complete JSON or error text.
+ */
+async function readResponseText(response: Response) {
+  let text = ''
+
+  for await (const chunk of readResponseChunks(response)) {
+    text += chunk
+  }
+
+  return text
 }
 
 /**
@@ -134,6 +203,7 @@ function recordUsage(provider: string, model: string, tokens: number) {
  * Decode the text and token fields of native and compatible response envelopes.
  */
 const ResponseSchema = v.object({
+  type: v.optional(v.unknown()),
   choices: v.optional(
     v.array(
       v.object({
@@ -191,6 +261,8 @@ const ResponseSchema = v.object({
  * @param response - Successful HTTP response.
  * @param progress - Text updates for the originating port only.
  * @param report - Usage callback for completed responses.
+ * @returns Distinct public reply candidates after the final preview.
+ * @throws When the response exceeds the byte, line or output limit.
  */
 export async function readOutput(
   response: Response,
@@ -200,6 +272,8 @@ export async function readOutput(
   let text = ''
   let tokens = 0
   let input = 0
+  let lastProgress = -Infinity
+  let publishedLength = 0
 
   function consume(raw: string) {
     const item = v.parse(ResponseSchema, JSON.parse(raw))
@@ -245,45 +319,38 @@ export async function readOutput(
       throw new Error('limit')
     }
 
-    progress(text)
+    // Avoid copying the entire growing reply into a port message for each token.
+    if (
+      text.length > publishedLength
+      && Date.now() - lastProgress >= PROGRESS_INTERVAL_MS
+    ) {
+      progress(text)
+      lastProgress = Date.now()
+      publishedLength = text.length
+    }
+
+    return item.type === 'message_stop' || candidate?.finishReason === 'STOP'
   }
 
   if (
-    response.headers.get('content-type')?.includes('text/event-stream')
-    && response.body
+    response.headers
+      .get('content-type')
+      ?.toLowerCase()
+      .includes('text/event-stream')
   ) {
-    const reader = response.body
-      .pipeThrough(new TextDecoderStream())
-      .getReader()
-    let buffer = ''
+    for await (const line of readEventLines(response)) {
+      const data = line.startsWith('data:') ? line.slice(5).trim() : ''
 
-    while (true) {
-      const { done, value } = await reader.read()
-
-      buffer += done ? '\n' : value
-
-      if (buffer.length > 1000000) {
-        throw new Error('limit')
-      }
-
-      const lines = buffer.split(/\r?\n/)
-
-      buffer = lines.pop()!
-
-      for (const line of lines) {
-        const data = line.startsWith('data:') ? line.slice(5).trim() : ''
-
-        if (data && data !== '[DONE]') {
-          consume(data)
-        }
-      }
-
-      if (done) {
+      if (data && (data === '[DONE]' || consume(data))) {
         break
       }
     }
   } else {
     consume(await readResponseText(response))
+  }
+
+  if (publishedLength !== text.length) {
+    progress(text)
   }
 
   await report?.(tokens)

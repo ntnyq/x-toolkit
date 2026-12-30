@@ -30,6 +30,10 @@ import { observeRelationships } from '~/features/relationships/utils/sync'
 import { UnfollowRequestSchema } from '~/features/relationships/utils/unfollow'
 import { observeUnfollow } from '~/features/relationships/utils/unfollowBridge'
 import {
+  CHECK_REASONS,
+  REPLY_SORTS,
+} from '~/features/visibility/constants/automatic'
+import {
   AUTO_FRAGMENT,
   MAX_RESULTS,
   VISIBILITY_MESSAGES,
@@ -73,6 +77,7 @@ import { observeReplies } from './replies'
 import { createDisposableShadowRootUi } from './shadowUi'
 import { observeShareMenu, readShareLinks } from './shareMenu'
 import type { ContentScriptContext } from '#imports'
+import type { ReadingMode } from '~/features/ai/constants/modes'
 import type { Viewer } from '~/schemas/browsing-history/model'
 
 /**
@@ -536,7 +541,8 @@ export default defineContentScript({
           && active.viewerId !== observation.viewer.viewerId
         const loaded =
           observation?.kind === 'thread'
-          && (action === 'recency' || action === 'relevance')
+          && (action === REPLY_SORTS.recency
+            || action === REPLY_SORTS.relevance)
           && !!observation[action]
 
         const profile =
@@ -549,7 +555,9 @@ export default defineContentScript({
             : profile
 
         respond({
-          status: mismatch ? 'interrupted' : advancePage(message, loaded),
+          status: mismatch
+            ? CHECK_REASONS.interrupted
+            : advancePage(message, loaded),
           scrollTop: window.scrollY,
           snapshot,
           check: mismatch
@@ -766,7 +774,7 @@ export default defineContentScript({
           ? (event: Event) => reader.value?.openPost(article, id, event)
           : undefined,
         assistant: canUseAI
-          ? (event: Event, mode: 'translate' | 'summary') =>
+          ? (event: Event, mode: ReadingMode) =>
               assistant.openAssistant(article, id, mode, event)
           : undefined,
         isRead: status,

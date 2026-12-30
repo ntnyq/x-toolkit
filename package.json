@@ -25,11 +25,11 @@
     "url": "git+https://github.com/ntnyq/x-toolkit.git"
   },
   "scripts": {
-    "build": "node assets/meme-packs/build.mjs && wxt build",
-    "build:firefox": "node assets/meme-packs/build.mjs && wxt build -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
     "compile": "vue-tsc --noEmit",
-    "dev": "node assets/meme-packs/build.mjs && wxt",
-    "dev:firefox": "node assets/meme-packs/build.mjs && wxt -b firefox",
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
     "docs:build": "pnpm -C docs run build",
     "docs:deploy:preview": "pnpm docs:build && pnpm dlx wrangler@4.177.0 deploy --config docs/wrangler.preview.jsonc",
     "docs:dev": "pnpm -C docs run dev",
@@ -51,8 +51,8 @@
     "site:typecheck": "pnpm -C site run typecheck",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit",
-    "zip": "node assets/meme-packs/build.mjs && wxt zip",
-    "zip:firefox": "node assets/meme-packs/build.mjs && wxt zip -b firefox"
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox"
   },
   "dependencies": {
     "@internationalized/date": "^3.12.4",

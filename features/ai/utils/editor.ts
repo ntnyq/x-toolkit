@@ -15,9 +15,11 @@ import { extractPostIdFromUrl } from '~/utils/video/identity'
 import { label } from '../client'
 import Assistant from '../components/Assistant.vue'
 import { AI_MESSAGES } from '../constants/messages'
+import { ASSISTANT_MODES } from '../constants/modes'
 import { getModels, resolveSettings } from './model'
 import type { ContentScriptContext } from '#imports'
 import type { ReaderPost } from '~/features/reader'
+import type { ReadingMode } from '../constants/modes'
 import type { Post, Settings } from '../types'
 
 /**
@@ -427,7 +429,7 @@ export function observeEditors(
   function openAssistant(
     article: Element,
     id: string | undefined,
-    mode: 'translate' | 'summary',
+    mode: ReadingMode,
     event: Pick<Event, 'isTrusted'>,
   ) {
     const config = settings.value
@@ -485,7 +487,7 @@ export function observeEditors(
 
     button.type = 'button'
     button.setAttribute('role', 'menuitem')
-    button.textContent = `✦ ${label('translate')} · ${label('summary')}`
+    button.textContent = `✦ ${label(ASSISTANT_MODES.translate)} · ${label(ASSISTANT_MODES.summary)}`
     button.style.cssText =
       'display:block;width:100%;max-width:320px;padding:12px 16px;text-align:start;background:transparent;color:inherit;font:inherit;cursor:pointer;border:0'
     button.addEventListener('click', event => {
@@ -493,7 +495,7 @@ export function observeEditors(
       event.stopPropagation()
       closePostMenu(button)
 
-      openAssistant(article, id, 'translate', event)
+      openAssistant(article, id, ASSISTANT_MODES.translate, event)
     })
     menu.append(button)
     menuButton = button
@@ -518,7 +520,7 @@ export function observeEditors(
     handle: string,
     target?: HTMLElement,
     onClose?: () => void,
-    initialMode?: 'translate' | 'summary',
+    initialMode?: ReadingMode,
   ) {
     const root = host.attachShadow({ mode: 'closed' })
     // Each closed root needs the extension theme and shadcn-vue utilities.

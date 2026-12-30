@@ -1,8 +1,10 @@
 import * as v from 'valibot'
+import { DUPLICATE_WINDOWS } from '~/features/browsing/constants'
 import { FingerprintSchema } from '~/features/browsing/utils/duplicates'
 import { ActivitySchema } from '~/features/browsing/utils/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
+import { HISTORY_FIELDS } from './changes'
 import { HISTORY_MESSAGES } from './messageTypes'
 import {
   BrowsingHistoryPreferencesSchema,
@@ -43,7 +45,7 @@ export const HistoryRequestSchema = v.variant('type', [
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.duplicates),
     viewerId: PostIdSchema,
-    scope: v.picklist(['session', 'day', 'week', 'month']),
+    scope: v.picklist(Object.values(DUPLICATE_WINDOWS)),
     rows: v.pipe(v.array(FingerprintSchema), v.nonEmpty(), v.maxLength(100)),
   }),
   v.strictObject({
@@ -90,7 +92,7 @@ export const HistoryRequestSchema = v.variant('type', [
     viewerId: PostIdSchema,
     range: RangeSchema,
     expected: SafeIntegerSchema,
-    field: v.optional(v.picklist(['excerpt', 'played'])),
+    field: v.optional(v.picklist(Object.values(HISTORY_FIELDS))),
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.query),

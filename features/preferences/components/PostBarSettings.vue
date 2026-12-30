@@ -14,6 +14,8 @@ import { Button } from '~/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
+import { POST_BAR_DISPLAY_OPTIONS } from '~/constants/display'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { LINK_FORMATS } from '~/schemas/preference/postBar'
 import { useDownloadPreferences } from '../composables/useDownloadPreferences'
@@ -65,11 +67,6 @@ const formatLabels = computed(() => ({
   fx: 'FXTwitter',
   vx: 'VXTwitter',
 }))
-
-/**
- * Display choices shared by timeline and options editors.
- */
-const DISPLAY_MODES = ['auto', 'labels', 'icons'] as const
 
 /**
  * Use string keys for placement buttons while retaining existing stored booleans.
@@ -149,8 +146,8 @@ function getLabel(action: PostBarPreferences['order'][number]) {
     reader: i18n.t('reader.title'),
     shareCard: i18n.t('postCard.title'),
     copyLink: i18n.t('postBar.copyLink'),
-    translate: i18n.t('postBar.translate'),
-    summary: i18n.t('postBar.summary'),
+    [ASSISTANT_MODES.translate]: i18n.t('postBar.translate'),
+    [ASSISTANT_MODES.summary]: i18n.t('postBar.summary'),
     readStatus: i18n.t('postBar.readStatus'),
   }
 
@@ -202,7 +199,7 @@ function setLinkFormat(value: unknown) {
  * @param value - Current selection from the shared radio control.
  */
 function handleDisplay(value: unknown) {
-  const display = DISPLAY_MODES.find(mode => mode === value)
+  const display = POST_BAR_DISPLAY_OPTIONS.find(mode => mode === value)
 
   if (display) {
     return save({ display })
@@ -241,7 +238,7 @@ function handleDisplay(value: unknown) {
       class="flex flex-wrap gap-x-4 gap-y-2 py-1"
     >
       <label
-        v-for="mode in DISPLAY_MODES"
+        v-for="mode in POST_BAR_DISPLAY_OPTIONS"
         :key="mode"
         class="inline-flex items-center gap-1.5 cursor-pointer"
       >

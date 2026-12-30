@@ -8,9 +8,11 @@ import { Skeleton } from '~/components/ui/skeleton'
 import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { DownloadHistory } from '~/features/downloads'
+import { MEDIA_VIEWS } from '../constants'
 import DownloadPanel from './DownloadPanel.vue'
 import type { VNode } from 'vue'
 import type { PageMediaSnapshot } from '~/types/video'
+import type { MediaView } from '../constants'
 
 /**
  * Current tab data and recovery options for the download workspace.
@@ -71,7 +73,7 @@ const slots = defineSlots<{
 /**
  * Active tab, reset to the media list when the focused post changes.
  */
-const view = shallowRef<'videos' | 'history'>('videos')
+const view = shallowRef<MediaView>(MEDIA_VIEWS.videos)
 
 /**
  * Initial exact author filter for a history command, cleared on tab changes.
@@ -89,7 +91,7 @@ const mediaCount = computed(() =>
 )
 
 watch(view, tab => {
-  if (tab !== 'history') {
+  if (tab !== MEDIA_VIEWS.history) {
     historyAuthor.value = ''
   }
 })
@@ -97,7 +99,7 @@ watch(view, tab => {
 watch(
   () => props.selectedPostId,
   () => {
-    view.value = 'videos'
+    view.value = MEDIA_VIEWS.videos
   },
 )
 
@@ -107,7 +109,7 @@ defineExpose({
    * @param tab - Media list or download history.
    * @param author - Exact author filter for the history tab.
    */
-  showView(tab: 'videos' | 'history', author = '') {
+  showView(tab: MediaView, author = '') {
     historyAuthor.value = author
     view.value = tab
   },
@@ -128,7 +130,7 @@ defineExpose({
         }"
         class="h-9.75 w-auto shrink-0"
       >
-        <TabsTrigger value="videos">
+        <TabsTrigger :value="MEDIA_VIEWS.videos">
           <UiIcon
             name="images"
             class="size-4"
@@ -139,7 +141,7 @@ defineExpose({
             >{{ mediaCount }}</span
           >
         </TabsTrigger>
-        <TabsTrigger value="history">
+        <TabsTrigger :value="MEDIA_VIEWS.history">
           <UiIcon
             name="list"
             class="size-4"
@@ -149,7 +151,7 @@ defineExpose({
       <slot name="actions" />
     </div>
     <TabsContent
-      value="history"
+      :value="MEDIA_VIEWS.history"
       class="min-h-0 flex-auto overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
     >
       <ScrollArea class="min-h-0 flex-auto"
@@ -159,8 +161,8 @@ defineExpose({
       /></ScrollArea>
     </TabsContent>
     <TabsContent
-      :hidden="view !== 'videos'"
-      value="videos"
+      :hidden="view !== MEDIA_VIEWS.videos"
+      :value="MEDIA_VIEWS.videos"
       class="min-h-0 flex-auto overflow-hidden data-[state=active]:flex data-[state=active]:flex-col"
       force-mount
     >

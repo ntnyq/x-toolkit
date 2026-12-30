@@ -7,6 +7,8 @@ import {
   Upload,
 } from '@lucide/vue'
 import { i18n } from '#i18n'
+import JsonFilePicker from '~/components/shared/JsonFilePicker.vue'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import {
@@ -22,10 +24,6 @@ import {
 } from '../utils/backup'
 import type { CommandBackupPreview } from '../types'
 
-/**
- * Native JSON picker opened by the keyboard-accessible import button.
- */
-const fileRef = useTemplateRef('fileRef')
 /**
  * Return focus to the import button after review.
  */
@@ -88,16 +86,15 @@ async function exportFile() {
 
 /**
  * Limit file size before decoding and show the diff without modifying storage.
+ * @param files - Single file copied by the shared picker.
  */
-async function inspectFile() {
-  const picker = fileRef.value
-  const file = picker?.files?.[0]
+async function inspectFile(files: File[]) {
+  const [file] = files
 
-  if (!picker || !file || isBusy.value) {
+  if (!file || isBusy.value) {
     return
   }
 
-  picker.value = ''
   preview.value = undefined
   isBusy.value = true
   isRestored.value = false
@@ -177,33 +174,26 @@ async function apply() {
           ><Download />{{ i18n.t('commandPalette.backupExport') }}</Button
         >
         <div ref="importRef">
-          <Button
-            @click="fileRef?.click()"
+          <JsonFilePicker
+            @select="inspectFile"
             :disabled="isBusy"
-            variant="outline"
-            size="sm"
-            ><Upload />{{ i18n.t('commandPalette.backupImport') }}</Button
+            :label="i18n.t('commandPalette.backupImport')"
+            ><Upload />{{
+              i18n.t('commandPalette.backupImport')
+            }}</JsonFilePicker
           >
         </div>
-        <input
-          @change="inspectFile"
-          ref="fileRef"
-          type="file"
-          accept=".json,application/json"
-          hidden
-        />
       </div>
     </div>
     <p class="text-sm/6 text-muted-foreground">
       {{ i18n.t('commandPalette.backupHint') }}
     </p>
-    <p
+    <Alert
       v-if="backupError"
-      role="alert"
-      class="text-sm text-destructive"
+      variant="destructive"
+      class="block"
+      >{{ backupError }}</Alert
     >
-      {{ backupError }}
-    </p>
     <p
       v-if="isRestored"
       role="status"
@@ -223,10 +213,9 @@ async function apply() {
       >
         {{ i18n.t('commandPalette.backupPreview') }}
       </h4>
-      <div
+      <Alert
         v-if="preview.conflicts.length || preview.moved.length"
-        role="alert"
-        class="space-y-1 rounded-lg border border-amber-400/60 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
+        class="block space-y-1 border-amber-400/60 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"
       >
         <div class="flex items-center gap-2 font-medium">
           <CircleAlert class="size-4 shrink-0" />{{
@@ -244,7 +233,7 @@ async function apply() {
         >
           {{ line }}
         </p>
-      </div>
+      </Alert>
       <div
         v-if="preview.changes.length"
         class="max-h-[min(64dvh,36rem)] divide-y overflow-auto rounded-lg border"

@@ -7,6 +7,8 @@ import {
   getDefaults,
   readTasks,
 } from '~/features/browsing-history/utils/repository'
+import { DUPLICATE_WINDOWS } from '~/features/browsing/constants'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import 'fake-indexeddb/auto'
 import type { DownloadRecord } from '~/features/downloads/types'
 
@@ -26,7 +28,7 @@ vi.mock('#imports', () => ({
               reader: true,
               enabled: true,
               duplicates: true,
-              scope: 'week',
+              scope: DUPLICATE_WINDOWS.week,
             },
             'player.enabled': true,
             'player.resume': 'auto',
@@ -333,7 +335,7 @@ test('activity requests verify viewer, allowed surface, timestamp and sender', a
   const request = {
     type: 'visits-activity',
     viewerId,
-    operation: { action: 'lookup', ids: ['123'] },
+    operation: { action: ACTIVITY_ACTIONS.lookup, ids: ['123'] },
   }
 
   expect(await handleHistory(request, content)).toEqual([])
@@ -353,7 +355,12 @@ test('activity requests verify viewer, allowed surface, timestamp and sender', a
   )
   const bookmark = {
     ...request,
-    operation: { action: 'bookmark', id: '123', branch: '456', ratio: 0.5 },
+    operation: {
+      action: ACTIVITY_ACTIONS.bookmark,
+      id: '123',
+      branch: '456',
+      ratio: 0.5,
+    },
   }
 
   expect(await handleHistory(bookmark, content)).toBe(true)
@@ -368,12 +375,15 @@ test('activity requests verify viewer, allowed surface, timestamp and sender', a
   ).toBe(false)
   expect(
     await handleHistory(
-      { ...request, operation: { action: 'position', id: '123' } },
+      {
+        ...request,
+        operation: { action: ACTIVITY_ACTIONS.position, id: '123' },
+      },
       content,
     ),
   ).toEqual({ branch: '456', ratio: 0.5 })
   const operation = {
-    action: 'save',
+    action: ACTIVITY_ACTIONS.save,
     id: '123',
     postId: '321',
     duration: 60,
@@ -390,7 +400,7 @@ test('activity requests verify viewer, allowed surface, timestamp and sender', a
   ).toBe(true)
   expect(
     await handleHistory(
-      { ...request, operation: { action: 'resume', id: '123' } },
+      { ...request, operation: { action: ACTIVITY_ACTIONS.resume, id: '123' } },
       content,
     ),
   ).toBe(20)
@@ -404,7 +414,7 @@ test('accepts only opted-in rule digests from a verified timeline', async () => 
   }
   const request = {
     type: 'visits-duplicates',
-    scope: 'week',
+    scope: DUPLICATE_WINDOWS.week,
     viewerId: mock.viewer.viewerId,
     rows: [row],
   }
@@ -413,9 +423,12 @@ test('accepts only opted-in rule digests from a verified timeline', async () => 
   expect(await handleHistory({ ...request, viewerId: '999' }, content)).toBe(
     false,
   )
-  expect(await handleHistory({ ...request, scope: 'month' }, content)).toBe(
-    false,
-  )
+  expect(
+    await handleHistory(
+      { ...request, scope: DUPLICATE_WINDOWS.month },
+      content,
+    ),
+  ).toBe(false)
   expect(
     await handleHistory(
       { ...request, rows: [{ ...row, owner: 'raw text' }] },

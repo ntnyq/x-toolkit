@@ -20,7 +20,7 @@ header {
   white-space: nowrap;
   color: var(--accent);
 }
-:where([data-slot="button"]) {
+:where([data-slot="button"], [data-slot="toggle-group-item"]) {
   cursor: pointer;
   height: auto;
   padding: 6px 9px;
@@ -43,6 +43,7 @@ button:disabled {
   cursor: default;
 }
 [data-slot="button"][data-variant="ghost"]:hover:not(:disabled),
+.modes button:is(:hover, [aria-pressed="true"]),
 .selected,
 aside {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -90,7 +91,7 @@ header button {
   flex: 1 1 auto;
   border: 0;
 }
-.modes .selected,
+.modes button[aria-pressed="true"],
 header .selected {
   color: var(--accent);
 }

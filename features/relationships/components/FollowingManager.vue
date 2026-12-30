@@ -19,6 +19,7 @@ import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.v
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { PREFERENCE_HASHES } from '~/features/preferences/constants/sections'
 import { activeLocale } from '~/utils/language'
+import { UNFOLLOW_OUTCOMES, UNFOLLOW_RESULTS } from '../constants/following'
 import { FOLLOWING_WRITE_LOCK, UNFOLLOW_LIMIT } from '../constants/sync'
 import {
   getFollowingSummary,
@@ -277,9 +278,9 @@ async function confirmUnfollow() {
       controller.signal,
       () => isPaused.value,
       (entry: UnfollowOperation) => {
-        if (entry.outcome === 'success') {
+        if (entry.outcome === UNFOLLOW_RESULTS.success) {
           counts.success++
-        } else if (entry.outcome === 'skipped') {
+        } else if (entry.outcome === UNFOLLOW_OUTCOMES.skipped) {
           counts.skipped++
         } else {
           counts.failed++
@@ -515,7 +516,8 @@ if (!isPrivate) {
                 <Button
                   @click="review([item.id])"
                   v-if="
-                    (item.outcome === 'failed' || item.outcome === 'limited')
+                    (item.outcome === UNFOLLOW_RESULTS.failed
+                      || item.outcome === UNFOLLOW_RESULTS.limited)
                     && canUnfollow(account, account, item)
                   "
                   :disabled="isDisabled"

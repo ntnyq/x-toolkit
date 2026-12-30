@@ -1,6 +1,8 @@
 import { getBinding } from '~/utils/keyboard'
 import { COMMANDS } from '../constants/editor'
+import { ASSISTANT_MODES } from '../constants/modes'
 import type { KeyInput } from '~/types/keyboard'
+import type { AssistantMode } from '../constants/modes'
 import type { Post, Preferences } from '../types'
 
 /**
@@ -56,7 +58,7 @@ export function findCommand(event: KeyInput, prefs: Preferences) {
  */
 export function selectContext(params: ContextSelection) {
   const { chain, thread, mode, scope, selected, quoted } = params
-  const isReading = mode !== 'rewrite'
+  const isReading = mode !== ASSISTANT_MODES.rewrite
   const include = (index: number) =>
     scope === 'custom'
       ? selected.includes(index)
@@ -69,7 +71,7 @@ export function selectContext(params: ContextSelection) {
     post: direct?.text || '',
     postLanguage: direct?.language || '',
     conversation:
-      mode === 'summary'
+      mode === ASSISTANT_MODES.summary
         ? thread.filter(p => params.included.includes(p.id)).map(p => p.text)
         : isReading
           ? []
@@ -85,7 +87,7 @@ type ContextSelection = {
   /**
    * Current task in the panel.
    */
-  mode: string
+  mode: AssistantMode
   /**
    * Writing context preset.
    */

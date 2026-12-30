@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import {
   filterDownloadHistory,
   isDownloadStatus,
@@ -23,18 +25,18 @@ const download: DownloadStatus = {
   startedAt: 1000,
   bytesReceived: 25,
   totalBytes: 100,
-  state: 'in_progress',
+  state: DOWNLOAD_STATES.inProgress,
 }
 
 test('accepts queued identities, unknown sizes, legacy dates and all supported states', () => {
   for (const state of [
-    'queued',
-    'in_progress',
-    'paused',
-    'complete',
-    'interrupted',
-    'cancelled',
-    'missing',
+    DOWNLOAD_STATES.queued,
+    DOWNLOAD_STATES.inProgress,
+    DOWNLOAD_STATES.paused,
+    DOWNLOAD_STATES.complete,
+    DOWNLOAD_STATES.interrupted,
+    DOWNLOAD_STATES.cancelled,
+    DOWNLOAD_STATES.missing,
   ]) {
     expect(isDownloadStatus({ ...download, state }), `State: ${state}`).toBe(
       true,
@@ -45,7 +47,7 @@ test('accepts queued identities, unknown sizes, legacy dates and all supported s
     isDownloadStatus({
       ...download,
       id: -1,
-      state: 'queued',
+      state: DOWNLOAD_STATES.queued,
       startedAt: 0,
       totalBytes: -1,
       author: undefined,
@@ -75,7 +77,7 @@ test('rejects malformed history data before it reaches rendering or filtering', 
     { ...download, createdAt: 0 },
     { ...download, error: {} },
     { ...download, state: 'unknown' },
-    { ...download, state: ['complete'] },
+    { ...download, state: [DOWNLOAD_STATES.complete] },
   ]) {
     expect(isDownloadStatus(invalid), `Entry: ${JSON.stringify(invalid)}`).toBe(
       false,
@@ -84,17 +86,21 @@ test('rejects malformed history data before it reaches rendering or filtering', 
 })
 
 test('history clearing keeps queued, transferring and paused tasks', () => {
-  for (const state of ['queued', 'in_progress', 'paused'] as const) {
+  for (const state of [
+    DOWNLOAD_STATES.queued,
+    DOWNLOAD_STATES.inProgress,
+    DOWNLOAD_STATES.paused,
+  ] as const) {
     expect(isTerminalDownload({ ...download, state }), `State: ${state}`).toBe(
       false,
     )
   }
 
   for (const state of [
-    'complete',
-    'interrupted',
-    'cancelled',
-    'missing',
+    DOWNLOAD_STATES.complete,
+    DOWNLOAD_STATES.interrupted,
+    DOWNLOAD_STATES.cancelled,
+    DOWNLOAD_STATES.missing,
   ] as const) {
     expect(isTerminalDownload({ ...download, state }), `State: ${state}`).toBe(
       true,
@@ -166,7 +172,13 @@ test('keeps dimensions and extensions visible without changing the original file
 test('matches progress by media ID before legacy position and excludes photos and other posts', () => {
   const media = { id: '999', hasHls: false, variants: [] }
   const rows = createMediaSelectionRows(
-    [{ id: '123', text: '', media: [media, { ...media, kind: 'photo' }] }],
+    [
+      {
+        id: '123',
+        text: '',
+        media: [media, { ...media, kind: MEDIA_KINDS.photo }],
+      },
+    ],
     'highest',
     { excludedKeys: [], variantUrlByKey: {} },
   )

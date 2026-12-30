@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { RESUME_MODES } from '~/constants/display'
 import { bindProgress } from '~/features/player/utils/progress'
 
 const send = vi.hoisted(() => vi.fn())
@@ -12,7 +13,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function setup(mode: 'auto' | 'ask') {
+function setup(mode: typeof RESUME_MODES.auto | typeof RESUME_MODES.ask) {
   vi.useFakeTimers()
   vi.stubGlobal(
     'window',
@@ -68,7 +69,7 @@ function setup(mode: 'auto' | 'ask') {
 }
 
 test('ignores autoplay, waits for a seekable position and restores only once', async () => {
-  const { video, progress, start, controller } = setup('auto')
+  const { video, progress, start, controller } = setup(RESUME_MODES.auto)
 
   video.dispatchEvent(new Event('timeupdate'))
   expect(send).not.toHaveBeenCalled()
@@ -92,7 +93,7 @@ test('ignores autoplay, waits for a seekable position and restores only once', a
   expect(progress.notice.value).toBeUndefined()
 })
 test('keeps stored progress intact until the user responds to the resume prompt', async () => {
-  const { video, progress, start, controller } = setup('ask')
+  const { video, progress, start, controller } = setup(RESUME_MODES.ask)
 
   Object.assign(video.seekable, { length: 1 })
   start()
@@ -107,7 +108,7 @@ test('keeps stored progress intact until the user responds to the resume prompt'
 })
 
 test('samples the latest playback position on pagehide between timeupdates', async () => {
-  const { video, start, controller } = setup('auto')
+  const { video, start, controller } = setup(RESUME_MODES.auto)
 
   Object.assign(video.seekable, { length: 1 })
   start()
@@ -124,7 +125,7 @@ test('samples the latest playback position on pagehide between timeupdates', asy
 })
 
 test('ignores preview pauses and volume sliders before a deliberate play', () => {
-  const { video, click, controller } = setup('auto')
+  const { video, click, controller } = setup(RESUME_MODES.auto)
 
   click(video)
   Object.assign(video, { paused: true })
@@ -141,7 +142,7 @@ test('ignores preview pauses and volume sliders before a deliberate play', () =>
 })
 
 test('keeps a recycled video from overwriting the previous source before cleanup', async () => {
-  const { video, start, controller } = setup('auto')
+  const { video, start, controller } = setup(RESUME_MODES.auto)
 
   Object.assign(video.seekable, { length: 1 })
   start()

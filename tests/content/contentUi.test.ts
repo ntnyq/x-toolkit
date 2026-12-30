@@ -1,6 +1,8 @@
 import { createDeferred } from '@ntnyq/utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { shallowRef } from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
+import { SURFACE_MODES } from '~/constants/theme'
 import { createContentScriptContext } from '../helpers/contentScript'
 import { stubGlobals } from '../helpers/globals'
 import { defineContentScript } from '../helpers/wxt'
@@ -10,7 +12,7 @@ const historyObserver = vi.hoisted(() => vi.fn())
 vi.mock('../../composables/useSurfaceMode', () => ({
   useSurfaceMode() {
     return {
-      mode: shallowRef('pageMode'),
+      mode: shallowRef(SURFACE_MODES.pageMode),
       forced: shallowRef(),
     }
   },
@@ -361,7 +363,7 @@ async function createContent(
         snapshot: shallowRef({
           posts:
             layout === 'nested'
-              ? [{ id: postId, media: [{ kind: 'photo' }] }]
+              ? [{ id: postId, media: [{ kind: MEDIA_KINDS.photo }] }]
               : [],
         }),
         resolveArticleEntryId: () => postId,

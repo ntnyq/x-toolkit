@@ -9,10 +9,6 @@ import type { CommandContext, CommandScope } from '../types'
  * @returns Media controls take precedence over the underlying page.
  */
 export function getCommandScope(context: CommandContext) {
-  if (context.collectPhoto) {
-    return 'photo'
-  }
-
   if (context.player) {
     return 'player'
   }

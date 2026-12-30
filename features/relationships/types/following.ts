@@ -1,10 +1,16 @@
 import type { Viewer } from '~/schemas/browsing-history/model'
+import type {
+  FOLLOW_BACK_HISTORY,
+  FOLLOWING_CHANGES,
+  UNFOLLOW_OUTCOMES,
+} from '../constants/following'
 import type { Member } from '../utils/following'
 
 /**
  * Evidence from complete scans within a continuous following period.
  */
-export type FollowBackHistory = 'formerlyMutual' | 'neverObserved' | 'unknown'
+export type FollowBackHistory =
+  (typeof FOLLOW_BACK_HISTORY)[keyof typeof FOLLOW_BACK_HISTORY]
 
 /**
  * Retain the last successful scan and independent exceptions for each viewer.
@@ -47,7 +53,7 @@ export interface UnfollowOperation extends Pick<Member, 'handle' | 'id'> {
   /**
    * Only a matching response can confirm success.
    */
-  outcome: 'failed' | 'limited' | 'skipped' | 'success' | 'unconfirmed'
+  outcome: (typeof UNFOLLOW_OUTCOMES)[keyof typeof UNFOLLOW_OUTCOMES]
   /**
    * Unique attempt, reused when recording its final outcome.
    */
@@ -65,7 +71,7 @@ export interface FollowingChange extends Pick<Member, 'handle' | 'id'> {
   /**
    * Membership changes and confirmed transitions of the reverse relationship.
    */
-  kind: 'added' | 'followedBack' | 'removed' | 'stoppedFollowing'
+  kind: (typeof FOLLOWING_CHANGES)[keyof typeof FOLLOWING_CHANGES]
 }
 
 /**

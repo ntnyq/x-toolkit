@@ -1,5 +1,7 @@
 @import "tailwindcss" source("../");
 @source "../../../components/ui/select";
+@source "../../../components/ui/tabs";
+@source "../../../components/ui/toggle-group";
 @source "../../../components/ui/button";
 @source "../../../components/ui/checkbox";
 @source "../../../components/ui/label";

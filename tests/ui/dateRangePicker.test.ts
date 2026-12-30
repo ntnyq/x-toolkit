@@ -44,3 +44,31 @@ test('calendar edits keep the previous range until both inclusive days are chose
   )
   expect(picker.open.value).toBe(false)
 })
+
+test('bookmark date filters support either inclusive bound and clearing both', () => {
+  stubGlobals({ computed, shallowRef })
+  const emit = vi.fn()
+  const picker = setupComponent<
+    { allowPartial: boolean },
+    {
+      pendingDay: Ref<string>
+      applyRange: (from: string, to: string) => void
+      selectRange: (range: DateRange) => void
+    }
+  >(DateRangePicker, { allowPartial: true }, emit)
+
+  const start = parseDate('2024-02-29')
+
+  picker.selectRange({ start, end: undefined })
+  expect(emit).not.toHaveBeenCalled()
+  picker.applyRange('', picker.pendingDay.value)
+  expect(picker.pendingDay.value).toBe('')
+  picker.selectRange({ start, end: undefined })
+  picker.applyRange(picker.pendingDay.value, '')
+  picker.applyRange('', '')
+  expect(emit.mock.calls).toEqual([
+    ['select', '', '2024-02-29'],
+    ['select', '2024-02-29', ''],
+    ['select', '', ''],
+  ])
+})

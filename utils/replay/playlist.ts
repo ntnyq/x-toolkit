@@ -1,4 +1,5 @@
 import { filterFalsy, pick, removeArrayItemInPlace, unique } from '@ntnyq/utils'
+import { REPLAY_RESOURCES } from '~/constants/replay'
 import { MAX_MEDIA_URL_LENGTH, MAX_VIDEO_VARIANTS } from '../../constants/video'
 import { selectVariantFromSortedList, sortVariants } from '../video/variants'
 import {
@@ -7,6 +8,7 @@ import {
   ReplayUnfinishedError,
 } from './errors'
 import { normalizeReplayUrl } from './url'
+import type { ReplayResource } from '~/constants/replay'
 import type { QualityPreference } from '../../types/video'
 
 /**
@@ -242,7 +244,7 @@ function parseTagAttributes(value: string) {
  * @returns An absolute HTTPS URL with any fragment removed.
  * @throws {ReplayFormatError} When the URI or resolved resource is unsupported.
  */
-function resolveUrl(value: string, base: string, kind: 'playlist' | 'segment') {
+function resolveUrl(value: string, base: string, kind: ReplayResource) {
   if (value.length > MAX_MEDIA_URL_LENGTH || /[\s\\]/.test(value)) {
     throwReplayFormatError()
   }
@@ -356,7 +358,7 @@ export function listReplayVariants(body: string, url: string) {
             )))
       ) {
         variants.push({
-          videoUrl: resolveUrl(next, url, 'playlist'),
+          videoUrl: resolveUrl(next, url, REPLAY_RESOURCES.playlist),
           audioGroup: info.get('AUDIO'),
           audioRequired,
           width: Number(size?.[1] ?? 0),
@@ -377,7 +379,9 @@ export function listReplayVariants(body: string, url: string) {
         audio.push({
           group,
           isDefault: info.get('DEFAULT') === 'YES',
-          url: uri ? resolveUrl(uri, url, 'playlist') : undefined,
+          url: uri
+            ? resolveUrl(uri, url, REPLAY_RESOURCES.playlist)
+            : undefined,
         })
       }
     } else if (
@@ -522,7 +526,7 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
       const uri = map.get('URI')
       const resource =
         uri && !map.has('BYTERANGE')
-          ? resolveUrl(uri, url, 'segment')
+          ? resolveUrl(uri, url, REPLAY_RESOURCES.segment)
           : throwReplayFormatError()
 
       if (
@@ -558,7 +562,7 @@ export function parseReplayTrack(body: string, url: string): ReplayTrack {
         throwReplayFormatError()
       }
 
-      const segment = resolveUrl(line, url, 'segment')
+      const segment = resolveUrl(line, url, REPLAY_RESOURCES.segment)
       const isTransportStream = /\.ts$/i.test(new URL(segment).pathname)
 
       if (init ? isTransportStream : !isTransportStream) {

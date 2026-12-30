@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { readField } from '~/utils/video/entities'
+import { UNFOLLOW_PHASES, UNFOLLOW_RESULTS } from '../constants/following'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { extractRelationships, parseRelationships } from './model'
 
@@ -10,7 +11,7 @@ import { extractRelationships, parseRelationships } from './model'
  */
 export const UnfollowRequestSchema = v.strictObject({
   type: v.literal(RELATIONSHIP_MESSAGES.unfollow),
-  phase: v.picklist(['prepare', 'commit', 'result', 'check']),
+  phase: v.picklist(Object.values(UNFOLLOW_PHASES)),
   viewer: ViewerSchema,
   id: PostIdSchema,
   handle: AuthorSchema,
@@ -28,13 +29,13 @@ export const UnfollowEvidenceSchema = v.variant('kind', [
     eligible: v.boolean(),
   }),
   v.object({
-    kind: v.literal('success'),
+    kind: v.literal(UNFOLLOW_RESULTS.success),
     id: PostIdSchema,
     handle: AuthorSchema,
     at: v.number(),
   }),
-  v.object({ kind: v.literal('limited') }),
-  v.object({ kind: v.literal('failed') }),
+  v.object({ kind: v.literal(UNFOLLOW_RESULTS.limited) }),
+  v.object({ kind: v.literal(UNFOLLOW_RESULTS.failed) }),
 ])
 
 /**
@@ -53,8 +54,8 @@ export function getUnfollowEvidence(
     const item = parseRelationships(path, payload, at)[0]
 
     return item
-      ? { kind: 'success', id: item.id, handle: item.handle, at }
-      : { kind: 'failed' }
+      ? { kind: UNFOLLOW_RESULTS.success, id: item.id, handle: item.handle, at }
+      : { kind: UNFOLLOW_RESULTS.failed }
   }
 
   if (!/\/(?:UserByScreenName|UserByRestId)$/.test(path)) {

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { RESUME_MODES, RESUME_OPTIONS } from '~/constants/display'
 
 /**
  * Ordered steps shared by the settings, the panel and keyboard controls.
@@ -10,7 +11,7 @@ export const PLAYER_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const
  */
 export const PlayerPreferencesSchema = v.object({
   enabled: v.fallback(v.boolean(), false),
-  resume: v.fallback(v.picklist(['off', 'auto', 'ask']), 'off'),
+  resume: v.fallback(v.picklist(RESUME_OPTIONS), RESUME_MODES.off),
   rememberVolume: v.fallback(v.boolean(), true),
   defaultRate: v.fallback(v.picklist(PLAYER_RATES), 1),
   loopVideo: v.fallback(v.boolean(), false),

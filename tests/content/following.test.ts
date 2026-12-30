@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { RELATIONSHIP_DIRECTIONS } from '~/features/relationships/constants/directory'
 import {
   createFollowingScan,
   parseFollowingPage,
@@ -118,7 +119,11 @@ test('requires a complete cursor chain and classifies explicit relationships onl
   expect(scan(page(['2', '3'], undefined, 'next'))).toEqual({ count: 2 })
   expect(
     scan(page(['3', '4'], 'next')).complete?.map(item => item.status),
-  ).toEqual(['outgoing', 'mutual', 'unknown'])
+  ).toEqual([
+    RELATIONSHIP_DIRECTIONS.outgoing,
+    RELATIONSHIP_DIRECTIONS.mutual,
+    RELATIONSHIP_DIRECTIONS.unknown,
+  ])
   expect(() => scan(page([]))).toThrow()
 })
 
@@ -175,7 +180,11 @@ test('keeps allowlists scoped to stable viewer and member IDs across renames and
 
 test('a slow settings tab cannot replace a newer following snapshot and its history', async () => {
   const viewerId = '789'
-  const member = { id: '22', handle: 'example', status: 'mutual' as const }
+  const member = {
+    id: '22',
+    handle: 'example',
+    status: RELATIONSHIP_DIRECTIONS.mutual,
+  }
   const latest = { viewerId, handle: 'owner', at: 3, members: [member] }
 
   await updateSnapshot(viewerId, latest)
@@ -199,7 +208,10 @@ test.each([
     const members = Array.from({ length: total }, (_, index) => ({
       id: String(index + 10),
       handle: `user${index}`,
-      status: index < mutual ? ('mutual' as const) : ('outgoing' as const),
+      status:
+        index < mutual
+          ? RELATIONSHIP_DIRECTIONS.mutual
+          : RELATIONSHIP_DIRECTIONS.outgoing,
     }))
     const scan = createFollowingScan(viewerId, total)
 
@@ -263,7 +275,11 @@ test.each([
 
 test('a repeated add from a stale settings tab cannot remove an exception after resync', async () => {
   const viewerId = '702'
-  const member = { id: '22', handle: 'example', status: 'outgoing' as const }
+  const member = {
+    id: '22',
+    handle: 'example',
+    status: RELATIONSHIP_DIRECTIONS.outgoing,
+  }
   const snapshot = { viewerId, handle: 'viewer', members: [member], at: 1 }
   const add = { id: member.id, allow: true }
 

@@ -14,9 +14,11 @@ import {
   createAccount,
   openLibrary,
   queryLibrary,
+  readFilteredRows,
   readRows,
   savePage,
 } from '~/features/bookmarks/utils/repository'
+import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import 'fake-indexeddb/auto'
 import type { BookmarkFilters } from '~/features/bookmarks/types'
 import type {
@@ -401,7 +403,7 @@ test('round trips volumes without live sources, preserves empty groups and rejec
   expect(JSON.stringify(backup.entries)).not.toContain('local-only')
   await expect(parseBackup(parts.slice(1))).rejects.toThrow('#1')
   await expect(parseBackup([...parts, ...parts])).rejects.toThrow()
-  const [file] = buildBackup(account, [row], 'selected')
+  const [file] = buildBackup(account, [row], BOOKMARK_SCOPES.selected)
 
   if (!file) {
     throw new Error('missing export')
@@ -508,4 +510,29 @@ test('reimporting a backup skips duplicate writes but verifies the revision and 
   expect(updated.groups).toEqual([group, empty])
   expect(updated.revision).not.toBe(saved.revision)
   await expect(commit(plan.account, plan.rows)).rejects.toThrow('changed')
+})
+
+test('filtered export uses the visible text while the list still has the previous query', async () => {
+  const account = await commit(
+    createAccount({ viewerId: '947', handle: 'owner' }),
+    [
+      { ...row, id: '41', text: 'previous' },
+      { ...row, id: '42', text: 'current' },
+    ],
+  )
+  const filters = { ...createFilters(), query: 'previous' }
+
+  expect(
+    (await readFilteredRows(account, filters, 'current', new Map())).map(
+      item => item.id,
+    ),
+  ).toEqual(['42'])
+  expect(await readFilteredRows(account, filters, 'absent', new Map())).toEqual(
+    [],
+  )
+  expect(filters.query).toBe('previous')
+  await commit(account, [{ ...row, id: '43', text: 'current' }])
+  await expect(
+    readFilteredRows(account, filters, 'current', new Map()),
+  ).rejects.toThrow('changed')
 })

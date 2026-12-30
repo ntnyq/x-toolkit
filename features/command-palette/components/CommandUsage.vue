@@ -3,6 +3,11 @@ import { ChartNoAxesColumn, ChevronDown, History, RotateCcw } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '~/components/ui/collapsible'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { useFrequency } from '../composables/useFrequency'
@@ -27,10 +32,6 @@ const {
  * Ask before deleting either local dataset independently.
  */
 const pending = shallowRef<'recent' | 'counts'>()
-/**
- * Expand the usage table without changing the shortcut filters below it.
- */
-const isExpanded = shallowRef(false)
 
 /**
  * One row per command, excluding per-context duplicates.
@@ -112,25 +113,21 @@ async function clearUsage() {
         {{ i18n.t('commandPalette.frequencyHint') }}
       </p>
     </div>
-    <div class="rounded-lg border">
-      <Button
-        @click="isExpanded = !isExpanded"
-        :aria-expanded="isExpanded"
-        aria-controls="command-counts"
-        variant="ghost"
-        class="h-auto w-full flex-wrap justify-start gap-2 px-3 py-2.5"
-      >
-        {{ i18n.t('commandPalette.stats') }}
-        <span class="ml-auto text-xs text-muted-foreground tabular-nums">{{
-          i18n.t('commandPalette.usageTotal', [total])
-        }}</span>
-        <ChevronDown :class="{ 'rotate-180': isExpanded }" />
-      </Button>
-      <div
-        v-show="isExpanded"
-        id="command-counts"
-        class="border-t"
-      >
+    <Collapsible
+      v-slot="{ open }"
+      class="rounded-lg border"
+      ><CollapsibleTrigger as-child
+        ><Button
+          variant="ghost"
+          class="h-auto w-full flex-wrap justify-start gap-2 px-3 py-2.5"
+        >
+          {{ i18n.t('commandPalette.stats') }}
+          <span class="ml-auto text-xs text-muted-foreground tabular-nums">{{
+            i18n.t('commandPalette.usageTotal', [total])
+          }}</span>
+          <ChevronDown :class="{ 'rotate-180': open }" />
+        </Button> </CollapsibleTrigger
+      ><CollapsibleContent class="border-t">
         <div
           v-if="stats.length"
           class="max-h-60 space-y-3 overflow-y-auto overscroll-contain p-3"
@@ -181,8 +178,8 @@ async function clearUsage() {
             ><RotateCcw />{{ i18n.t('commandPalette.resetUsage') }}</Button
           >
         </div>
-      </div>
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
     <div
       v-if="pending"
       role="alert"

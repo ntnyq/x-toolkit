@@ -40,3 +40,30 @@ export const PAGE_LIGHT_BRIGHTNESS_THRESHOLD = 128
  * Background channel maximum above which a non-light page is treated as dim.
  */
 export const PAGE_DIM_BRIGHTNESS_THRESHOLD = 20
+
+/**
+ * Stored surface preferences also serve as command palette IDs.
+ */
+export const SURFACE_MODES = {
+  /**
+   * Force dark colors on extension surfaces.
+   */
+  darkMode: 'darkMode',
+  /**
+   * Force light colors on extension surfaces.
+   */
+  lightMode: 'lightMode',
+  /**
+   * Follow the page background on X and system colors on extension pages.
+   */
+  pageMode: 'pageMode',
+  /**
+   * Follow system colors on all surfaces.
+   */
+  systemMode: 'systemMode',
+} as const
+
+/**
+ * Surface preference accepted by storage and appearance commands.
+ */
+export type SurfaceMode = (typeof SURFACE_MODES)[keyof typeof SURFACE_MODES]

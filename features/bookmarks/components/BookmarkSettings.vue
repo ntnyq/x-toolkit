@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '~/components/ui/dialog'
+import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { BOOKMARK_LIBRARY_PATH } from '../constants'
 import {
   commit,
@@ -119,7 +120,7 @@ onUnmounted(() => {
         </p>
         <p v-if="account.exported">
           {{
-            account.exported.scope === 'selected'
+            account.exported.scope === BOOKMARK_SCOPES.selected
               ? i18n.t('bookmarks.save')
               : i18n.t(`bookmarks.${account.exported.scope}`)
           }}

@@ -1,3 +1,6 @@
+import { SURFACE_MODES } from '../../../constants/theme.ts'
+import { ASSISTANT_MODES } from '../../ai/constants/modes.ts'
+
 /**
  * Translation keys shared by the command registry and the build-time pinyin index.
  */
@@ -10,6 +13,14 @@ export const COMMAND_LABELS = {
    * Label for the archive command.
    */
   archive: 'archive.title',
+  /**
+   * Summarize conversation with AI.
+   */
+  [ASSISTANT_MODES.summary]: 'commandPalette.summary',
+  /**
+   * Translate post with AI.
+   */
+  [ASSISTANT_MODES.translate]: 'commandPalette.translate',
   /**
    * View bookmarks from this author.
    */
@@ -55,14 +66,6 @@ export const COMMAND_LABELS = {
    */
   clean: 'commandPalette.clean',
   /**
-   * Save the selected photo.
-   */
-  collectPhoto: 'commandPalette.collectPhoto',
-  /**
-   * Switch to dark mode.
-   */
-  darkMode: 'commandPalette.darkMode',
-  /**
    * Download media from this post.
    */
   download: 'commandPalette.download',
@@ -107,10 +110,6 @@ export const COMMAND_LABELS = {
    */
   history: 'browsingHistory.title',
   /**
-   * Switch to light mode.
-   */
-  lightMode: 'commandPalette.lightMode',
-  /**
    * Mark loaded posts as read.
    */
   markAll: 'reading.all',
@@ -135,10 +134,6 @@ export const COMMAND_LABELS = {
    * Open the focused timeline post in a separate tab.
    */
   openPost: 'archive.openPost',
-  /**
-   * Match X appearance.
-   */
-  pageMode: 'commandPalette.pageMode',
   /**
    * Pause interface cleanup.
    */
@@ -207,31 +202,35 @@ export const COMMAND_LABELS = {
    * Label for the shortcuts command.
    */
   shortcuts: 'commandPalette.shortcuts',
-
   /**
    * Temporarily show ads.
    */
   showAds: 'adStats.start',
+
   /**
    * Show filtered replies.
    */
   showReplies: 'commandPalette.showReplies',
   /**
-   * Summarize conversation with AI.
+   * Switch to dark mode.
    */
-  summary: 'commandPalette.summary',
+  [SURFACE_MODES.darkMode]: 'commandPalette.darkMode',
+  /**
+   * Switch to light mode.
+   */
+  [SURFACE_MODES.lightMode]: 'commandPalette.lightMode',
+  /**
+   * Match X appearance.
+   */
+  [SURFACE_MODES.pageMode]: 'commandPalette.pageMode',
   /**
    * Use system appearance.
    */
-  systemMode: 'commandPalette.systemMode',
+  [SURFACE_MODES.systemMode]: 'commandPalette.systemMode',
   /**
    * Copy post text.
    */
   text: 'commandPalette.text',
-  /**
-   * Translate post with AI.
-   */
-  translate: 'commandPalette.translate',
   /**
    * Mark as unread.
    */
@@ -261,6 +260,8 @@ export const COMMAND_LABELS = {
 export const COMMAND_ALIASES: Record<string, string[]> = {
   adStatistics: ['广告数据', '廣告數據', 'ad report'],
   archive: ['账号媒体归档', '帳號媒體封存', '打包下载', '打包下載'],
+  [ASSISTANT_MODES.summary]: ['摘要', '概括', 'summarize', 'tldr'],
+  [ASSISTANT_MODES.translate]: ['译文', '譯文', 'translation'],
   authorBookmarks: ['作者收藏', '作者書籤', 'author bookmarks'],
   authorDownloads: ['作者下载', '作者下載', 'author downloads'],
   authorHandle: ['作者账号', '作者帳號', 'handle'],
@@ -269,14 +270,12 @@ export const COMMAND_ALIASES: Record<string, string[]> = {
   card: ['截图', '截圖', '分享图片', '分享圖片', 'share card'],
   changelog: ['更新日志', '更新日誌', 'release notes'],
   clean: ['复制链接', '複製連結', '原链接', '原連結', 'url', 'permalink'],
-  collectPhoto: ['存表情', '表情收藏', 'save image'],
   downloads: ['下载历史', '下載歷史', '下载列表', '下載清單', 'downloads'],
   exitPip: ['关闭小窗', '關閉小窗', 'exit pip'],
   feedback: ['反馈', '回報', 'report problem', '项目', '專案'],
   frame: ['视频截图', '影片截圖', '截帧', '擷取畫面', 'snapshot'],
   help: ['教程', '教學', '文档', '文件', 'docs', 'tutorial'],
   history: ['浏览记录', '瀏覽紀錄', '足迹', '足跡', 'recent posts'],
-  lightMode: ['日间模式', '日間模式', '浅色主题', '淺色主題', 'day mode'],
   markAll: ['全部已读', '全部已讀', '一键已读', '全部標為已讀'],
   markdown: ['md', 'md link'],
   media: ['批量下载', '批次下載', 'batch download', 'bulk download'],
@@ -289,13 +288,10 @@ export const COMMAND_ALIASES: Record<string, string[]> = {
   repository: ['源码', '原始碼', 'repo', '项目', '專案'],
   restoreReading: ['恢复折叠', '恢復摺疊'],
   'settings-appearance': ['主题设置', '主題設定', 'theme settings'],
-  'settings-memes': ['表情库', '貼圖庫', 'stickers'],
   'settings-player': ['视频设置', '影片設定', 'video settings'],
   'settings-reading': ['已读设置', '已讀設定', 'mark read'],
   'settings-relationships': ['关注列表', '追蹤清單', 'following list'],
-  summary: ['摘要', '概括', 'summarize', 'tldr'],
   text: ['复制文字', '複製文字', '复制文本', 'copy tweet'],
-  translate: ['译文', '譯文', 'translation'],
   visibility: ['限流', '查限流', '隐形封禁', '隱形封禁', 'shadow ban'],
   website: ['官网', '官網', 'official site', '项目', '專案'],
   bookmarks: [
@@ -305,15 +301,6 @@ export const COMMAND_ALIASES: Record<string, string[]> = {
     'saved posts',
     'お気に入り',
     '즐겨찾기',
-  ],
-  darkMode: [
-    '夜间模式',
-    '夜間模式',
-    '深色主题',
-    '深色主題',
-    'night mode',
-    'ダーク',
-    '야간 모드',
   ],
   'settings-downloads': [
     '文件名',
@@ -340,5 +327,21 @@ export const COMMAND_ALIASES: Record<string, string[]> = {
     'keybindings',
     'ホットキー',
     '단축키',
+  ],
+  [SURFACE_MODES.darkMode]: [
+    '夜间模式',
+    '夜間模式',
+    '深色主题',
+    '深色主題',
+    'night mode',
+    'ダーク',
+    '야간 모드',
+  ],
+  [SURFACE_MODES.lightMode]: [
+    '日间模式',
+    '日間模式',
+    '浅色主题',
+    '淺色主題',
+    'day mode',
   ],
 }

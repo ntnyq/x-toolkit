@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
+import { UNFOLLOW_RESULTS } from '~/features/relationships/constants/following'
 import * as constants from '../../constants/video'
 import capture from '../../entrypoints/capture.content'
 import { isRecord } from '../../utils/isRecord'
@@ -606,7 +608,7 @@ test('captures mixed posts on public profile timeline navigation without matchin
       type: 'post',
       post: {
         id: payload.rest_id,
-        media: [{ kind: 'photo' }, { kind: 'video' }],
+        media: [{ kind: MEDIA_KINDS.photo }, { kind: MEDIA_KINDS.video }],
       },
     })
   })
@@ -1006,7 +1008,7 @@ test('reports HTTP rate limits only to dedicated unfollow documents', () => {
   const url = 'https://x.com/i/api/1.1/friendships/destroy.json'
   const message = expect.objectContaining({
     type: 'unfollow-evidence',
-    evidence: { kind: 'limited' },
+    evidence: { kind: UNFOLLOW_RESULTS.limited },
   })
 
   xhr.status = 429

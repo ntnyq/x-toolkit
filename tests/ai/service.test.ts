@@ -301,3 +301,94 @@ test.each([200, 403])(
     expect(send).toHaveBeenLastCalledWith({ error: 'responseTooLarge' })
   },
 )
+
+test.each([
+  '[DONE]',
+  '{"type":"message_stop"}',
+  '{"candidates":[{"finishReason":"STOP"}]}',
+])(
+  'terminal event %s releases an open provider stream and flushes the last preview',
+  async terminal => {
+    const cancel = vi.fn()
+    const progress = vi.fn()
+    const report = vi.fn()
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              [
+                'data: {"choices":[{"delta":{"content":"one"}}]}',
+                'data: {"choices":[{"delta":{"content":" two"}}]}',
+                'data: {"usage":{"total_tokens":42}}',
+                `data: ${terminal}`,
+                'data: invalid',
+                '',
+              ].join('\n'),
+            ),
+          )
+        },
+        cancel,
+      }),
+      { headers: { 'content-type': 'text/event-stream; charset=utf-8' } },
+    )
+
+    await expect(readOutput(response, progress, report)).resolves.toEqual([
+      { text: 'one two' },
+    ])
+    expect(cancel).toHaveBeenCalledOnce()
+    expect(progress).toHaveBeenLastCalledWith('one two')
+    expect(report).toHaveBeenCalledWith(42)
+  },
+)
+
+test('SSE counts multibyte metadata across events against the response budget', async () => {
+  const cancel = vi.fn()
+  const chunk = new TextEncoder().encode(
+    `data: ${JSON.stringify({ metadata: '字'.repeat(100000) })}\n\n`,
+  )
+  const response = new Response(
+    new ReadableStream({
+      start(controller) {
+        for (let i = 0; i < 14; i++) {
+          controller.enqueue(chunk)
+        }
+
+        controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'))
+      },
+      cancel,
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  )
+
+  await expect(readOutput(response, vi.fn())).rejects.toThrow(
+    'responseTooLarge',
+  )
+  expect(cancel).toHaveBeenCalledOnce()
+})
+
+test('SSE applies length limits even when an oversized line ends in the same chunk', async () => {
+  const response = new Response(`data: ${' '.repeat(1000000)}[DONE]\n`, {
+    headers: { 'Content-Type': 'text/event-stream' },
+  })
+
+  await expect(readOutput(response, vi.fn())).rejects.toThrow('limit')
+})
+
+test('SSE rejects excessive declared size before retrying or switching models', async () => {
+  const { provider, fetch, send, run } = setup()
+
+  provider.retry = true
+  provider.backup = 'b'
+  fetch.mockResolvedValueOnce(
+    new Response('data: [DONE]\n', {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Content-Length': '4194305',
+      },
+    }),
+  )
+  await run()
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(send).toHaveBeenLastCalledWith({ error: 'responseTooLarge' })
+})

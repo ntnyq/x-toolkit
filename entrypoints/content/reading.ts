@@ -7,7 +7,9 @@ import {
   requestHistory,
 } from '~/features/browsing-history/utils/client'
 import { isVisible } from '~/features/browsing-history/utils/visibility'
+import { READING_DISPLAYS } from '~/features/browsing/constants'
 import { getReadingSource } from '~/features/browsing/utils/model'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { stopExtensionListener } from '~/utils/extension/context'
@@ -139,16 +141,18 @@ export function observeReading(
 
     article.dataset['xtkRead'] = mode
 
-    if (mode === 'dim') {
+    if (mode === READING_DISPLAYS.dim) {
       return
     }
 
-    const badge = document.createElement(mode === 'badge' ? 'span' : 'button')
+    const badge = document.createElement(
+      mode === READING_DISPLAYS.badge ? 'span' : 'button',
+    )
 
     badge.className = 'xtk-read-label'
     badge.textContent = `✓ ${i18n.t('reading.badge')}`
 
-    if (mode === 'collapse') {
+    if (mode === READING_DISPLAYS.collapse) {
       const author = node
         .querySelector<HTMLAnchorElement>('a[href*="/status/"]')
         ?.pathname.split('/')[1]
@@ -177,7 +181,10 @@ export function observeReading(
   }
 
   async function change(
-    action: 'mark' | 'unmark' | 'clearRead',
+    action:
+      | typeof ACTIVITY_ACTIONS.mark
+      | typeof ACTIVITY_ACTIONS.unmark
+      | typeof ACTIVITY_ACTIONS.clearRead,
     ids: string[],
     defer = false,
   ) {
@@ -192,7 +199,7 @@ export function observeReading(
     hasError.value = false
 
     try {
-      if (action === 'clearRead') {
+      if (action === ACTIVITY_ACTIONS.clearRead) {
         await changeHistory({ ...request(), operation: { action } })
       } else {
         for (let i = 0; i < ids.length; i += 500) {
@@ -212,13 +219,13 @@ export function observeReading(
       }
 
       for (const [node, row] of rows) {
-        if (action !== 'clearRead' && !ids.includes(row.id)) {
+        if (action !== ACTIVITY_ACTIONS.clearRead && !ids.includes(row.id)) {
           continue
         }
 
         window.clearTimeout(row.timer)
         row.timer = undefined
-        row.read = action === 'mark'
+        row.read = action === ACTIVITY_ACTIONS.mark
         // A clear or explicit unread also suppresses re-credit until the row leaves.
         row.deferred =
           (defer || !row.read)
@@ -281,7 +288,7 @@ export function observeReading(
         && resolveArticlePostId(node, page.snapshot.value.currentPostId)
           === row.id
       ) {
-        change('mark', [row.id], true)
+        change(ACTIVITY_ACTIONS.mark, [row.id], true)
       }
     }, preferences.value.dwell * 1000)
   }
@@ -351,7 +358,10 @@ export function observeReading(
       const batch = ids.slice(i, i + 500)
 
       requestHistory(
-        { ...request(), operation: { action: 'lookup', ids: batch } },
+        {
+          ...request(),
+          operation: { action: ACTIVITY_ACTIONS.lookup, ids: batch },
+        },
         v.array(PostIdSchema),
       )
         .then(read => {
@@ -392,10 +402,14 @@ export function observeReading(
 
         item.className = 'xtk-read-label'
         item.setAttribute('role', 'menuitem')
-        const action = row.read ? 'unmark' : 'mark'
+        const action = row.read
+          ? ACTIVITY_ACTIONS.unmark
+          : ACTIVITY_ACTIONS.mark
 
         item.textContent = i18n.t(
-          action === 'unmark' ? 'reading.unmark' : 'reading.mark',
+          action === ACTIVITY_ACTIONS.unmark
+            ? 'reading.unmark'
+            : 'reading.mark',
         )
         item.addEventListener('click', event => {
           event.stopPropagation()
@@ -570,7 +584,10 @@ export function observeReading(
         && row.read !== undefined
         && resolveArticlePostId(node, page.snapshot.value.currentPostId) === id
       ) {
-        return change(row.read ? 'unmark' : 'mark', [id])
+        return change(
+          row.read ? ACTIVITY_ACTIONS.unmark : ACTIVITY_ACTIONS.mark,
+          [id],
+        )
       }
     },
     isActive,
@@ -605,7 +622,7 @@ export function observeReading(
      * @returns Completion of all per-account writes.
      */
     mark(ids: string[] = [...new Set([...rows.values()].map(row => row.id))]) {
-      return change('mark', ids)
+      return change(ACTIVITY_ACTIONS.mark, ids)
     },
     toggle() {
       isRevealed.value = !isRevealed.value
@@ -614,6 +631,6 @@ export function observeReading(
         render(node, row)
       }
     },
-    clear: () => change('clearRead', []),
+    clear: () => change(ACTIVITY_ACTIONS.clearRead, []),
   }
 }

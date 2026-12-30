@@ -1,6 +1,12 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import { createTask } from '~/features/archive/utils/task'
+import {
+  DOWNLOAD_ACTIONS,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
+import { FILE_JOB_ACTIONS } from '~/schemas/fileJob/actions'
 import { normalizeVideoTitlePreferences } from '~/schemas/preference/videoTitle'
 import { createDownloadManager } from '../../entrypoints/background/downloadManager'
 import { fileTasks } from '../../entrypoints/background/fileTasks'
@@ -59,7 +65,10 @@ function setup(overrides: Partial<DownloadPreferences> = {}) {
       /**
        * Mutable native transfer state used to exercise manager state normalization.
        */
-      state: 'in_progress' | 'complete' | 'interrupted'
+      state:
+        | typeof DOWNLOAD_STATES.inProgress
+        | typeof DOWNLOAD_STATES.complete
+        | typeof DOWNLOAD_STATES.interrupted
       /**
        * Simulated number of bytes received by the download.
        */
@@ -133,7 +142,7 @@ function setup(overrides: Partial<DownloadPreferences> = {}) {
 
       items.set(id, {
         id,
-        state: 'in_progress',
+        state: DOWNLOAD_STATES.inProgress,
         bytesReceived: 25,
         totalBytes: 100,
       })
@@ -171,7 +180,7 @@ function setup(overrides: Partial<DownloadPreferences> = {}) {
       const item = items.get(id)
 
       if (item) {
-        item.state = 'interrupted'
+        item.state = DOWNLOAD_STATES.interrupted
         item.error = 'USER_CANCELED'
       }
     },
@@ -248,8 +257,8 @@ test('restores progress from owned records after a background restart', async ()
   const item = items.get(1)!
 
   item.bytesReceived = 100
-  item.state = 'complete'
-  expect((await reopened.list('123'))[0]?.state).toBe('complete')
+  item.state = DOWNLOAD_STATES.complete
+  expect((await reopened.list('123'))[0]?.state).toBe(DOWNLOAD_STATES.complete)
   expect(await reopened.list('999')).toStrictEqual([])
 })
 
@@ -269,12 +278,12 @@ test('keeps queue action IDs unique across a restart at the same clock time', as
   expect.assert(second.ok && second.downloadId < 0)
   expect(second.downloadId).not.toBe(first?.queueId)
   expect(
-    await reopened.performAction(second.downloadId, 'cancel'),
+    await reopened.performAction(second.downloadId, DOWNLOAD_ACTIONS.cancel),
   ).toStrictEqual({
     ok: true,
   })
-  expect(items.get(1)?.state).toBe('in_progress')
-  expect((await reopened.list('456'))[0]?.state).toBe('cancelled')
+  expect(items.get(1)?.state).toBe(DOWNLOAD_STATES.inProgress)
+  expect((await reopened.list('456'))[0]?.state).toBe(DOWNLOAD_STATES.cancelled)
 })
 
 test('keeps old history distinct when the browser reuses its native download ID', async () => {
@@ -286,7 +295,7 @@ test('keeps old history distinct when the browser reuses its native download ID'
       queueId: -42,
       filename: 'previous.mp4',
       request,
-      state: 'complete',
+      state: DOWNLOAD_STATES.complete,
     },
   ])
   const next = { ...request, postId: '456' }
@@ -296,9 +305,11 @@ test('keeps old history distinct when the browser reuses its native download ID'
     downloadId: 1,
   })
   expect((await manager.list('123'))[0]?.id).toBe(-42)
-  expect(await manager.performAction(1, 'cancel')).toStrictEqual({ ok: true })
-  expect(items.get(1)?.state).toBe('interrupted')
-  expect((await manager.list('123'))[0]?.state).toBe('complete')
+  expect(await manager.performAction(1, DOWNLOAD_ACTIONS.cancel)).toStrictEqual(
+    { ok: true },
+  )
+  expect(items.get(1)?.state).toBe(DOWNLOAD_STATES.interrupted)
+  expect((await manager.list('123'))[0]?.state).toBe(DOWNLOAD_STATES.complete)
 })
 
 test('reports renamed and uniquified native filenames without directory paths', async () => {
@@ -329,14 +340,20 @@ test('cancels and retries only owned failed downloads', async () => {
   const { manager, calls } = setup()
 
   await manager.enqueueDownload(request)
-  expect(await manager.performAction(1, 'cancel')).toStrictEqual({ ok: true })
-  expect((await manager.list('123'))[0]?.state).toBe('cancelled')
-  expect(await manager.performAction(1, 'retry')).toStrictEqual({
+  expect(await manager.performAction(1, DOWNLOAD_ACTIONS.cancel)).toStrictEqual(
+    { ok: true },
+  )
+  expect((await manager.list('123'))[0]?.state).toBe(DOWNLOAD_STATES.cancelled)
+  expect(await manager.performAction(1, DOWNLOAD_ACTIONS.retry)).toStrictEqual({
     ok: true,
     downloadId: 2,
   })
-  expect((await manager.performAction(999, 'cancel')).ok).toBe(false)
-  expect((await manager.performAction(2, 'retry')).ok).toBe(false)
+  expect((await manager.performAction(999, DOWNLOAD_ACTIONS.cancel)).ok).toBe(
+    false,
+  )
+  expect((await manager.performAction(2, DOWNLOAD_ACTIONS.retry)).ok).toBe(
+    false,
+  )
   expect(calls.length).toBe(2)
 })
 
@@ -348,7 +365,7 @@ test('reports native byte totals as unknown and preserves network failures', asy
 
   item.totalBytes = -1
   expect((await manager.list('123'))[0]?.totalBytes).toBe(-1)
-  item.state = 'interrupted'
+  item.state = DOWNLOAD_STATES.interrupted
   item.error = 'NETWORK_FAILED'
   expect((await manager.list('123'))[0]?.error).toBe('NETWORK_FAILED')
 })
@@ -457,8 +474,10 @@ test('forgets erased browser records without controlling other downloads', async
 
   await manager.enqueueDownload(request)
   items.delete(1)
-  expect((await manager.list('123'))[0]?.state).toBe('missing')
-  expect((await manager.performAction(1, 'cancel')).ok).toBe(false)
+  expect((await manager.list('123'))[0]?.state).toBe(DOWNLOAD_STATES.missing)
+  expect((await manager.performAction(1, DOWNLOAD_ACTIONS.cancel)).ok).toBe(
+    false,
+  )
 })
 
 test('persists cross-post queue admission before starting and respects concurrency', async () => {
@@ -492,10 +511,13 @@ test('persists cross-post queue admission before starting and respects concurren
   ])
   const statuses = await manager.list()
 
-  expect(statuses.filter(status => status.state === 'queued').length).toBe(3)
-  expect(statuses.filter(status => status.state === 'in_progress').length).toBe(
-    2,
-  )
+  expect(
+    statuses.filter(status => status.state === DOWNLOAD_STATES.queued).length,
+  ).toBe(3)
+  expect(
+    statuses.filter(status => status.state === DOWNLOAD_STATES.inProgress)
+      .length,
+  ).toBe(2)
   expect(
     statuses.every(status => status.author === 'ntnyq' && status.startedAt > 0),
   ).toBe(true)
@@ -510,15 +532,17 @@ test('advances a durable queue after completion and worker restart without UI po
     { ...request, postId: '789' },
   ])
   expect(calls.length).toBe(1)
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   const reopened = createDownloadManager(ports)
 
   await reopened.refresh()
   expect(calls.length).toBe(2)
   expect(
-    (await reopened.list()).filter(status => status.state === 'queued').length,
+    (await reopened.list()).filter(
+      status => status.state === DOWNLOAD_STATES.queued,
+    ).length,
   ).toBe(1)
-  items.get(2)!.state = 'interrupted'
+  items.get(2)!.state = DOWNLOAD_STATES.interrupted
   await reopened.refresh(2)
   expect(calls.length).toBe(3)
   await reopened.refresh(900)
@@ -536,7 +560,9 @@ test('serializes simultaneous admission so distinct requests cannot exceed the t
   expect(results.every(result => result.ok)).toBe(true)
   expect(calls.length).toBe(1)
   expect(
-    (await manager.list()).filter(status => status.state === 'queued').length,
+    (await manager.list()).filter(
+      status => status.state === DOWNLOAD_STATES.queued,
+    ).length,
   ).toBe(5)
 })
 
@@ -545,25 +571,25 @@ test('pauses queued and native tasks and queues native resumes behind the concur
 
   await manager.enqueueBatch([request, { ...request, postId: '456' }])
   const queued = (await manager.list()).find(
-    status => status.state === 'queued',
+    status => status.state === DOWNLOAD_STATES.queued,
   )!
 
-  await manager.performAction(queued.id, 'pause')
-  expect((await manager.list())[0]?.state).toBe('paused')
-  await manager.performAction(1, 'pause')
+  await manager.performAction(queued.id, DOWNLOAD_ACTIONS.pause)
+  expect((await manager.list())[0]?.state).toBe(DOWNLOAD_STATES.paused)
+  await manager.performAction(1, DOWNLOAD_ACTIONS.pause)
   expect(calls.length).toBe(1)
   expect(items.get(1)?.paused).toBe(true)
-  await manager.performAction(queued.id, 'resume')
+  await manager.performAction(queued.id, DOWNLOAD_ACTIONS.resume)
   expect(calls.length).toBe(2)
-  await manager.performAction(1, 'resume')
+  await manager.performAction(1, DOWNLOAD_ACTIONS.resume)
   expect((await manager.list()).find(status => status.id === 1)?.state).toBe(
-    'queued',
+    DOWNLOAD_STATES.queued,
   )
   expect(items.get(1)?.paused).toBe(true)
-  await manager.performAction(2, 'cancel')
+  await manager.performAction(2, DOWNLOAD_ACTIONS.cancel)
   expect(items.get(1)?.paused).toBe(false)
   expect((await manager.list()).find(status => status.id === 1)?.state).toBe(
-    'in_progress',
+    DOWNLOAD_STATES.inProgress,
   )
 })
 
@@ -576,17 +602,22 @@ test('cancels queued work without native calls and preserves active tasks when c
     { ...request, postId: '789' },
   ])
   const queued = (await manager.list()).filter(
-    status => status.state === 'queued',
+    status => status.state === DOWNLOAD_STATES.queued,
   )
 
-  await manager.performAction(queued[0]!.id, 'cancel')
-  await manager.performAction(queued[1]!.id, 'pause')
+  await manager.performAction(queued[0]!.id, DOWNLOAD_ACTIONS.cancel)
+  await manager.performAction(queued[1]!.id, DOWNLOAD_ACTIONS.pause)
   expect(await manager.clearHistory([1, queued[1]!.id, 999])).toBe(0)
   expect(await manager.clearHistory()).toBe(1)
   expect((await manager.list()).length).toBe(2)
   expect(calls.length).toBe(1)
 
-  for (const action of ['pause', 'resume', 'cancel', 'retry'] as const) {
+  for (const action of [
+    DOWNLOAD_ACTIONS.pause,
+    DOWNLOAD_ACTIONS.resume,
+    DOWNLOAD_ACTIONS.cancel,
+    DOWNLOAD_ACTIONS.retry,
+  ] as const) {
     expect(await manager.performAction(999, action)).toStrictEqual({
       ok: false,
       error: 'foreignDownload',
@@ -598,7 +629,7 @@ test('warns about completed media across quality URLs and requires explicit repe
   const { manager, items, calls } = setup()
 
   await manager.enqueueDownload(request)
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   expect(
     await manager.enqueueDownload({
       ...request,
@@ -623,15 +654,15 @@ test('allows an explicit retry of a failed repeat while still prompting on new d
   const { manager, items } = setup()
 
   await manager.enqueueDownload(request)
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   await manager.enqueueDownload(request, { force: true })
-  items.get(2)!.state = 'interrupted'
+  items.get(2)!.state = DOWNLOAD_STATES.interrupted
 
   expect(await manager.enqueueDownload(request)).toStrictEqual({
     ok: false,
     error: 'duplicateDownload',
   })
-  expect(await manager.performAction(2, 'retry')).toStrictEqual({
+  expect(await manager.performAction(2, DOWNLOAD_ACTIONS.retry)).toStrictEqual({
     ok: true,
     downloadId: 3,
   })
@@ -662,7 +693,7 @@ test('recovers damaged queue metadata while discarding invalid sources and repea
           request: { ...request, url: 'https://example.org/a.mp4' },
         },
         record,
-        { ...record, state: 'queued' },
+        { ...record, state: DOWNLOAD_STATES.queued },
         { ...record, id: -8, filename: null },
       ]
     },
@@ -676,7 +707,7 @@ test('recovers damaged queue metadata while discarding invalid sources and repea
   expect(saved[0]).toMatchObject({
     id: -7,
     queueId: -7,
-    state: 'interrupted',
+    state: DOWNLOAD_STATES.interrupted,
     startedAt: 0,
     bytesReceived: 0,
     totalBytes: -1,
@@ -696,7 +727,7 @@ test('recovers an ambiguous native-start handoff as an explicit retry instead of
       id: -1,
       filename: 'queued.mp4',
       request,
-      state: 'queued',
+      state: DOWNLOAD_STATES.queued,
       starting: true,
     },
   ])
@@ -706,9 +737,11 @@ test('recovers an ambiguous native-start handoff as an explicit retry instead of
   expect(calls.length).toBe(0)
   const [status] = await manager.list()
 
-  expect(status?.state).toBe('interrupted')
+  expect(status?.state).toBe(DOWNLOAD_STATES.interrupted)
   expect(status?.error).toBe('START_INTERRUPTED')
-  expect((await manager.performAction(-1, 'retry')).ok).toBe(true)
+  expect((await manager.performAction(-1, DOWNLOAD_ACTIONS.retry)).ok).toBe(
+    true,
+  )
   expect(calls.length).toBe(1)
 })
 
@@ -736,9 +769,9 @@ test('bounds terminal history without pruning active tasks or scanning completed
       id: index + 1001,
       filename: 'complete.mp4',
       request: { ...request, postId: String(index + 1) },
-      state: 'complete' as const,
+      state: DOWNLOAD_STATES.complete,
     })),
-    { id: -1, filename: 'paused.mp4', request, state: 'paused' },
+    { id: -1, filename: 'paused.mp4', request, state: DOWNLOAD_STATES.paused },
   ])
   const manager = createDownloadManager({
     ...ports,
@@ -749,7 +782,9 @@ test('bounds terminal history without pruning active tasks or scanning completed
   const statuses = await manager.list()
 
   expect(statuses.length).toBe(201)
-  expect(statuses.filter(status => status.state === 'paused').length).toBe(1)
+  expect(
+    statuses.filter(status => status.state === DOWNLOAD_STATES.paused).length,
+  ).toBe(1)
   expect(statuses.some(status => status.id === 1001)).toBe(false)
   expect(statuses.some(status => status.id === 1021)).toBe(true)
   expect((await ports.readRecords()).length).toBe(201)
@@ -763,7 +798,7 @@ test('limits outstanding work to one thousand while allowing existing task reuse
       id: -(index + 1),
       filename: 'paused.mp4',
       request: { ...request, postId: String(index + 1) },
-      state: 'paused',
+      state: DOWNLOAD_STATES.paused,
     })),
   )
   const manager = createDownloadManager(ports)
@@ -778,7 +813,7 @@ test('limits outstanding work to one thousand while allowing existing task reuse
     true,
   )
   expect(calls.length).toBe(0)
-  await manager.performAction(-1, 'cancel')
+  await manager.performAction(-1, DOWNLOAD_ACTIONS.cancel)
   expect(
     (await manager.enqueueDownload({ ...request, postId: '1001' })).ok,
   ).toBe(true)
@@ -804,18 +839,18 @@ test('recovers a failed handoff write on listing and retains queued action alias
   expect.assert(result.ok)
   expect(result.downloadId).toBeLessThan(0)
   expect(calls.length).toBe(0)
-  expect((await manager.list())[0]?.state).toBe('in_progress')
+  expect((await manager.list())[0]?.state).toBe(DOWNLOAD_STATES.inProgress)
   expect(calls.length).toBe(1)
-  expect(await manager.performAction(result.downloadId, 'pause')).toStrictEqual(
-    {
-      ok: true,
-    },
-  )
+  expect(
+    await manager.performAction(result.downloadId, DOWNLOAD_ACTIONS.pause),
+  ).toStrictEqual({
+    ok: true,
+  })
   expect(items.get(1)?.paused).toBe(true)
   const reopened = createDownloadManager(ports)
 
   expect(
-    await reopened.performAction(result.downloadId, 'resume'),
+    await reopened.performAction(result.downloadId, DOWNLOAD_ACTIONS.resume),
   ).toStrictEqual({
     ok: true,
   })
@@ -832,14 +867,16 @@ test('keeps a native transfer manageable when the browser refuses to resume it',
   })
 
   await manager.enqueueDownload(request)
-  await manager.performAction(1, 'pause')
-  expect(await manager.performAction(1, 'resume')).toStrictEqual({
-    ok: false,
-    error: 'NETWORK_FAILED',
-  })
+  await manager.performAction(1, DOWNLOAD_ACTIONS.pause)
+  expect(await manager.performAction(1, DOWNLOAD_ACTIONS.resume)).toStrictEqual(
+    {
+      ok: false,
+      error: 'NETWORK_FAILED',
+    },
+  )
   expect(items.get(1)?.paused).toBe(true)
   expect(await manager.clearHistory()).toBe(0)
-  expect((await manager.list())[0]?.state).toBe('paused')
+  expect((await manager.list())[0]?.state).toBe(DOWNLOAD_STATES.paused)
 })
 
 test('keeps admitted tasks and successful actions available during a preference read failure', async () => {
@@ -870,16 +907,18 @@ test('keeps admitted tasks and successful actions available during a preference 
   expect(calls.length).toBe(1)
 
   canRead = false
-  expect(await manager.performAction(1, 'cancel')).toStrictEqual({ ok: true })
+  expect(await manager.performAction(1, DOWNLOAD_ACTIONS.cancel)).toStrictEqual(
+    { ok: true },
+  )
   expect((await manager.list()).map(item => item.state)).toStrictEqual([
-    'queued',
-    'cancelled',
+    DOWNLOAD_STATES.queued,
+    DOWNLOAD_STATES.cancelled,
   ])
 
   canRead = true
   await manager.refresh()
   expect(calls.length).toBe(2)
-  expect((await manager.list())[0]?.state).toBe('in_progress')
+  expect((await manager.list())[0]?.state).toBe(DOWNLOAD_STATES.inProgress)
 })
 
 test('identifies completed videos by stable media ID across positions and shared posts', async () => {
@@ -891,7 +930,7 @@ test('identifies completed videos by stable media ID across positions and shared
     ok: true,
     downloadId: 1,
   })
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   expect(
     await manager.enqueueDownload({ ...video, postId: '789', mediaIndex: 2 }),
   ).toEqual({ ok: false, error: 'duplicateDownload' })
@@ -917,7 +956,7 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
     postId: '123',
     mediaIndex: 1,
     mediaId: 'auto-1',
-    kind: 'video',
+    kind: MEDIA_KINDS.video,
     quality: 'highest',
   } as const
   const manager = createDownloadManager(options)
@@ -929,9 +968,9 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
   expect(calls).toHaveLength(1)
   const [mp4, second, first] = await manager.list()
 
-  expect(mp4?.state).toBe('in_progress')
-  expect(second?.state).toBe('queued')
-  expect(first?.state).toBe('in_progress')
+  expect(mp4?.state).toBe(DOWNLOAD_STATES.inProgress)
+  expect(second?.state).toBe(DOWNLOAD_STATES.queued)
+  expect(first?.state).toBe(DOWNLOAD_STATES.inProgress)
   expect.assert(first && second)
   expect(await manager.claimHls({ id: first.id, tabId: 41 })).toMatchObject({
     sourceTabId: 7,
@@ -939,22 +978,28 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
   const restored = createDownloadManager(options)
 
   expect(await restored.claimHls({ id: first.id, tabId: 41 })).toBeUndefined()
-  expect(await restored.performAction(first.id, 'pause')).toEqual({
+  expect(
+    await restored.performAction(first.id, DOWNLOAD_ACTIONS.pause),
+  ).toEqual({
     ok: false,
     error: 'pauseUnavailable',
   })
-  expect(await restored.performAction(first.id, 'cancel')).toEqual({ ok: true })
+  expect(
+    await restored.performAction(first.id, DOWNLOAD_ACTIONS.cancel),
+  ).toEqual({ ok: true })
   expect(cancelHls).toHaveBeenCalledWith(first.id)
   expect(await restored.claimHls({ id: second.id, tabId: 42 })).toBeDefined()
-  expect(await restored.performAction(first.id, 'retry')).toMatchObject({
+  expect(
+    await restored.performAction(first.id, DOWNLOAD_ACTIONS.retry),
+  ).toMatchObject({
     ok: true,
   })
   await restored.releaseTab(42)
   expect((await restored.list()).map(row => row.state)).toEqual([
-    'in_progress',
-    'in_progress',
-    'interrupted',
-    'cancelled',
+    DOWNLOAD_STATES.inProgress,
+    DOWNLOAD_STATES.inProgress,
+    DOWNLOAD_STATES.interrupted,
+    DOWNLOAD_STATES.cancelled,
   ])
   expect(await restored.clearHistory()).toBe(2)
   expect(calls).toHaveLength(1)
@@ -962,7 +1007,7 @@ test('HLS uses one workspace, survives worker restart and handles cancellation, 
 
 const poster = {
   type: 'download-image',
-  kind: 'poster',
+  kind: MEDIA_KINDS.poster,
   postId: '123',
   mediaIndex: 1,
   url: 'https://pbs.twimg.com/media/image?format=png&name=orig',
@@ -1019,15 +1064,15 @@ test('leaving an image permission page releases its batch and allows another pro
   ])
   await manager.releaseTab(17, true)
   expect((await manager.list()).map(item => item.state)).toEqual([
-    'queued',
-    'queued',
+    DOWNLOAD_STATES.queued,
+    DOWNLOAD_STATES.queued,
   ])
   ownsTab.mockResolvedValue(false)
   await manager.releaseTab(17, true)
   expect(ownsTab).toHaveBeenCalledWith(17, true)
   expect((await manager.list()).map(item => item.state)).toEqual([
-    'interrupted',
-    'interrupted',
+    DOWNLOAD_STATES.interrupted,
+    DOWNLOAD_STATES.interrupted,
   ])
   await manager.enqueueDownload(poster)
   expect(openImageAccessPage).toHaveBeenCalledTimes(2)
@@ -1048,7 +1093,7 @@ test('leaving an HLS task before it claims the job frees the next slot', async (
     postId: '123',
     mediaIndex: 1,
     mediaId: 'auto-1',
-    kind: 'video',
+    kind: MEDIA_KINDS.video,
     quality: 'highest',
   } as const
 
@@ -1059,7 +1104,7 @@ test('leaving an HLS task before it claims the job frees the next slot', async (
   const [next, first] = await manager.list()
 
   expect.assert(first && next)
-  expect(first.state).toBe('in_progress')
+  expect(first.state).toBe(DOWNLOAD_STATES.inProgress)
   ownsHlsTab.mockResolvedValue(false)
   await manager.releaseTab(21, true)
   expect(ownsHlsTab).toHaveBeenCalledWith({ id: first.id, tabId: 21 })
@@ -1074,14 +1119,14 @@ test('reserves the stable image identity without retaining its URL in a file tas
   const reserve = vi.fn(async () => {})
 
   await manager.enqueueDownload(
-    { ...poster, kind: 'photo', mediaId: '1234' },
+    { ...poster, kind: MEDIA_KINDS.photo, mediaId: '1234' },
     { onReserved: reserve },
   )
   expect(reserve).toHaveBeenCalledWith([
     expect.objectContaining({
       request: expect.objectContaining({
         type: 'file-task',
-        kind: 'photo',
+        kind: MEDIA_KINDS.photo,
         mediaId: '1234',
       }),
     }),
@@ -1105,27 +1150,36 @@ test('a poster reuses one queue ID, cancels independently of its video and ignor
   expect.assert(result.ok)
   expect(await manager.enqueueDownload(poster, { force: true })).toEqual(result)
   await manager.enqueueDownload(request)
-  expect(await manager.performAction(result.downloadId, 'pause')).toMatchObject(
-    { ok: false },
-  )
-  expect(await manager.performAction(result.downloadId, 'cancel')).toEqual({
+  expect(
+    await manager.performAction(result.downloadId, DOWNLOAD_ACTIONS.pause),
+  ).toMatchObject({ ok: false })
+  expect(
+    await manager.performAction(result.downloadId, DOWNLOAD_ACTIONS.cancel),
+  ).toEqual({
     ok: true,
   })
   expect(save.mock.calls[0]?.[1].signal.aborted).toBe(true)
   first.resolve(image)
   expect(await manager.list()).toMatchObject([
-    { state: 'in_progress' },
-    { state: 'cancelled', imageKind: 'poster' },
+    { state: DOWNLOAD_STATES.inProgress },
+    { state: DOWNLOAD_STATES.cancelled, imageKind: 'poster' },
   ])
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   await manager.refresh(1)
-  const retry = await manager.performAction(result.downloadId, 'retry')
+  const retry = await manager.performAction(
+    result.downloadId,
+    DOWNLOAD_ACTIONS.retry,
+  )
 
   expect.assert(retry.ok && 'downloadId' in retry)
   expect(await manager.list()).toMatchObject([
-    { state: 'complete', imageSize: 'orig', filename: 'image.png' },
-    { state: 'complete' },
-    { state: 'cancelled' },
+    {
+      state: DOWNLOAD_STATES.complete,
+      imageSize: 'orig',
+      filename: 'image.png',
+    },
+    { state: DOWNLOAD_STATES.complete },
+    { state: DOWNLOAD_STATES.cancelled },
   ])
   expect(JSON.stringify(await ports.readRecords())).not.toContain(
     'pbs.twimg.com',
@@ -1147,13 +1201,16 @@ test('restart restores queued images from session and interrupts an ambiguous sa
     request,
     poster,
   ])
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   const restored = createDownloadManager({ ...ports, files })
 
   await restored.refresh()
   expect(save).toHaveBeenCalledOnce()
   expect(await createDownloadManager({ ...ports, files }).list()).toMatchObject(
-    [{ state: 'interrupted' }, { state: 'complete' }],
+    [
+      { state: DOWNLOAD_STATES.interrupted },
+      { state: DOWNLOAD_STATES.complete },
+    ],
   )
   expect(save).toHaveBeenCalledOnce()
 })
@@ -1162,7 +1219,7 @@ test('only one ready GIF occupies a slot and later videos cannot skip a ready GI
   const { ports, items } = setup({ concurrency: 2, gifDownloadFormat: 'gif' })
   const { files } = setupFiles()
   const manager = createDownloadManager({ ...ports, files })
-  const gif = { ...request, kind: 'animated_gif' } as const
+  const gif = { ...request, kind: MEDIA_KINDS.animatedGif } as const
 
   await manager.enqueueBatch([
     request,
@@ -1188,27 +1245,27 @@ test('only one ready GIF occupies a slot and later videos cannot skip a ready GI
   await manager.markGifReady({ id: first.id, tabId: 8, pageId, retry: false })
   await manager.markGifReady({ id: second.id, tabId: 8, pageId, retry: false })
   expect(files.sendGifTaskAction).not.toHaveBeenCalled()
-  items.get(1)!.state = 'complete'
+  items.get(1)!.state = DOWNLOAD_STATES.complete
   await manager.refresh(1)
   expect(files.sendGifTaskAction).toHaveBeenCalledWith(
     first.id,
-    'start',
+    FILE_JOB_ACTIONS.start,
     pageId,
   )
-  items.get(2)!.state = 'complete'
+  items.get(2)!.state = DOWNLOAD_STATES.complete
   await manager.refresh(2)
   expect(files.sendGifTaskAction).toHaveBeenCalledOnce()
   expect(items.has(3)).toBe(true)
   await manager.updateTask({
     id: first.id,
     tabId: 8,
-    update: { state: 'complete', filename: 'done.gif', bytes: 4 },
+    update: { state: DOWNLOAD_STATES.complete, filename: 'done.gif', bytes: 4 },
     format: 'gif',
     pageId,
   })
   expect(files.sendGifTaskAction).toHaveBeenCalledWith(
     second.id,
-    'start',
+    FILE_JOB_ACTIONS.start,
     pageId,
   )
 })
@@ -1220,27 +1277,27 @@ test('restart preserves terminal task states even when an old task tab still exi
     {
       id: -1,
       taskTabId: 12,
-      state: 'cancelled',
+      state: DOWNLOAD_STATES.cancelled,
       filename: 'sample.mp4',
       request: {
         type: 'download-hls',
         postId: '123',
         mediaIndex: 1,
         mediaId: '555',
-        kind: 'video',
+        kind: MEDIA_KINDS.video,
         quality: 'highest',
       },
     },
     {
       id: -2,
       taskTabId: 13,
-      state: 'interrupted',
+      state: DOWNLOAD_STATES.interrupted,
       filename: 'sample.jpg',
       request: {
         type: 'file-task',
         postId: '123',
         mediaIndex: 2,
-        kind: 'photo',
+        kind: MEDIA_KINDS.photo,
       },
     },
   ])
@@ -1251,8 +1308,8 @@ test('restart preserves terminal task states even when an old task tab still exi
   })
 
   expect(await manager.list()).toMatchObject([
-    { id: -2, state: 'interrupted' },
-    { id: -1, state: 'cancelled' },
+    { id: -2, state: DOWNLOAD_STATES.interrupted },
+    { id: -1, state: DOWNLOAD_STATES.cancelled },
   ])
 })
 
@@ -1307,15 +1364,15 @@ test('archive holds its receipt across a restart and manual queue history cleari
     saveAs: true,
   })
   await manager.enqueueDownload(request)
-  await manager.controlArchive(new Set([submission]), 'cancel')
-  expect(items.get(1)?.state).toBe('in_progress')
+  await manager.controlArchive(new Set([submission]), DOWNLOAD_ACTIONS.cancel)
+  expect(items.get(1)?.state).toBe(DOWNLOAD_STATES.inProgress)
   const native = items.get(1)
 
   if (!native) {
     throw new Error('native download missing')
   }
 
-  native.state = 'complete'
+  native.state = DOWNLOAD_STATES.complete
   native.filename = `/Downloads/${item.directory}123 (1).mp4`
   const restored = createDownloadManager(ports)
 
@@ -1323,7 +1380,7 @@ test('archive holds its receipt across a restart and manual queue history cleari
   expect(await restored.clearHistory()).toBe(0)
   expect((await restored.getArchiveSnapshot()).records[0]).toMatchObject({
     id: 1,
-    state: 'complete',
+    state: DOWNLOAD_STATES.complete,
     archiveRefs: [submission],
     savedPath: `${item.directory}123 (1).mp4`,
     displayFilename: '123 (1).mp4',
@@ -1333,7 +1390,7 @@ test('archive holds its receipt across a restart and manual queue history cleari
   expect(await restored.clearHistory()).toBe(1)
 })
 
-test.each(['pause', 'cancel'] as const)(
+test.each([DOWNLOAD_ACTIONS.pause, DOWNLOAD_ACTIONS.cancel] as const)(
   'archive %s does not dispatch queued items in the mixed batch',
   async action => {
     const { ports, calls } = setup({ concurrency: 1 })
@@ -1349,12 +1406,12 @@ test.each(['pause', 'cancel'] as const)(
       { ...request, postId: '2' },
       { ...request, postId: '3' },
       poster,
-      { ...request, kind: 'animated_gif', postId: '4' },
+      { ...request, kind: MEDIA_KINDS.animatedGif, postId: '4' },
       {
         type: 'download-hls',
         postId: '5',
         mediaId: '55',
-        kind: 'video',
+        kind: MEDIA_KINDS.video,
         mediaIndex: 1,
         quality: 'highest',
       },
@@ -1385,20 +1442,29 @@ test.each(['pause', 'cancel'] as const)(
     expect(openHls).not.toHaveBeenCalled()
     expect(files.sendGifTaskAction).not.toHaveBeenCalledWith(
       gif.downloadId,
-      'start',
+      FILE_JOB_ACTIONS.start,
       pageId,
     )
     expect((await manager.list()).map(row => row.state)).toEqual(
       Array.from({ length: 6 }, () =>
-        action === 'pause' ? 'paused' : 'cancelled',
+        action === DOWNLOAD_ACTIONS.pause
+          ? DOWNLOAD_STATES.paused
+          : DOWNLOAD_STATES.cancelled,
       ),
     )
 
-    await manager.controlArchive(refs, 'resume')
+    await manager.controlArchive(refs, DOWNLOAD_ACTIONS.resume)
     expect((await manager.list()).map(row => row.state)).toEqual(
-      action === 'pause'
-        ? ['queued', 'queued', 'queued', 'queued', 'queued', 'in_progress']
-        : Array.from({ length: 6 }, () => 'cancelled'),
+      action === DOWNLOAD_ACTIONS.pause
+        ? [
+            DOWNLOAD_STATES.queued,
+            DOWNLOAD_STATES.queued,
+            DOWNLOAD_STATES.queued,
+            DOWNLOAD_STATES.queued,
+            DOWNLOAD_STATES.queued,
+            DOWNLOAD_STATES.inProgress,
+          ]
+        : Array.from({ length: 6 }, () => DOWNLOAD_STATES.cancelled),
     )
   },
 )
@@ -1437,8 +1503,8 @@ test('archive reuse requires the same destination and rendition and preserves sh
     url: other.url,
     filename: `${item.directory}123.mp4`,
   })
-  await manager.controlArchive(new Set([submission]), 'cancel')
-  expect(items.get(2)?.state).toBe('in_progress')
+  await manager.controlArchive(new Set([submission]), DOWNLOAD_ACTIONS.cancel)
+  expect(items.get(2)?.state).toBe(DOWNLOAD_STATES.inProgress)
   expect(
     (await manager.getArchiveSnapshot()).records.map(row => row.id),
   ).toEqual([2, 3, 4])
@@ -1454,7 +1520,7 @@ test('retrying an archived broadcast restores its source and output settings wit
     type: 'download-hls',
     postId: '123',
     mediaIndex: 1,
-    kind: 'video',
+    kind: MEDIA_KINDS.video,
     mediaId: 'broadcast-abc456',
     quality: '720p',
   } as const
@@ -1472,7 +1538,9 @@ test('retrying an archived broadcast restores its source and output settings wit
     type: 'replay',
     broadcastId: 'abc456',
   })
-  const retry = await restored.performAction(id, 'retry', { retryTabId: 9 })
+  const retry = await restored.performAction(id, DOWNLOAD_ACTIONS.retry, {
+    retryTabId: 9,
+  })
 
   expect.assert(retry.ok && 'downloadId' in retry)
   expect(openHls).toHaveBeenLastCalledWith(hls, {
@@ -1513,14 +1581,18 @@ test('polling only persists durable changes and keeps live progress in memory', 
   expect(await manager.list()).toMatchObject([{ bytesReceived: 70 }])
   await manager.refresh(1)
   expect(write).not.toHaveBeenCalled()
-  native.state = 'complete'
+  native.state = DOWNLOAD_STATES.complete
   native.filename = '/Downloads/unique.mp4'
   await manager.list()
   await manager.list()
   await createDownloadManager(ports).list()
   expect(write).toHaveBeenCalledOnce()
   expect(await ports.readRecords()).toMatchObject([
-    { state: 'complete', displayFilename: 'unique.mp4', bytesReceived: 70 },
+    {
+      state: DOWNLOAD_STATES.complete,
+      displayFilename: 'unique.mp4',
+      bytesReceived: 70,
+    },
   ])
 })
 
@@ -1530,7 +1602,7 @@ test('GIF refresh frees the old slot and rejects stale page messages across a wo
   const ownsTab = vi.fn(async () => true)
   const options = { ...ports, files: { ...files, ownsTab } }
   const manager = createDownloadManager(options)
-  const gif = { ...request, kind: 'animated_gif' } as const
+  const gif = { ...request, kind: MEDIA_KINDS.animatedGif } as const
   const old = crypto.randomUUID()
   const pageId = crypto.randomUUID()
 
@@ -1548,8 +1620,8 @@ test('GIF refresh frees the old slot and rejects stale page messages across a wo
 
   await restored.refresh()
   expect((await restored.list()).map(row => row.state)).toEqual([
-    'queued',
-    'in_progress',
+    DOWNLOAD_STATES.queued,
+    DOWNLOAD_STATES.inProgress,
   ])
   expect(files.sendGifTaskAction).toHaveBeenCalledOnce()
   await restored.bindGifPage(8, pageId)
@@ -1569,18 +1641,18 @@ test('GIF refresh frees the old slot and rejects stale page messages across a wo
       tabId: 8,
       pageId: old,
       format: 'gif',
-      update: { state: 'cancelled' },
+      update: { state: DOWNLOAD_STATES.cancelled },
     }),
   ).toBe(false)
   expect((await restored.list()).map(row => row.state)).toEqual([
-    'in_progress',
-    'interrupted',
+    DOWNLOAD_STATES.inProgress,
+    DOWNLOAD_STATES.interrupted,
   ])
   await restored.releaseTab(8, true)
-  expect((await restored.list())[0]?.state).toBe('in_progress')
+  expect((await restored.list())[0]?.state).toBe(DOWNLOAD_STATES.inProgress)
   ownsTab.mockResolvedValue(false)
   await restored.releaseTab(8, true)
-  expect((await restored.list())[0]?.state).toBe('interrupted')
+  expect((await restored.list())[0]?.state).toBe(DOWNLOAD_STATES.interrupted)
 })
 
 test('resolves direct MP4 batches per post, strips text and reuses the saved filename on retry', async () => {
@@ -1617,11 +1689,13 @@ test('resolves direct MP4 batches per post, strips text and reuses the saved fil
     expect(record.request).not.toHaveProperty('videoTitleContext')
   }
 
-  await manager.performAction(1, 'cancel')
+  await manager.performAction(1, DOWNLOAD_ACTIONS.cancel)
   await manager.list('123')
   const restored = createDownloadManager(ports)
 
-  expect((await restored.performAction(1, 'retry')).ok).toBe(true)
+  expect((await restored.performAction(1, DOWNLOAD_ACTIONS.retry)).ok).toBe(
+    true,
+  )
   expect(calls.at(-1)?.filename).toBe(calls[0]?.filename)
 })
 
@@ -1635,7 +1709,7 @@ test('keeps GIF sources and unavailable title preferences on the regular templat
 
   await manager.enqueueDownload({
     ...request,
-    kind: 'animated_gif',
+    kind: MEDIA_KINDS.animatedGif,
     videoTitleContext,
   })
   expect(readVideoTitlePreferences).not.toHaveBeenCalled()

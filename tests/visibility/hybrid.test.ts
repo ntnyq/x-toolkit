@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { REPLY_SORT_ORDER } from '~/features/visibility/constants/automatic'
 import {
   LOCAL_WINDOW_MS,
   MAX_LOCAL_CHECKS,
@@ -404,7 +405,7 @@ test('keeps two account observations in one conversation tab separate across swi
   expect(readRecovery(again, 2, LOCAL_WINDOW_MS + 3)?.rows).toHaveLength(1)
 })
 
-test.each(['relevance', 'recency'] as const)(
+test.each(REPLY_SORT_ORDER)(
   'keeps unread %s pages through reload until the new listing catches up',
   sort => {
     const diagnostics = {

@@ -9,7 +9,7 @@ import { DOWNLOAD_MESSAGES } from './messageTypes'
 /**
  * Operations supported by the background download manager.
  */
-export const DownloadActionSchema = v.picklist(DOWNLOAD_ACTIONS)
+export const DownloadActionSchema = v.picklist(Object.values(DOWNLOAD_ACTIONS))
 
 /**
  * Target a queued or native download by its signed integer ID.

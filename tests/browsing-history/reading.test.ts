@@ -4,6 +4,7 @@ import { browser } from '#imports'
 import { observeReading } from '~/entrypoints/content/reading'
 import { getReadingSource } from '~/features/browsing/utils/model'
 import { useReadingPreferences } from '~/features/preferences/composables/useReadingPreferences'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import { createContentScriptContext } from '../helpers/contentScript'
 import type { createPageMedia } from '~/entrypoints/content/pageMedia'
 
@@ -113,7 +114,7 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
     },
   })
   send.mockImplementation(async request =>
-    request.operation.action === 'lookup' ? [] : true,
+    request.operation.action === ACTIVITY_ACTIONS.lookup ? [] : true,
   )
   const reading = scope.run(() =>
     observeReading(ctx, page, () => '12', useReadingPreferences().preferences),
@@ -128,7 +129,7 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
   expect(send).toHaveBeenLastCalledWith({
     type: 'visits-activity',
     viewerId: '12',
-    operation: { action: 'mark', ids: ['101'] },
+    operation: { action: ACTIVITY_ACTIONS.mark, ids: ['101'] },
   })
   expect(node.dataset).toEqual({})
   Object.assign(document, { documentElement: { hasAttribute: () => true } })
@@ -151,7 +152,7 @@ test('interrupts dwell on blur, defers styling until exit and resets a recycled 
   expect(send).toHaveBeenLastCalledWith({
     type: 'visits-activity',
     viewerId: '12',
-    operation: { action: 'unmark', ids: ['101'] },
+    operation: { action: ACTIVITY_ACTIONS.unmark, ids: ['101'] },
   })
   expect(reading.getLoadedIds()).toEqual(['101'])
   node.isConnected = false

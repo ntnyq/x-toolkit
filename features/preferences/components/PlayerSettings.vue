@@ -10,7 +10,9 @@ import {
 import { Kbd } from '~/components/ui/kbd'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import UiIcon from '~/components/UiIcon.vue'
+import { RESUME_OPTIONS } from '~/constants/display'
 import { PLAYER_RATES } from '~/schemas/preference/player'
 import { usePlayerPreferences } from '../composables/usePlayerPreferences'
 import ActivityRecords from './ActivityRecords.vue'
@@ -45,10 +47,6 @@ const SHORTCUTS = [
   ['D', 'download'],
   ['Esc', 'close'],
 ] as const
-/**
- * Supported mode selections in display order.
- */
-const MODE_OPTIONS = ['off', 'auto', 'ask'] as const
 </script>
 
 <template>
@@ -78,33 +76,39 @@ const MODE_OPTIONS = ['off', 'auto', 'ask'] as const
       </Label>
       <div class="grid gap-3 py-4 text-sm">
         <span>{{ i18n.t('player.defaultRate') }}</span>
-        <div class="flex flex-wrap gap-1">
-          <Button
-            @click="save('defaultRate', rate)"
+        <ToggleGroup
+          @update:model-value="save('defaultRate', $event)"
+          :model-value="preferences.defaultRate"
+          :aria-label="i18n.t('player.defaultRate')"
+          :disabled="!isReady || !preferences.enabled"
+          variant="outline"
+          wrap
+        >
+          <ToggleGroupItem
             v-for="rate in PLAYER_RATES"
             :key="rate"
-            :disabled="!isReady || !preferences.enabled"
-            :aria-pressed="rate === preferences.defaultRate"
-            :variant="rate === preferences.defaultRate ? 'default' : 'outline'"
-            size="sm"
-            >{{ rate }}×</Button
+            :value="rate"
+            >{{ rate }}×</ToggleGroupItem
           >
-        </div>
+        </ToggleGroup>
       </div>
       <div class="grid gap-3 py-4 text-sm">
         <span>{{ i18n.t('reading.resume') }}</span>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            @click="save('resume', mode)"
-            v-for="mode in MODE_OPTIONS"
+        <ToggleGroup
+          @update:model-value="save('resume', $event)"
+          :model-value="preferences.resume"
+          :aria-label="i18n.t('reading.resume')"
+          :disabled="!isReady || !preferences.enabled"
+          variant="outline"
+          wrap
+        >
+          <ToggleGroupItem
+            v-for="mode in RESUME_OPTIONS"
             :key="mode"
-            :disabled="!isReady || !preferences.enabled"
-            :variant="mode === preferences.resume ? 'default' : 'outline'"
-            :aria-pressed="mode === preferences.resume"
-            size="sm"
-            >{{ i18n.t(`reading.${mode}`) }}</Button
+            :value="mode"
+            >{{ i18n.t(`reading.${mode}`) }}</ToggleGroupItem
           >
-        </div>
+        </ToggleGroup>
         <p class="text-[13px] text-muted-foreground">
           {{ i18n.t('reading.progressHint') }}
         </p>

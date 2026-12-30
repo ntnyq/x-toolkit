@@ -5,6 +5,10 @@ import { browser } from '#imports'
 import TaskCard from '~/components/shared/TaskCard.vue'
 import { Button } from '~/components/ui/button'
 import { Progress } from '~/components/ui/progress'
+import {
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import { HlsJobSchema } from '~/schemas/replay/queue'
@@ -50,11 +54,11 @@ function useQueuedHls() {
   const label = computed(() => {
     const state = progress.value
 
-    if (state?.phase === 'fetching') {
+    if (state?.phase === DOWNLOAD_PHASES.fetching) {
       return i18n.t('replay.fetching', [state.completed, state.total])
     }
 
-    return i18n.t(`replay.${state?.phase ?? 'validating'}`)
+    return i18n.t(`replay.${state?.phase ?? DOWNLOAD_PHASES.validating}`)
   })
 
   return {
@@ -80,7 +84,7 @@ async function report(update: TaskUpdate) {
 
 function cancelTask() {
   if (!isRunning.value) {
-    return finish({ state: 'cancelled' })
+    return finish({ state: DOWNLOAD_STATES.cancelled })
   }
 
   cancel()
@@ -143,12 +147,12 @@ async function run(event?: MouseEvent) {
     : startAuthorizedDownload())
 
   if (saved) {
-    await finish({ state: 'complete', ...saved })
-  } else if (progress.value?.phase === 'cancelled') {
-    await finish({ state: 'cancelled' })
+    await finish({ state: DOWNLOAD_STATES.complete, ...saved })
+  } else if (progress.value?.phase === DOWNLOAD_STATES.cancelled) {
+    await finish({ state: DOWNLOAD_STATES.cancelled })
   } else {
     await finish({
-      state: 'interrupted',
+      state: DOWNLOAD_STATES.interrupted,
       error: errorMessage.value || i18n.t('replay.failed'),
     })
   }
@@ -158,14 +162,14 @@ watch(progress, state => {
   if (
     !state
     || finished
-    || state.phase === 'complete'
-    || state.phase === 'cancelled'
+    || state.phase === DOWNLOAD_STATES.complete
+    || state.phase === DOWNLOAD_STATES.cancelled
   ) {
     return
   }
 
   if (
-    state.phase === 'fetching'
+    state.phase === DOWNLOAD_PHASES.fetching
     && state.completed
     && Date.now() - lastReport < 300
   ) {
@@ -175,11 +179,11 @@ watch(progress, state => {
   lastReport = Date.now()
   // Rendition objects include private child URLs. Only send phase and counts.
   const counts =
-    state.phase === 'fetching'
+    state.phase === DOWNLOAD_PHASES.fetching
       ? { phase: state.phase, completed: state.completed, total: state.total }
       : { phase: state.phase }
 
-  report({ state: 'in_progress', progress: counts })
+  report({ state: DOWNLOAD_STATES.inProgress, progress: counts })
     .then(ok => {
       if (!ok) {
         cancel()
@@ -202,7 +206,10 @@ onMounted(async () => {
 
     if (!parsed.success || finished) {
       failure.value = i18n.t('video.sourceUnavailable')
-      await finish({ state: 'interrupted', error: 'sourceUnavailable' })
+      await finish({
+        state: DOWNLOAD_STATES.interrupted,
+        error: 'sourceUnavailable',
+      })
 
       return
     }
@@ -216,11 +223,17 @@ onMounted(async () => {
       await run()
     } else {
       needsPermission.value = true
-      await report({ state: 'in_progress', progress: { phase: 'permission' } })
+      await report({
+        state: DOWNLOAD_STATES.inProgress,
+        progress: { phase: DOWNLOAD_PHASES.permission },
+      })
     }
   } catch {
     failure.value = i18n.t('replay.failed')
-    await finish({ state: 'interrupted', error: 'downloadFailed' })
+    await finish({
+      state: DOWNLOAD_STATES.interrupted,
+      error: 'downloadFailed',
+    })
   }
 })
 onScopeDispose(() => browser.runtime.onMessage.removeListener(onMessage))
@@ -229,7 +242,10 @@ window.addEventListener(
   () => {
     if (!finished && job.value) {
       stop()
-      report({ state: 'interrupted', error: 'downloadFailed' }).catch(stop)
+      report({
+        state: DOWNLOAD_STATES.interrupted,
+        error: 'downloadFailed',
+      }).catch(stop)
     }
   },
   { once: true },
@@ -264,7 +280,7 @@ window.addEventListener(
       {{ needsPermission ? i18n.t('replay.permissionDenied') : label }}
     </p>
     <Progress
-      v-if="progress?.phase === 'fetching'"
+      v-if="progress?.phase === DOWNLOAD_PHASES.fetching"
       :model-value="getProgressPercent(progress.completed, progress.total)"
       :aria-label="label"
     />

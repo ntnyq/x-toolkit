@@ -1,9 +1,12 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
 import { readDownloadPreferences } from '~/features/preferences/utils/downloadPreferences'
+import { ARCHIVE_MEDIA_ACTIONS } from '~/schemas/archive/mediaActions'
 import { ArchiveRequestSchema } from '~/schemas/archive/messages'
 import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { ArchiveProfileSchema } from '~/schemas/archive/model'
+import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
 import { resolveSavedFileInfo } from '~/utils/download/savedFile'
 import { isXUrl } from '~/utils/video/identity'
 import {
@@ -397,6 +400,11 @@ export function createArchiveManager(
     scheduleArchiveUpdate()
   }
 
+  /**
+   * Reserve a request and keep the task out of subsequent ticks until the next page is due.
+   * @param db - Archive database for the serialized budget update.
+   * @param task - Current API scan with a validated checkpoint.
+   */
   async function requestPage(db: ArchiveDatabase, task: ArchiveTask) {
     const { id, run, checkpoint: cp } = task
     const access = secrets.get(id)
@@ -420,6 +428,8 @@ export function createArchiveManager(
     fetching.set(id, controller)
     // Cancel an API page request after 25 seconds.
     const timeout = setTimeout(() => controller.abort(), 25000)
+
+    let hasNextPage = false
 
     fetchApiPage(task, access, controller.signal)
       .then(result =>
@@ -461,6 +471,8 @@ export function createArchiveManager(
             )
 
             await releaseSessionSources(removed).catch(warn)
+          } else {
+            hasNextPage = live.scan === 'scanning'
           }
         }),
       )
@@ -477,9 +489,18 @@ export function createArchiveManager(
       .catch(warn)
       .finally(() => {
         clearTimeout(timeout)
-        fetching.delete(id)
-        // Allow half a second before polling for the next API page.
-        scheduleArchiveUpdate(500)
+        // Keep this task reserved across unrelated queue ticks. Other tasks
+        // can still run during the half-second delay between API pages.
+        const release = () => {
+          fetching.delete(id)
+          scheduleArchiveUpdate()
+        }
+
+        if (hasNextPage) {
+          setTimeout(release, 500)
+        } else {
+          release()
+        }
       })
   }
 
@@ -498,7 +519,7 @@ export function createArchiveManager(
 
     if (
       request.type === ARCHIVE_MESSAGES.action
-      && request.action === 'refill'
+      && request.action === ARCHIVE_TASK_ACTIONS.refill
       && isApi(task)
     ) {
       const cp = task.checkpoint
@@ -570,9 +591,12 @@ export function createArchiveManager(
   ) {
     const { action } = request
 
-    if (action === 'delete' || action === 'deleteAccount') {
+    if (
+      action === ARCHIVE_TASK_ACTIONS.delete
+      || action === ARCHIVE_TASK_ACTIONS.deleteAccount
+    ) {
       const targets =
-        action === 'delete'
+        action === ARCHIVE_TASK_ACTIONS.delete
           ? [task]
           : (await listTasks(db)).filter(
               t => t.profile.userId === task.profile.userId,
@@ -596,19 +620,20 @@ export function createArchiveManager(
 
     if (
       task.source === 'local'
-      && ['start', 'retry'].includes(action)
+      && (action === ARCHIVE_TASK_ACTIONS.start
+        || action === ARCHIVE_TASK_ACTIONS.retry)
       && (!request.fingerprint
         || request.fingerprint !== task.checkpoint.fingerprint)
     ) {
       throw new Error('invalid')
     }
 
-    if (action === 'cancel') {
+    if (action === ARCHIVE_TASK_ACTIONS.cancel) {
       stop(task, 'cancelled')
       task.scan = 'cancelled'
       task.download = 'cancelled'
       await saveTask(db, task)
-      await scheduler.control(db, task, 'cancel')
+      await scheduler.control(db, task, DOWNLOAD_ACTIONS.cancel)
 
       if (task.source === 'local') {
         for (const raw of await db.getAllFromIndex('media', 'status', [
@@ -624,7 +649,7 @@ export function createArchiveManager(
 
       await cleanSources(task.id)
     } else if (
-      action === 'finish'
+      action === ARCHIVE_TASK_ACTIONS.finish
       && (task.scan === 'scanning' || task.scan === 'paused')
     ) {
       if (task.source !== 'local') {
@@ -634,12 +659,18 @@ export function createArchiveManager(
       const removed = await finishScan(db, task, 'user')
 
       await releaseSessionSources(removed).catch(warn)
-    } else if (action === 'pause' && task.scan === 'scanning') {
+    } else if (
+      action === ARCHIVE_TASK_ACTIONS.pause
+      && task.scan === 'scanning'
+    ) {
       stop(task, 'user')
-    } else if (action === 'resume' || action === 'refill') {
+    } else if (
+      action === ARCHIVE_TASK_ACTIONS.resume
+      || action === ARCHIVE_TASK_ACTIONS.refill
+    ) {
       if (
         task.scan !== 'paused'
-        && (action !== 'refill'
+        && (action !== ARCHIVE_TASK_ACTIONS.refill
           || task.scan !== 'completed'
           || (task.options.scope.mode === 'latest' && isTaskActive(task)))
       ) {
@@ -647,16 +678,22 @@ export function createArchiveManager(
       }
 
       await attach(db, task, request, owner)
-    } else if (action === 'suspend' && task.download === 'downloading') {
+    } else if (
+      action === ARCHIVE_TASK_ACTIONS.suspend
+      && task.download === 'downloading'
+    ) {
       task.download = 'paused'
       await saveTask(db, task)
-      await scheduler.control(db, task, 'pause')
-    } else if (action === 'start' || action === 'retry') {
+      await scheduler.control(db, task, DOWNLOAD_ACTIONS.pause)
+    } else if (
+      action === ARCHIVE_TASK_ACTIONS.start
+      || action === ARCHIVE_TASK_ACTIONS.retry
+    ) {
       if (task.scan !== 'completed' && !task.options.stream) {
         throw new Error('invalid')
       }
 
-      if (action === 'retry') {
+      if (action === ARCHIVE_TASK_ACTIONS.retry) {
         delete task.retrySort
         await resetItems(db, task, 'failed')
         await resetItems(db, task, 'unavailable')
@@ -667,11 +704,11 @@ export function createArchiveManager(
       }
 
       if (task.download === 'paused') {
-        await scheduler.control(db, task, 'resume')
+        await scheduler.control(db, task, DOWNLOAD_ACTIONS.resume)
       }
 
       task.download = 'downloading'
-    } else if (action === 'check' && !isTaskActive(task)) {
+    } else if (action === ARCHIVE_TASK_ACTIONS.check && !isTaskActive(task)) {
       await resetItems(db, task, 'saved', true)
       await resetItems(db, task, 'skipped', true)
     } else {
@@ -811,7 +848,7 @@ export function createArchiveManager(
 
     if (
       request.type === ARCHIVE_MESSAGES.action
-      && request.action === 'delete'
+      && request.action === ARCHIVE_TASK_ACTIONS.delete
       && !(await db.get('tasks', request.id))
     ) {
       return {
@@ -873,7 +910,7 @@ export function createArchiveManager(
       }
 
       if (
-        request.action === 'toggle'
+        request.action === ARCHIVE_MEDIA_ACTIONS.toggle
         && (item.status === 'waiting' || item.status === 'excluded')
       ) {
         setMediaStatus(
@@ -882,14 +919,14 @@ export function createArchiveManager(
           item.status === 'waiting' ? 'excluded' : 'waiting',
         )
       } else if (
-        request.action === 'force'
+        request.action === ARCHIVE_MEDIA_ACTIONS.force
         && ['duplicate', 'skipped', 'review'].includes(item.status)
       ) {
         item.force = true
         delete item.file
         setMediaStatus(task, item, 'waiting')
       } else if (
-        request.action === 'retry'
+        request.action === ARCHIVE_MEDIA_ACTIONS.retry
         && ['failed', 'unavailable'].includes(item.status)
       ) {
         setMediaStatus(task, item, 'waiting')
@@ -897,7 +934,7 @@ export function createArchiveManager(
         throw new Error('invalid')
       }
 
-      if (request.action !== 'toggle') {
+      if (request.action !== ARCHIVE_MEDIA_ACTIONS.toggle) {
         if (task.source === 'local') {
           if (
             !request.fingerprint

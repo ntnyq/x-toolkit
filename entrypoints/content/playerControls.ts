@@ -1,5 +1,6 @@
 import { createApp, effectScope, h, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
+import { RESUME_MODES } from '~/constants/display'
 import { getSource } from '~/features/browsing-history/utils/viewer'
 import { PlayerTools, ResumeNotice } from '~/features/player'
 import { findPosterId, findVideoIndex } from '~/features/player/utils/native'
@@ -244,7 +245,10 @@ export function observePlayerControls(
                 : undefined
             const mode = settings.preferences.value.resume
             const mediaId =
-              viewer && id && mode !== 'off' && getSource(location.href)
+              viewer
+              && id
+              && mode !== RESUME_MODES.off
+              && getSource(location.href)
                 ? findProgressId(
                     video,
                     page.snapshot.value.posts.find(item => item.id === id),

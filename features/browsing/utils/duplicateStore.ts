@@ -1,7 +1,9 @@
 import { openDB } from 'idb'
 import { browser } from '#imports'
+import { DUPLICATE_WINDOWS } from '../constants'
 import { matchDuplicate } from './duplicates'
 import type { DBSchema } from 'idb'
+import type { DuplicateWindow } from '../constants'
 import type { Fingerprint } from './duplicates'
 
 /**
@@ -78,10 +80,10 @@ let sessionQueue = Promise.resolve()
  */
 export async function compareDuplicates(
   viewerId: string,
-  scope: 'session' | 'day' | 'week' | 'month',
+  scope: DuplicateWindow,
   rows: Fingerprint[],
 ) {
-  if (scope === 'session') {
+  if (scope === DUPLICATE_WINDOWS.session) {
     const task = sessionQueue.then(async () => {
       const key = `duplicates:${viewerId}`
       const stored = await browser.storage.session.get(key)
@@ -104,7 +106,12 @@ export async function compareDuplicates(
     return task
   }
 
-  const duration = { day: 1, week: 7, month: 30 }[scope] * 86400000
+  const duration =
+    {
+      [DUPLICATE_WINDOWS.day]: 1,
+      [DUPLICATE_WINDOWS.week]: 7,
+      [DUPLICATE_WINDOWS.month]: 30,
+    }[scope] * 86400000
   const now = Date.now()
   const db = await openDuplicates()
 

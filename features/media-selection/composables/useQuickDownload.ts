@@ -1,6 +1,7 @@
 import { mapAsync, toArray } from '@ntnyq/utils'
 import { computed, shallowRef } from 'vue'
 import { useDownloadSubmission } from '~/features/downloads'
+import { QUICK_DOWNLOAD_MODES } from '../constants'
 import { getHlsKey, listHlsSources, readHlsChoices } from '../utils/hlsChoices'
 import {
   createQuickDownloadRequests,
@@ -9,6 +10,7 @@ import {
 import type { MixedMediaPriority } from '~/features/preferences'
 import type { MediaPost, QualityPreference } from '~/types/video'
 import type { ReplayRendition } from '~/utils/replay/playlist'
+import type { QuickDownloadMode } from '../constants'
 
 /**
  * Live post and quality inputs for a quick download.
@@ -59,7 +61,7 @@ export function useQuickDownload({
    * @param priority - Double-click selection, unrestricted for the post bar.
    */
   async function submitQuickDownload(
-    mode: 'single' | 'batch',
+    mode: QuickDownloadMode,
     priority: MixedMediaPriority = 'all',
   ) {
     const post = getPost()
@@ -93,8 +95,13 @@ export function useQuickDownload({
         return
       }
 
-      if (requests[0] && (mode === 'batch' || requests.length === 1)) {
-        return await submit(mode === 'single' ? requests[0] : requests)
+      if (
+        requests[0]
+        && (mode === QUICK_DOWNLOAD_MODES.batch || requests.length === 1)
+      ) {
+        return await submit(
+          mode === QUICK_DOWNLOAD_MODES.single ? requests[0] : requests,
+        )
       }
     } finally {
       isResolving.value = false

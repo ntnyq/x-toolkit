@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
+import { REPLY_SORT_ORDER } from '../constants/automatic'
 import { AUTO_FRAGMENT, CHECK_FRAGMENT, MAX_RESULTS } from '../constants/checks'
 
 /**
@@ -80,7 +81,7 @@ export const CheckSchema = v.variant('kind', [
     kind: v.literal('thread'),
     target: PostIdSchema,
     viewer: v.optional(ViewerSchema),
-    updatedSort: v.optional(v.picklist(['relevance', 'recency'])),
+    updatedSort: v.optional(v.picklist(REPLY_SORT_ORDER)),
     initial: v.optional(ResultsSchema),
     relevance: v.optional(ResultsSchema),
     recency: v.optional(ResultsSchema),
@@ -557,7 +558,7 @@ export function compareChecks(current: Check, previous: Check, ids: string[]) {
   }
 
   if (current.kind === 'thread' && previous.kind === 'thread') {
-    const sorts = (['relevance', 'recency'] as const).filter(
+    const sorts = REPLY_SORT_ORDER.filter(
       sort => current[sort] && previous[sort],
     )
 

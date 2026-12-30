@@ -1,8 +1,13 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import {
+  HISTORY_RESULTS,
+  HISTORY_WAITING,
+} from '~/schemas/browsing-history/changes'
 import { TabSchema } from '~/schemas/browsing-history/messages'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
+import type { HistoryResult } from '~/schemas/browsing-history/changes'
 import type { Visit } from '~/schemas/browsing-history/model'
 
 /**
@@ -141,11 +146,11 @@ export async function openSource(
           await browser.windows.update(focused.windowId, { focused: true })
         }
 
-        return 'opened'
+        return HISTORY_RESULTS.opened
       }
     }
 
-    return 'absent'
+    return HISTORY_RESULTS.absent
   }
 
   const existing = tabs.find(tab => tab.postId === postId)
@@ -154,14 +159,14 @@ export async function openSource(
     : await browser.tabs.create({ url: `https://x.com/i/status/${postId}` })
 
   if (target?.id === undefined || target.incognito) {
-    return 'cancel'
+    return HISTORY_RESULTS.cancel
   }
 
   if (existing) {
     await browser.windows.update(target.windowId, { focused: true })
   }
 
-  let result = 'disconnected'
+  let result: HistoryResult = HISTORY_RESULTS.disconnected
 
   while (Date.now() < expires) {
     const reply: unknown = await browser.tabs
@@ -173,18 +178,18 @@ export async function openSource(
       .catch(() => null)
 
     if (reply === true) {
-      return 'opened'
+      return HISTORY_RESULTS.opened
     }
 
-    if (reply === 'cancel') {
-      return 'cancel'
+    if (reply === HISTORY_RESULTS.cancel) {
+      return HISTORY_RESULTS.cancel
     }
 
-    if (reply === 'waiting') {
-      result = 'cancel'
+    if (reply === HISTORY_WAITING) {
+      result = HISTORY_RESULTS.cancel
     }
 
-    if (reply === 'pending' || reply === 'absent') {
+    if (reply === HISTORY_RESULTS.pending || reply === HISTORY_RESULTS.absent) {
       result = reply
     }
 
@@ -197,7 +202,7 @@ export async function openSource(
       || !tab.active
       || (tab.url && extractPostIdFromUrl(tab.url) !== postId)
     ) {
-      return 'cancel'
+      return HISTORY_RESULTS.cancel
     }
   }
 

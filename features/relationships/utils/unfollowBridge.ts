@@ -1,11 +1,13 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { UNFOLLOW_PHASES, UNFOLLOW_RESULTS } from '../constants/following'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { UNFOLLOW_FRAGMENT } from '../constants/sync'
 import { UnfollowEvidenceSchema } from './unfollow'
 import type { ContentScriptContext } from '#imports'
 import type { Viewer } from '~/schemas/browsing-history/model'
+import type { UnfollowResult } from '../constants/following'
 import type { UnfollowRequestSchema } from './unfollow'
 
 /**
@@ -31,7 +33,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
   let reviewedButton: HTMLButtonElement | undefined
   let hasOpened = false
   let committedAt = 0
-  let result: 'limited' | 'failed' | 'success' | undefined
+  let result: UnfollowResult | undefined
   let target = ''
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
@@ -49,14 +51,14 @@ export function observeUnfollow(ctx: ContentScriptContext) {
 
     if (item.kind === 'profile') {
       profiles.set(item.id, item.eligible ? item.handle : '')
-    } else if (item.kind === 'success') {
+    } else if (item.kind === UNFOLLOW_RESULTS.success) {
       if (
         committedAt
         && item.at >= committedAt
         && item.id === target
         && !result
       ) {
-        result = 'success'
+        result = UNFOLLOW_RESULTS.success
       }
     } else {
       result = item.kind
@@ -71,20 +73,20 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     const current =
       location.href === `https://x.com/${handle}${UNFOLLOW_FRAGMENT}${token}`
 
-    if (phase === 'check') {
+    if (phase === UNFOLLOW_PHASES.check) {
       return current
     }
 
     if (!current || id === request.viewer.viewerId) {
-      return 'failed'
+      return UNFOLLOW_RESULTS.failed
     }
 
     if (result) {
       return result
     }
 
-    if (phase === 'result' || !viewer || !profiles.has(id)) {
-      return phase === 'commit' ? 'failed' : 'wait'
+    if (phase === UNFOLLOW_PHASES.result || !viewer || !profiles.has(id)) {
+      return phase === UNFOLLOW_PHASES.commit ? UNFOLLOW_RESULTS.failed : 'wait'
     }
 
     if (
@@ -93,7 +95,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
       || profiles.get(id) !== handle
       || committedAt
     ) {
-      return 'failed'
+      return UNFOLLOW_RESULTS.failed
     }
 
     const confirm = document.querySelectorAll<HTMLButtonElement>(
@@ -101,8 +103,8 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     )
 
     if (!hasOpened) {
-      if (phase !== 'prepare' || confirm.length) {
-        return 'failed'
+      if (phase !== UNFOLLOW_PHASES.prepare || confirm.length) {
+        return UNFOLLOW_RESULTS.failed
       }
 
       const buttons = document.querySelectorAll<HTMLButtonElement>(
@@ -118,7 +120,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
         buttons.length !== 1
         || button.closest('article,[data-testid="UserCell"]')
       ) {
-        return 'failed'
+        return UNFOLLOW_RESULTS.failed
       }
 
       target = id
@@ -131,7 +133,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     const button = confirm[0]
 
     if (!button || button.disabled) {
-      return phase === 'commit' ? 'failed' : 'wait'
+      return phase === UNFOLLOW_PHASES.commit ? UNFOLLOW_RESULTS.failed : 'wait'
     }
 
     // Reject unrelated confirmation sheets, including handles with the same prefix.
@@ -146,10 +148,10 @@ export function observeUnfollow(ctx: ContentScriptContext) {
         ?.match(/@\w+/g)
         ?.some(value => value.toLowerCase() === `@${handle.toLowerCase()}`)
     ) {
-      return 'failed'
+      return UNFOLLOW_RESULTS.failed
     }
 
-    if (phase === 'prepare') {
+    if (phase === UNFOLLOW_PHASES.prepare) {
       reviewedButton = button
 
       return 'ready'
@@ -157,7 +159,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
 
     // A replaced dialog needs its own review, even if it mentions the same handle.
     if (button !== reviewedButton) {
-      return 'failed'
+      return UNFOLLOW_RESULTS.failed
     }
 
     committedAt = Date.now()

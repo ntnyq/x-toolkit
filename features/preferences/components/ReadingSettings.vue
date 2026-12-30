@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
-import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { DUPLICATE_RULES, DUPLICATE_SCOPES } from '~/features/browsing'
+import { READING_DISPLAY_OPTIONS } from '~/features/browsing/constants'
 import { ReaderSettings } from '~/features/reader'
 import { useReadingPreferences } from '../composables/useReadingPreferences'
 import ActivityRecords from './ActivityRecords.vue'
@@ -31,10 +32,6 @@ const SOURCES = [
   'bookmarks',
   'detail',
 ] as const
-/**
- * Supported mode selections in display order.
- */
-const MODE_OPTIONS = ['badge', 'dim', 'collapse'] as const
 /**
  * Supported seconds selections in display order.
  */
@@ -93,40 +90,53 @@ const READING_FEATURES = [
         <legend class="pt-4 font-medium">
           {{ i18n.t('reading.enabled') }}
         </legend>
-        <div class="flex flex-wrap gap-2">
-          <Button
-            @click="save('display', mode)"
-            v-for="mode in MODE_OPTIONS"
+        <ToggleGroup
+          @update:model-value="save('display', $event)"
+          :model-value="preferences.display"
+          :aria-label="i18n.t('reading.enabled')"
+          variant="outline"
+          wrap
+        >
+          <ToggleGroupItem
+            v-for="mode in READING_DISPLAY_OPTIONS"
             :key="mode"
-            :variant="preferences.display === mode ? 'default' : 'outline'"
-            :aria-pressed="preferences.display === mode"
-            size="sm"
-            >{{ i18n.t(`reading.${mode}`) }}</Button
+            :value="mode"
+            >{{ i18n.t(`reading.${mode}`) }}</ToggleGroupItem
           >
-        </div>
+        </ToggleGroup>
         <div class="flex flex-wrap items-center gap-2">
           {{ i18n.t('reading.dwell') }}
-          <Button
-            @click="save('dwell', seconds)"
-            v-for="seconds in DURATION_OPTIONS_SECONDS"
-            :key="seconds"
-            :variant="preferences.dwell === seconds ? 'default' : 'outline'"
-            :aria-pressed="preferences.dwell === seconds"
-            size="sm"
-            >{{ seconds }} s</Button
+          <ToggleGroup
+            @update:model-value="save('dwell', $event)"
+            :model-value="preferences.dwell"
+            :aria-label="i18n.t('reading.dwell')"
+            variant="outline"
+            wrap
           >
+            <ToggleGroupItem
+              v-for="seconds in DURATION_OPTIONS_SECONDS"
+              :key="seconds"
+              :value="seconds"
+              >{{ seconds }} s</ToggleGroupItem
+            >
+          </ToggleGroup>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {{ i18n.t('reading.retention') }}
-          <Button
-            @click="save('days', days)"
-            v-for="days in PERIOD_OPTIONS_DAYS"
-            :key="days"
-            :variant="preferences.days === days ? 'default' : 'outline'"
-            :aria-pressed="preferences.days === days"
-            size="sm"
-            >{{ i18n.t('browsingHistory.days', [days]) }}</Button
+          <ToggleGroup
+            @update:model-value="save('days', $event)"
+            :model-value="preferences.days"
+            :aria-label="i18n.t('reading.retention')"
+            variant="outline"
+            wrap
           >
+            <ToggleGroupItem
+              v-for="days in PERIOD_OPTIONS_DAYS"
+              :key="days"
+              :value="days"
+              >{{ i18n.t('browsingHistory.days', [days]) }}</ToggleGroupItem
+            >
+          </ToggleGroup>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <Label
@@ -166,15 +176,20 @@ const READING_FEATURES = [
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {{ i18n.t('duplicates.scope') }}
-          <Button
-            @click="save('scope', scope)"
-            v-for="scope in DUPLICATE_SCOPES"
-            :key="scope"
-            :variant="preferences.scope === scope ? 'default' : 'outline'"
-            :aria-pressed="preferences.scope === scope"
-            size="sm"
-            >{{ i18n.t(`duplicates.${scope}`) }}</Button
+          <ToggleGroup
+            @update:model-value="save('scope', $event)"
+            :model-value="preferences.scope"
+            :aria-label="i18n.t('duplicates.scope')"
+            variant="outline"
+            wrap
           >
+            <ToggleGroupItem
+              v-for="scope in DUPLICATE_SCOPES"
+              :key="scope"
+              :value="scope"
+              >{{ i18n.t(`duplicates.${scope}`) }}</ToggleGroupItem
+            >
+          </ToggleGroup>
         </div>
         <p class="text-muted-foreground">{{ i18n.t('duplicates.storage') }}</p>
       </fieldset>

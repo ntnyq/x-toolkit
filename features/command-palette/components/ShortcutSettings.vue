@@ -13,8 +13,14 @@ import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '~/components/ui/input-group'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { PREFERENCE_HASHES } from '~/features/preferences/constants/sections'
 import { activeLocale } from '~/utils/language'
 import { usePinnedCommands } from '../composables/usePinnedCommands'
@@ -389,25 +395,24 @@ async function locateOwner() {
           {{ i18n.t('commandPalette.bindingsHint') }}
         </p>
       </div>
-      <div
-        class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-4"
-      >
-        <Button
-          @click="selectView(tab.id)"
+      <ToggleGroup
+        @update:model-value="selectView"
+        :model-value="view"
+        :aria-label="i18n.t('commandPalette.bindings')"
+        class="grid grid-cols-2 sm:grid-cols-4"
+        ><ToggleGroupItem
           v-for="tab in views"
           :key="tab.id"
+          :value="tab.id"
           :data-view="tab.id"
-          :aria-pressed="view === tab.id"
-          size="sm"
-          variant="ghost"
-          class="min-h-8 h-auto gap-1.5 px-1 whitespace-normal text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+          class="min-h-8 h-auto gap-1.5 px-1 whitespace-normal"
         >
           {{ tab.title
           }}<span class="text-xs tabular-nums text-muted-foreground">{{
             tab.count
           }}</span>
-        </Button>
-      </div>
+        </ToggleGroupItem>
+      </ToggleGroup>
       <div
         v-if="view === 'pinned'"
         class="flex flex-wrap items-center gap-2"
@@ -430,39 +435,34 @@ async function locateOwner() {
         <p class="text-sm text-muted-foreground">
           {{ i18n.t('commandPalette.hiddenHint') }}
         </p>
-        <div class="flex flex-wrap gap-1">
-          <Button
-            @click="category = ''"
-            :aria-pressed="!category"
-            variant="ghost"
-            size="sm"
+        <ToggleGroup
+          v-model="category"
+          :aria-label="i18n.t('commandPalette.categoryAll')"
+          class="bg-transparent p-0"
+          wrap
+          ><ToggleGroupItem
+            value=""
             class="h-7 px-2 text-xs text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
-            >{{ i18n.t('commandPalette.categoryAll') }}</Button
+            >{{ i18n.t('commandPalette.categoryAll') }}</ToggleGroupItem
           >
-          <Button
-            @click="category = key"
+          <ToggleGroupItem
             v-for="key in COMMAND_CATEGORIES"
             :key
-            :aria-pressed="category === key"
+            :value="key"
             :data-category="key"
-            variant="ghost"
-            size="sm"
             class="h-7 px-2 text-xs text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
-            >{{ i18n.t(key) }}</Button
+            >{{ i18n.t(key) }}</ToggleGroupItem
           >
-        </div>
-        <div class="relative min-w-0 flex-1">
-          <Search
-            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+        </ToggleGroup>
+        <InputGroup class="min-w-0 flex-1">
+          <InputGroupAddon><Search /></InputGroupAddon
+          ><InputGroupInput
             v-model="filter"
             :aria-label="i18n.t('commandPalette.search')"
             :placeholder="i18n.t('commandPalette.search')"
             type="search"
-            class="pl-9"
           />
-        </div>
+        </InputGroup>
       </div>
       <p
         v-if="hasPinError"

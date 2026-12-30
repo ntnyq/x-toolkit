@@ -48,6 +48,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '~/components/ui/tooltip'
+import { ARCHIVE_MEDIA_ACTIONS } from '~/schemas/archive/mediaActions'
 import {
   ARCHIVE_MEDIA_FORMATS,
   ARCHIVE_MEDIA_STATES,
@@ -58,6 +59,7 @@ import { getArchiveChoices, getMediaCount } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import ArchiveSelect from './ArchiveSelect.vue'
 import ArchiveThumbnail from './ArchiveThumbnail.vue'
+import type { ArchiveMediaAction } from '~/schemas/archive/mediaActions'
 import type {
   ArchiveMediaRecord,
   ArchiveTask,
@@ -96,7 +98,7 @@ const props = defineProps<Props>()
  * Requests item or page changes and forwards page loading errors.
  */
 const emit = defineEmits<{
-  select: [item: ArchiveMediaRecord, action: 'toggle' | 'retry' | 'force']
+  select: [item: ArchiveMediaRecord, action: ArchiveMediaAction]
   selectPage: [sorts: string[], selected: boolean]
   error: [cause: unknown]
 }>()
@@ -265,11 +267,11 @@ function shortCaption(post: StoredArchivePost, item?: ArchiveMediaRecord) {
  */
 function getMediaAction(item: ArchiveMediaRecord) {
   if (['failed', 'unavailable'].includes(item.status)) {
-    return 'retry'
+    return ARCHIVE_MEDIA_ACTIONS.retry
   }
 
   if (['duplicate', 'skipped', 'review'].includes(item.status)) {
-    return 'force'
+    return ARCHIVE_MEDIA_ACTIONS.force
   }
 }
 
@@ -279,8 +281,8 @@ function getMediaAction(item: ArchiveMediaRecord) {
  * @param item - Media record selected for another download attempt.
  */
 function retry(item: ArchiveMediaRecord) {
-  if (getMediaAction(item) === 'retry') {
-    emit('select', item, 'retry')
+  if (getMediaAction(item) === ARCHIVE_MEDIA_ACTIONS.retry) {
+    emit('select', item, ARCHIVE_MEDIA_ACTIONS.retry)
   } else {
     force.value = item
   }
@@ -291,7 +293,7 @@ function retry(item: ArchiveMediaRecord) {
  */
 function confirmForce() {
   if (force.value) {
-    emit('select', force.value, 'force')
+    emit('select', force.value, ARCHIVE_MEDIA_ACTIONS.force)
   }
 
   force.value = undefined
@@ -413,7 +415,9 @@ defineExpose({
         >
           <div :class="isTileView ? 'photo' : 'contents'">
             <Checkbox
-              @update:model-value="emit('select', item, 'toggle')"
+              @update:model-value="
+                emit('select', item, ARCHIVE_MEDIA_ACTIONS.toggle)
+              "
               v-if="tab === 'media' && item && canSelect(item)"
               :class="isTileView ? 'tick' : ''"
               :aria-label="`${i18n.t('archive.select')} ${shortCaption(post, item)}`"
@@ -487,12 +491,16 @@ defineExpose({
                 v-if="isEditable && getMediaAction(item)"
                 :label="
                   i18n.t(
-                    getMediaAction(item) === 'retry'
+                    getMediaAction(item) === ARCHIVE_MEDIA_ACTIONS.retry
                       ? 'common.retry'
                       : 'download.again',
                   )
                 "
-                :icon="getMediaAction(item) === 'retry' ? RotateCcw : Download"
+                :icon="
+                  getMediaAction(item) === ARCHIVE_MEDIA_ACTIONS.retry
+                    ? RotateCcw
+                    : Download
+                "
                 :disabled="busy || isLoading"
                 size="icon-sm"
               />
@@ -618,7 +626,7 @@ defineExpose({
           :disabled="preview + 1 >= rows.length"
         />
         <Button
-          @click="emit('select', current.item, 'toggle')"
+          @click="emit('select', current.item, ARCHIVE_MEDIA_ACTIONS.toggle)"
           v-if="tab === 'media' && current.item && canSelect(current.item)"
           :disabled="busy || isLoading"
           >{{

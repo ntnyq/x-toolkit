@@ -15,6 +15,7 @@ import {
   ReaderPostSchema,
   readReaderPost,
 } from '~/features/reader/utils/posts'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import {
@@ -516,7 +517,7 @@ export function observeReader(
           {
             type: HISTORY_MESSAGES.activity,
             viewerId: account,
-            operation: { action: 'position', id: entry },
+            operation: { action: ACTIVITY_ACTIONS.position, id: entry },
           },
           v.nullable(ReaderPositionSchema),
         ).catch(() => fallback)
@@ -564,7 +565,12 @@ export function observeReader(
       changeHistory({
         type: HISTORY_MESSAGES.activity,
         viewerId: account,
-        operation: { action: 'bookmark', id: entry, branch, ratio },
+        operation: {
+          action: ACTIVITY_ACTIONS.bookmark,
+          id: entry,
+          branch,
+          ratio,
+        },
       }).catch(() => {})
     }
   }

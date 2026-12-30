@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { ArchiveProfileSchema } from '~/schemas/archive/model'
 import { isRecord } from '~/utils/isRecord'
 import { sha256Hex } from '~/utils/sha256Hex'
@@ -302,7 +303,9 @@ export async function readLocalArchive(files: File[]) {
 
         if (entry) {
           const rendition =
-            format === 'video' || format === 'animated_gif' ? url : undefined
+            format === MEDIA_KINDS.video || format === MEDIA_KINDS.animatedGif
+              ? url
+              : undefined
 
           attachments.set(
             getAttachmentKey(post.id, i + 1, format, rendition),
@@ -316,12 +319,14 @@ export async function readLocalArchive(files: File[]) {
       if (media.imageUrl) {
         linkAttachment(
           media.imageUrl,
-          media.kind === 'photo' ? 'photo' : 'poster',
+          media.kind === MEDIA_KINDS.photo
+            ? MEDIA_KINDS.photo
+            : MEDIA_KINDS.poster,
         )
       }
 
       const available = media.variants.filter(({ url }) =>
-        linkAttachment(url, media.kind ?? 'video'),
+        linkAttachment(url, media.kind ?? MEDIA_KINDS.video),
       )
 
       // Preserve metadata for missing attachments so the task can report them.

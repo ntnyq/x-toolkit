@@ -1,10 +1,13 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { MEDIA_KINDS } from '~/constants/media'
+import { DOWNLOAD_PHASES } from '~/features/downloads/constants'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import { FileJobResponseSchema } from '~/schemas/fileJob/request'
 import { saveBlob } from '~/utils/download/saveBlob'
+import { FILE_JOB_STATES } from '../constants'
 import type { DownloadRequest, DownloadSaveOptions } from '~/features/downloads'
 import type { FileJobProgress } from '../types'
 
@@ -65,7 +68,7 @@ export async function downloadFileJobItem(
 ) {
   if (
     request.type !== DOWNLOAD_MESSAGES.downloadVideo
-    || request.kind !== 'animated_gif'
+    || request.kind !== MEDIA_KINDS.animatedGif
   ) {
     throw new Error('invalidRequest')
   }
@@ -73,7 +76,7 @@ export async function downloadFileJobItem(
   const { encodeGif } = await import('./gif/encodeGif')
 
   signal.throwIfAborted()
-  onProgress('fetching')
+  onProgress(DOWNLOAD_PHASES.fetching)
   const output = await encodeGif(request.url, signal, (completed, total) =>
     onProgress({ completed, total }),
   )
@@ -82,7 +85,7 @@ export async function downloadFileJobItem(
     extension: 'gif',
   })
 
-  onProgress('saving')
+  onProgress(DOWNLOAD_PHASES.saving)
   const saved = await saveBlob(output.file, {
     filename: directory + filename,
     saveAs,
@@ -90,9 +93,7 @@ export async function downloadFileJobItem(
   })
 
   return {
-    status: 'complete',
-    // Keep this tab-local. Queue updates only receive download metadata.
-    gif: output.file,
+    status: FILE_JOB_STATES.complete,
     savedId: saved?.id,
     bytes: output.file.size,
     filename: saved?.filename ?? filename,

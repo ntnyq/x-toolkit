@@ -10,6 +10,7 @@ import {
 } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
+import { Command, CommandItem, CommandList } from '~/components/ui/command'
 import { Input } from '~/components/ui/input'
 import { Kbd } from '~/components/ui/kbd'
 import { parseAliases } from '../utils/aliases'
@@ -80,6 +81,11 @@ const emit = defineEmits<{
 const panelRef = useTemplateRef('panelRef')
 
 /**
+ * Focus the first enabled action once the command list has mounted.
+ */
+const actionsRef = useTemplateRef('actionsRef')
+
+/**
  * An empty string represents an explicit request to clear all aliases.
  */
 const draft = shallowRef(props.existingAliases.join(', '))
@@ -94,32 +100,6 @@ const isEditing = shallowRef(false)
 const names = computed(() => parseAliases(draft.value))
 
 /**
- * Move through actions without forwarding navigation keys to the results.
- * @param event - Keyboard input on the menu.
- */
-function handleKeydown(event: KeyboardEvent) {
-  if (!(event.target instanceof HTMLButtonElement)) {
-    return
-  }
-
-  const buttons = [
-    ...(panelRef.value?.querySelectorAll<HTMLButtonElement>(
-      '[role=menuitem]:enabled',
-    ) ?? []),
-  ]
-  const index = buttons.indexOf(event.target)
-
-  if (event.key === 'Home' || event.key === 'End') {
-    buttons.at(event.key === 'Home' ? 0 : -1)?.focus()
-  } else {
-    buttons[
-      (index + buttons.length + (event.key === 'ArrowDown' ? 1 : -1))
-        % buttons.length
-    ]?.focus()
-  }
-}
-
-/**
  * Focus the text field only once its form has mounted.
  */
 async function editAliases() {
@@ -129,9 +109,7 @@ async function editAliases() {
 }
 
 onMounted(() => {
-  return panelRef.value
-    ?.querySelector<HTMLButtonElement>('[role=menuitem]')
-    ?.focus()
+  return actionsRef.value?.highlightFirstItem()
 })
 </script>
 
@@ -203,58 +181,63 @@ onMounted(() => {
         >
       </div>
     </form>
-    <div
+    <Command
       @keydown.f2.prevent="emit('shortcut')"
-      @keydown.shift.enter.exact.prevent="!saving && emit('pin')"
-      @keydown.ctrl.enter.exact.prevent="repeatable && emit('run', $event)"
-      @keydown.meta.enter.exact.prevent="repeatable && emit('run', $event)"
-      @keydown.up.down.home.end.prevent="handleKeydown"
+      @keydown.shift.enter.exact.capture.stop.prevent="!saving && emit('pin')"
+      @keydown.ctrl.enter.exact.capture.stop.prevent="
+        repeatable && emit('run', $event)
+      "
+      @keydown.meta.enter.exact.capture.stop.prevent="
+        repeatable && emit('run', $event)
+      "
       v-else
-      :aria-label="title"
-      role="menu"
-      class="grid grid-cols-1 gap-1 *:min-w-0 *:justify-start"
+      ref="actionsRef"
+      :highlight-on-hover="false"
+      class="h-auto"
+      loop
     >
-      <Button
-        @click="emit('pin')"
-        :disabled="saving"
-        role="menuitem"
-        variant="ghost"
+      <CommandList
+        :aria-label="title"
+        class="max-h-none **:data-[slot=command-item]:min-h-9 **:data-[slot=command-item]:hover:bg-accent"
       >
-        <PinOff v-if="pinned" /><Pin v-else />{{
-          i18n.t(pinned ? 'commandPalette.unpin' : 'commandPalette.pin')
-        }}<Kbd class="ml-auto">⇧ ↵</Kbd>
-      </Button>
-      <Button
-        @click="emit('shortcut')"
-        role="menuitem"
-        variant="ghost"
-        ><Keyboard />{{ i18n.t('commandPalette.editBinding')
-        }}<Kbd class="ml-auto">F2</Kbd></Button
-      >
-      <Button
-        @click="editAliases"
-        role="menuitem"
-        variant="ghost"
-        ><Tags />{{ i18n.t('commandPalette.aliases')
-        }}<span class="ml-auto truncate text-xs text-muted-foreground">{{
-          props.existingAliases.join(', ')
-        }}</span></Button
-      >
-      <Button
-        @click="emit('run', $event)"
-        v-if="repeatable"
-        role="menuitem"
-        variant="ghost"
-        ><ListRestart />{{ i18n.t('commandPalette.keepOpen')
-        }}<Kbd class="ml-auto">Ctrl / ⌘ ↵</Kbd></Button
-      >
-      <Button
-        @click="emit('hide')"
-        :disabled="saving"
-        role="menuitem"
-        variant="ghost"
-        ><EyeOff />{{ i18n.t('commandPalette.hideCommand') }}</Button
-      >
-    </div>
+        <CommandItem
+          @select.prevent="!saving && emit('pin')"
+          :disabled="saving"
+          value="pin"
+        >
+          <PinOff v-if="pinned" /><Pin v-else />{{
+            i18n.t(pinned ? 'commandPalette.unpin' : 'commandPalette.pin')
+          }}<Kbd class="ml-auto">⇧ ↵</Kbd>
+        </CommandItem>
+        <CommandItem
+          @select.prevent="emit('shortcut')"
+          value="shortcut"
+          ><Keyboard />{{ i18n.t('commandPalette.editBinding')
+          }}<Kbd class="ml-auto">F2</Kbd></CommandItem
+        >
+        <CommandItem
+          @select.prevent="editAliases"
+          value="aliases"
+          ><Tags />{{ i18n.t('commandPalette.aliases')
+          }}<span class="ml-auto truncate text-xs text-muted-foreground">{{
+            props.existingAliases.join(', ')
+          }}</span></CommandItem
+        >
+        <CommandItem
+          @keydown.enter.exact.stop.prevent="emit('run', $event)"
+          @select.prevent="emit('run', $event.detail.originalEvent)"
+          v-if="repeatable"
+          value="run"
+          ><ListRestart />{{ i18n.t('commandPalette.keepOpen')
+          }}<Kbd class="ml-auto">Ctrl / ⌘ ↵</Kbd></CommandItem
+        >
+        <CommandItem
+          @select.prevent="!saving && emit('hide')"
+          :disabled="saving"
+          value="hide"
+          ><EyeOff />{{ i18n.t('commandPalette.hideCommand') }}</CommandItem
+        >
+      </CommandList>
+    </Command>
   </div>
 </template>

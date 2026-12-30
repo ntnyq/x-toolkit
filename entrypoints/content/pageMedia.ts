@@ -1,6 +1,8 @@
 import { cancelFrame, isUndefined, requestFrame } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { shallowRef } from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
+import { REPLAY_RESOURCES } from '~/constants/replay'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { CaptureMessageSchema } from '~/schemas/media/capture'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
@@ -59,7 +61,7 @@ function readPageBroadcastReplay(broadcastId: string) {
     playlist:
       normalizeReplayUrl(
         readMetaContent('property="og:video:secure_url"'),
-        'playlist',
+        REPLAY_RESOURCES.playlist,
       ) ?? readMetaContent('property="og:video:url"'),
   })
 }
@@ -129,7 +131,8 @@ export function createPageMedia(
           ...post,
           media: post.media.map(({ hlsUrl, ...item }) => ({
             ...item,
-            hasHls: item.kind === 'video' ? Boolean(hlsUrl) : item.hasHls,
+            hasHls:
+              item.kind === MEDIA_KINDS.video ? Boolean(hlsUrl) : item.hasHls,
           })),
         }
       : post
@@ -355,7 +358,7 @@ export function createPageMedia(
       'src',
       'href',
       'data-href',
-      'poster',
+      MEDIA_KINDS.poster,
       'data-user-id',
     ]
 
@@ -468,7 +471,7 @@ export function createPageMedia(
       && visiblePostIds.has(postId)
       && post
       && media?.id === mediaId
-      && media.kind === 'video'
+      && media.kind === MEDIA_KINDS.video
       && isUndefined(media.unavailableReason)
       && media.hlsUrl
     ) {

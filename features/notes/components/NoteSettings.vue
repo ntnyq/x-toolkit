@@ -6,7 +6,11 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '~/components/ui/input-group'
 import {
   Select,
   SelectContent,
@@ -275,18 +279,15 @@ onMounted(() => {
     <p v-else-if="isLoading">{{ i18n.t('common.loading') }}</p>
     <template v-else-if="records.length">
       <div class="flex flex-wrap gap-2">
-        <div class="relative min-w-0 flex-1 basis-60">
-          <Search
-            class="absolute top-2.5 left-3 size-4 text-muted-foreground"
-          />
-          <Input
+        <InputGroup class="min-w-0 flex-1 basis-60">
+          <InputGroupAddon><Search /></InputGroupAddon
+          ><InputGroupInput
             v-model="query"
             :placeholder="i18n.t('notes.search')"
             :aria-label="i18n.t('notes.search')"
             type="search"
-            class="ps-9"
           />
-        </div>
+        </InputGroup>
         <Select
           v-model="groupSelection"
           v-if="groups.length"

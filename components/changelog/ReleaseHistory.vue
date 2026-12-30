@@ -3,7 +3,13 @@ import { Heart } from '@lucide/vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { Badge } from '~/components/ui/badge'
+import { useSponsorLinks } from '~/composables/useSponsorLinks'
 import { CHANGELOG_ENTRIES } from '~/constants/changelog'
+
+/**
+ * Visibility of support links outside the About card.
+ */
+const { showSponsorLinks } = useSponsorLinks()
 
 /**
  * Formats release dates in UTC for the active interface language.
@@ -85,7 +91,7 @@ const currentVersion = browser.runtime.getManifest().version
           </ul>
         </section>
         <p
-          v-if="entry.version === currentVersion"
+          v-if="showSponsorLinks && entry.version === currentVersion"
           class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground wrap-anywhere"
         >
           {{ i18n.t('sponsor.updates') }}

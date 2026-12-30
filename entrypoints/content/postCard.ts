@@ -1,3 +1,4 @@
+import { MEDIA_KINDS } from '~/constants/media'
 import { buildThread, indexReplies } from '~/features/reader/utils/posts'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
@@ -154,11 +155,11 @@ function readContent(
     kind:
       node.getAttribute('src')?.includes('/tweet_video_thumb/')
       || node.getAttribute('poster')?.includes('/tweet_video_thumb/')
-        ? 'animated_gif'
+        ? MEDIA_KINDS.animatedGif
         : node.matches('video')
             || node.getAttribute('src')?.includes('_video_thumb/')
-          ? 'video'
-          : 'photo',
+          ? MEDIA_KINDS.video
+          : MEDIA_KINDS.photo,
   }))
   const stats = ENGAGEMENT_ACTIONS.map(([key, icon]) => {
     const counter =
@@ -210,7 +211,7 @@ function readContent(
     stats,
     media: media.length
       ? media.map((item, i) => ({
-          kind: item.kind ?? 'video',
+          kind: item.kind ?? MEDIA_KINDS.video,
           url: item.imageUrl || images[i]?.url || '',
         }))
       : images,

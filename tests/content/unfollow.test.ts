@@ -1,5 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
+import { RELATIONSHIP_DIRECTIONS } from '~/features/relationships/constants/directory'
+import {
+  UNFOLLOW_OUTCOMES,
+  UNFOLLOW_PHASES,
+  UNFOLLOW_RESULTS,
+} from '~/features/relationships/constants/following'
 import { UNFOLLOW_LIMIT } from '~/features/relationships/constants/sync'
 import {
   readSnapshots,
@@ -34,7 +40,7 @@ const account: FollowingSnapshot = {
   members: Array.from({ length: UNFOLLOW_LIMIT + 1 }, (_, i) => ({
     id: String(i + 2),
     handle: `user${i + 2}`,
-    status: 'outgoing',
+    status: RELATIONSHIP_DIRECTIONS.outgoing,
   })),
 }
 const first = account.members[0]!
@@ -73,7 +79,7 @@ test('requires a fresh explicit non-follower relationship for the root user', ()
       { id_str: '2', screen_name: 'user2', errors: [{}] },
       Date.now(),
     ),
-  ).toEqual({ kind: 'failed' })
+  ).toEqual({ kind: UNFOLLOW_RESULTS.failed })
 })
 
 test('rejects renamed, protected, stale or uncertain targets and oversized batches', async () => {
@@ -88,7 +94,10 @@ test('rejects renamed, protected, stale or uncertain targets and oversized batch
   expect(
     canUnfollow(
       account,
-      { ...account, members: [{ ...first, status: 'unknown' }] },
+      {
+        ...account,
+        members: [{ ...first, status: RELATIONSHIP_DIRECTIONS.unknown }],
+      },
       first,
     ),
   ).toBe(false)
@@ -130,7 +139,7 @@ async function setup() {
 test('rechecks a concurrent allowlist change before committing', async () => {
   await setup()
   tabs.sendMessage.mockImplementation(async (_, message) => {
-    if (message.phase === 'prepare') {
+    if (message.phase === UNFOLLOW_PHASES.prepare) {
       await updateSnapshot('1', { id: first.id, allow: true })
 
       return 'ready'
@@ -148,11 +157,11 @@ test('rechecks a concurrent allowlist change before committing', async () => {
     report,
   )
   expect(report).toHaveBeenCalledWith(
-    expect.objectContaining({ outcome: 'skipped' }),
+    expect.objectContaining({ outcome: UNFOLLOW_OUTCOMES.skipped }),
   )
   expect(tabs.sendMessage.mock.calls.map(call => call[1].phase)).toEqual([
-    'prepare',
-    'check',
+    UNFOLLOW_PHASES.prepare,
+    UNFOLLOW_PHASES.check,
   ])
 })
 
@@ -162,19 +171,21 @@ test('persists each attempt before submitting, stops at a rate limit and keeps h
   const pending: string[] = []
 
   tabs.sendMessage.mockImplementation(async (_, message) => {
-    if (message.phase === 'prepare') {
+    if (message.phase === UNFOLLOW_PHASES.prepare) {
       return 'ready'
     }
 
-    if (message.phase === 'commit') {
+    if (message.phase === UNFOLLOW_PHASES.commit) {
       pending.push((await readSnapshots())[0]!.operations![0]!.outcome)
       writes.push(message.id)
 
       return 'wait'
     }
 
-    if (message.phase === 'result') {
-      return message.id === '2' ? 'success' : 'limited'
+    if (message.phase === UNFOLLOW_PHASES.result) {
+      return message.id === '2'
+        ? UNFOLLOW_RESULTS.success
+        : UNFOLLOW_RESULTS.limited
     }
 
     return true
@@ -187,13 +198,16 @@ test('persists each attempt before submitting, stops at a rate limit and keeps h
     vi.fn(),
   )
   expect(writes).toEqual(['2', '3'])
-  expect(pending).toEqual(['unconfirmed', 'unconfirmed'])
+  expect(pending).toEqual([
+    UNFOLLOW_OUTCOMES.unconfirmed,
+    UNFOLLOW_OUTCOMES.unconfirmed,
+  ])
   await updateSnapshot('1', { ...account, at: 2 })
   const latest = (await readSnapshots())[0]!
 
   expect(latest.operations?.map(item => item.outcome)).toEqual([
-    'limited',
-    'success',
+    UNFOLLOW_RESULTS.limited,
+    UNFOLLOW_RESULTS.success,
   ])
   expect(canUnfollow(latest, latest, first)).toBe(false)
 })
@@ -203,11 +217,11 @@ test('stopping during preparation prevents the native write and later tabs', asy
   const controller = new AbortController()
 
   tabs.sendMessage.mockImplementation(async (_, message) => {
-    if (message.phase === 'prepare') {
+    if (message.phase === UNFOLLOW_PHASES.prepare) {
       controller.abort()
     }
 
-    return message.phase === 'check' ? true : 'ready'
+    return message.phase === UNFOLLOW_PHASES.check ? true : 'ready'
   })
   await runUnfollow(
     account,
@@ -218,8 +232,8 @@ test('stopping during preparation prevents the native write and later tabs', asy
   )
   expect(tabs.create).toHaveBeenCalledOnce()
   expect(tabs.sendMessage.mock.calls.map(call => call[1].phase)).toEqual([
-    'prepare',
-    'check',
+    UNFOLLOW_PHASES.prepare,
+    UNFOLLOW_PHASES.check,
   ])
   expect((await readSnapshots())[0]?.operations).toBeUndefined()
 })
@@ -229,7 +243,7 @@ test('binds the native confirmation to the viewer, profile, document and reviewe
   const viewer = { viewerId: '1', handle: 'owner' }
   const request = {
     type: 'unfollow',
-    phase: 'prepare',
+    phase: UNFOLLOW_PHASES.prepare,
     viewer,
     token,
     id: '2',
@@ -277,26 +291,38 @@ test('binds the native confirmation to the viewer, profile, document and reviewe
 
   expect(handle(request, viewer)).toBe('wait')
   publish({ kind: 'profile', id: '2', handle: 'user2', eligible: true })
-  expect(handle(request, { ...viewer, viewerId: '4' })).toBe('failed')
+  expect(handle(request, { ...viewer, viewerId: '4' })).toBe(
+    UNFOLLOW_RESULTS.failed,
+  )
   expect(handle({ ...request, token: crypto.randomUUID() }, viewer)).toBe(
-    'failed',
+    UNFOLLOW_RESULTS.failed,
   )
   expect(open).not.toHaveBeenCalled()
   expect(handle(request, viewer)).toBe('wait')
   expect(handle(request, viewer)).toBe('ready')
-  const commit = { ...request, phase: 'commit' } as const
+  const commit = { ...request, phase: UNFOLLOW_PHASES.commit } as const
 
   sheet = { ...sheet }
-  expect(handle(commit, viewer)).toBe('failed')
+  expect(handle(commit, viewer)).toBe(UNFOLLOW_RESULTS.failed)
   expect(submit).not.toHaveBeenCalled()
   expect(handle(request, viewer)).toBe('ready')
   expect(handle(commit, viewer)).toBe('wait')
-  expect(handle(commit, viewer)).toBe('failed')
+  expect(handle(commit, viewer)).toBe(UNFOLLOW_RESULTS.failed)
   expect(submit).toHaveBeenCalledOnce()
-  const result = { ...request, phase: 'result' } as const
+  const result = { ...request, phase: UNFOLLOW_PHASES.result } as const
 
-  publish({ kind: 'success', id: '3', handle: 'user3', at: Date.now() })
+  publish({
+    kind: UNFOLLOW_RESULTS.success,
+    id: '3',
+    handle: 'user3',
+    at: Date.now(),
+  })
   expect(handle(result, viewer)).toBe('wait')
-  publish({ kind: 'success', id: '2', handle: 'user2', at: Date.now() })
-  expect(handle(result, viewer)).toBe('success')
+  publish({
+    kind: UNFOLLOW_RESULTS.success,
+    id: '2',
+    handle: 'user2',
+    at: Date.now(),
+  })
+  expect(handle(result, viewer)).toBe(UNFOLLOW_RESULTS.success)
 })

@@ -10,7 +10,7 @@ import {
   GetDownloadsResponseSchema,
 } from '~/schemas/download/response'
 import { localizeDownloadError } from '~/utils/i18n'
-import { DOWNLOAD_REFRESH_INTERVAL_MS } from '../constants'
+import { DOWNLOAD_ACTIONS, DOWNLOAD_REFRESH_INTERVAL_MS } from '../constants'
 import { isDownloadStatus } from '../utils/history'
 import type {
   ClearDownloadsRequestSchema,
@@ -188,19 +188,19 @@ export function useDownloadQueue(getPostIds?: () => string[]) {
         /**
          * The transfer was cancelled.
          */
-        cancel: 'download.cancelled',
+        [DOWNLOAD_ACTIONS.cancel]: 'download.cancelled',
         /**
          * The task remains in the queue while paused.
          */
-        pause: 'download.paused',
+        [DOWNLOAD_ACTIONS.pause]: 'download.paused',
         /**
          * The paused task can continue.
          */
-        resume: 'download.resumed',
+        [DOWNLOAD_ACTIONS.resume]: 'download.resumed',
         /**
          * Another attempt was accepted.
          */
-        retry: 'download.retried',
+        [DOWNLOAD_ACTIONS.retry]: 'download.retried',
       } as const
 
       message.value = i18n.t(labels[action])

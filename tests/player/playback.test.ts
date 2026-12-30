@@ -1,5 +1,7 @@
 import * as v from 'valibot'
 import { afterEach, expect, test, vi } from 'vitest'
+import { RESUME_MODES } from '~/constants/display'
+import { RATE_DIRECTIONS } from '~/features/player/constants'
 import { saveFrame } from '../../features/player/utils/frame'
 import {
   bindPlayback,
@@ -68,7 +70,7 @@ function fixture(duration = 60) {
 test('defaults to opt-in and recovers each malformed preference independently', () => {
   expect(v.parse(PlayerPreferencesSchema, {})).toEqual({
     enabled: false,
-    resume: 'off',
+    resume: RESUME_MODES.off,
     defaultRate: 1,
     rememberVolume: true,
     pauseOffscreen: true,
@@ -201,9 +203,9 @@ test('rate steps and seeks respect non-preset speeds and gaps', () => {
   expect(findSeekTarget(video, -5)).toBe(1)
   video.currentTime = 6
   expect(findSeekTarget(video, 5)).toBeUndefined()
-  expect(findNextRate(1.1, 'increase')).toBe(1.25)
-  expect(findNextRate(1.1, 'decrease')).toBe(1)
-  expect(findNextRate(2, 'increase')).toBeUndefined()
+  expect(findNextRate(1.1, RATE_DIRECTIONS.increase)).toBe(1.25)
+  expect(findNextRate(1.1, RATE_DIRECTIONS.decrease)).toBe(1)
+  expect(findNextRate(2, RATE_DIRECTIONS.increase)).toBeUndefined()
   session.dispose()
 })
 

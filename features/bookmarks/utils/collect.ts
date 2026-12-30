@@ -199,12 +199,18 @@ export async function identifyViewer() {
 
 /**
  * Move only after a committed page and retain partial results on interruption.
+ * @param sourceAccount - Verified account and bookmark route.
+ * @param controls - Mutable controls shared with the active scan.
+ * @param progress - Publishes durable account snapshots.
+ * @throws A storage error when the final summary cannot fit in the library.
  */
 export async function collect(
-  { path, ...viewer }: Awaited<ReturnType<typeof identifyViewer>>,
+  sourceAccount: Awaited<ReturnType<typeof identifyViewer>>,
   controls: ReturnType<typeof createControls>,
   progress: (account: Account) => void,
 ) {
+  const { path, ...viewer } = sourceAccount
+
   return withAccountLock(viewer.viewerId, async () => {
     const db = await openLibrary()
     const account =
@@ -334,6 +340,18 @@ export async function collect(
         0,
         20,
       ),
+    }).catch((error: unknown) => {
+      // Already committed pages survive even when the summary cannot be written.
+      // The caller reloads the durable account and displays the storage error.
+      if (
+        run.status === 'storage'
+        || (error instanceof DOMException
+          && error.name === 'QuotaExceededError')
+      ) {
+        throw new Error('storage', { cause: error })
+      }
+
+      throw error
     })
 
     progress(result)

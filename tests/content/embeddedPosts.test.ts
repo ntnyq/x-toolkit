@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   extractEmbeddedPosts,
   observeEmbeddedPosts,
@@ -179,7 +180,7 @@ test('detects photo-only posts without a player in public page scripts', () => {
       id: '123',
       media: [
         {
-          kind: 'photo',
+          kind: MEDIA_KINDS.photo,
           imageUrl: 'https://pbs.twimg.com/media/abc?format=png&name=orig',
         },
       ],

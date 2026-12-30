@@ -1,5 +1,45 @@
 baseTag: v0.0.14
 changes:
+  - id: command-category-keyboard
+    type: changelog.improvement
+    messages:
+      en: Use the arrow keys to move between command categories, note groups and AI modes. Press Space to select an option. Clearing a category keeps your search terms.
+      zh_CN: 可用方向键在命令分类、笔记分组或 AI 模式之间移动，按空格键选择。取消命令分类时保留搜索词。
+      zh_TW: 可用方向鍵在命令分類、筆記群組或 AI 模式之間移動，按空白鍵選取。取消命令分類時會保留搜尋詞。
+      ja: コマンドの分類、メモのグループ、AI モードを矢印キーで移動し、スペースキーで選択できます。分類を解除しても検索語は残ります。
+      ko: 명령 분류, 메모 그룹, AI 모드에서 방향키로 이동하고 스페이스바로 선택할 수 있습니다. 명령 분류를 해제해도 검색어는 유지됩니다.
+    paths:
+      - components/ui/toggle-group/ToggleGroup.vue
+      - features/command-palette/components/CommandPalette.vue
+      - features/notes/components/NoteEditor.vue
+      - features/ai/components/Assistant.vue
+    commits: []
+  - id: settings-keyboard-navigation
+    type: changelog.improvement
+    messages:
+      en: Use the left and right arrow keys to move between reading options, playback speeds and shortcut views. Press Space to select an option.
+      zh_CN: 在阅读选项、播放倍速和快捷键视图中，可用左右方向键移动焦点，按空格键选中。
+      zh_TW: 在閱讀選項、播放速度和快速鍵檢視中，可用左右方向鍵移動焦點，按空白鍵選取。
+      ja: 閲覧設定、再生速度、ショートカットの表示切り替えでは、左右の矢印キーで項目を移動し、スペースキーで選択できます。
+      ko: 읽기 옵션, 재생 속도, 단축키 보기에서 좌우 방향키로 항목을 이동하고 스페이스바로 선택할 수 있습니다.
+    paths:
+      - components/ui/toggle-group/ToggleGroup.vue
+      - features/preferences/components/ReadingSettings.vue
+      - features/preferences/components/PlayerSettings.vue
+      - features/command-palette/components/ShortcutSettings.vue
+    commits: []
+  - id: bookmark-calendar-filter
+    type: changelog.improvement
+    messages:
+      en: Choose a date range, a start date or an end date in the bookmark calendar. Clear dates without changing other filters.
+      zh_CN: 书签库可在日历中选择日期区间，也可只设起始日或结束日。清除日期时保留其他筛选条件。
+      zh_TW: 書籤庫可在日曆中選取日期區間，也可只設定開始日或結束日。清除日期時會保留其他篩選條件。
+      ja: ブックマークのカレンダーで期間を選ぶか、開始日または終了日だけを指定できます。他の絞り込み条件を残して日付だけを解除できます。
+      ko: 북마크 달력에서 기간을 선택하거나 시작일 또는 종료일만 지정할 수 있습니다. 다른 필터는 유지한 채 날짜만 지울 수 있습니다.
+    paths:
+      - components/shared/DateRangePicker.vue
+      - entrypoints/bookmark-library/App.vue
+    commits: []
   - id: settings-collapsible-sidebar
     type: changelog.improvement
     messages:
@@ -47,32 +87,6 @@ changes:
       - 5aa3e436c23ed844ef91a127f47f79d96860665d
       - be778ec95b2dccc562f9b43911e028def2dccc43
       - d8d2db5ae51b0f2618bec1741d6764c01bee3fdd
-  - id: meme-library
-    type: changelog.feature
-    messages:
-      en: Save photos and GIFs locally. Type a colon and a keyword in a post or reply to attach one. The library supports offline packs and ZIP backups.
-      zh_CN: 将图片和 GIF 收藏到本地图库。发帖或回复时输入冒号和关键词即可选图插入，支持离线表情包和 ZIP 备份。
-      zh_TW: 將圖片和 GIF 收藏到本機圖庫。發文或回覆時輸入冒號和關鍵字即可選圖插入，支援離線表情包和 ZIP 備份。
-      ja: 画像や GIF を端末に保存し、投稿や返信でコロンとキーワードを入力して添付できます。オフラインパックと ZIP バックアップにも対応しました。
-      ko: 이미지와 GIF를 기기에 저장하고 게시물이나 답글에 콜론과 검색어를 입력해 첨부하세요. 오프라인 팩과 ZIP 백업도 지원합니다.
-    paths:
-      - features/memes/components/MemeSettings.vue
-      - features/memes/components/PhotoAction.vue
-      - features/memes/utils/library.ts
-      - features/memes/components/MemePicker.vue
-      - features/memes/components/MemeToolbar.vue
-      - features/memes/utils/attachment.ts
-      - features/memes/components/MemeBackup.vue
-      - features/memes/utils/backup.ts
-      - features/memes/components/MemePack.vue
-      - features/memes/utils/pack.ts
-      - features/memes/components/MemeSuggestions.vue
-      - features/memes/utils/shortcut.ts
-      - features/memes/utils/gif.ts
-      - features/memes/components/MemeImage.vue
-      - features/file-jobs/composables/useFileJobRunner.ts
-    commits:
-      - 709933e4128e35d60439622fb3df798dd9a797e9
   - id: post-action-bar
     type: changelog.feature
     messages:
@@ -181,18 +195,19 @@ changes:
       - components/ui/pagination/PaginationPrevious.vue
       - features/preferences/components/CleanupFeedPreview.vue
       - entrypoints/options/main.ts
-      - public/settings-startup.js
+      - entrypoints/settings-startup.ts
     commits:
       - 168a28bbf6f84fe765ab5e55570805b4242e12be
   - id: project-support
     type: changelog.improvement
     messages:
-      en: Find the official website and optional Patreon support in Settings. All local features remain free.
-      zh_CN: 可在设置中访问官网或通过 Patreon 自愿支持项目。所有本地功能继续免费。
-      zh_TW: 可在設定中前往官網或透過 Patreon 自願支持專案。所有本機功能仍可免費使用。
-      ja: 設定から公式サイトや任意の Patreon 支援ページを開けます。ローカル機能はすべて引き続き無料です。
-      ko: 설정에서 공식 사이트를 방문하거나 Patreon으로 프로젝트를 후원할 수 있습니다. 모든 로컬 기능은 계속 무료입니다.
+      en: Find the official website and optional Patreon support in Settings. All local features remain free. You can hide support links outside About.
+      zh_CN: 可在设置中访问官网或通过 Patreon 自愿支持项目。所有本地功能继续免费。可在“关于”中隐藏其他位置的赞助入口。
+      zh_TW: 可在設定中前往官網或透過 Patreon 自願支持專案。所有本機功能仍可免費使用。可在「關於」中隱藏其他位置的贊助入口。
+      ja: 設定から公式サイトや任意の Patreon 支援ページを開けます。ローカル機能はすべて引き続き無料です。「この拡張機能について」で他の画面の支援リンクを非表示にできます。
+      ko: 설정에서 공식 사이트를 방문하거나 Patreon으로 프로젝트를 후원할 수 있습니다. 모든 로컬 기능은 계속 무료입니다. 다른 화면의 후원 링크를 숨길 수 있습니다.
     paths:
+      - composables/useSponsorLinks.ts
       - package.json
       - wxt.config.ts
       - entrypoints/options/ProjectSupport.vue
@@ -203,3 +218,38 @@ changes:
     commits:
       - 168a28bbf6f84fe765ab5e55570805b4242e12be
       - cb4b3c4ca23fa165d4a1b55ec747ad18c0bd4837
+  - id: bookmark-export-and-storage
+    type: changelog.fix
+    messages:
+      en: Bookmark exports use the latest search text. If storage fills up during collection, the library reports the error and keeps saved pages.
+      zh_CN: 书签导出使用最新输入的搜索词。采集时若存储空间不足，书签库会提示错误并保留已保存的页面。
+      zh_TW: 書籤匯出會使用最新輸入的搜尋詞。收集時若儲存空間不足，書籤庫會提示錯誤並保留已儲存的頁面。
+      ja: ブックマークのエクスポートに最新の検索語が反映されます。収集中に空き容量が不足するとエラーを表示し、保存済みのページを保持します。
+      ko: 북마크를 내보낼 때 최신 검색어를 반영합니다. 수집 중 저장 공간이 부족하면 오류를 표시하고 이미 저장한 페이지를 유지합니다.
+    paths:
+      - entrypoints/bookmark-library/App.vue
+      - features/bookmarks/utils/collect.ts
+    commits: []
+  - id: offline-archive-layout
+    type: changelog.improvement
+    messages:
+      en: Offline archives group date filters together and show the post date and type below each preview.
+      zh_CN: 离线归档集中显示日期筛选控件，并在每张预览下方显示帖子日期和类型。
+      zh_TW: 離線封存集中顯示日期篩選控制項，並在每張預覽下方顯示貼文日期和類型。
+      ja: オフラインアーカイブで日付フィルターをまとめ、各プレビューの下にポストの日付と種類を表示します。
+      ko: 오프라인 보관함에서 날짜 필터를 한곳에 모으고 각 미리보기 아래에 게시 날짜와 유형을 표시합니다.
+    paths:
+      - features/archive/utils/offline/index.ts
+      - features/archive/utils/offline/offline.css
+    commits: []
+  - id: gif-download-retry
+    type: changelog.fix
+    messages:
+      en: Fixed an issue where a delayed cancellation could interrupt a retry of the same GIF download.
+      zh_CN: 修复了取消请求延迟到达时可能中断同一 GIF 下载重试的问题。
+      zh_TW: 修正了取消請求延遲送達時可能中斷同一 GIF 下載重試的問題。
+      ja: キャンセル処理の遅れで同じ GIF の再ダウンロードが中断される問題を修正しました。
+      ko: 취소 처리가 지연되면 같은 GIF의 다운로드 재시도가 중단될 수 있는 문제를 수정했습니다.
+    paths:
+      - features/file-jobs/composables/useFileJobRunner.ts
+    commits: []

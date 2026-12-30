@@ -7,6 +7,7 @@ import { useSurfaceMode } from '~/composables/useSurfaceMode'
 import {
   PAGE_DIM_BRIGHTNESS_THRESHOLD,
   PAGE_LIGHT_BRIGHTNESS_THRESHOLD,
+  SURFACE_MODES,
 } from '~/constants/theme'
 
 /**
@@ -67,7 +68,7 @@ export const usePageTheme = createSharedComposable(() => {
   return computed(
     () =>
       forced.value
-      ?? (mode.value === 'systemMode'
+      ?? (mode.value === SURFACE_MODES.systemMode
         ? prefersDark.value
           ? 'dark'
           : 'light'

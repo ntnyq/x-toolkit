@@ -11,6 +11,10 @@ import {
   readCandidate,
 } from '~/entrypoints/content/duplicates'
 import {
+  DUPLICATE_WINDOWS,
+  READING_DISPLAYS,
+} from '~/features/browsing/constants'
+import {
   matchDuplicate,
   readTimelineIdentity,
 } from '~/features/browsing/utils/duplicates'
@@ -182,7 +186,7 @@ test('keeps remounts, collapses reposts once, excludes exposure until expansion 
   expect(third.querySelector('button')?.textContent).toContain(
     'duplicates.post',
   )
-  first.dataset['xtkRead'] = 'collapse'
+  first.dataset['xtkRead'] = READING_DISPLAYS.collapse
   expect(canTrackReading(first)).toBe(true)
   expect(canRecord(first)).toBe(false)
   delete first.dataset['xtkRead']
@@ -232,20 +236,29 @@ test('serializes first occurrences by account, keeps session separate and expire
 
   expect(
     await Promise.all(
-      ['a', 'b'].map(id => compareDuplicates('1', 'session', [row(id)])),
+      ['a', 'b'].map(id =>
+        compareDuplicates('1', DUPLICATE_WINDOWS.session, [row(id)]),
+      ),
     ),
   ).toEqual([[null], ['video']])
-  expect(await compareDuplicates('2', 'session', [row('b')])).toEqual([null])
+  expect(
+    await compareDuplicates('2', DUPLICATE_WINDOWS.session, [row('b')]),
+  ).toEqual([null])
   vi.useFakeTimers({ toFake: ['Date'] })
-  expect(await compareDuplicates('1', 'day', [row('a'), row('b')])).toEqual([
-    null,
-    'video',
-  ])
-  expect(await compareDuplicates('1', 'day', [row('a')])).toEqual([null])
-  expect(await compareDuplicates('2', 'day', [row('b')])).toEqual([null])
+  expect(
+    await compareDuplicates('1', DUPLICATE_WINDOWS.day, [row('a'), row('b')]),
+  ).toEqual([null, 'video'])
+  expect(
+    await compareDuplicates('1', DUPLICATE_WINDOWS.day, [row('a')]),
+  ).toEqual([null])
+  expect(
+    await compareDuplicates('2', DUPLICATE_WINDOWS.day, [row('b')]),
+  ).toEqual([null])
   vi.setSystemTime(Date.now() + 86400000)
   await expireDuplicates()
-  expect(await compareDuplicates('1', 'day', [row('b')])).toEqual([null])
+  expect(
+    await compareDuplicates('1', DUPLICATE_WINDOWS.day, [row('b')]),
+  ).toEqual([null])
 })
 
 test('recognizes redesigned More buttons and ignores embedded menus', async () => {

@@ -1,5 +1,6 @@
 import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   DownloadBatchSchema,
@@ -37,12 +38,16 @@ export function createVideoDownloadRequest(
     mediaIndex,
     url: variant.url,
     // Count original videos before selection, regardless of rendition count.
-    ...(post.text && kind !== 'animated_gif' && kind !== 'photo'
+    ...(post.text
+    && kind !== MEDIA_KINDS.animatedGif
+    && kind !== MEDIA_KINDS.photo
       ? {
           videoTitleContext: {
             text: post.text,
             mediaCount: post.media.filter(
-              item => item.kind !== 'photo' && item.kind !== 'animated_gif',
+              item =>
+                item.kind !== MEDIA_KINDS.photo
+                && item.kind !== MEDIA_KINDS.animatedGif,
             ).length,
           },
         }
@@ -50,7 +55,7 @@ export function createVideoDownloadRequest(
     author: post.author,
     createdAt: post.createdAt,
     ...(mediaId ? { mediaId } : {}),
-    ...(kind && kind !== 'photo' ? { kind } : {}),
+    ...(kind && kind !== MEDIA_KINDS.photo ? { kind } : {}),
     ...(media?.sourcePostId ? { sourcePostId: media.sourcePostId } : {}),
     ...(media?.sourceAuthor ? { sourceAuthor: media.sourceAuthor } : {}),
   }
@@ -89,7 +94,8 @@ export function createImageDownloadRequest(
 
   return {
     type: DOWNLOAD_MESSAGES.downloadImage,
-    kind: media.kind === 'photo' ? 'photo' : 'poster',
+    kind:
+      media.kind === MEDIA_KINDS.photo ? MEDIA_KINDS.photo : MEDIA_KINDS.poster,
     postId: post.id,
     mediaIndex,
     url: media.imageUrl,

@@ -1,5 +1,6 @@
 import { hash } from 'node:crypto'
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   createLegacyHistory,
   getFileKey,
@@ -24,14 +25,14 @@ vi.mock('#imports', () => ({
 
 const request: ImageDownloadRequest = {
   type: 'download-image',
-  kind: 'photo',
+  kind: MEDIA_KINDS.photo,
   url: 'https://pbs.twimg.com/media/sample?format=jpg&name=orig',
   postId: '123',
   mediaIndex: 1,
 }
 const gif = {
   type: 'download-video',
-  kind: 'animated_gif',
+  kind: MEDIA_KINDS.animatedGif,
   url: 'https://video.twimg.com/sample.mp4',
   postId: '123',
   mediaIndex: 1,
@@ -122,7 +123,7 @@ test('removing selected records also retires their legacy reminders, preserving 
       fileKey: await getFileKey(request),
       request: {
         type: 'file-task',
-        kind: 'photo',
+        kind: MEDIA_KINDS.photo,
         postId: '123',
         mediaIndex: 1,
       },
@@ -133,7 +134,7 @@ test('removing selected records also retires their legacy reminders, preserving 
       fileKey: await getFileKey(gif),
       request: {
         type: 'file-task',
-        kind: 'animated_gif',
+        kind: MEDIA_KINDS.animatedGif,
         postId: '123',
         mediaIndex: 1,
         mediaId: '345',

@@ -54,8 +54,7 @@
     "visibility": "Account visibility",
     "ai": "AI reply assistant",
     "notes": "Private notes",
-    "bookmarks": "Bookmark library",
-    "memes": "Meme library"
+    "bookmarks": "Bookmark library"
   },
   "zh": {
     "title": "X 工具箱",
@@ -112,8 +111,7 @@
     "visibility": "账号可见性",
     "ai": "AI 回复助手",
     "notes": "私人备注",
-    "bookmarks": "书签库",
-    "memes": "表情包"
+    "bookmarks": "书签库"
   },
   "zh-TW": {
     "title": "X 工具箱",
@@ -170,8 +168,7 @@
     "visibility": "帳號可見性",
     "ai": "AI 回覆助手",
     "notes": "私人備註",
-    "bookmarks": "書籤庫",
-    "memes": "表情包"
+    "bookmarks": "書籤庫"
   },
   "ja": {
     "title": "X ツールキット",
@@ -228,8 +225,7 @@
     "visibility": "アカウントの表示状況",
     "ai": "AI 返信アシスタント",
     "notes": "個人メモ",
-    "bookmarks": "ブックマーク管理",
-    "memes": "ミーム画像"
+    "bookmarks": "ブックマーク管理"
   },
   "ko": {
     "title": "X 도구 모음",
@@ -286,7 +282,6 @@
     "visibility": "계정 노출 상태",
     "ai": "AI 답글 도우미",
     "notes": "개인 메모",
-    "bookmarks": "북마크 보관함",
-    "memes": "밈 보관함"
+    "bookmarks": "북마크 보관함"
   }
 }

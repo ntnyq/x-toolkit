@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MEDIA_CAPTURE_CHANNEL } from '../../constants/video'
 import { resolveArticlePostId } from '../../entrypoints/content/articleMedia'
 import { createPageMedia } from '../../entrypoints/content/pageMedia'
@@ -100,7 +101,7 @@ test('finds a GIF on a timeline with a plain timestamp link and no analytics or 
   pageMedia.scan()
   expect(pageMedia.resolveArticleEntryId(article)).toBe('123')
   expect(pageMedia.snapshot.value.posts).toMatchObject([
-    { id: '123', media: [{ kind: 'animated_gif' }] },
+    { id: '123', media: [{ kind: MEDIA_KINDS.animatedGif }] },
   ])
 
   permalink.id = ''
@@ -332,7 +333,9 @@ test('recognizes a GIF with a source credit only inside its own player', () => {
   expect(scan()).toMatchObject([
     {
       id: '123',
-      media: [{ kind: 'animated_gif', variants: [{ url: video.src }] }],
+      media: [
+        { kind: MEDIA_KINDS.animatedGif, variants: [{ url: video.src }] },
+      ],
     },
   ])
 
@@ -578,11 +581,11 @@ test('reads the original photo from its own permalink and skips quotes and other
       id: '123',
       media: [
         {
-          kind: 'photo',
+          kind: MEDIA_KINDS.photo,
           imageUrl: 'https://pbs.twimg.com/media/own?format=jpg&name=orig',
         },
         {
-          kind: 'photo',
+          kind: MEDIA_KINDS.photo,
           imageUrl: 'https://pbs.twimg.com/media/second?format=png&name=orig',
         },
       ],
@@ -596,7 +599,12 @@ test('only the matching visible video exposes a playlist to the background, incl
   )
   const identity = { postId: '123', mediaIndex: 1, mediaId: '13_555' }
   const hlsUrl = 'https://video.twimg.com/master.m3u8?tag=1'
-  const video = { id: '13_555', kind: 'video', hlsUrl, sourcePostId: '789' }
+  const video = {
+    id: '13_555',
+    kind: MEDIA_KINDS.video,
+    hlsUrl,
+    sourcePostId: '789',
+  }
 
   capture({ id: '123', media: [video] })
   expect(pageMedia.findVisibleHlsVideo(identity)).toMatchObject({
@@ -681,7 +689,7 @@ test('recovers a playing blob video when the initial post response was missed', 
   const [post] = pageMedia.snapshot.value.posts
 
   expect(post?.media).toMatchObject([
-    { id: '456', kind: 'video', hasHls: true },
+    { id: '456', kind: MEDIA_KINDS.video, hasHls: true },
   ])
   expect(post?.media[0]).not.toHaveProperty('hlsUrl')
   expect(
@@ -701,14 +709,14 @@ test('adds a late video to a photo-only post and merges subsequent full metadata
 
   pageMedia.scan()
   expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
-    { kind: 'photo' },
+    { kind: MEDIA_KINDS.photo },
   ])
   play(master)
   const [mixed] = pageMedia.snapshot.value.posts
 
   expect(mixed?.media).toMatchObject([
-    { kind: 'photo' },
-    { kind: 'video', id: '456' },
+    { kind: MEDIA_KINDS.photo },
+    { kind: MEDIA_KINDS.video, id: '456' },
   ])
   expect(
     pageMedia.findVisibleHlsVideo({
@@ -727,16 +735,16 @@ test('adds a late video to a photo-only post and merges subsequent full metadata
     media: [
       {
         id: '234',
-        kind: 'photo',
+        kind: MEDIA_KINDS.photo,
         imageUrl: 'https://pbs.twimg.com/media/photo.jpg',
       },
-      { id: '456', kind: 'video', variants: [{ url }] },
+      { id: '456', kind: MEDIA_KINDS.video, variants: [{ url }] },
     ],
   })
   pageMedia.scan()
   expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
-    { kind: 'photo', id: '234' },
-    { kind: 'video', id: '456', variants: [{ url }] },
+    { kind: MEDIA_KINDS.photo, id: '234' },
+    { kind: MEDIA_KINDS.video, id: '456', variants: [{ url }] },
   ])
 })
 
@@ -761,8 +769,8 @@ test('keeps gallery order when the image and video are first seen together', () 
 
   play(master)
   expect(pageMedia.snapshot.value.posts[0]?.media).toMatchObject([
-    { kind: 'photo' },
-    { kind: 'video' },
+    { kind: MEDIA_KINDS.photo },
+    { kind: MEDIA_KINDS.video },
   ])
 })
 
@@ -783,7 +791,9 @@ test('does not restore an unavailable video from playback entries', () => {
 
   capture({
     id: '123',
-    media: [{ id: '456', kind: 'video', unavailableReason: 'Blocked' }],
+    media: [
+      { id: '456', kind: MEDIA_KINDS.video, unavailableReason: 'Blocked' },
+    ],
   })
   play(master)
   expect(

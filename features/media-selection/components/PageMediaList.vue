@@ -4,6 +4,7 @@ import { Alert } from '~/components/ui/alert'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Label } from '~/components/ui/label'
 import { ScrollArea } from '~/components/ui/scroll-area'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   DownloadProgress,
   DuplicateDownloadNotice,
@@ -109,11 +110,11 @@ const selectionLabel = computed(() => {
 
   const row = onlySelectedRow.value
 
-  if (row?.media.kind === 'photo') {
+  if (row?.media.kind === MEDIA_KINDS.photo) {
     return i18n.t('image.download')
   }
 
-  if (row?.media.kind === 'animated_gif') {
+  if (row?.media.kind === MEDIA_KINDS.animatedGif) {
     return i18n.t(
       preferences.value.gifDownloadFormat === 'gif'
         ? 'gif.downloadGif'

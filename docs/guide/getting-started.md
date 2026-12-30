@@ -30,7 +30,7 @@ Press `Alt + K` on X to search the command palette. Change or disable the shortc
 
 Assign individual commands in Settings → Keyboard shortcuts → Command shortcuts to run them directly on X. Commands start unassigned. Search for a command or select **Assigned**, then focus its field and press a combination. For example, assign `Alt + B` to open the bookmark library. Press Backspace or Delete, or click × to clear it. Reserved keys, the palette trigger and other assignments cannot be reused. Shortcuts skip text fields, IME composition, an open palette and unavailable actions. Disabling the palette also disables command shortcuts while keeping their assignments.
 
-Select a category or type @Authors, >Settings or #Media to narrow results. The palette shows matching keywords, pinyin in Chinese interfaces and spelling suggestions. Add a space before your search terms, as in `@Authors copy`. Select the same category again to remove the filter and keep your terms. When no regular results match, English words and Chinese pinyin queries of 4–48 letters allow one missing, extra or incorrect letter or a swap of adjacent letters. For example, `downlaod` matches `download`.
+Select a category or type @Authors, >Settings or #Media to narrow results. When a category has focus, use the left and right arrow keys to move and Space to select or clear it. The palette shows matching keywords, pinyin in Chinese interfaces and spelling suggestions. Add a space before your search terms, as in `@Authors copy`. Select the same category again to remove the filter and keep your terms. When no regular results match, English words and Chinese pinyin queries of 4–48 letters allow one missing, extra or incorrect letter or a swap of adjacent letters. For example, `downlaod` matches `download`.
 
 Select a command and press `F2` or click its keyboard icon. Press a combination to save, Backspace or Delete to clear, or Esc to cancel and return to your search. If the combination is taken, use **Go to binding** to inspect its owner. The original assignment stays in place. In Shortcuts, filter by posts, media, authors, page, tools or settings and search within a category. Pinned commands keep their manual order.
 
@@ -62,13 +62,13 @@ On a post detail page, search for “post ID” to copy the main post’s numeri
 
 Enable player enhancements and focus a video before opening the palette. It also selects the only visible video or the only one playing. Toggle picture-in-picture, save a frame, download the video or cover, or cycle to the next speed for this video. A main post containing just one video has one download command.
 
-Hover over a post photo or focus its link to save it as a meme outside private windows. With AI configured and one public reply editor available, open the AI reply assistant. Generation starts only on request. Search for “project” to open the website, visit GitHub or report an issue.
+With AI configured and one public reply editor available, open the AI reply assistant. Generation starts only on request. Search for “project” to open the website, visit GitHub or report an issue.
 
 With read tracking enabled, mark all posts loaded on the current page as read or temporarily show all posts and restore your display rules. When ad hiding is active, show ads for five minutes, restore hiding early or view ad statistics. Signed-in users can open their following list and activity log.
 
 Search for “appearance” to use light, dark, system or X colors. By default the extension matches X on the site and the system on standalone pages. This local preference affects only extension surfaces.
 
-Enable frequency sorting in Keyboard shortcuts to rank commands within each group by usage in the current context. Overall usage breaks ties. Frequency sorting is off by default. When enabled, the extension stores command IDs, fixed context categories (photo, player, focused post, post detail, profile or other) and usage counts locally for ranking. These counts exclude URLs, usernames and search terms. Counts are shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
+Enable frequency sorting in Keyboard shortcuts to rank commands within each group by usage in the current context. Overall usage breaks ties. Frequency sorting is off by default. When enabled, the extension stores command IDs, fixed context categories (player, focused post, post detail, profile or other) and usage counts locally for ranking. These counts exclude URLs, usernames and search terms. Counts are shared across X accounts in this browser profile. Private windows skip ranking and counting. Search relevance takes priority. Turning it off stops counting and restores the default order while retaining existing counts.
 
 Open a profile to check visibility, edit a private note when signed in, or start an archive. Captured media and browsing history appear when available. History requires enabling it for the current account. Search for settings to jump to a section, or open bookmarks, help or the changelog.
 
@@ -113,7 +113,7 @@ If Settings stops loading, select **Reload page** to reopen the current section.
 
 ## Support the project {#support}
 
-Choose Support the project in the toolbar popup or open Settings → About. Support is optional. All local features remain free.
+Choose Support the project in the toolbar popup or open Settings → About. Support is optional. All local features remain free. Support links are on by default. Turn off “Show support links elsewhere in the extension” at the bottom of the support card in Settings → About to keep only the card.
 
 The settings header and current release notes also link to About. In the command palette, search for “Patreon”. If the popup is too narrow for “Sponsor”, use Settings → About.
 

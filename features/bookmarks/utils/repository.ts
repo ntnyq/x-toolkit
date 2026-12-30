@@ -1,4 +1,6 @@
 import { openDB } from 'idb'
+import { MEDIA_KINDS } from '~/constants/media'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import { extractPostIdFromUrl, normalizeMediaId } from '~/utils/video/identity'
 import { buildIndex, createMatcher, normalize, sortMatches } from './query'
 import type { DBSchema, IDBPDatabase } from 'idb'
@@ -37,7 +39,6 @@ interface Library extends DBSchema {
     }
     indexes: {
       recent: [string, number, number, string]
-      published: [string, number, string]
       groups: string
     }
   }
@@ -95,17 +96,31 @@ export function notifyLibraryChange() {
  * Open the extension-origin database independently of browsing history.
  */
 export function openLibrary() {
-  connection ??= openDB<Library>('x-toolkit-bookmarks', 1, {
-    upgrade(db) {
+  connection ??= openDB<Library>('x-toolkit-bookmarks', 2, {
+    upgrade(db, oldVersion, _version, transaction) {
+      if (oldVersion === 1) {
+        // Publication sorting uses the projection itself, including unknown dates.
+        transaction.objectStore('search').deleteIndex('published')
+
+        return
+      }
+
       db.createObjectStore('accounts')
       db.createObjectStore('posts')
       const search = db.createObjectStore('search')
 
       search.createIndex('recent', ['viewer', 'recent', 'order', 'id'])
-      search.createIndex('published', ['viewer', 'published', 'id'])
       search.createIndex('groups', 'memberships', { multiEntry: true })
       db.createObjectStore('sources').createIndex('expires', 'expires')
       db.createObjectStore('links').createIndex('task', ['id', 'startedAt'])
+    },
+    blocking() {
+      // Let another extension document upgrade without waiting for this tab to close.
+      connection?.then(db => db.close()).catch(() => {})
+      connection = undefined
+    },
+    terminated() {
+      connection = undefined
     },
   }).catch(error => {
     connection = undefined
@@ -315,14 +330,42 @@ export async function readRows(account: Account, ids?: string[]) {
 }
 
 /**
+ * Freeze the visible input at confirmation time, including text still waiting
+ * for the debounced results list. Reject changes to the account during the read.
+ * @param account - Account revision shown in the export dialog.
+ * @param filters - Snapshot of the current filter controls.
+ * @param search - Raw search box value.
+ * @param saved - Completed attachment counts by post.
+ * @returns Matching records in the selected order.
+ */
+export async function readFilteredRows(
+  account: Account,
+  filters: BookmarkFilters,
+  search: string,
+  saved: Map<string, number>,
+) {
+  const { ids } = await queryLibrary(
+    account,
+    { ...filters, query: search },
+    saved,
+  )
+
+  return readRows(account, ids)
+}
+
+/**
  * Read normalized fields in bounded chunks and keep only matching sort keys.
+ * @param account - Owner and group names for this search.
+ * @param filters - Frozen query and sorting preferences.
+ * @param saved - Completed attachment counts by post.
+ * @param signal - Cancels obsolete interactive queries between batches.
  * @returns Ordered result IDs and account-wide group counts, even for a single post URL.
  */
 export async function queryLibrary(
   account: Account,
   filters: BookmarkFilters,
   saved: Map<string, number>,
-  signal: AbortSignal,
+  signal?: AbortSignal,
 ) {
   const db = await openLibrary()
   const store = db.transaction('search').store
@@ -359,7 +402,7 @@ export async function queryLibrary(
       }
     }
 
-    signal.throwIfAborted()
+    signal?.throwIfAborted()
     await Promise.all(
       account.groups.map(async group => {
         counts.set(
@@ -380,7 +423,7 @@ export async function queryLibrary(
   while (true) {
     const batch = await store.getAll(range, 250)
 
-    signal.throwIfAborted()
+    signal?.throwIfAborted()
 
     for (const row of batch) {
       for (const id of row.groups) {
@@ -417,14 +460,14 @@ export function describeMedia(post: Observation) {
   const media: StoredBookmark['media'] = post.media.map(item => ({
     id: normalizeMediaId(item.id),
     source: item.sourcePostId ?? post.originalId ?? post.id,
-    kind: item.kind ?? 'video',
+    kind: item.kind ?? MEDIA_KINDS.video,
     width: item.originalSize?.width,
     height: item.originalSize?.height,
     manual: item.hasHls && !item.variants.length,
   }))
 
   if (post.broadcastId) {
-    media.push({ kind: 'replay', source: post.id, manual: true })
+    media.push({ kind: MEDIA_KINDS.replay, source: post.id, manual: true })
   }
 
   return media
@@ -600,7 +643,7 @@ export async function saveCompletedLinks(records: DownloadRecord[]) {
 
   await Promise.all(
     records.map(async record => {
-      if (!record.startedAt || record.state !== 'complete') {
+      if (!record.startedAt || record.state !== DOWNLOAD_STATES.complete) {
         return
       }
 
@@ -612,7 +655,7 @@ export async function saveCompletedLinks(records: DownloadRecord[]) {
       while (cursor) {
         await cursor.update({
           ...cursor.value,
-          state: 'complete',
+          state: DOWNLOAD_STATES.complete,
           filename: record.displayFilename ?? record.filename,
         })
         cursor = await cursor.continue()

@@ -1,7 +1,11 @@
 import { createDeferred } from '@ntnyq/utils'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
-import { DOWNLOAD_REFRESH_INTERVAL_MS } from '../../features/downloads/constants'
+import {
+  DOWNLOAD_ACTIONS,
+  DOWNLOAD_REFRESH_INTERVAL_MS,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import * as downloadHistory from '../../features/downloads/utils/history'
 import { createRuntimeMessaging } from '../helpers/runtimeMessaging'
 import type { DownloadStatus } from '../../features/downloads/types'
@@ -33,7 +37,7 @@ const download: DownloadStatus = {
   startedAt: 1000,
   bytesReceived: 25,
   totalBytes: 100,
-  state: 'in_progress',
+  state: DOWNLOAD_STATES.inProgress,
 }
 
 async function createQueue(
@@ -91,7 +95,7 @@ test('global history includes multiple posts while post views reject unrelated a
 test('pause and resume send owned actions and refresh the resulting transfer state', async ({
   onTestFinished,
 }) => {
-  let state: DownloadStatus['state'] = 'in_progress'
+  let state: DownloadStatus['state'] = DOWNLOAD_STATES.inProgress
   const harness = await createQueue(message => {
     if (message['type'] === 'get-downloads') {
       return {
@@ -100,7 +104,10 @@ test('pause and resume send owned actions and refresh the resulting transfer sta
       }
     }
 
-    state = message['action'] === 'pause' ? 'paused' : 'in_progress'
+    state =
+      message['action'] === DOWNLOAD_ACTIONS.pause
+        ? DOWNLOAD_STATES.paused
+        : DOWNLOAD_STATES.inProgress
 
     return {
       ok: true,
@@ -109,11 +116,13 @@ test('pause and resume send owned actions and refresh the resulting transfer sta
 
   onTestFinished(() => harness.stop())
   await vi.advanceTimersByTimeAsync(0)
-  await harness.state.performAction(42, 'pause')
-  expect(harness.state.downloads.value[0]?.state).toBe('paused')
+  await harness.state.performAction(42, DOWNLOAD_ACTIONS.pause)
+  expect(harness.state.downloads.value[0]?.state).toBe(DOWNLOAD_STATES.paused)
   expect(harness.state.message.value).toBe('download.paused:')
-  await harness.state.performAction(42, 'resume')
-  expect(harness.state.downloads.value[0]?.state).toBe('in_progress')
+  await harness.state.performAction(42, DOWNLOAD_ACTIONS.resume)
+  expect(harness.state.downloads.value[0]?.state).toBe(
+    DOWNLOAD_STATES.inProgress,
+  )
   expect(harness.state.message.value).toBe('download.resumed:')
   expect(
     harness.calls.filter(item => item['type'] === 'download-action'),
@@ -127,10 +136,10 @@ test('history clearing sends only terminal IDs selected by the active filters', 
   onTestFinished,
 }) => {
   const history: DownloadStatus[] = [
-    { ...download, state: 'complete' },
-    { ...download, id: 43, state: 'paused' },
-    { ...download, id: 44, author: 'Bob', state: 'complete' },
-    { ...download, id: 45, postId: '456', state: 'cancelled' },
+    { ...download, state: DOWNLOAD_STATES.complete },
+    { ...download, id: 43, state: DOWNLOAD_STATES.paused },
+    { ...download, id: 44, author: 'Bob', state: DOWNLOAD_STATES.complete },
+    { ...download, id: 45, postId: '456', state: DOWNLOAD_STATES.cancelled },
   ]
   const harness = await createQueue(message =>
     message['type'] === 'get-downloads'
@@ -171,11 +180,11 @@ test('pending actions block conflicting clear requests and surface browser failu
 
   onTestFinished(() => harness.stop())
   await vi.advanceTimersByTimeAsync(0)
-  const pending = harness.state.performAction(42, 'pause')
+  const pending = harness.state.performAction(42, DOWNLOAD_ACTIONS.pause)
 
   expect(harness.state.isActionPending.value).toBe(true)
   await harness.state.clearHistory([42])
-  await harness.state.performAction(42, 'resume')
+  await harness.state.performAction(42, DOWNLOAD_ACTIONS.resume)
   action.resolve({ ok: false, error: 'NETWORK_FAILED' })
   await pending
   expect(
@@ -258,7 +267,7 @@ test('late actions do not show success or failure on a newly selected post', asy
 
     onTestFinished(() => harness.stop())
     await vi.advanceTimersByTimeAsync(0)
-    const pending = harness.state.performAction(42, 'pause')
+    const pending = harness.state.performAction(42, DOWNLOAD_ACTIONS.pause)
 
     postId.value = '456'
     await vue.nextTick()
@@ -294,7 +303,7 @@ test('rejects malformed action acknowledgements and still refreshes progress', a
 
   onTestFinished(harness.stop)
   await vi.advanceTimersByTimeAsync(0)
-  await harness.state.performAction(42, 'retry')
+  await harness.state.performAction(42, DOWNLOAD_ACTIONS.retry)
   expect(harness.state.requestError.value).toBe('errors.actionFailed:')
   await harness.state.clearHistory([42])
   expect(harness.state.requestError.value).toBe('errors.actionFailed:')

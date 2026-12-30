@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { collect, createControls } from '~/features/bookmarks/utils/collect'
+import * as repository from '~/features/bookmarks/utils/repository'
 import { openLibrary } from '~/features/bookmarks/utils/repository'
 import 'fake-indexeddb/auto'
 import type { Account } from '~/schemas/bookmarks/model'
@@ -144,4 +145,45 @@ test('a replaced source during pause interrupts the run without closing the repl
   await task
   expect(progress.mock.lastCall?.[0].runs[0]?.status).toBe('interrupted')
   expect(tabs.remove).not.toHaveBeenCalled()
+})
+
+test('reports storage exhaustion when neither a page nor the final summary fits', async () => {
+  const quota = new DOMException('quota', 'QuotaExceededError')
+
+  vi.spyOn(repository, 'savePage').mockRejectedValueOnce(quota)
+  vi.spyOn(repository, 'commit').mockRejectedValueOnce(quota)
+  tabs.sendMessage
+    .mockResolvedValueOnce({ ...reply, page })
+    .mockResolvedValue(documentId)
+  const progress = vi.fn()
+
+  await Promise.all([
+    expect(collect(source, createControls(), progress)).rejects.toThrow(
+      'storage',
+    ),
+    tick(),
+  ])
+  expect(progress).not.toHaveBeenCalled()
+  expect(tabs.remove).toHaveBeenCalledWith(17)
+})
+
+test('a failed final summary preserves the last committed page and reports a quota error', async () => {
+  vi.spyOn(repository, 'commit').mockRejectedValueOnce(
+    new DOMException('quota', 'QuotaExceededError'),
+  )
+  tabs.sendMessage
+    .mockResolvedValueOnce({ ...reply, page })
+    .mockResolvedValue(documentId)
+  const progress = vi.fn()
+
+  await Promise.all([
+    expect(collect(source, createControls(), progress)).rejects.toThrow(
+      'storage',
+    ),
+    tick(),
+  ])
+  const saved = await (await openLibrary()).get('accounts', viewer.viewerId)
+
+  expect(saved?.runs[0]).toMatchObject({ pages: 1, status: 'interrupted' })
+  expect(progress).toHaveBeenCalledExactlyOnceWith(saved)
 })

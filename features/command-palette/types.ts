@@ -1,5 +1,7 @@
 import type * as v from 'valibot'
-import type { SurfaceMode } from '~/composables/useSurfaceMode'
+import type { SurfaceMode } from '~/constants/theme'
+import type { ReadingMode } from '~/features/ai/constants/modes'
+import type { MediaView } from '~/features/media-selection/constants'
 import type { PlayerActions } from '~/features/player'
 import type { ShareLinks } from '~/features/sharing'
 import type { MediaPost } from '~/types/video'
@@ -52,7 +54,7 @@ interface CurrentPost {
   /**
    * Open a configured AI action with a trusted activation.
    */
-  assistant?: (event: Event, mode: 'summary' | 'translate') => void
+  assistant?: (event: Event, mode: ReadingMode) => void
   /**
    * Present only for a readable thread or long post.
    */
@@ -118,11 +120,7 @@ export interface CommandContext {
   /**
    * Open media or filter the download history by an exact author.
    */
-  openMedia: (view?: 'history' | 'videos', author?: string) => void
-  /**
-   * Save the original photo after rechecking its permalink.
-   */
-  collectPhoto?: (event: Event) => Promise<void>
+  openMedia: (view?: MediaView, author?: string) => void
   /**
    * Submit media through the existing quick download queue.
    */

@@ -1,5 +1,7 @@
 import style from './offline.css?raw'
+import themeStyle from '~/assets/theme.css?raw'
 import { i18n } from '#i18n'
+import logo from '~/assets/images/toolkit.svg?raw'
 import { ARCHIVE_MEDIA_FORMATS } from '~/schemas/archive/model'
 import type {
   ArchiveMediaRecord,
@@ -30,10 +32,11 @@ function relativePath(path: string) {
 }
 
 /**
- * Renders a post with its file links and a preview, preferring a saved image.
+ * Renders a card with a saved image or video and expandable post details.
  *
  * @param post - Eligible post with optional archived text.
  * @param items - Media belonging to this post, including unsaved entries.
+ * @returns A filterable article for the standalone archive index.
  */
 export function buildOfflinePostHtml(
   post: StoredArchivePost,
@@ -57,18 +60,20 @@ export function buildOfflinePostHtml(
     ? path.endsWith('.mp4')
       ? `<video src="${path}" controls preload="none"></video>`
       : `<a href="${path}"><img src="${path}" loading="lazy" alt="${i18n.t('archive.preview')}"></a>`
-    : i18n.t(items.length ? 'archive.notSaved' : 'archive.posts')
+    : `<span class="placeholder">${i18n.t(items.length ? 'archive.notSaved' : 'archive.posts')}</span>`
 
   return `<article data-date="${date}" data-type="${items.map(item => item.format).join(' ')}">
  <figure>${preview}</figure>
- <details><summary>${caption}</summary>${text ? `<p>${escape(text)}</p>` : ''}${links}</details>
- <small>${date} · ${i18n.t(`archive.${post.kind}`)}${text ? ` · ${post.id}` : ''}</small></article>`
+ <details><summary><span dir="auto">${caption}</span></summary>
+ ${text ? `<p dir="auto">${escape(text)}</p>` : ''}<small>#${post.id}</small>${links}</details>
+ <footer><time>${date}</time><span>${i18n.t(`archive.${post.kind}`)}</span></footer></article>`
 }
 
 /**
- * Starts the standalone archive index with coverage, filters and preview controls.
+ * Inlines the extension theme and logo so the archive works without a server.
  *
  * @param task - Archive snapshot supplying the profile, coverage and media counts.
+ * @returns Document prefix ending at the opening tag of the card grid.
  */
 export function buildOfflineHeaderHtml(task: ArchiveTask) {
   const { profile, checkpoint: cp, counts } = task
@@ -77,16 +82,18 @@ export function buildOfflineHeaderHtml(task: ArchiveTask) {
   return `<!doctype html><html lang="${i18n.t('extension.language')}"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; media-src file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
- <title>@${profile.author} · ${title}</title><style>${style}</style></head><body>
- <header><strong>X Toolkit</strong><span>${title}</span><button id="theme" aria-label="${i18n.t('archive.dark')}" data-light="${i18n.t('archive.light')}" data-dark="${i18n.t('archive.dark')}">◐</button></header>
- <section><h1>@${profile.author}</h1><span>${i18n.t('archive.localFiles')}</span></section>
- <p>${cp.earliest?.slice(0, 10) ?? ''} – ${cp.latest?.slice(0, 10) ?? ''} · ${i18n.t('archive.posts')} ${cp.selected} · ${i18n.t('archive.localFiles')} ${counts.saved + counts.skipped}</p>
- <form><input type="date" aria-label="${i18n.t('archive.from')}"> – <input type="date" aria-label="${i18n.t('archive.to')}">
+ <title>@${profile.author} · ${title}</title><style>${themeStyle}
+${style}</style></head><body>
+ <header>${logo}<strong>X Toolkit</strong><span>${title}</span><button id="theme" aria-label="${i18n.t('archive.dark')}" data-light="${i18n.t('archive.light')}" data-dark="${i18n.t('archive.dark')}">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button></header>
+ <section><div><h1>@${profile.author}</h1><span class="coverage">${cp.earliest?.slice(0, 10) ?? ''} – ${cp.latest?.slice(0, 10) ?? ''}</span></div>
+ <div class="counts"><span>${i18n.t('archive.posts')} <b>${cp.selected}</b></span><span>${i18n.t('archive.localFiles')} <b>${counts.saved + counts.skipped}</b></span></div></section>
+ <form><div class="dates"><input type="date" aria-label="${i18n.t('archive.from')}"> – <input type="date" aria-label="${i18n.t('archive.to')}"></div>
  <div role="radiogroup" aria-label="${i18n.t('archive.formats')}">
  <label><input type="radio" name="format" value="" checked>${i18n.t('archive.allFormats')}</label>
  ${ARCHIVE_MEDIA_FORMATS.map(key => `<label><input type="radio" name="format" value="${key}">${i18n.t(`archive.${key}`)}</label>`).join('')}</div>
  <button type="reset">${i18n.t('archive.clear')}</button></form>
- <dialog><button aria-label="${i18n.t('archive.close')}">×</button><img alt="${i18n.t('archive.preview')}"><p></p></dialog>
+ <dialog aria-label="${i18n.t('archive.preview')}"><button aria-label="${i18n.t('archive.close')}">×</button><img alt="${i18n.t('archive.preview')}"><p></p></dialog>
  <p id="empty" hidden>${i18n.t('archive.empty')}</p><main>`
 }
 
@@ -124,7 +131,7 @@ filter()
 const theme=document.getElementById('theme')
 let dark=matchMedia('(prefers-color-scheme:dark)').matches
 function update(){
- document.documentElement.style.colorScheme=dark?'dark':'light'
+ document.documentElement.dataset.xtkTheme=dark?'dark':'light'
  theme.ariaLabel=theme.title=dark?theme.dataset.light:theme.dataset.dark
 }
 theme.onclick=()=>{dark=!dark;update()}

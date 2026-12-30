@@ -1,5 +1,7 @@
 import * as v from 'valibot'
 import { expect, expectTypeOf, test } from 'vitest'
+import { POST_BAR_DISPLAYS } from '~/constants/display'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { DownloadPreferencesSchema } from '~/schemas/preference/download'
 import { FloatingPositionSchema } from '~/schemas/preference/floatingPosition'
 import { normalizePostBarPreferences } from '~/schemas/preference/postBar'
@@ -82,22 +84,22 @@ test('post bar defaults are independent of downloads', () => {
       'reader',
       'shareCard',
       'copyLink',
-      'translate',
-      'summary',
+      ASSISTANT_MODES.translate,
+      ASSISTANT_MODES.summary,
       'readStatus',
     ],
     download: true,
     reader: true,
     shareCard: true,
     copyLink: true,
-    translate: true,
-    summary: true,
+    [ASSISTANT_MODES.translate]: true,
+    [ASSISTANT_MODES.summary]: true,
     readStatus: false,
     linkFormat: 'clean',
     toolboxOnly: false,
     compact: true,
     separator: true,
-    display: 'auto',
+    display: POST_BAR_DISPLAYS.auto,
   })
   expect(
     v.parse(DownloadPreferencesSchema, { postBar: {} }),
@@ -113,12 +115,18 @@ test('post actions preserve hidden rows and recover invalid orders independently
     toolboxOnly: true,
     compact: false,
     separator: false,
-    display: 'icons',
+    display: POST_BAR_DISPLAYS.icons,
   }
 
   expect(normalizePostBarPreferences(layout)).toMatchObject({
     ...layout,
-    order: [...layout.order, 'copyLink', 'translate', 'summary', 'readStatus'],
+    order: [
+      ...layout.order,
+      'copyLink',
+      ASSISTANT_MODES.translate,
+      ASSISTANT_MODES.summary,
+      'readStatus',
+    ],
   })
 
   for (const order of [
@@ -134,8 +142,8 @@ test('post actions preserve hidden rows and recover invalid orders independently
         'reader',
         'shareCard',
         'copyLink',
-        'translate',
-        'summary',
+        ASSISTANT_MODES.translate,
+        ASSISTANT_MODES.summary,
         'readStatus',
       ],
     })
@@ -151,21 +159,21 @@ test('older bar layouts retain explicit sizing while new fields recover independ
   })
 
   expect(postBar).toMatchObject({
-    display: 'auto',
+    display: POST_BAR_DISPLAYS.auto,
     separator: true,
     compact: false,
     reader: false,
   })
-  expect(normalizePostBarPreferences({ display: 'labels' }).display).toBe(
-    'labels',
-  )
+  expect(
+    normalizePostBarPreferences({ display: POST_BAR_DISPLAYS.labels }).display,
+  ).toBe(POST_BAR_DISPLAYS.labels)
 })
 
 test('adding share cards preserves the previous two actions and their visibility', () => {
   const postBar = normalizePostBarPreferences({
     order: ['reader', 'download'],
     download: false,
-    display: 'icons',
+    display: POST_BAR_DISPLAYS.icons,
   })
 
   expect(postBar).toMatchObject({
@@ -174,13 +182,13 @@ test('adding share cards preserves the previous two actions and their visibility
       'download',
       'shareCard',
       'copyLink',
-      'translate',
-      'summary',
+      ASSISTANT_MODES.translate,
+      ASSISTANT_MODES.summary,
       'readStatus',
     ],
     shareCard: true,
     download: false,
-    display: 'icons',
+    display: POST_BAR_DISPLAYS.icons,
   })
 })
 
@@ -189,14 +197,14 @@ test('keeps menu-only actions and restores invalid placements and formats indepe
     copyLink: 'menu',
     reader: 'menu',
     readStatus: true,
-    summary: false,
-    translate: 'bad',
+    [ASSISTANT_MODES.summary]: false,
+    [ASSISTANT_MODES.translate]: 'bad',
     linkFormat: 'fx',
   }
 
   expect(normalizePostBarPreferences(postBar)).toMatchObject({
     ...postBar,
-    translate: true,
+    [ASSISTANT_MODES.translate]: true,
   })
   expect(
     normalizePostBarPreferences({ ...postBar, linkFormat: 'bad' }).linkFormat,

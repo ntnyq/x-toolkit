@@ -63,12 +63,13 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip'
 import { ARCHIVE_MEDIA_STATES } from '~/schemas/archive/model'
+import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
 import { formatBytes } from '~/utils/formatBytes'
 import { getArchivePhase, getMediaCount } from '../utils/presentation'
 import ArchiveIcon from './ArchiveIcon.vue'
 import type { VNode } from 'vue'
-import type { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/messages'
 import type { ArchiveProfile, ArchiveTask } from '~/schemas/archive/model'
+import type { ArchiveTaskAction } from '~/schemas/archive/taskActions'
 import type { ArchiveExportFailure } from '../types'
 
 /**
@@ -110,7 +111,7 @@ const props = defineProps<Props>()
  * Delegates task updates, navigation and exports to the archive page.
  */
 const emit = defineEmits<{
-  action: [action: (typeof ARCHIVE_TASK_ACTIONS)[number]]
+  action: [action: ArchiveTaskAction]
   export: []
   focus: []
   failed: []
@@ -128,7 +129,11 @@ const modal = shallowRef<'settings' | 'export'>()
 /**
  * Destructive action awaiting confirmation.
  */
-const danger = shallowRef<'cancel' | 'delete' | 'deleteAccount'>()
+const danger = shallowRef<
+  | typeof ARCHIVE_TASK_ACTIONS.cancel
+  | typeof ARCHIVE_TASK_ACTIONS.delete
+  | typeof ARCHIVE_TASK_ACTIONS.deleteAccount
+>()
 
 /**
  * Current scan coverage and source-specific continuation state.
@@ -168,7 +173,9 @@ const accountTasks = computed(() =>
  * Records within the scope of the pending confirmation.
  */
 const affected = computed(() =>
-  danger.value === 'deleteAccount' ? accountTasks.value : [props.task],
+  danger.value === ARCHIVE_TASK_ACTIONS.deleteAccount
+    ? accountTasks.value
+    : [props.task],
 )
 /**
  * Failed and unavailable items eligible for a bulk retry.
@@ -367,28 +374,28 @@ watch(
     </div>
     <div class="actions">
       <ArchiveIcon
-        @click="emit('action', 'pause')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.pause)"
         v-if="task.scan === 'scanning'"
         :disabled="busy"
         :icon="Pause"
         :label="i18n.t('archive.pause')"
       />
       <ArchiveIcon
-        @click="emit('action', 'resume')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.resume)"
         v-if="task.scan === 'paused'"
         :disabled="busy || needsLocal"
         :icon="Play"
         :label="i18n.t('archive.resume')"
       />
       <ArchiveIcon
-        @click="emit('action', 'refill')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.refill)"
         v-if="canCollectMore && task.source !== 'local'"
         :disabled="busy"
         :icon="RefreshCw"
         :label="i18n.t('archive.refill')"
       />
       <ArchiveIcon
-        @click="emit('action', 'check')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.check)"
         v-if="canCollectMore && (counts.saved || counts.skipped)"
         :disabled="busy"
         :icon="FileCheck2"
@@ -432,7 +439,7 @@ watch(
             ><History />{{ i18n.t('archive.increment') }}</DropdownMenuItem
           >
           <DropdownMenuItem
-            @select="emit('action', 'retry')"
+            @select="emit('action', ARCHIVE_TASK_ACTIONS.retry)"
             v-if="canCollectMore && retryCount && counts.waiting"
             :disabled="needsLocal"
             ><RotateCcw />{{ i18n.t('archive.retry') }} ({{
@@ -441,17 +448,17 @@ watch(
           >
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            @select="danger = 'cancel'"
+            @select="danger = ARCHIVE_TASK_ACTIONS.cancel"
             v-if="isCollecting || isRunning || phase === 'ready'"
             ><CircleX />{{ i18n.t('archive.cancel') }}</DropdownMenuItem
           >
           <template v-if="isInactive"
             ><DropdownMenuItem
-              @select="danger = 'delete'"
+              @select="danger = ARCHIVE_TASK_ACTIONS.delete"
               variant="destructive"
               ><Trash2 />{{ i18n.t('archive.delete') }}</DropdownMenuItem
             ><DropdownMenuItem
-              @select="danger = 'deleteAccount'"
+              @select="danger = ARCHIVE_TASK_ACTIONS.deleteAccount"
               :disabled="!accountTasks.every(idle)"
               variant="destructive"
               ><Archive />{{
@@ -463,7 +470,12 @@ watch(
       >
       <ArchiveIcon
         @click="
-          emit('action', task.download === 'paused' ? 'start' : 'suspend')
+          emit(
+            'action',
+            task.download === 'paused'
+              ? ARCHIVE_TASK_ACTIONS.start
+              : ARCHIVE_TASK_ACTIONS.suspend,
+          )
         "
         v-if="isRunning"
         :disabled="busy || (task.download === 'paused' && needsLocal)"
@@ -479,7 +491,7 @@ watch(
         "
       />
       <ArchiveIcon
-        @click="emit('action', 'finish')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.finish)"
         v-if="isCollecting"
         :disabled="busy"
         :icon="Square"
@@ -488,7 +500,7 @@ watch(
         class="primary"
       />
       <ArchiveIcon
-        @click="emit('action', 'start')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.start)"
         v-else-if="canCollectMore && (counts.waiting || phase === 'ready')"
         :disabled="busy || needsLocal || !counts.waiting"
         :icon="Download"
@@ -498,7 +510,7 @@ watch(
         class="primary"
       />
       <ArchiveIcon
-        @click="emit('action', 'retry')"
+        @click="emit('action', ARCHIVE_TASK_ACTIONS.retry)"
         v-else-if="canCollectMore && retryCount"
         :disabled="busy || needsLocal"
         :icon="RotateCcw"
@@ -702,7 +714,7 @@ watch(
         }}</AlertDialogTitle
       >
       <AlertDialogDescription>{{
-        danger === 'cancel'
+        danger === ARCHIVE_TASK_ACTIONS.cancel
           ? i18n.t('archive.cancelHint')
           : i18n.t('archive.remove', [
               affected.length,

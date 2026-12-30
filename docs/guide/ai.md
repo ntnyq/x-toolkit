@@ -4,7 +4,7 @@ Write in your own language and preview a natural reply in the language of the po
 
 Open **Settings → AI reply assistant**. Add an OpenAI-compatible endpoint or choose Anthropic, Gemini or Azure OpenAI. Enter the API root, choose key storage and fetch models or add a model ID manually. Enable the assistant, save and grant access to the selected host. Reload X for original post metadata. For local Ollama or LM Studio, start the server first. Connection and generation tests contact the provider and save settings.
 
-If another tab saves AI settings, reload the settings before editing again. This prevents an older page from restoring deleted credentials. Non-streaming responses, model lists and error details are limited to 4 MiB each.
+If another tab saves AI settings, reload the settings before editing again. This prevents an older page from restoring deleted credentials. Streaming and non-streaming responses, model lists and error details are limited to 4 MiB each.
 
 Under **Reply preferences**, choose an account first. Expand **Language and style** to adjust wording, **Generation** to select context and the number of replies, **Shortcuts and template** to preview the prompt, or **Privacy and usage** to manage confirmations and usage history. Save your changes at the bottom.
 

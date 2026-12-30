@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
 import {
+  DIRECTORY_FORMATS,
+  RELATIONSHIP_DIRECTIONS,
+} from '~/features/relationships/constants/directory'
+import {
+  FOLLOW_BACK_HISTORY,
+  FOLLOWING_CHANGES,
+} from '~/features/relationships/constants/following'
+import {
   buildDirectoryExport,
   filterDirectory,
   getDirectoryRows,
@@ -22,19 +30,24 @@ function snapshot(): FollowingSnapshot {
       {
         id: '2',
         handle: 'Zulu',
-        status: 'outgoing',
+        status: RELATIONSHIP_DIRECTIONS.outgoing,
         followers: 0,
         name: '北方',
       },
       {
         id: '3',
         handle: 'alice',
-        status: 'mutual',
+        status: RELATIONSHIP_DIRECTIONS.mutual,
         followers: 42,
         verified: true,
       },
-      { id: '4', handle: 'Bob', status: 'unknown' },
-      { id: '5', handle: 'cat', status: 'outgoing', followers: 7 },
+      { id: '4', handle: 'Bob', status: RELATIONSHIP_DIRECTIONS.unknown },
+      {
+        id: '5',
+        handle: 'cat',
+        status: RELATIONSHIP_DIRECTIONS.outgoing,
+        followers: 7,
+      },
     ],
   }
 }
@@ -82,7 +95,7 @@ test('reads public profile details without dropping rows with invalid optional f
   })
   expect(page.members[1]?.avatar).toBeUndefined()
   expect(page.members[1]?.followers).toBeUndefined()
-  expect(page.members[1]?.status).toBe('outgoing')
+  expect(page.members[1]?.status).toBe(RELATIONSHIP_DIRECTIONS.outgoing)
 })
 
 test('filters each view, searches names and handles, and keeps unknown counts last in both directions', () => {
@@ -95,13 +108,23 @@ test('filters each view, searches names and handles, and keeps unknown counts la
   const rows = getDirectoryRows(data, 'following')
 
   expect(rows.map(item => item.id)).toEqual(['2', '3', '4', '5'])
-  expect(getDirectoryRows(data, 'outgoing').map(item => item.id)).toEqual(['5'])
+  expect(
+    getDirectoryRows(data, RELATIONSHIP_DIRECTIONS.outgoing).map(
+      item => item.id,
+    ),
+  ).toEqual(['5'])
   expect(getDirectoryRows(data, 'allowed').map(item => item.id)).toEqual([
     '2',
     '9',
   ])
-  expect(getDirectoryRows(data, 'unknown').map(item => item.id)).toEqual(['4'])
-  expect(getDirectoryRows(data, 'mutual').map(item => item.id)).toEqual(['3'])
+  expect(
+    getDirectoryRows(data, RELATIONSHIP_DIRECTIONS.unknown).map(
+      item => item.id,
+    ),
+  ).toEqual(['4'])
+  expect(
+    getDirectoryRows(data, RELATIONSHIP_DIRECTIONS.mutual).map(item => item.id),
+  ).toEqual(['3'])
   expect(filterDirectory(rows, '北', 'order', false)[0]?.id).toBe('2')
   expect(filterDirectory(rows, '@ALIce', 'order', false)[0]?.id).toBe('3')
   expect(
@@ -132,19 +155,19 @@ test('records only confirmed differences and preserves unrelated exceptions acro
     ...data,
     at: 2,
     members: [
-      { id: '2', handle: 'renamed', status: 'mutual' },
-      { id: '3', handle: 'alice', status: 'outgoing' },
-      { id: '4', handle: 'Bob', status: 'mutual' },
-      { id: '6', handle: 'other', status: 'mutual' },
+      { id: '2', handle: 'renamed', status: RELATIONSHIP_DIRECTIONS.mutual },
+      { id: '3', handle: 'alice', status: RELATIONSHIP_DIRECTIONS.outgoing },
+      { id: '4', handle: 'Bob', status: RELATIONSHIP_DIRECTIONS.mutual },
+      { id: '6', handle: 'other', status: RELATIONSHIP_DIRECTIONS.mutual },
     ],
   })
   const saved = await read()
 
   expect(saved.changes?.map(item => [item.id, item.kind])).toEqual([
-    ['2', 'followedBack'],
-    ['3', 'stoppedFollowing'],
-    ['6', 'added'],
-    ['5', 'removed'],
+    ['2', FOLLOWING_CHANGES.followedBack],
+    ['3', FOLLOWING_CHANGES.stoppedFollowing],
+    ['6', FOLLOWING_CHANGES.added],
+    ['5', FOLLOWING_CHANGES.removed],
   ])
   expect(saved.allowed[0]?.handle).toBe('renamed')
   expect(getDirectoryRows(saved, 'allowed')).toHaveLength(3)
@@ -172,15 +195,15 @@ test('exports every match, escapes CSV formulas and retains long IDs and event d
     name: '=1,"test"',
     allowed: false,
     date: new Date(1).toISOString(),
-    event: 'added' as const,
+    event: FOLLOWING_CHANGES.added,
   }))
-  const csv = await buildDirectoryExport(rows, 'csv').text()
+  const csv = await buildDirectoryExport(rows, DIRECTORY_FORMATS.csv).text()
 
   expect(csv.split('\r\n').filter(Boolean)).toHaveLength(81)
   expect(csv).toContain(`"'=1,""test"""`)
-  expect(JSON.parse(await buildDirectoryExport(rows, 'json').text())).toEqual(
-    rows,
-  )
+  expect(
+    JSON.parse(await buildDirectoryExport(rows, DIRECTORY_FORMATS.json).text()),
+  ).toEqual(rows)
 })
 
 test('retains the latest thousand detections per viewer', async () => {
@@ -193,7 +216,7 @@ test('retains the latest thousand detections per viewer', async () => {
     members: Array.from({ length: 1001 }, (_, index) => ({
       id: String(index + 2),
       handle: `new${index}`,
-      status: 'mutual' as const,
+      status: RELATIONSHIP_DIRECTIONS.mutual,
     })),
   })
   await updateSnapshot('1', { ...data, at: 3, members: [] })
@@ -201,7 +224,9 @@ test('retains the latest thousand detections per viewer', async () => {
 
   expect(saved?.changes).toHaveLength(1000)
   expect(
-    saved?.changes?.every(item => item.kind === 'removed' && item.at === 3),
+    saved?.changes?.every(
+      item => item.kind === FOLLOWING_CHANGES.removed && item.at === 3,
+    ),
   ).toBe(true)
   await updateSnapshot('1', null)
 })
@@ -211,55 +236,67 @@ test('labels follow-back history by ID across syncs, gaps, renames and renewed f
   const read = async () =>
     (await readSnapshots()).find(item => item.viewerId === data.viewerId)!
   const labels = async () =>
-    getDirectoryRows(await read(), 'outgoing').map(
+    getDirectoryRows(await read(), RELATIONSHIP_DIRECTIONS.outgoing).map(
       item => item.followBackHistory,
     )
 
   await updateSnapshot('91', data)
-  expect(await labels()).toEqual(['unknown', 'unknown'])
+  expect(await labels()).toEqual([
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.unknown,
+  ])
   await updateSnapshot('91', { id: '2', allow: true })
   await updateSnapshot('91', { id: '2', allow: false })
-  expect(await labels()).toEqual(['unknown', 'unknown'])
+  expect(await labels()).toEqual([
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.unknown,
+  ])
   const outgoing = data.members.map(item => ({
     ...item,
-    status: 'outgoing' as const,
+    status: RELATIONSHIP_DIRECTIONS.outgoing,
     handle: `new${item.id}`,
   }))
 
   await updateSnapshot('91', { ...data, at: 2, members: outgoing })
   expect(await labels()).toEqual([
-    'neverObserved',
-    'formerlyMutual',
-    'unknown',
-    'neverObserved',
+    FOLLOW_BACK_HISTORY.neverObserved,
+    FOLLOW_BACK_HISTORY.formerlyMutual,
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.neverObserved,
   ])
-  const rows = getDirectoryRows(await read(), 'outgoing')
+  const rows = getDirectoryRows(await read(), RELATIONSHIP_DIRECTIONS.outgoing)
 
-  expect(await buildDirectoryExport(rows, 'csv').text()).toContain(
-    'formerlyMutual',
-  )
   expect(
-    JSON.parse(await buildDirectoryExport(rows, 'json').text())[0]
-      .followBackHistory,
-  ).toBe('neverObserved')
+    await buildDirectoryExport(rows, DIRECTORY_FORMATS.csv).text(),
+  ).toContain(FOLLOW_BACK_HISTORY.formerlyMutual)
+  expect(
+    JSON.parse(
+      await buildDirectoryExport(rows, DIRECTORY_FORMATS.json).text(),
+    )[0].followBackHistory,
+  ).toBe(FOLLOW_BACK_HISTORY.neverObserved)
   await updateSnapshot('91', {
     ...data,
     at: 3,
     members: outgoing.map(item => ({
       ...item,
-      status: 'unknown',
+      status: RELATIONSHIP_DIRECTIONS.unknown,
     })),
   })
   await updateSnapshot('91', { ...data, at: 4, members: outgoing })
   expect(await labels()).toEqual([
-    'unknown',
-    'formerlyMutual',
-    'unknown',
-    'unknown',
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.formerlyMutual,
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.unknown,
   ])
   await updateSnapshot('91', { ...data, at: 5, members: [] })
   await updateSnapshot('91', { ...data, at: 6, members: outgoing })
-  expect(await labels()).toEqual(['unknown', 'unknown', 'unknown', 'unknown'])
+  expect(await labels()).toEqual([
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.unknown,
+    FOLLOW_BACK_HISTORY.unknown,
+  ])
   await updateSnapshot('91', null)
 })
 
@@ -267,13 +304,15 @@ test('uses legacy mutual evidence only within the current membership period', ()
   const data = snapshot()
 
   data.changes = [
-    { id: '2', handle: 'old', kind: 'stoppedFollowing', at: 3 },
-    { id: '5', handle: 'cat', kind: 'added', at: 3 },
-    { id: '5', handle: 'cat', kind: 'stoppedFollowing', at: 1 },
+    { id: '2', handle: 'old', kind: FOLLOWING_CHANGES.stoppedFollowing, at: 3 },
+    { id: '5', handle: 'cat', kind: FOLLOWING_CHANGES.added, at: 3 },
+    { id: '5', handle: 'cat', kind: FOLLOWING_CHANGES.stoppedFollowing, at: 1 },
   ]
   expect(
-    getDirectoryRows(data, 'outgoing').map(item => item.followBackHistory),
-  ).toEqual(['formerlyMutual', 'unknown'])
+    getDirectoryRows(data, RELATIONSHIP_DIRECTIONS.outgoing).map(
+      item => item.followBackHistory,
+    ),
+  ).toEqual([FOLLOW_BACK_HISTORY.formerlyMutual, FOLLOW_BACK_HISTORY.unknown])
 })
 
 test('retains evidence of mutual follows even after the event log rotates', async () => {
@@ -283,19 +322,23 @@ test('retains evidence of mutual follows even after the event log rotates', asyn
   const members = Array.from({ length: 1001 }, (_, i) => ({
     id: String(100 + i),
     handle: `user${i}`,
-    status: 'mutual' as const,
+    status: RELATIONSHIP_DIRECTIONS.mutual,
   }))
 
   await updateSnapshot('92', {
     ...data,
     at: 2,
-    members: [...members, { id: '3', handle: 'alice', status: 'outgoing' }],
+    members: [
+      ...members,
+      { id: '3', handle: 'alice', status: RELATIONSHIP_DIRECTIONS.outgoing },
+    ],
   })
   const saved = (await readSnapshots()).find(item => item.viewerId === '92')!
 
   expect(saved.changes?.some(item => item.id === '3')).toBe(false)
-  expect(getDirectoryRows(saved, 'outgoing')[0]?.followBackHistory).toBe(
-    'formerlyMutual',
-  )
+  expect(
+    getDirectoryRows(saved, RELATIONSHIP_DIRECTIONS.outgoing)[0]
+      ?.followBackHistory,
+  ).toBe(FOLLOW_BACK_HISTORY.formerlyMutual)
   await updateSnapshot('92', null)
 })

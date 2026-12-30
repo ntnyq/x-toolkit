@@ -1,5 +1,6 @@
 import { isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MAX_MEDIA_ID_LENGTH, MAX_VIDEO_VARIANTS } from '~/constants/video'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import {
@@ -32,7 +33,9 @@ const PositiveIntegerSchema = v.pipe(SafeIntegerSchema, v.minValue(1))
 const ItemSchema = v.object({
   ...MediaAttributionSchema.entries,
   id: v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_MEDIA_ID_LENGTH)),
-  kind: v.optional(v.union([VideoMediaKindSchema, v.literal('photo')])),
+  kind: v.optional(
+    v.union([VideoMediaKindSchema, v.literal(MEDIA_KINDS.photo)]),
+  ),
   hasHls: v.boolean(),
   hlsUrl: v.optional(HlsVideoUrlSchema),
   variants: v.pipe(
@@ -60,11 +63,14 @@ const ItemSchema = v.object({
 const SourceCheck = v.check<v.InferOutput<typeof ItemSchema>>(item => {
   const unavailable = !isUndefined(item.unavailableReason)
 
-  if (item.hlsUrl && (!item.hasHls || item.kind !== 'video' || unavailable)) {
+  if (
+    item.hlsUrl
+    && (!item.hasHls || item.kind !== MEDIA_KINDS.video || unavailable)
+  ) {
     return false
   }
 
-  if (item.kind === 'photo') {
+  if (item.kind === MEDIA_KINDS.photo) {
     return (
       !item.hasHls && !item.variants.length && (unavailable || !!item.imageUrl)
     )

@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button'
 import { Progress } from '~/components/ui/progress'
 import { getProgressPercent } from '~/utils/ui/progress'
 import { useFileJobRunner } from '../composables/useFileJobRunner'
+import { FILE_JOB_STATES } from '../constants'
 
 /**
  * Per-item progress and user actions for this tab's conversion job.
@@ -20,7 +21,6 @@ const {
   start,
   retry,
   cancelJob,
-  collectGif,
 } = useFileJobRunner()
 </script>
 
@@ -82,7 +82,7 @@ const {
             />
           </a>
           <span
-            v-if="item.state.status === 'complete'"
+            v-if="item.state.status === FILE_JOB_STATES.complete"
             role="status"
             class="inline-flex items-center gap-1.5 text-xs font-medium"
           >
@@ -95,8 +95,8 @@ const {
           <Button
             @click="retry(index, $event)"
             v-else-if="
-              item.state.status === 'failed'
-              || item.state.status === 'cancelled'
+              item.state.status === FILE_JOB_STATES.failed
+              || item.state.status === FILE_JOB_STATES.cancelled
             "
             :disabled="isRunning"
             size="sm"
@@ -106,20 +106,20 @@ const {
           </Button>
         </div>
         <p
-          v-if="item.state.status === 'complete'"
+          v-if="item.state.status === FILE_JOB_STATES.complete"
           class="mt-1 break-all text-xs text-muted-foreground"
         >
           {{ item.state.filename }}
         </p>
         <p
-          v-else-if="item.state.status === 'failed'"
+          v-else-if="item.state.status === FILE_JOB_STATES.failed"
           role="alert"
           class="mt-1 text-xs text-destructive"
         >
           {{ item.state.message }}
         </p>
         <div
-          v-else-if="item.state.status === 'active'"
+          v-else-if="item.state.status === FILE_JOB_STATES.active"
           class="mt-2 space-y-1"
         >
           <p
@@ -149,38 +149,12 @@ const {
         >
           {{
             i18n.t(
-              item.state.status === 'pending'
+              item.state.status === FILE_JOB_STATES.pending
                 ? 'download.state.queued'
                 : 'download.state.cancelled',
             )
           }}
         </p>
-        <div
-          v-if="
-            item.state.status === 'complete'
-            && (item.state.gif || item.state.collection)
-          "
-          class="mt-2 flex flex-wrap items-center gap-2"
-        >
-          <Button
-            @click="collectGif(index, $event)"
-            v-if="item.state.gif"
-            :disabled="item.state.collection === 'busy'"
-            size="sm"
-            variant="outline"
-            >{{ i18n.t('memes.collect') }}</Button
-          >
-          <span
-            v-if="item.state.collection"
-            role="status"
-            class="text-xs text-muted-foreground"
-            >{{
-              item.state.collection === 'busy'
-                ? i18n.t('common.loading')
-                : i18n.t(`memes.${item.state.collection}`)
-            }}</span
-          >
-        </div>
       </li>
     </ul>
     <template

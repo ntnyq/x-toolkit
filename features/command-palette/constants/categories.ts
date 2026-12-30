@@ -1,3 +1,6 @@
+import { SURFACE_MODES } from '~/constants/theme'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
+
 /**
  * Commands without a matching prefix or explicit category remain visible under tools.
  */
@@ -22,8 +25,8 @@ export const COMMAND_CATEGORY_RULES = [
       'unread',
       'card',
       'reader',
-      'summary',
-      'translate',
+      ASSISTANT_MODES.summary,
+      ASSISTANT_MODES.translate,
       'reply',
     ],
   },
@@ -39,7 +42,6 @@ export const COMMAND_CATEGORY_RULES = [
       'pip',
       'exitPip',
       'rate',
-      'collectPhoto',
     ],
   },
   {
@@ -64,18 +66,11 @@ export const COMMAND_CATEGORY_RULES = [
   },
   { ids: [], label: DEFAULT_COMMAND_CATEGORY },
   {
+    ids: ['settings', 'shortcuts', ...Object.values(SURFACE_MODES)],
     label: 'commandPalette.categorySettings',
     prefix: 'settings-',
     tokenLabel: 'common.settings',
     tokenPrefix: '>',
-    ids: [
-      'settings',
-      'shortcuts',
-      'darkMode',
-      'lightMode',
-      'pageMode',
-      'systemMode',
-    ],
   },
 ] as const
 

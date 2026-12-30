@@ -1,3 +1,5 @@
+import { MEDIA_KINDS } from '~/constants/media'
+
 /**
  * Number of simultaneous transfers used when the saved limit is invalid.
  */
@@ -26,8 +28,8 @@ export const DEFAULT_DOWNLOAD_BUTTON_POSITION =
  * Media selection modes for double-clicking a post's download icon.
  */
 export const MIXED_MEDIA_PRIORITY_OPTIONS = [
-  { label: 'settings.preferVideos', value: 'video' },
-  { label: 'settings.preferImages', value: 'photo' },
+  { label: 'settings.preferVideos', value: MEDIA_KINDS.video },
+  { label: 'settings.preferImages', value: MEDIA_KINDS.photo },
   { label: 'settings.downloadAll', value: 'all' },
 ] as const
 
@@ -35,7 +37,7 @@ export const MIXED_MEDIA_PRIORITY_OPTIONS = [
  * Prefer videos when the user has not saved a mixed-media choice.
  */
 export const DEFAULT_MIXED_MEDIA_PRIORITY =
-  'video' satisfies (typeof MIXED_MEDIA_PRIORITY_OPTIONS)[number]['value']
+  MEDIA_KINDS.video satisfies (typeof MIXED_MEDIA_PRIORITY_OPTIONS)[number]['value']
 
 /**
  * Available quality preferences and their translation keys, in display order.

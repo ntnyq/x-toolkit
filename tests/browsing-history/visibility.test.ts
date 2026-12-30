@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   createDownloadLink,
   resolveLinkedTask,
@@ -97,7 +98,7 @@ test('rejects extra fields, long excerpts, invalid IDs and untrusted media URLs'
     { url: 'https://x.com' },
     { excerpt: 'x'.repeat(281) },
     { postId: '1?x' },
-    { media: [{ kind: 'photo', url: 'https://x.com' }] },
+    { media: [{ kind: MEDIA_KINDS.photo, url: 'https://x.com' }] },
   ]) {
     expect(valid({ ...event, ...patch })).toBe(false)
   }
@@ -114,7 +115,7 @@ test('native ID reassignment retains a verified queue link while collisions and 
       postId: '10',
       mediaIndex: 1,
       mediaId: '13_123',
-      kind: 'video',
+      kind: MEDIA_KINDS.video,
       url: 'https://video.twimg.com/video.mp4',
     },
   }
@@ -128,13 +129,13 @@ test('native ID reassignment retains a verified queue link while collisions and 
   expect(resolveLinkedTask(link, { ...record, startedAt: 11 })).toBeUndefined()
   expect(
     summarizeDownloads(
-      { postId: '10', media: [{ kind: 'video', id: '123' }] },
+      { postId: '10', media: [{ kind: MEDIA_KINDS.video, id: '123' }] },
       [task],
     ).finished,
   ).toBe(true)
   expect(
     summarizeDownloads(
-      { postId: '10', media: [{ kind: 'video', id: '321' }] },
+      { postId: '10', media: [{ kind: MEDIA_KINDS.video, id: '321' }] },
       [task],
     ).reliable,
   ).toBe(false)

@@ -21,6 +21,12 @@ import { Button } from '../../../components/ui/button'
 import { Checkbox, CheckboxGroup } from '../../../components/ui/checkbox'
 import { Label } from '../../../components/ui/label'
 import { RadioGroup, RadioGroupItem } from '../../../components/ui/radio-group'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '../../../components/ui/tabs'
 import { DEMO_MODES, READ_STYLES } from '../previews'
 
 /**
@@ -107,8 +113,14 @@ function completeDemo() {
  * Switches the sample panel while preserving the selected video quality.
  * @param next - Preview to display.
  */
-function selectMode(next: (typeof DEMO_MODES)[number]) {
-  mode.value = next
+function selectMode(next: string | number) {
+  const selected = DEMO_MODES.find(item => item === next)
+
+  if (!selected) {
+    return
+  }
+
+  mode.value = selected
   isExpanded.value = false
   isComplete.value = false
 }
@@ -282,96 +294,102 @@ function toggleDemo() {
           >
         </div>
         <fieldset :disabled="isPending">
-          <div
-            class="relative -mx-3.5 mt-2.5 mb-3 flex border-b border-line md:-mx-4.5"
+          <Tabs
+            @update:model-value="selectMode"
+            :model-value="mode"
           >
-            <Button
-              @click="selectMode(item)"
-              v-for="item in DEMO_MODES"
-              :key="item"
-              :aria-pressed="mode === item"
-              class="h-auto min-w-0 flex-1 rounded-none px-1 whitespace-normal border-b-3 border-transparent py-3 text-[13px] font-semibold text-muted hover:bg-hover aria-pressed:border-brand aria-pressed:text-ink"
-              variant="ghost"
+            <TabsList
+              :aria-label="t('demo.badge')"
+              class="relative -mx-3.5 mt-2.5 mb-3 size-auto gap-0 border-b border-line md:-mx-4.5"
             >
-              {{ t(`demo.${item}`) }}
-            </Button>
-          </div>
-          <div
-            v-if="mode === 'layout'"
-            class="grid gap-1"
-          >
-            <RadioGroup
-              @update:model-value="isExpanded = false"
-              v-model="readStyle"
-              :aria-label="t('demo.layout')"
-              class="gap-1"
-            >
-              <Label
-                v-for="style in READ_STYLES"
-                :key="style"
-                class="demo-option leading-normal"
+              <TabsTrigger
+                v-for="item in DEMO_MODES"
+                :key="item"
+                :value="item"
+                :disabled="isPending"
+                class="h-auto min-w-0 flex-1 px-1 whitespace-normal border-b-3 py-3 text-[13px] font-semibold text-muted hover:bg-hover data-[state=active]:border-brand data-[state=active]:text-ink"
+                >{{ t(`demo.${item}`) }}</TabsTrigger
               >
-                <RadioGroupItem :value="style" />
-                {{ t(`demo.${style}`) }}
+            </TabsList>
+            <TabsContent
+              value="layout"
+              class="grid gap-1"
+            >
+              <RadioGroup
+                @update:model-value="isExpanded = false"
+                v-model="readStyle"
+                :aria-label="t('demo.layout')"
+                class="gap-1"
+              >
+                <Label
+                  v-for="style in READ_STYLES"
+                  :key="style"
+                  class="demo-option leading-normal"
+                >
+                  <RadioGroupItem :value="style" />
+                  {{ t(`demo.${style}`) }}
+                </Label>
+              </RadioGroup>
+              <Label class="demo-option leading-normal">
+                <Checkbox v-model="hideViews" />
+                {{ t('demo.views') }}
               </Label>
-            </RadioGroup>
-            <Label class="demo-option leading-normal">
-              <Checkbox v-model="hideViews" />
-              {{ t('demo.views') }}
-            </Label>
-          </div>
-          <CheckboxGroup
-            @update:model-value="isComplete = false"
-            v-model="selection"
-            v-else-if="mode === 'batch'"
-            :aria-label="t('demo.batch')"
-            :disabled="isPending"
-            class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
-          >
-            <Label
-              v-for="item in media"
-              :key="item.id"
-              class="demo-option leading-normal"
-            >
-              <Checkbox :value="item.id" />
-              <img
-                :src="`/landing/${item.image}.webp`"
-                width="42"
-                height="28"
-                class="h-7 rounded-[5px] object-cover"
-                alt=""
-              />
-              {{ item.label }}
-              <small class="ml-auto text-[12px] font-[450] text-muted">{{
-                item.format
-              }}</small>
-            </Label>
-          </CheckboxGroup>
-          <RadioGroup
-            @update:model-value="isComplete = false"
-            v-model="quality"
-            v-else
-            :aria-label="t('demo.quality')"
-            :disabled="isPending"
-            class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
-          >
-            <Label
-              v-for="option in qualities"
-              :key="option.label"
-              class="demo-option leading-normal"
-            >
-              <RadioGroupItem :value="option.label" />
-              {{ option.label }}
-              <em
-                v-if="option === qualities[0]"
-                class="text-[11px] text-accent not-italic"
-                >{{ t('demo.best') }}</em
+            </TabsContent>
+            <TabsContent value="batch"
+              ><CheckboxGroup
+                @update:model-value="isComplete = false"
+                v-model="selection"
+                :aria-label="t('demo.batch')"
+                :disabled="isPending"
+                class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
               >
-              <small class="ml-auto text-[12px] font-[450] text-muted"
-                >MP4 · {{ option.size }}</small
+                <Label
+                  v-for="item in media"
+                  :key="item.id"
+                  class="demo-option leading-normal"
+                >
+                  <Checkbox :value="item.id" />
+                  <img
+                    :src="`/landing/${item.image}.webp`"
+                    width="42"
+                    height="28"
+                    class="h-7 rounded-[5px] object-cover"
+                    alt=""
+                  />
+                  {{ item.label }}
+                  <small class="ml-auto text-[12px] font-[450] text-muted">{{
+                    item.format
+                  }}</small>
+                </Label>
+              </CheckboxGroup></TabsContent
+            >
+            <TabsContent value="quality"
+              ><RadioGroup
+                @update:model-value="isComplete = false"
+                v-model="quality"
+                :aria-label="t('demo.quality')"
+                :disabled="isPending"
+                class="grid gap-1 motion-safe:animate-enter motion-safe:[animation-duration:0.22s]"
               >
-            </Label>
-          </RadioGroup>
+                <Label
+                  v-for="option in qualities"
+                  :key="option.label"
+                  class="demo-option leading-normal"
+                >
+                  <RadioGroupItem :value="option.label" />
+                  {{ option.label }}
+                  <em
+                    v-if="option === qualities[0]"
+                    class="text-[11px] text-accent not-italic"
+                    >{{ t('demo.best') }}</em
+                  >
+                  <small class="ml-auto text-[12px] font-[450] text-muted"
+                    >MP4 · {{ option.size }}</small
+                  >
+                </Label>
+              </RadioGroup>
+            </TabsContent></Tabs
+          >
         </fieldset>
         <Button
           @click="toggleDemo"

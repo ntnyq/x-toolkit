@@ -1,6 +1,7 @@
 import { parseHTML } from 'linkedom'
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { readOutput, registerAiService } from '~/features/ai/service'
 import { readDraft } from '~/features/ai/utils/draft'
 import { readContext } from '~/features/ai/utils/editor'
@@ -162,7 +163,7 @@ test('template substitution does not reinterpret instructions in external text',
       quotedPost: '',
       profile: 'work',
       instruction: '',
-      task: 'rewrite',
+      task: ASSISTANT_MODES.rewrite,
       previous: '',
       locale: 'zh-CN',
     }),

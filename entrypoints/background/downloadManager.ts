@@ -1,6 +1,11 @@
 import { differenceBy, isArray, isUndefined, noop } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
+  ACTIVE_DOWNLOAD_STATES,
+  DOWNLOAD_ACTIONS,
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
   MAX_OUTSTANDING_DOWNLOADS,
   MAX_TERMINAL_RECORDS,
 } from '~/features/downloads/constants'
@@ -9,6 +14,7 @@ import { buildFilename } from '~/features/preferences/utils/filename'
 import { createVideoTitleResolver } from '~/features/video-title/utils/filename'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
+import { FILE_JOB_ACTIONS } from '~/schemas/fileJob/actions'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   BlobSaveCancelledError,
@@ -90,7 +96,10 @@ interface NativeDownload {
   /**
    * Native transfer state before paused and cancelled states are derived.
    */
-  state: 'in_progress' | 'complete' | 'interrupted'
+  state:
+    | typeof DOWNLOAD_STATES.inProgress
+    | typeof DOWNLOAD_STATES.complete
+    | typeof DOWNLOAD_STATES.interrupted
   /**
    * Number of bytes received by the browser so far.
    */
@@ -221,15 +230,18 @@ interface DownloadManagerPorts {
  */
 function resolveDownloadState(item?: NativeDownload): DownloadState {
   if (!item) {
-    return 'missing'
+    return DOWNLOAD_STATES.missing
   }
 
-  if (item.paused && item.state !== 'complete') {
-    return 'paused'
+  if (item.paused && item.state !== DOWNLOAD_STATES.complete) {
+    return DOWNLOAD_STATES.paused
   }
 
-  if (item.state === 'interrupted' && item.error === 'USER_CANCELED') {
-    return 'cancelled'
+  if (
+    item.state === DOWNLOAD_STATES.interrupted
+    && item.error === 'USER_CANCELED'
+  ) {
+    return DOWNLOAD_STATES.cancelled
   }
 
   return item.state
@@ -281,7 +293,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
     return request.type === DOWNLOAD_MESSAGES.downloadHls
       ? ports.ownsHlsTab?.({ id: record.id, tabId })
-      : files?.ownsTab(tabId, request.kind !== 'animated_gif')
+      : files?.ownsTab(tabId, request.kind !== MEDIA_KINDS.animatedGif)
   }
 
   /**
@@ -296,7 +308,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     delete record.gifPageId
 
     if (isOutstanding(record)) {
-      record.state = 'interrupted'
+      record.state = DOWNLOAD_STATES.interrupted
       record.error = 'downloadFailed'
       delete record.progress
     }
@@ -332,12 +344,15 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           seenIds.add(id)
 
           const state =
-            record.state ?? (id >= 0 ? 'in_progress' : 'interrupted')
+            record.state
+            ?? (id >= 0
+              ? DOWNLOAD_STATES.inProgress
+              : DOWNLOAD_STATES.interrupted)
 
           const interrupted =
             id < 0
             && (starting
-              || (state === 'in_progress'
+              || (state === DOWNLOAD_STATES.inProgress
                 && record.request.type === DOWNLOAD_MESSAGES.downloadVideo))
 
           if (
@@ -353,7 +368,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
             {
               ...record,
               queueId: record.queueId ?? (id < 0 ? id : undefined),
-              state: interrupted ? 'interrupted' : state,
+              state: interrupted ? DOWNLOAD_STATES.interrupted : state,
               error: starting && id < 0 ? 'START_INTERRUPTED' : record.error,
               displayFilename: record.displayFilename?.split(/[\\/]/).at(-1),
             } satisfies DownloadRecord,
@@ -370,7 +385,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         request.type === DOWNLOAD_MESSAGES.downloadHls
-        && state !== 'in_progress'
+        && state !== DOWNLOAD_STATES.inProgress
       ) {
         needsPersist ||= !isUndefined(taskTabId)
         delete record.taskTabId
@@ -379,10 +394,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         request.type === FILE_JOB_MESSAGES.fileTask
-        && request.kind !== 'animated_gif'
+        && request.kind !== MEDIA_KINDS.animatedGif
       ) {
         // A native save may have started before shutdown. Require explicit retry.
-        if ((state !== 'queued' && state !== 'paused') || !record.fileKey) {
+        if (
+          (state !== DOWNLOAD_STATES.queued && state !== DOWNLOAD_STATES.paused)
+          || !record.fileKey
+        ) {
           detachTaskTab(record)
           continue
         }
@@ -434,7 +452,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (!item) {
         if (isOutstanding(record)) {
-          record.state = 'missing'
+          record.state = DOWNLOAD_STATES.missing
           needsPersist = true
         }
 
@@ -444,8 +462,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const state = resolveDownloadState(item)
 
       const next =
-        record.state === 'queued' && state === 'paused' ? 'queued' : state
-      const error = state === 'paused' ? undefined : item.error
+        record.state === DOWNLOAD_STATES.queued
+        && state === DOWNLOAD_STATES.paused
+          ? DOWNLOAD_STATES.queued
+          : state
+      const error = state === DOWNLOAD_STATES.paused ? undefined : item.error
       const { filename, savedPath } = resolveSavedFileInfo(
         record.filename,
         item.filename,
@@ -456,7 +477,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         record.state !== next
         || record.error !== error
         || record.displayFilename !== filename
-        || (state === 'complete' && record.savedPath !== savedPath)
+        || (state === DOWNLOAD_STATES.complete
+          && record.savedPath !== savedPath)
       ) {
         needsPersist = true
       }
@@ -466,7 +488,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       record.totalBytes = item.totalBytes
       record.error = error
       record.displayFilename = filename
-      record.savedPath = state === 'complete' ? savedPath : undefined
+      record.savedPath =
+        state === DOWNLOAD_STATES.complete ? savedPath : undefined
     }
   }
 
@@ -477,7 +500,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @returns Whether it is queued, transferring, or paused.
    */
   function isOutstanding(record: DownloadRecord) {
-    return ['queued', 'in_progress', 'paused'].includes(record.state ?? '')
+    return (
+      record.state !== undefined
+      && ACTIVE_DOWNLOAD_STATES.includes(record.state)
+    )
   }
 
   function allocateQueueId(owned: DownloadRecord[]) {
@@ -521,7 +547,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       .filter(
         item =>
           item.request.type === FILE_JOB_MESSAGES.fileTask
-          && item.request.kind !== 'animated_gif',
+          && item.request.kind !== MEDIA_KINDS.animatedGif,
       )
       .map(item => item.id)
 
@@ -557,7 +583,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         signal: controller.signal,
         onSaving() {
           if (!controller.signal.aborted) {
-            record.progress = { phase: 'saving' }
+            record.progress = { phase: DOWNLOAD_PHASES.saving }
           }
         },
         onProgress(received, total) {
@@ -570,7 +596,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       size = result.size
       update = {
-        state: 'complete',
+        state: DOWNLOAD_STATES.complete,
         filename: result.filename,
         savedId: result.savedId,
         savedPath: result.savedPath,
@@ -579,9 +605,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     } catch (error) {
       update =
         error instanceof BlobSaveCancelledError || controller.signal.aborted
-          ? { state: 'cancelled' }
+          ? { state: DOWNLOAD_STATES.cancelled }
           : {
-              state: 'interrupted',
+              state: DOWNLOAD_STATES.interrupted,
               error:
                 error instanceof BlobSaveError
                   ? 'imageSaveFailed'
@@ -617,7 +643,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     const controller = new AbortController()
 
     imageControllers.set(record.id, controller)
-    record.progress = { phase: 'fetching', completed: 0, total: 0 }
+    record.progress = {
+      phase: DOWNLOAD_PHASES.fetching,
+      completed: 0,
+      total: 0,
+    }
     runImage(record, request, controller).catch(error =>
       log.warn('Could not finalize image task', error),
     )
@@ -632,7 +662,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    */
   async function startQueuedDownloads(concurrency?: number) {
     const owned = await loadDownloadRecords()
-    const queued = owned.filter(record => record.state === 'queued')
+    const queued = owned.filter(
+      record => record.state === DOWNLOAD_STATES.queued,
+    )
 
     if (queued.length && isUndefined(concurrency)) {
       try {
@@ -643,7 +675,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     }
 
     let inProgressCount = owned.filter(
-      record => record.state === 'in_progress',
+      record => record.state === DOWNLOAD_STATES.inProgress,
     ).length
 
     for (const record of queued) {
@@ -652,14 +684,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
 
       if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
-        if (record.request.kind === 'animated_gif') {
+        if (record.request.kind === MEDIA_KINDS.animatedGif) {
           if (
             !record.claimed
             || owned.some(
               item =>
                 item.request.type === FILE_JOB_MESSAGES.fileTask
-                && item.request.kind === 'animated_gif'
-                && item.state === 'in_progress',
+                && item.request.kind === MEDIA_KINDS.animatedGif
+                && item.state === DOWNLOAD_STATES.inProgress,
             )
           ) {
             continue
@@ -674,7 +706,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         && owned.some(
           item =>
             item.request.type === DOWNLOAD_MESSAGES.downloadHls
-            && item.state === 'in_progress',
+            && item.state === DOWNLOAD_STATES.inProgress,
         )
       ) {
         continue
@@ -692,11 +724,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       try {
         if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
-          if (record.request.kind === 'animated_gif') {
+          if (record.request.kind === MEDIA_KINDS.animatedGif) {
             if (
               !(await files?.sendGifTaskAction(
                 record.id,
-                'start',
+                FILE_JOB_ACTIONS.start,
                 record.gifPageId,
               ))
             ) {
@@ -735,23 +767,23 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
             previous.id = previous.queueId ?? allocateQueueId(owned)
 
             if (isOutstanding(previous)) {
-              previous.state = 'missing'
+              previous.state = DOWNLOAD_STATES.missing
             }
           }
 
           record.id = nativeId
         }
 
-        record.state = 'in_progress'
+        record.state = DOWNLOAD_STATES.inProgress
         record.error = undefined
         inProgressCount++
       } catch (error) {
         record.state =
           record.id >= 0
-            ? 'paused'
+            ? DOWNLOAD_STATES.paused
             : error instanceof Error && error.message === 'USER_CANCELED'
-              ? 'cancelled'
-              : 'interrupted'
+              ? DOWNLOAD_STATES.cancelled
+              : DOWNLOAD_STATES.interrupted
         record.error = error instanceof Error ? error.message : 'downloadFailed'
       }
 
@@ -820,7 +852,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       && requests.some(
         item =>
           item.type === DOWNLOAD_MESSAGES.downloadVideo
-          && item.kind !== 'animated_gif'
+          && item.kind !== MEDIA_KINDS.animatedGif
           && item.videoTitleContext,
       )
     ) {
@@ -855,7 +887,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         request = identity
 
-        if (submitted.kind !== 'animated_gif' && !retryRecord?.directory) {
+        if (
+          submitted.kind !== MEDIA_KINDS.animatedGif
+          && !retryRecord?.directory
+        ) {
           if (
             retryRecord
             && /^[^\\/<>:"|?*\p{Cc}]+\.mp4$/iu.test(retryRecord.filename)
@@ -877,7 +912,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       const broadcastId = item?.broadcastId ?? retryRecord?.broadcastId
       const archiveKey = item?.key ?? retryRecord?.archiveKey
       const gif =
-        request.kind === 'animated_gif'
+        request.kind === MEDIA_KINDS.animatedGif
         && (retryFormat ?? preferences.gifDownloadFormat) === 'gif'
 
       if ((gif || request.type === DOWNLOAD_MESSAGES.downloadImage) && !files) {
@@ -969,7 +1004,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           return (
             previousId === mediaId
             && (previous.postId === request.postId
-              || record.state === 'complete')
+              || record.state === DOWNLOAD_STATES.complete)
           )
         }
 
@@ -996,7 +1031,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         !force
-        && (matching.some(record => record.state === 'complete')
+        && (matching.some(record => record.state === DOWNLOAD_STATES.complete)
           || (!directory
             && key
             && (await files?.hasLegacyDownload(request, key).catch(error => {
@@ -1023,7 +1058,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           kind:
             request.type === DOWNLOAD_MESSAGES.downloadImage
               ? request.kind
-              : 'animated_gif',
+              : MEDIA_KINDS.animatedGif,
           postId: request.postId,
           mediaIndex: request.mediaIndex,
           author: request.author,
@@ -1061,7 +1096,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           : {}),
         saveAs: preferences.saveAs,
         startedAt: Date.now(),
-        state: 'queued',
+        state: DOWNLOAD_STATES.queued,
         bytesReceived: 0,
         totalBytes: -1,
       }
@@ -1104,12 +1139,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           task.taskTabId = tabId
 
           if (group === images && !isUndefined(tabId)) {
-            task.progress = { phase: 'permission' }
+            task.progress = { phase: DOWNLOAD_PHASES.permission }
           }
         }
       } catch {
         for (const task of tasks) {
-          task.state = 'interrupted'
+          task.state = DOWNLOAD_STATES.interrupted
           task.error = 'actionFailed'
         }
       }
@@ -1126,9 +1161,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         const waiting = owned.find(
           item =>
             item.request.type === FILE_JOB_MESSAGES.fileTask
-            && item.request.kind !== 'animated_gif'
-            && item.state === 'queued'
-            && item.progress?.phase === 'permission'
+            && item.request.kind !== MEDIA_KINDS.animatedGif
+            && item.state === DOWNLOAD_STATES.queued
+            && item.progress?.phase === DOWNLOAD_PHASES.permission
             && !isUndefined(item.taskTabId),
         )
 
@@ -1248,10 +1283,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           ...(record.request.type === FILE_JOB_MESSAGES.fileTask
             ? {
                 format:
-                  record.request.kind === 'animated_gif'
+                  record.request.kind === MEDIA_KINDS.animatedGif
                     ? ('gif' as const)
                     : ('image' as const),
-                ...(record.request.kind === 'animated_gif'
+                ...(record.request.kind === MEDIA_KINDS.animatedGif
                   ? {}
                   : {
                       imageKind: record.request.kind,
@@ -1270,7 +1305,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           createdAt: record.request.createdAt,
           startedAt: record.startedAt ?? 0,
           filename: record.displayFilename || record.filename,
-          state: record.state ?? 'missing',
+          state: record.state ?? DOWNLOAD_STATES.missing,
           bytesReceived: record.bytesReceived ?? 0,
           totalBytes: record.totalBytes ?? -1,
           ...(record.error ? { error: record.error } : {}),
@@ -1288,7 +1323,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     return runSerially(async () => {
       const record = (await loadDownloadRecords()).find(item => item.id === id)
 
-      if (!record || record.state === 'complete' || isOutstanding(record)) {
+      if (
+        !record
+        || record.state === DOWNLOAD_STATES.complete
+        || isOutstanding(record)
+      ) {
         return
       }
 
@@ -1299,7 +1338,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       ) {
         if (
           record.request.type === FILE_JOB_MESSAGES.fileTask
-          && record.request.kind !== 'animated_gif'
+          && record.request.kind !== MEDIA_KINDS.animatedGif
           && (await files?.readImageRequest(record))
         ) {
           return
@@ -1326,7 +1365,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    */
   async function controlRecord(
     record: DownloadRecord,
-    action: Exclude<DownloadAction, 'retry'>,
+    action: Exclude<DownloadAction, typeof DOWNLOAD_ACTIONS.retry>,
     archive = false,
   ) {
     if (!isOutstanding(record)) {
@@ -1335,36 +1374,40 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
     const { id, request } = record
 
-    if (action !== 'cancel') {
+    if (action !== DOWNLOAD_ACTIONS.cancel) {
       // A running conversion, image save or HLS job cannot be suspended.
       if (
         (request.type === FILE_JOB_MESSAGES.fileTask && !archive)
         || (request.type !== DOWNLOAD_MESSAGES.downloadVideo
-          && record.state === 'in_progress')
+          && record.state === DOWNLOAD_STATES.inProgress)
       ) {
         return 'pauseUnavailable'
       }
 
-      if (action === 'resume') {
-        if (record.state !== 'paused') {
+      if (action === DOWNLOAD_ACTIONS.resume) {
+        if (record.state !== DOWNLOAD_STATES.paused) {
           return 'resumeUnavailable'
         }
 
-        record.state = 'queued'
-      } else if (record.state !== 'paused') {
-        if (id >= 0 && record.state === 'in_progress') {
+        record.state = DOWNLOAD_STATES.queued
+      } else if (record.state !== DOWNLOAD_STATES.paused) {
+        if (id >= 0 && record.state === DOWNLOAD_STATES.inProgress) {
           await ports.pause(id)
         }
 
-        record.state = 'paused'
+        record.state = DOWNLOAD_STATES.paused
       }
 
       return
     }
 
     if (request.type === FILE_JOB_MESSAGES.fileTask) {
-      if (request.kind === 'animated_gif') {
-        await files?.sendGifTaskAction(id, 'cancel', record.gifPageId)
+      if (request.kind === MEDIA_KINDS.animatedGif) {
+        await files?.sendGifTaskAction(
+          id,
+          FILE_JOB_ACTIONS.cancel,
+          record.gifPageId,
+        )
       } else {
         imageControllers.get(id)?.abort()
         imageControllers.delete(id)
@@ -1379,7 +1422,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       await ports.cancel(id)
     }
 
-    record.state = 'cancelled'
+    record.state = DOWNLOAD_STATES.cancelled
     delete record.progress
     delete record.claimed
     record.error =
@@ -1388,7 +1431,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
   function controlArchive(
     submissions: Set<string>,
-    action: Exclude<DownloadAction, 'retry'>,
+    action: Exclude<DownloadAction, typeof DOWNLOAD_ACTIONS.retry>,
   ) {
     return runSerially(async () => {
       await reconcile()
@@ -1445,8 +1488,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         }
       }
 
-      if (action === 'retry') {
-        if (isOutstanding(record) || record.state === 'complete') {
+      if (action === DOWNLOAD_ACTIONS.retry) {
+        if (
+          isOutstanding(record)
+          || record.state === DOWNLOAD_STATES.complete
+        ) {
           return {
             ok: false,
             error: 'retryUnavailable',
@@ -1465,7 +1511,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           )[0]!.result
         }
 
-        if (record.request.kind !== 'animated_gif') {
+        if (record.request.kind !== MEDIA_KINDS.animatedGif) {
           const image = await files?.readImageRequest(record)
 
           if (!image) {
@@ -1487,7 +1533,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         if (
           isUndefined(record.taskTabId)
           || !canRetryGif(record, owned)
-          || !(await files?.sendGifTaskAction(id, 'retry', record.gifPageId))
+          || !(await files?.sendGifTaskAction(
+            id,
+            FILE_JOB_ACTIONS.retry,
+            record.gifPageId,
+          ))
         ) {
           return {
             ok: false,
@@ -1496,7 +1546,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         }
 
         record.claimed = true
-        record.state = 'queued'
+        record.state = DOWNLOAD_STATES.queued
         delete record.error
         delete record.progress
       } else {
@@ -1513,7 +1563,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       await persist()
       await startQueuedDownloads()
 
-      if (action === 'resume' && record.state === 'paused' && record.error) {
+      if (
+        action === DOWNLOAD_ACTIONS.resume
+        && record.state === DOWNLOAD_STATES.paused
+        && record.error
+      ) {
         return {
           ok: false,
           error: record.error,
@@ -1561,7 +1615,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       removeImageSources(removed)
       await files?.clearLegacyDownloads(
-        removed.filter(item => item.state === 'complete'),
+        removed.filter(item => item.state === DOWNLOAD_STATES.complete),
         isUndefined(ids) || (includeLegacy && ids.length > 0),
       )
 
@@ -1608,7 +1662,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         !record
         || record.request.type !== DOWNLOAD_MESSAGES.downloadHls
         || record.taskTabId !== tabId
-        || record.state !== 'in_progress'
+        || record.state !== DOWNLOAD_STATES.inProgress
         || isUndefined(record.sourceTabId)
         || record.claimed
       ) {
@@ -1641,8 +1695,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         if (
           item.taskTabId === tabId
           && item.request.type === FILE_JOB_MESSAGES.fileTask
-          && item.request.kind !== 'animated_gif'
-          && (item.state === 'queued' || item.state === 'paused')
+          && item.request.kind !== MEDIA_KINDS.animatedGif
+          && (item.state === DOWNLOAD_STATES.queued
+            || item.state === DOWNLOAD_STATES.paused)
         ) {
           delete item.taskTabId
           delete item.progress
@@ -1680,7 +1735,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         if (
           record.taskTabId !== tabId
           || record.request.type !== FILE_JOB_MESSAGES.fileTask
-          || record.request.kind !== 'animated_gif'
+          || record.request.kind !== MEDIA_KINDS.animatedGif
           || (release
             ? record.gifPageId !== pageId
             : record.gifPageId === pageId)
@@ -1692,8 +1747,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         record.gifPageId = release ? undefined : pageId
         delete record.claimed
 
-        if (record.state === 'in_progress') {
-          record.state = 'interrupted'
+        if (record.state === DOWNLOAD_STATES.inProgress) {
+          record.state = DOWNLOAD_STATES.interrupted
           record.error = 'downloadFailed'
           delete record.progress
         }
@@ -1724,21 +1779,28 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         !record
         || record.gifPageId !== pageId
         || record.request.type !== FILE_JOB_MESSAGES.fileTask
-        || record.request.kind !== 'animated_gif'
+        || record.request.kind !== MEDIA_KINDS.animatedGif
       ) {
         return false
       }
 
-      if (retry && !isOutstanding(record) && record.state !== 'complete') {
+      if (
+        retry
+        && !isOutstanding(record)
+        && record.state !== DOWNLOAD_STATES.complete
+      ) {
         if (!canRetryGif(record, owned)) {
           return false
         }
 
-        record.state = 'queued'
+        record.state = DOWNLOAD_STATES.queued
         delete record.error
       }
 
-      if (record.state !== 'queued' && record.state !== 'paused') {
+      if (
+        record.state !== DOWNLOAD_STATES.queued
+        && record.state !== DOWNLOAD_STATES.paused
+      ) {
         return false
       }
 
@@ -1793,7 +1855,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         item => item.id === id && item.taskTabId === tabId,
       )
 
-      if (!record || !record.claimed || record.state !== 'in_progress') {
+      if (
+        !record
+        || !record.claimed
+        || record.state !== DOWNLOAD_STATES.inProgress
+      ) {
         return false
       }
 
@@ -1802,12 +1868,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           ? record.request.type !== DOWNLOAD_MESSAGES.downloadHls
           : record.gifPageId !== pageId
             || record.request.type !== FILE_JOB_MESSAGES.fileTask
-            || record.request.kind !== 'animated_gif'
+            || record.request.kind !== MEDIA_KINDS.animatedGif
       ) {
         return false
       }
 
-      if (update.state === 'in_progress') {
+      if (update.state === DOWNLOAD_STATES.inProgress) {
         record.progress = update.progress
 
         return true
@@ -1825,13 +1891,13 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
   async function finishTask(
     record: DownloadRecord,
-    update: Exclude<TaskUpdate, { state: 'in_progress' }>,
+    update: Exclude<TaskUpdate, { state: typeof DOWNLOAD_STATES.inProgress }>,
   ) {
     delete record.claimed
     delete record.progress
     record.state = update.state
 
-    if (update.state === 'complete') {
+    if (update.state === DOWNLOAD_STATES.complete) {
       record.displayFilename = update.filename
       record.savedId = update.savedId
       record.savedPath = update.savedPath
@@ -1846,7 +1912,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
     } else {
       record.error =
-        update.state === 'cancelled' ? 'USER_CANCELED' : update.error
+        update.state === DOWNLOAD_STATES.cancelled
+          ? 'USER_CANCELED'
+          : update.error
     }
 
     await persist()
@@ -1871,7 +1939,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       if (
         !record
         || record.request.type !== FILE_JOB_MESSAGES.fileTask
-        || record.state === 'complete'
+        || record.state === DOWNLOAD_STATES.complete
         || isOutstanding(record)
         || record.request.kind !== request.kind
         || record.request.postId !== request.postId

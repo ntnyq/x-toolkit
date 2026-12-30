@@ -3,6 +3,7 @@ import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { SignalsSchema } from '~/features/visibility/utils/profile'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { ImageUrlSchema } from '~/schemas/shared/media'
+import { ARCHIVE_MEDIA_ACTIONS } from './mediaActions'
 import { ARCHIVE_MESSAGES } from './messageTypes'
 import {
   ArchiveMediaFormatSchema,
@@ -18,6 +19,7 @@ import {
   StoredArchivePostSchema,
   UuidSchema,
 } from './model'
+import { ARCHIVE_TASK_ACTIONS } from './taskActions'
 
 /**
  * Identifies the scan run receiving posts from this profile tab and whether
@@ -76,23 +78,6 @@ const Access = v.optional(
 )
 
 /**
- * Commands accepted by the archive manager for a task or its account.
- */
-export const ARCHIVE_TASK_ACTIONS = [
-  'pause',
-  'resume',
-  'finish',
-  'start',
-  'suspend',
-  'cancel',
-  'retry',
-  'delete',
-  'deleteAccount',
-  'check',
-  'refill',
-] as const
-
-/**
  * Each archive operation accepts only its own fields. Capture and local
  * import messages carry the run ID so the manager can reject stale work.
  */
@@ -123,7 +108,7 @@ export const ArchiveRequestSchema = v.variant('type', [
   v.strictObject({
     type: v.literal(ARCHIVE_MESSAGES.action),
     id: UuidSchema,
-    action: v.picklist(ARCHIVE_TASK_ACTIONS),
+    action: v.picklist(Object.values(ARCHIVE_TASK_ACTIONS)),
     tabId: v.optional(NonNegativeIntegerSchema),
     budget: v.optional(Budget),
     access: Access,
@@ -155,7 +140,7 @@ export const ArchiveRequestSchema = v.variant('type', [
     id: UuidSchema,
     sort: v.pipe(v.string(), v.maxLength(128)),
     fingerprint: v.optional(Fingerprint),
-    action: v.picklist(['toggle', 'retry', 'force']),
+    action: v.picklist(Object.values(ARCHIVE_MEDIA_ACTIONS)),
   }),
   v.strictObject({
     type: v.literal(ARCHIVE_MESSAGES.local),

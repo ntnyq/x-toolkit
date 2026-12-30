@@ -1,4 +1,5 @@
 import { i18n } from '#i18n'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { activeLocale } from '~/utils/language'
 import { COMMAND_ALIASES } from '../constants/catalog'
 import { CATEGORY_TOKENS } from '../constants/categories'
@@ -68,8 +69,8 @@ function getReason(id: string, context: CommandContext) {
       'card',
       'text',
       'reader',
-      'translate',
-      'summary',
+      ASSISTANT_MODES.translate,
+      ASSISTANT_MODES.summary,
       'read',
       'download',
     ].includes(id)
@@ -122,13 +123,11 @@ function getReason(id: string, context: CommandContext) {
     case 'media':
     case 'download':
       return i18n.t('commandPalette.needMedia')
-    case 'summary':
-    case 'translate':
+    case ASSISTANT_MODES.summary:
+    case ASSISTANT_MODES.translate:
       return i18n.t('commandPalette.needAI')
     case 'reply':
       return i18n.t('commandPalette.needReply')
-    case 'collectPhoto':
-      return i18n.t('commandPalette.needPhoto')
     case 'showReplies':
       return i18n.t('commandPalette.needReplies')
     case 'pauseCleanup':

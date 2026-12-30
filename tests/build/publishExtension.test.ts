@@ -23,7 +23,7 @@ function prepare(version: string) {
   writeFileSync(join(staging.directory, 'manifest.json'), '{}')
   writeFileSync(join(staging.directory, 'options.html'), version)
   writeFileSync(
-    join(staging.directory, 'chunks', `MemeSettings-${version}.js`),
+    join(staging.directory, 'chunks', `Settings-${version}.js`),
     version,
   )
 
@@ -43,7 +43,7 @@ test('a failed build leaves live settings and manifest available', () => {
 })
 
 test('open tabs retain the previous lazy chunk without including it in release ZIPs', () => {
-  const old = 'chunks/MemeSettings-aaaaaaaa.js'
+  const old = 'chunks/Settings-aaaaaaaa.js'
 
   expect(prepare('aaaaaaaa').publish()).toEqual([])
   const next = prepare('bbbbbbbb')
@@ -57,8 +57,6 @@ test('open tabs retain the previous lazy chunk without including it in release Z
   )
   expect(prepare('bbbbbbbb').publish()).toEqual([old])
   expect(existsSync(join(destination, old))).toBe(true)
-  expect(prepare('cccccccc').publish()).toEqual([
-    'chunks/MemeSettings-bbbbbbbb.js',
-  ])
+  expect(prepare('cccccccc').publish()).toEqual(['chunks/Settings-bbbbbbbb.js'])
   expect(existsSync(join(destination, old))).toBe(false)
 })

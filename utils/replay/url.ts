@@ -1,5 +1,7 @@
 import { isString } from '@ntnyq/utils'
+import { REPLAY_RESOURCES } from '~/constants/replay'
 import { MAX_MEDIA_URL_LENGTH, REPLAY_MEDIA_HOSTS } from '../../constants/video'
+import type { ReplayResource } from '~/constants/replay'
 
 /**
  * Validates an absolute HLS resource URL on an allowed replay CDN.
@@ -10,7 +12,7 @@ import { MAX_MEDIA_URL_LENGTH, REPLAY_MEDIA_HOSTS } from '../../constants/video'
  */
 export function normalizeReplayUrl(
   value: unknown,
-  kind: 'playlist' | 'segment',
+  kind: ReplayResource,
 ): string | undefined {
   if (
     !isString(value)
@@ -30,7 +32,9 @@ export function normalizeReplayUrl(
       || url.password
       || url.port
       || !(
-        kind === 'playlist' ? /\.m3u8$/i : /\.(?:ts|m4s|mp4|m4a|cmfv|cmfa)$/i
+        kind === REPLAY_RESOURCES.playlist
+          ? /\.m3u8$/i
+          : /\.(?:ts|m4s|mp4|m4a|cmfv|cmfa)$/i
       ).test(url.pathname)
     ) {
       return

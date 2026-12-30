@@ -31,15 +31,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { NoteEditor } from '~/features/notes'
 import { BlobSaveCancelledError } from '~/utils/download/blobSaveErrors'
 import { saveBlob } from '~/utils/download/saveBlob'
 import { activeLocale } from '~/utils/language'
 import {
+  DIRECTORY_FORMATS,
   DIRECTORY_SORTS,
   DIRECTORY_VIEWS,
   HISTORY_FILTERS,
+  RELATIONSHIP_DIRECTIONS,
 } from '../constants/directory'
+import { FOLLOW_BACK_HISTORY } from '../constants/following'
 import { BADGES } from '../constants/renderer'
 import { UNFOLLOW_LIMIT } from '../constants/sync'
 import {
@@ -48,6 +52,7 @@ import {
   getDirectoryRows,
 } from '../utils/directory'
 import type { NoteTarget } from '~/features/notes'
+import type { DirectoryFormat } from '../constants/directory'
 import type { DirectorySort, DirectoryView } from '../types/directory'
 import type { FollowingSnapshot } from '../types/following'
 import type { getFollowingSummary } from '../utils/followingStore'
@@ -102,7 +107,9 @@ const noteTarget = shallowRef<NoteTarget>()
 /**
  * Preserve the original landing view for existing users.
  */
-const view = ref<DirectoryView>(props.history ? 'changes' : 'outgoing')
+const view = ref<DirectoryView>(
+  props.history ? 'changes' : RELATIONSHIP_DIRECTIONS.outgoing,
+)
 /**
  * Restrict selection and exports to the displayed follow-back category.
  */
@@ -160,7 +167,8 @@ const rows = computed(() => getDirectoryRows(props.account, view.value))
  */
 const matches = computed(() =>
   filterDirectory(
-    view.value === 'outgoing' && historyFilter.value !== 'all'
+    view.value === RELATIONSHIP_DIRECTIONS.outgoing
+      && historyFilter.value !== 'all'
       ? rows.value.filter(
           item => item.followBackHistory === historyFilter.value,
         )
@@ -213,7 +221,7 @@ const MEMBER_VIEWS = DIRECTORY_VIEWS.filter(key => key !== 'changes')
 /**
  * Local file types supported by both lists and history.
  */
-const EXPORT_FORMATS = ['csv', 'json'] as const
+const EXPORT_FORMATS = [DIRECTORY_FORMATS.csv, DIRECTORY_FORMATS.json] as const
 
 /**
  * Replace the set atomically so a bulk selection causes a single render.
@@ -248,7 +256,7 @@ function toggleSelected(id: string) {
  * Save all filtered rows, even if only the first page is mounted.
  * @param format - CSV for spreadsheets or JSON for lossless IDs.
  */
-async function exportMatches(format: 'csv' | 'json') {
+async function exportMatches(format: DirectoryFormat) {
   isSaving.value = true
   hasExportFailed.value = false
 
@@ -285,18 +293,21 @@ watch([view, query, historyFilter, () => props.account.at], () => {
 <template>
   <div class="@container grid min-w-0 gap-3">
     <template v-if="!isHistoryView">
-      <div class="hidden @2xl:flex items-center justify-between gap-1">
-        <Button
-          @click="view = key"
+      <ToggleGroup
+        v-model="view"
+        :aria-label="i18n.t('relationships.filter')"
+        class="hidden @2xl:flex justify-between"
+        ><ToggleGroupItem
           v-for="key in MEMBER_VIEWS"
           :key
-          :aria-pressed="view === key"
-          :variant="view === key ? 'default' : 'ghost'"
-          size="xs"
+          :value="key"
           class="px-1.5 gap-1 shrink min-w-0 h-auto py-2 whitespace-normal"
         >
           <svg
-            v-if="key === 'outgoing' || key === 'mutual'"
+            v-if="
+              key === RELATIONSHIP_DIRECTIONS.outgoing
+              || key === RELATIONSHIP_DIRECTIONS.mutual
+            "
             :style="{ background: BADGES[key].color }"
             class="size-4 rounded-full p-0.5 text-white"
             aria-hidden="true"
@@ -313,8 +324,8 @@ watch([view, query, historyFilter, () => props.account.at], () => {
           </svg>
           {{ i18n.t(`relationships.${key}`) }}
           <span class="tabular-nums opacity-80">{{ totals[key] }}</span>
-        </Button>
-      </div>
+        </ToggleGroupItem>
+      </ToggleGroup>
 
       <Select v-model="view">
         <SelectTrigger
@@ -334,7 +345,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
       </Select>
     </template>
     <div
-      v-if="view === 'outgoing'"
+      v-if="view === RELATIONSHIP_DIRECTIONS.outgoing"
       class="grid min-w-0 gap-2"
     >
       <div class="flex items-center gap-2">
@@ -454,7 +465,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
         {{ i18n.t('relationships.selectMatches', [String(matches.length)]) }}
       </Label>
       <span
-        v-if="view === 'outgoing'"
+        v-if="view === RELATIONSHIP_DIRECTIONS.outgoing"
         :class="
           addIds.length > UNFOLLOW_LIMIT
             ? 'text-destructive'
@@ -493,7 +504,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
         size="sm"
         >{{ i18n.t('relationships.remove') }} · {{ removeIds.length }}</Button
       >
-      <template v-if="view === 'outgoing'">
+      <template v-if="view === RELATIONSHIP_DIRECTIONS.outgoing">
         <Button
           @click="selectBatch"
           v-if="addIds.length > UNFOLLOW_LIMIT"
@@ -579,7 +590,7 @@ watch([view, query, historyFilter, () => props.account.at], () => {
             <Badge
               v-if="item.followBackHistory && historyFilter === 'all'"
               :variant="
-                item.followBackHistory === 'formerlyMutual'
+                item.followBackHistory === FOLLOW_BACK_HISTORY.formerlyMutual
                   ? 'secondary'
                   : 'outline'
               "

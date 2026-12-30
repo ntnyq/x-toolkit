@@ -1,6 +1,10 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { MAX_DOWNLOAD_BATCH_SIZE } from '~/features/downloads/constants'
+import { MEDIA_KINDS } from '~/constants/media'
+import {
+  DOWNLOAD_STATES,
+  MAX_DOWNLOAD_BATCH_SIZE,
+} from '~/features/downloads/constants'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import {
   createImageDownloadRequest,
@@ -36,7 +40,7 @@ export async function readLinks(viewer: string) {
   const links: MediaLink[] = await tx.store.getAll(getRange(viewer))
 
   for (const link of links) {
-    if (link.state === 'complete') {
+    if (link.state === DOWNLOAD_STATES.complete) {
       continue
     }
 
@@ -45,7 +49,7 @@ export async function readLinks(viewer: string) {
         (r.id === link.id || r.queueId === link.id)
         && r.startedAt === link.startedAt,
     )
-    const state = record?.state ?? 'missing'
+    const state = record?.state ?? DOWNLOAD_STATES.missing
 
     if (link.state !== state) {
       link.state = state
@@ -57,7 +61,7 @@ export async function readLinks(viewer: string) {
     if (
       record?.progress?.phase === 'permission'
       && record.request.type === FILE_JOB_MESSAGES.fileTask
-      && record.request.kind === 'photo'
+      && record.request.kind === MEDIA_KINDS.photo
     ) {
       link.needsImagePermission = true
     }
@@ -108,9 +112,9 @@ export function planMedia(
       const media = sources.get(row.id) ?? []
       const candidate = (row.expires ?? 0) > now ? media[i] : undefined
       const format =
-        item.kind === 'animated_gif'
+        item.kind === MEDIA_KINDS.animatedGif
           ? preferences.gifDownloadFormat
-          : item.kind === 'photo'
+          : item.kind === MEDIA_KINDS.photo
             ? 'jpg'
             : 'mp4'
       const key = `${item.kind}:${item.id ?? `${item.source}-${index}`}:${format}`
@@ -123,10 +127,10 @@ export function planMedia(
         && !item.manual
         && candidate.unavailableReason === undefined
         && item.id === normalizeMediaId(candidate.id)
-        && item.kind === (candidate.kind ?? 'video')
+        && item.kind === (candidate.kind ?? MEDIA_KINDS.video)
         && item.source === (candidate.sourcePostId ?? row.originalId ?? row.id)
       const request = trusted
-        ? item.kind === 'photo'
+        ? item.kind === MEDIA_KINDS.photo
           ? createImageDownloadRequest(post, index)
           : variant
             ? createVideoDownloadRequest(post, index, variant)
@@ -243,7 +247,7 @@ export async function submitBatch(
             key,
             id: record.queueId ?? record.id,
             startedAt: record.startedAt,
-            state: record.state ?? 'queued',
+            state: record.state ?? DOWNLOAD_STATES.queued,
             filename: record.displayFilename ?? record.filename,
           },
           [account.viewerId, postId, key],

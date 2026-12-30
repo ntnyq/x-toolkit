@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { expect, test } from 'vitest'
+import { REPLY_SORTS } from '~/features/visibility/constants/automatic'
 import {
   CheckSchema,
   compareChecks,
@@ -198,7 +199,7 @@ test('retains parent IDs across sparse observations and compares direct replies 
   expect(getReplyStatus(result, '62')).toBe('checks.absent')
   const switched = observe(relevance, thread([root, replies]), 5, other)
 
-  expect(switched).not.toHaveProperty('recency')
+  expect(switched).not.toHaveProperty(REPLY_SORTS.recency)
   expect(observe(latest, thread([root]), 4, account)).toBeUndefined()
 })
 test('incomplete cursor chains and restricted threads never imply missing replies', () => {
@@ -642,7 +643,7 @@ test('joins streamed Relay replies to null-mode pagination and trusted spam expa
   ).toBe('50')
   expect(
     observe(
-      'relevance',
+      REPLY_SORTS.relevance,
       thread(
         [
           relay('50'),

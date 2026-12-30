@@ -1,6 +1,11 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { MEDIA_KINDS } from '~/constants/media'
 import { getSource } from '~/features/browsing-history/utils/viewer'
+import {
+  HISTORY_RESULTS,
+  HISTORY_WAITING,
+} from '~/schemas/browsing-history/changes'
 import { TabRequestSchema } from '~/schemas/browsing-history/messages'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { stopExtensionListener } from '~/utils/extension/context'
@@ -99,7 +104,7 @@ export function listenForHistoryMessages(
     }
 
     if (!current) {
-      respond('waiting')
+      respond(HISTORY_WAITING)
 
       return
     }
@@ -109,7 +114,7 @@ export function listenForHistoryMessages(
       || !source
       || request.expires < Date.now()
     ) {
-      respond('cancel')
+      respond(HISTORY_RESULTS.cancel)
 
       return
     }
@@ -126,7 +131,7 @@ export function listenForHistoryMessages(
     }
 
     if (postId !== request.postId) {
-      respond('cancel')
+      respond(HISTORY_RESULTS.cancel)
 
       return
     }
@@ -138,7 +143,7 @@ export function listenForHistoryMessages(
       || (!post.broadcastId
         && !post.media.some(item => !item.unavailableReason))
     ) {
-      respond(article ? 'pending' : 'absent')
+      respond(article ? HISTORY_RESULTS.pending : HISTORY_RESULTS.absent)
 
       return
     }
@@ -149,7 +154,7 @@ export function listenForHistoryMessages(
       const position = post.media.findIndex(
         fresh =>
           !!prior?.id
-          && prior.kind === (fresh.kind ?? 'video')
+          && prior.kind === (fresh.kind ?? MEDIA_KINDS.video)
           && normalizeMediaId(fresh.id) === prior.id,
       )
 

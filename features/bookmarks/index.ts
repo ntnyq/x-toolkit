@@ -20,6 +20,7 @@ export {
   onLibraryChange,
   openLibrary,
   queryLibrary,
+  readFilteredRows,
   readRows,
   withAccountLock,
 } from './utils/repository'

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { TabsContent, useForwardProps } from 'reka-ui'
 import { computed } from 'vue'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import type { TabsContentProps } from 'reka-ui'
 import type { HTMLAttributes, VNode } from 'vue'
 

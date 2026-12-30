@@ -12,6 +12,7 @@ import {
 } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
 import { Textarea } from '~/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { NOTE_LIMITS } from '../constants'
 import { NoteFieldsSchema, parseGroups } from '../utils/model'
 import { readNotes, updateNote } from '../utils/storage'
@@ -100,24 +101,16 @@ const hasInvalidGroups = computed(
 )
 
 /**
- * Match suggestions independently of their capitalization.
- * @param name - Existing group.
- * @returns Whether the draft includes this group.
+ * Use the draft spelling as the selection key so a suggested name can
+ * remove a case-insensitive match without renaming other typed groups.
  */
-function hasGroup(name: string) {
-  return groups.value.some(group => group.toLowerCase() === name.toLowerCase())
-}
-
-/**
- * @param name - Group to remove or append without disturbing other names.
- */
-function toggleGroup(name: string) {
-  groupText.value = (
-    hasGroup(name)
-      ? groups.value.filter(group => group.toLowerCase() !== name.toLowerCase())
-      : [...groups.value, name]
-  ).join(', ')
-}
+const groupChoices = computed(() =>
+  suggestions.value.map(
+    name =>
+      groups.value.find(group => group.toLowerCase() === name.toLowerCase())
+      ?? name,
+  ),
+)
 
 /**
  * Load fresh data before editing, including edits from other options tabs.
@@ -259,24 +252,28 @@ onMounted(() => {
                 ])
               }}
             </p>
-            <div
-              v-if="suggestions.length"
-              class="max-h-24 flex flex-wrap gap-1.5 overflow-auto p-1"
+            <ToggleGroup
+              @update:model-value="groupText = $event.join(', ')"
+              v-if="groupChoices.length"
+              :model-value="groups"
+              :aria-label="i18n.t('notes.groups')"
+              :disabled="isSaving"
+              type="multiple"
+              class="max-h-24 gap-1.5 overflow-auto bg-transparent p-1"
+              wrap
             >
-              <Button
-                @click="toggleGroup(name)"
-                v-for="name in suggestions"
-                :key="name"
-                :aria-pressed="hasGroup(name)"
-                :variant="hasGroup(name) ? 'secondary' : 'outline'"
-                size="xs"
-                class="max-w-full rounded-full"
-                ><Check v-if="hasGroup(name)" /><Plus v-else /><span
+              <ToggleGroupItem
+                v-for="name in groupChoices"
+                :key="name.toLowerCase()"
+                :value="name"
+                class="max-w-full gap-1 rounded-full border px-2 aria-pressed:bg-secondary"
+              >
+                <Check v-if="groups.includes(name)" /><Plus v-else /><span
                   class="truncate"
                   >{{ name }}</span
-                ></Button
-              >
-            </div>
+                >
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
         </fieldset>
         <p

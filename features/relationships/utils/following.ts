@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { readAuthor, readField } from '~/utils/video/entities'
+import { RELATIONSHIP_DIRECTIONS } from '../constants/directory'
 
 /**
  * Exact profile count, excluding abbreviated display strings.
@@ -27,7 +28,11 @@ const MemberSchema = v.object({
   ),
   followers: v.fallback(v.optional(TotalSchema), undefined),
   verified: v.fallback(v.optional(v.boolean()), undefined),
-  status: v.picklist(['mutual', 'outgoing', 'unknown']),
+  status: v.picklist([
+    RELATIONSHIP_DIRECTIONS.mutual,
+    RELATIONSHIP_DIRECTIONS.outgoing,
+    RELATIONSHIP_DIRECTIONS.unknown,
+  ]),
 })
 
 /**
@@ -187,9 +192,9 @@ export function parseFollowingPage(
         status:
           following === true && typeof back === 'boolean'
             ? back
-              ? 'mutual'
-              : 'outgoing'
-            : 'unknown',
+              ? RELATIONSHIP_DIRECTIONS.mutual
+              : RELATIONSHIP_DIRECTIONS.outgoing
+            : RELATIONSHIP_DIRECTIONS.unknown,
       })
     }
   }
@@ -241,7 +246,7 @@ export function createFollowingScan(viewerId: string, total: number) {
       const old = members.get(member.id)
 
       if (old && old.status !== member.status) {
-        member.status = 'unknown'
+        member.status = RELATIONSHIP_DIRECTIONS.unknown
       }
 
       members.set(member.id, member)

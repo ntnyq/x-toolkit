@@ -2,13 +2,15 @@ import { useIntervalFn } from '@vueuse/core'
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
+import { ARCHIVE_MEDIA_ACTIONS } from '~/schemas/archive/mediaActions'
 import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
+import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
 import { ARCHIVE_API_PERMISSION } from '../constants'
 import { ArchiveManifestSchema, exportTask } from '../utils/archiveExport'
 import { sendArchiveRequest } from '../utils/client'
 import { runLocalArchiveTask } from '../utils/localJob'
 import { readLocalArchive } from '../utils/sources/localArchive'
-import type { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/messages'
+import type { ArchiveMediaAction } from '~/schemas/archive/mediaActions'
 import type {
   ArchiveMediaRecord,
   ArchiveOptions,
@@ -16,11 +18,22 @@ import type {
   ArchiveSource,
   ArchiveTask,
 } from '~/schemas/archive/model'
+import type { ArchiveTaskAction } from '~/schemas/archive/taskActions'
 import type {
   ArchiveExportFailure,
   ArchiveManifest,
   LocalArchiveData,
 } from '../types'
+
+/**
+ * Commands that stop the current local import before the background request.
+ */
+const IMPORT_STOP_ACTIONS: ReadonlySet<ArchiveTaskAction> = new Set([
+  ARCHIVE_TASK_ACTIONS.cancel,
+  ARCHIVE_TASK_ACTIONS.pause,
+  ARCHIVE_TASK_ACTIONS.suspend,
+  ARCHIVE_TASK_ACTIONS.finish,
+])
 
 /**
  * Coordinates archive actions, local imports and polling while the page is visible.
@@ -187,7 +200,7 @@ export function useArchiveTask() {
     })
   }
 
-  function performTaskAction(name: (typeof ARCHIVE_TASK_ACTIONS)[number]) {
+  function performTaskAction(name: ArchiveTaskAction) {
     const current = selectedTask.value
 
     if (!current) {
@@ -197,12 +210,14 @@ export function useArchiveTask() {
     const id = current.id
 
     return perform(async () => {
-      const shouldAttach = name === 'resume' || name === 'refill'
+      const shouldAttach =
+        name === ARCHIVE_TASK_ACTIONS.resume
+        || name === ARCHIVE_TASK_ACTIONS.refill
       const credential = shouldAttach
         ? await authorize(current.source)
         : undefined
 
-      if (['cancel', 'pause', 'suspend', 'finish'].includes(name)) {
+      if (IMPORT_STOP_ACTIONS.has(name)) {
         abortControllerByTaskId.get(id)?.abort()
       }
 
@@ -221,11 +236,16 @@ export function useArchiveTask() {
 
       access.value = ''
 
-      if (name === 'delete' || name === 'deleteAccount') {
+      if (
+        name === ARCHIVE_TASK_ACTIONS.delete
+        || name === ARCHIVE_TASK_ACTIONS.deleteAccount
+      ) {
         selectedTaskId.value = ''
       } else if (
         result.task
-        && (shouldAttach || name === 'start' || name === 'retry')
+        && (shouldAttach
+          || name === ARCHIVE_TASK_ACTIONS.start
+          || name === ARCHIVE_TASK_ACTIONS.retry)
       ) {
         selectAndRunLocalTask(result.task)
       }
@@ -234,7 +254,7 @@ export function useArchiveTask() {
 
   function performMediaAction(
     item: ArchiveMediaRecord,
-    action: 'toggle' | 'retry' | 'force',
+    action: ArchiveMediaAction,
   ) {
     return perform(async () => {
       const { task: updated } = await sendArchiveRequest({
@@ -245,7 +265,7 @@ export function useArchiveTask() {
         fingerprint: localArchive.value?.fingerprint,
       })
 
-      if (updated && action !== 'toggle') {
+      if (updated && action !== ARCHIVE_MEDIA_ACTIONS.toggle) {
         selectAndRunLocalTask(updated)
       }
     })

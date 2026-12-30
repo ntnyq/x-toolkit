@@ -1,4 +1,5 @@
 import { filterFalsy } from '@ntnyq/utils'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   extractBroadcastIdFromUrl,
   extractPostIdFromUrl,
@@ -278,7 +279,9 @@ export function readArticleMedia(
   const capturedMedia =
     getPost(postId)?.media.filter(item => !item.id.startsWith('dom-')) ?? []
   const [otherPostLink] = otherPostLinks
-  const capturedVideos = capturedMedia.filter(item => item.kind !== 'photo')
+  const capturedVideos = capturedMedia.filter(
+    item => item.kind !== MEDIA_KINDS.photo,
+  )
   const players =
     otherPostLinks.length > 1
     || capturedVideos.some(item => item.unavailableReason !== undefined)
@@ -320,9 +323,9 @@ export function readArticleMedia(
     }
 
     const kind = playlist
-      ? 'video'
+      ? MEDIA_KINDS.video
       : variants.every(variant => isXGifPreview(variant.url, video.poster))
-        ? 'animated_gif'
+        ? MEDIA_KINDS.animatedGif
         : undefined
 
     // X can credit the original post inside a shared GIF's player.
@@ -331,7 +334,7 @@ export function readArticleMedia(
         video.closest('[data-testid="videoPlayer"]') ?? video.parentElement
 
       if (
-        kind !== 'animated_gif'
+        kind !== MEDIA_KINDS.animatedGif
         || player === article
         || !player?.contains(otherPostLink)
       ) {
@@ -351,7 +354,7 @@ export function readArticleMedia(
     ]
   })
 
-  const photoLinks = capturedMedia.some(item => item.kind === 'photo')
+  const photoLinks = capturedMedia.some(item => item.kind === MEDIA_KINDS.photo)
     ? []
     : [...article.querySelectorAll<HTMLAnchorElement>('a[href*="/photo/"]')]
   const domPhotos = photoLinks.flatMap((link, index) => {
@@ -377,7 +380,7 @@ export function readArticleMedia(
       {
         id: `dom-photo-${index}`,
         position: Number(/\/photo\/(\d+)/.exec(link.href)?.[1]),
-        kind: 'photo',
+        kind: MEDIA_KINDS.photo,
         imageUrl: image.currentSrc || image.src,
         altText: image.alt,
       },

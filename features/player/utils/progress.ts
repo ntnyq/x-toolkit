@@ -1,7 +1,10 @@
 import * as v from 'valibot'
 import { shallowRef } from 'vue'
+import { RESUME_MODES } from '~/constants/display'
+import { MEDIA_KINDS } from '~/constants/media'
 import { requestHistory } from '~/features/browsing-history/utils/client'
 import { canResume } from '~/features/browsing/utils/model'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { normalizeMediaId } from '~/utils/video/identity'
 import { findPosterId, findVideoIndex, isPlaybackSurface } from './native'
@@ -28,7 +31,11 @@ export function findProgressId(video: HTMLVideoElement, post?: MediaPost) {
 
   const item = post.media[index - 1]
 
-  if (!item || (item.kind && item.kind !== 'video') || item.unavailableReason) {
+  if (
+    !item
+    || (item.kind && item.kind !== MEDIA_KINDS.video)
+    || item.unavailableReason
+  ) {
     return
   }
 
@@ -100,7 +107,10 @@ export function bindProgress(
     lastPosition = sample.time
     last = sample.at
     requestHistory(
-      { ...request, operation: { action: 'save', id, postId, ...sample } },
+      {
+        ...request,
+        operation: { action: ACTIVITY_ACTIONS.save, id, postId, ...sample },
+      },
       v.literal(true),
     ).catch(() => undefined)
     sample = undefined
@@ -164,12 +174,12 @@ export function bindProgress(
     }
 
     if (saved !== null && canResume(saved, video.duration)) {
-      if (!seek(saved, mode === 'auto')) {
+      if (!seek(saved, mode === RESUME_MODES.auto)) {
         return
       }
 
-      notice.value = { time: saved, ask: mode === 'ask' }
-      timer = window.setTimeout(close, mode === 'ask' ? 10000 : 5000)
+      notice.value = { time: saved, ask: mode === RESUME_MODES.ask }
+      timer = window.setTimeout(close, mode === RESUME_MODES.ask ? 10000 : 5000)
     }
 
     isRestored = true
@@ -211,7 +221,7 @@ export function bindProgress(
 
     hasStarted = true
     requestHistory(
-      { ...request, operation: { action: 'resume', id } },
+      { ...request, operation: { action: ACTIVITY_ACTIONS.resume, id } },
       v.nullable(v.number()),
     )
       .then(time => {

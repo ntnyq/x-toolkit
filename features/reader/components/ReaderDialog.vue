@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '~/components/ui/dialog'
 import { Progress } from '~/components/ui/progress'
 import { Toaster } from '~/components/ui/sonner'
+import { MEDIA_KINDS } from '~/constants/media'
 import { getReaderRuns } from '../utils/posts'
 import ReaderSettings from './ReaderSettings.vue'
 import type { observeReader } from '~/entrypoints/content/reader'
@@ -461,7 +462,7 @@ onBeforeUnmount(() => {
                   class="mt-5"
                 >
                   <img
-                    v-if="item.imageUrl && item.kind === 'photo'"
+                    v-if="item.imageUrl && item.kind === MEDIA_KINDS.photo"
                     :src="item.imageUrl"
                     :alt="item.altText ?? ''"
                     loading="lazy"

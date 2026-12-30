@@ -21,6 +21,7 @@ import { Textarea } from '~/components/ui/textarea'
 import { activeLocale } from '~/utils/language'
 import { label, languageName, runRequest } from '../client'
 import { AI_MESSAGES } from '../constants/messages'
+import { ASSISTANT_MODES } from '../constants/modes'
 import { PRESETS } from '../constants/presets'
 import { DEFAULT_TEMPLATE, SYSTEM_PROMPT } from '../constants/prompts'
 import { REGIONS } from '../constants/regions'
@@ -145,7 +146,7 @@ const prompt = computed(() =>
       settings.value.profiles.find(p => p.name === prefs.value.profile)?.text
       || '',
     instruction: '',
-    task: 'rewrite',
+    task: ASSISTANT_MODES.rewrite,
     previous: '',
     locale: activeLocale.value,
   }),

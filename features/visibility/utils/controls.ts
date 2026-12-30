@@ -2,6 +2,11 @@ import * as v from 'valibot'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
+  CHECK_REASONS,
+  REPLY_SORT_ORDER,
+  REPLY_SORTS,
+} from '../constants/automatic'
+import {
   MAX_RESULTS,
   SPAM_LABEL,
   VISIBILITY_MESSAGES,
@@ -20,8 +25,7 @@ export const AdvanceSchema = v.strictObject({
     'replies',
     'search',
     'suggest',
-    'relevance',
-    'recency',
+    ...REPLY_SORT_ORDER,
   ]),
 })
 
@@ -123,11 +127,11 @@ export function advancePage(
     (!document.hidden && document.hasFocus())
     || url.origin !== 'https://x.com'
   ) {
-    return 'interrupted'
+    return CHECK_REASONS.interrupted
   }
 
   if (/^\/(?:i\/flow\/login|login|account\/access)/.test(url.pathname)) {
-    return 'login'
+    return CHECK_REASONS.login
   }
 
   if (action === 'profile' || action === 'replies') {
@@ -135,7 +139,7 @@ export function advancePage(
       url.pathname.toLowerCase()
       !== `/${author}${action === 'replies' ? '/with_replies' : ''}`
     ) {
-      return 'interrupted'
+      return CHECK_REASONS.interrupted
     }
   } else if (action === 'search' || action === 'suggest') {
     if (
@@ -143,7 +147,7 @@ export function advancePage(
       || url.searchParams.get('q')?.toLowerCase() !== `from:${author}`
       || url.searchParams.get('f') !== 'live'
     ) {
-      return 'interrupted'
+      return CHECK_REASONS.interrupted
     }
 
     if (action === 'suggest') {
@@ -175,14 +179,14 @@ export function advancePage(
     }
   } else {
     if (!parent || extractPostIdFromUrl(location.href) !== parent) {
-      return 'interrupted'
+      return CHECK_REASONS.interrupted
     }
 
     const buttons = 'main button,main [role="button"]'
-    const desired = action === 'recency' ? RECENT : RELEVANT
+    const desired = action === REPLY_SORTS.recency ? RECENT : RELEVANT
     const other = findControl(
       buttons,
-      action === 'recency' ? RELEVANT : RECENT,
+      action === REPLY_SORTS.recency ? RELEVANT : RECENT,
       parent,
     )
 

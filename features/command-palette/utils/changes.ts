@@ -68,14 +68,7 @@ export const CommandChangeSchema = v.variant('action', [
   v.strictObject({
     action: v.literal('record'),
     id: CommandIdSchema,
-    scope: v.picklist([
-      'general',
-      'profile',
-      'post',
-      'focused',
-      'player',
-      'photo',
-    ]),
+    scope: v.picklist(['general', 'profile', 'post', 'focused', 'player']),
   }),
 ])
 

@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   buildOfflinePostHtml,
   formatCsvRow,
@@ -19,6 +20,8 @@ import {
 import { getSourceKey } from '~/features/archive/utils/archiveScheduler'
 import { createTask } from '~/features/archive/utils/task'
 import { normalizePreferences } from '~/features/preferences/utils/preferences'
+import { ARCHIVE_MEDIA_ACTIONS } from '~/schemas/archive/mediaActions'
+import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
 import 'fake-indexeddb/auto'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
 import type { ArchivePost } from '~/schemas/archive/model'
@@ -164,13 +167,18 @@ test('missing tabs URL still uses the top frame identity, while stale runs and w
   ).toMatchObject({ ok: false })
   expect(
     await manager.handleArchiveMessage(
-      { type: 'archive-action', action: 'pause', id },
+      { type: 'archive-action', action: ARCHIVE_TASK_ACTIONS.pause, id },
       owner,
     ),
   ).toMatchObject({ ok: true })
   expect(
     await manager.handleArchiveMessage(
-      { type: 'archive-action', action: 'resume', id, tabId: 2 },
+      {
+        type: 'archive-action',
+        action: ARCHIVE_TASK_ACTIONS.resume,
+        id,
+        tabId: 2,
+      },
       owner,
     ),
   ).toMatchObject({ ok: true })
@@ -179,7 +187,7 @@ test('missing tabs URL still uses the top frame identity, while stale runs and w
   })
   expect(
     await manager.handleArchiveMessage(
-      { type: 'archive-action', action: 'cancel', id },
+      { type: 'archive-action', action: ARCHIVE_TASK_ACTIONS.cancel, id },
       owner,
     ),
   ).toMatchObject({ ok: true })
@@ -282,7 +290,7 @@ test('a single retry runs immediately without submitting other waiting, excluded
   const db = await openArchiveDatabase()
   const task = createTask(request, normalizePreferences({}))
   const photo = {
-    kind: 'photo',
+    kind: MEDIA_KINDS.photo,
     id: '9',
     imageUrl: 'https://pbs.twimg.com/media/lake.png',
     hasHls: false,
@@ -337,7 +345,7 @@ test('a single retry runs immediately without submitting other waiting, excluded
     type: 'archive-select',
     id: task.id,
     sort: failed.sort,
-    action: 'retry',
+    action: ARCHIVE_MEDIA_ACTIONS.retry,
   }
 
   expect(await manager.handleArchiveMessage(message, owner)).toMatchObject({
@@ -379,7 +387,7 @@ test.each(['missing', 'unverified', 'renamed'])(
         id,
         media: [
           {
-            kind: 'photo',
+            kind: MEDIA_KINDS.photo,
             id,
             imageUrl: 'https://pbs.twimg.com/media/demo.png',
             hasHls: false,
@@ -404,7 +412,7 @@ test.each(['missing', 'unverified', 'renamed'])(
       type: 'archive-select',
       id,
       sort: failed.sort,
-      action: 'retry',
+      action: ARCHIVE_MEDIA_ACTIONS.retry,
     }
 
     expect(
@@ -501,7 +509,7 @@ test.each([true, false])(
       await manager.handleArchiveMessage(
         {
           type: 'archive-action',
-          action: 'resume',
+          action: ARCHIVE_TASK_ACTIONS.resume,
           id: task.id,
           access: 'api-fixture-access',
         },
@@ -523,7 +531,7 @@ test('checking an archive rejects a same-name file outside the recorded director
   const db = await openArchiveDatabase()
   const task = createTask(request, normalizePreferences({}))
   const photo = {
-    kind: 'photo' as const,
+    kind: MEDIA_KINDS.photo,
     id: '12',
     imageUrl: 'https://pbs.twimg.com/media/demo.png',
     hasHls: false,
@@ -562,7 +570,11 @@ test('checking an archive rejects a same-name file outside the recorded director
 
   expect(
     await manager.handleArchiveMessage(
-      { type: 'archive-action', id: task.id, action: 'check' },
+      {
+        type: 'archive-action',
+        id: task.id,
+        action: ARCHIVE_TASK_ACTIONS.check,
+      },
       owner,
     ),
   ).toMatchObject({
@@ -585,7 +597,7 @@ test('session pressure evicts optional retries before refusing active media', as
       ...post,
       media: [
         {
-          kind: 'photo',
+          kind: MEDIA_KINDS.photo,
           id: '9',
           imageUrl: 'https://pbs.twimg.com/media/lake.png',
           hasHls: false,
@@ -691,4 +703,35 @@ test('opens, binds and captures only the current profile after same-origin navig
   expect(await manager.handleArchiveMessage(capture, sender)).toMatchObject({
     ok: true,
   })
+})
+
+test('unrelated scheduler ticks cannot shorten the API page interval', async () => {
+  browser.tabs.get.mockResolvedValue({ id: 2 })
+  browser.tabs.sendMessage.mockResolvedValue(profile)
+  const times: number[] = []
+
+  vi.stubGlobal('fetch', async () => {
+    times.push(Date.now())
+
+    return Response.json({
+      meta: {
+        result_count: 0,
+        next_token: times.length === 1 ? 'next' : undefined,
+      },
+    })
+  })
+  const manager = setupManager()
+
+  await manager.handleArchiveMessage(
+    { ...request, budget: 2, source: 'timeline', access: 'api-fixture-access' },
+    owner,
+  )
+  await vi.waitFor(
+    () => {
+      manager.scheduleArchiveUpdate()
+      expect(times).toHaveLength(2)
+    },
+    { timeout: 3000 },
+  )
+  expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(500)
 })

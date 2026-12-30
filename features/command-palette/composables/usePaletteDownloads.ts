@@ -1,4 +1,5 @@
 import { useQuickDownload } from '~/features/media-selection'
+import { QUICK_DOWNLOAD_MODES } from '~/features/media-selection/constants'
 import { useDownloadPreferences } from '~/features/preferences'
 import type { CommandContext } from '../types'
 
@@ -58,7 +59,9 @@ export function usePaletteDownloads(getContext: () => CommandContext) {
         && state.post?.media?.id === context.value.post?.media?.id
           ? () =>
               submitQuickDownload(
-                quickRequests.value.length === 1 ? 'single' : 'batch',
+                quickRequests.value.length === 1
+                  ? QUICK_DOWNLOAD_MODES.single
+                  : QUICK_DOWNLOAD_MODES.batch,
               )
           : undefined,
     }

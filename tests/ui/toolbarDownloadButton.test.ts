@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as vue from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
 import ToolbarDownloadButton from '../../entrypoints/content/ToolbarDownloadButton.vue'
 import { normalizePreferences } from '../../features/preferences/utils/preferences'
 import { stubGlobals } from '../helpers/globals'
@@ -288,7 +289,7 @@ test('double-clicks during HLS inspection submit the highest quality only once',
 }) => {
   const button = createButton({
     ...post,
-    media: [{ ...post.media[0]!, kind: 'video', hasHls: true }],
+    media: [{ ...post.media[0]!, kind: MEDIA_KINDS.video, hasHls: true }],
   })
   const rendition = { width: 3840, height: 2160, bitrate: 8000000 }
 
@@ -330,16 +331,16 @@ const mixedPost: MediaPost = {
   media: [
     {
       id: '10',
-      kind: 'photo',
+      kind: MEDIA_KINDS.photo,
       imageUrl: 'https://pbs.twimg.com/media/example.jpg',
       variants: [],
       hasHls: false,
     },
-    { id: '20', kind: 'video', variants: [], hasHls: true },
+    { id: '20', kind: MEDIA_KINDS.video, variants: [], hasHls: true },
     ...post.media,
     {
       id: '30',
-      kind: 'animated_gif',
+      kind: MEDIA_KINDS.animatedGif,
       variants: post.media[0]!.variants,
       hasHls: false,
     },

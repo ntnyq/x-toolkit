@@ -1,4 +1,6 @@
 import { browser } from '#imports'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
+import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { buildBackup } from './backup'
 import { commit, openLibrary, withAccountLock } from './repository'
 import type { Account, StoredBookmark } from '~/schemas/bookmarks/model'
@@ -37,11 +39,11 @@ export async function exportBackup(
         while (true) {
           const [item] = await browser.downloads.search({ id })
 
-          if (item?.state === 'complete') {
+          if (item?.state === DOWNLOAD_STATES.complete) {
             break
           }
 
-          if (item?.state !== 'in_progress') {
+          if (item?.state !== DOWNLOAD_STATES.inProgress) {
             throw new Error('incomplete')
           }
 
@@ -57,7 +59,7 @@ export async function exportBackup(
     return commit({
       ...account,
       exported: { at, scope },
-      backup: scope === 'all' ? at : account.backup,
+      backup: scope === BOOKMARK_SCOPES.all ? at : account.backup,
     })
   })
 }

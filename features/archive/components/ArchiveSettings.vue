@@ -33,6 +33,7 @@ import {
 import { Label } from '~/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
+import { MEDIA_KINDS, POST_MEDIA_KINDS } from '~/constants/media'
 import { buildFilename, useDownloadPreferences } from '~/features/preferences'
 import {
   ARCHIVE_DIRECTORY_LAYOUTS,
@@ -126,7 +127,7 @@ const zone = shallowRef(new Intl.DateTimeFormat().resolvedOptions().timeZone)
  */
 const options = reactive<Omit<ArchiveOptions, 'scope'>>({
   kinds: ['original'],
-  formats: ['photo', 'video', 'animated_gif'],
+  formats: [...POST_MEDIA_KINDS],
   layout: 'month',
   skip: true,
   stream: false,
@@ -194,7 +195,7 @@ const preview = computed(() => {
     author: props.profile.author,
     createdAt: new Date().toISOString(),
   }
-  const format = options.formats[0] ?? 'photo'
+  const format = options.formats[0] ?? MEDIA_KINDS.photo
 
   return (
     buildArchiveDirectory(
@@ -210,9 +211,9 @@ const preview = computed(() => {
       preferences.value.filenameTemplate,
       {
         extension:
-          format === 'photo' || format === 'poster'
+          format === MEDIA_KINDS.photo || format === MEDIA_KINDS.poster
             ? 'jpg'
-            : format === 'animated_gif'
+            : format === MEDIA_KINDS.animatedGif
               ? preferences.value.gifDownloadFormat
               : 'mp4',
       },
@@ -354,7 +355,9 @@ watch([source, () => props.profile?.userId], () => {
   mode.value = 'all'
 
   if (source.value !== 'page') {
-    options.formats = options.formats.filter(value => value !== 'replay')
+    options.formats = options.formats.filter(
+      value => value !== MEDIA_KINDS.replay,
+    )
   }
 
   if (source.value === 'local') {
@@ -492,7 +495,7 @@ watch([source, () => props.profile?.userId], () => {
           <div class="choices">
             <Label
               v-for="format in ARCHIVE_MEDIA_FORMATS.filter(
-                f => f !== 'replay' || source === 'page',
+                f => f !== MEDIA_KINDS.replay || source === 'page',
               )"
               :key="format"
               ><Checkbox

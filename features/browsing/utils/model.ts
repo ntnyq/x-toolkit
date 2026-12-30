@@ -2,10 +2,17 @@ import * as v from 'valibot'
 import { isBookmarkPath } from '~/features/bookmarks/utils/routes'
 import { getSource } from '~/features/browsing-history/utils/viewer'
 import { ReaderSettingsSchema } from '~/features/reader/utils/settings'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
-import { DEFAULT_KEYWORD_FILTER, DUPLICATE_SCOPES } from '../constants'
+import {
+  DEFAULT_KEYWORD_FILTER,
+  DUPLICATE_SCOPES,
+  READING_DISPLAY_OPTIONS,
+  READING_DISPLAYS,
+  TIMELINE_SCOPE,
+} from '../constants'
 import { KeywordFilterSchema } from './keywords'
 
 /**
@@ -20,14 +27,17 @@ export const ReadingSchema = v.object({
   replies: v.fallback(v.boolean(), false),
   filter: v.fallback(KeywordFilterSchema, DEFAULT_KEYWORD_FILTER),
   duplicates: v.fallback(v.boolean(), false),
-  scope: v.fallback(v.picklist(DUPLICATE_SCOPES), 'timeline'),
+  scope: v.fallback(v.picklist(DUPLICATE_SCOPES), TIMELINE_SCOPE),
   post: v.fallback(v.boolean(), true),
   repost: v.fallback(v.boolean(), true),
   video: v.fallback(v.boolean(), false),
   photo: v.fallback(v.boolean(), false),
   text: v.fallback(v.boolean(), false),
   enabled: v.fallback(v.boolean(), false),
-  display: v.fallback(v.picklist(['badge', 'dim', 'collapse']), 'badge'),
+  display: v.fallback(
+    v.picklist(READING_DISPLAY_OPTIONS),
+    READING_DISPLAYS.badge,
+  ),
   dwell: v.fallback(v.picklist([1, 1.5, 3, 5]), 1.5),
   days: v.fallback(v.picklist([7, 30, 90]), 30),
   home: v.fallback(v.boolean(), true),
@@ -62,25 +72,35 @@ export const ActivitySchema = v.strictObject({
   viewerId: PostIdSchema,
   operation: v.variant('action', [
     v.strictObject({
-      action: v.picklist(['lookup', 'mark', 'unmark']),
+      action: v.picklist([
+        ACTIVITY_ACTIONS.lookup,
+        ACTIVITY_ACTIONS.mark,
+        ACTIVITY_ACTIONS.unmark,
+      ]),
       ids: v.pipe(v.array(PostIdSchema), v.nonEmpty(), v.maxLength(500)),
     }),
-    v.strictObject({ action: v.literal('position'), id: PostIdSchema }),
     v.strictObject({
-      action: v.literal('bookmark'),
+      action: v.literal(ACTIVITY_ACTIONS.position),
+      id: PostIdSchema,
+    }),
+    v.strictObject({
+      action: v.literal(ACTIVITY_ACTIONS.bookmark),
       id: PostIdSchema,
       ...ReaderPositionSchema.entries,
     }),
-    v.strictObject({ action: v.literal('resume'), id: MediaSchema }),
     v.strictObject({
-      action: v.literal('save'),
+      action: v.literal(ACTIVITY_ACTIONS.resume),
+      id: MediaSchema,
+    }),
+    v.strictObject({
+      action: v.literal(ACTIVITY_ACTIONS.save),
       id: MediaSchema,
       postId: PostIdSchema,
       time: SecondsSchema,
       duration: SecondsSchema,
       at: SafeIntegerSchema,
     }),
-    v.strictObject({ action: v.literal('clearRead') }),
+    v.strictObject({ action: v.literal(ACTIVITY_ACTIONS.clearRead) }),
   ]),
 })
 

@@ -1,5 +1,6 @@
 import { memoize } from '@ntnyq/utils'
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { DirectorySchema } from '~/schemas/archive/model'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { DownloadRequestSchema } from '~/schemas/download/request'
@@ -223,11 +224,11 @@ export async function projectPost(
         ? `local:${new URL(parsed.output.url).pathname}`
         : 'local'
     const spec =
-      format === 'photo' || format === 'poster'
+      format === MEDIA_KINDS.photo || format === MEDIA_KINDS.poster
         ? 'orig'
         : task.source === 'local'
           ? localSpec
-          : format === 'animated_gif'
+          : format === MEDIA_KINDS.animatedGif
             ? [task.settings.gifDownloadFormat, task.settings.quality].join(':')
             : task.settings.quality
     // Include the output settings so a new quality can be saved for the same source.
@@ -246,13 +247,14 @@ export async function projectPost(
         parsed.success || task.source === 'local' ? 'waiting' : 'unavailable',
       attempts: 0,
       actual,
-      broadcastId: format === 'replay' ? post.broadcastId : undefined,
+      broadcastId: format === MEDIA_KINDS.replay ? post.broadcastId : undefined,
     }
 
     outputs.push({
       item,
       request: parsed.success ? parsed.output : undefined,
-      preview: format === 'replay' ? undefined : media[index - 1]?.imageUrl,
+      preview:
+        format === MEDIA_KINDS.replay ? undefined : media[index - 1]?.imageUrl,
     })
   }
 
@@ -275,12 +277,12 @@ export async function projectPost(
     const id = normalizeMediaId(entry.id) ?? `${base.postId}/${index}`
     const isAvailable = entry.unavailableReason === undefined
 
-    if (entry.kind !== 'photo') {
+    if (entry.kind !== MEDIA_KINDS.photo) {
       const variant = selectPreferredVariant(
         entry.variants,
         task.settings.quality,
       )
-      const kind = entry.kind ?? 'video'
+      const kind = entry.kind ?? MEDIA_KINDS.video
       const request = variant
         ? {
             ...common,
@@ -289,7 +291,7 @@ export async function projectPost(
             url: variant.url,
             mediaId: normalizeMediaId(entry.id),
           }
-        : entry.hasHls && kind === 'video'
+        : entry.hasHls && kind === MEDIA_KINDS.video
           ? {
               ...common,
               type: DOWNLOAD_MESSAGES.downloadHls,
@@ -310,8 +312,11 @@ export async function projectPost(
       })
     }
 
-    if (entry.kind === 'photo' || entry.imageUrl) {
-      const kind = entry.kind === 'photo' ? 'photo' : 'poster'
+    if (entry.kind === MEDIA_KINDS.photo || entry.imageUrl) {
+      const kind =
+        entry.kind === MEDIA_KINDS.photo
+          ? MEDIA_KINDS.photo
+          : MEDIA_KINDS.poster
 
       await add({
         index,
@@ -332,13 +337,13 @@ export async function projectPost(
   if (post.broadcastId && task.source === 'page') {
     await add({
       index: 1,
-      format: 'replay',
+      format: MEDIA_KINDS.replay,
       id: post.broadcastId,
       request: {
         ...base,
         mediaIndex: 1,
         type: DOWNLOAD_MESSAGES.downloadHls,
-        kind: 'video',
+        kind: MEDIA_KINDS.video,
         mediaId: `broadcast-${post.broadcastId}`,
         quality: task.settings.quality,
       },

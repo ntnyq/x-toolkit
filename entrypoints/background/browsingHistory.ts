@@ -26,6 +26,8 @@ import {
   updateActivity,
 } from '~/features/browsing/utils/repository'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
+import { HISTORY_CHANGES } from '~/schemas/browsing-history/changes'
 import { HistoryRequestSchema } from '~/schemas/browsing-history/messages'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
@@ -38,6 +40,7 @@ import {
   readTabs,
 } from './historyTabs'
 import type { DownloadRecord } from '~/features/downloads/types'
+import type { HistoryChange } from '~/schemas/browsing-history/changes'
 import type {
   BrowsingHistoryPreferences,
   VisitRange,
@@ -47,10 +50,7 @@ import type { Sender } from './historyTabs'
 /**
  * Notifies extension views without publishing visit content to page scripts.
  */
-function notify(
-  viewerId: string,
-  change: 'visit' | 'scope' | 'links' | 'error',
-) {
+function notify(viewerId: string, change: HistoryChange) {
   browser.runtime
     .sendMessage({ type: HISTORY_MESSAGES.changed, viewerId, change })
     .catch(() => undefined)
@@ -99,7 +99,7 @@ export async function createHistoryReservationHandler(
     }
 
     await linkDownloads(prefs, records)
-    notify(tab.viewerId, 'links')
+    notify(tab.viewerId, HISTORY_CHANGES.links)
   }
 }
 
@@ -140,7 +140,7 @@ async function announceChange(viewerId: string, range?: VisitRange) {
           .catch(() => undefined),
       ),
   )
-  notify(viewerId, 'scope')
+  notify(viewerId, HISTORY_CHANGES.scope)
 
   return true
 }
@@ -292,7 +292,10 @@ export async function handleHistory(
         return false
       }
 
-      if (operation.action === 'resume' || operation.action === 'save') {
+      if (
+        operation.action === ACTIVITY_ACTIONS.resume
+        || operation.action === ACTIVITY_ACTIONS.save
+      ) {
         const values = await browser.storage.local.get([
           'player.enabled',
           'player.resume',
@@ -301,7 +304,7 @@ export async function handleHistory(
         if (
           values['player.enabled'] !== true
           || !['auto', 'ask'].includes(String(values['player.resume']))
-          || (operation.action === 'save'
+          || (operation.action === ACTIVITY_ACTIONS.save
             && Math.abs(Date.now() - operation.at) > 30000)
         ) {
           return false
@@ -315,7 +318,10 @@ export async function handleHistory(
         (await browser.storage.local.get('reading'))['reading'] ?? {},
       )
 
-      if (operation.action === 'position' || operation.action === 'bookmark') {
+      if (
+        operation.action === ACTIVITY_ACTIONS.position
+        || operation.action === ACTIVITY_ACTIONS.bookmark
+      ) {
         if (!prefs.reader || !prefs.layout.remember || sender.tab?.incognito) {
           return false
         }
@@ -329,12 +335,12 @@ export async function handleHistory(
         !prefs.enabled
         || !surface
         || !prefs[surface]
-        || (!sender.tab?.active && operation.action !== 'lookup')
+        || (!sender.tab?.active && operation.action !== ACTIVITY_ACTIONS.lookup)
       ) {
         return false
       }
 
-      if (operation.action === 'clearRead') {
+      if (operation.action === ACTIVITY_ACTIONS.clearRead) {
         await clearReadRecords(viewerId)
 
         return true
@@ -405,12 +411,12 @@ export async function handleHistory(
           : await recordVisit(request.event)
 
       if (ok) {
-        notify(tab.viewerId, 'visit')
+        notify(tab.viewerId, HISTORY_CHANGES.visit)
       }
 
       return ok
     } catch (error) {
-      notify(tab.viewerId, 'error')
+      notify(tab.viewerId, HISTORY_CHANGES.error)
 
       throw error
     }

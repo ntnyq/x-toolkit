@@ -1,8 +1,13 @@
 <script lang="ts" setup>
 import { Play, X } from '@lucide/vue'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from '#imports'
 import { Button } from '../../../components/ui/button'
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '../../../components/ui/toggle-group'
 import { resolveSiteLocale } from '../../../constants/languages'
 import { GALLERY_SCREENSHOTS } from '../previews'
 import type { GalleryScreenshot } from '../previews'
@@ -11,6 +16,11 @@ import type { GalleryScreenshot } from '../previews'
  * Use the current website language for both labels and images.
  */
 const { locale, t } = useI18n()
+
+/**
+ * Match the site's md breakpoint when choosing the arrow key axis.
+ */
+const isVertical = useMediaQuery('(min-width: 47.5625rem)')
 
 /**
  * Retain the selected feature across language changes.
@@ -38,9 +48,15 @@ const screenshotUrl = computed(
 
 /**
  * Stop playback even when returning to the previously selected screenshot.
- * @param screenshot - Feature image and its translation key.
+ * @param name - Screenshot basename selected in the gallery.
  */
-function selectScreenshot(screenshot: GalleryScreenshot) {
+function selectScreenshot(name: string) {
+  const screenshot = GALLERY_SCREENSHOTS.find(item => item[0] === name)
+
+  if (!screenshot) {
+    return
+  }
+
   activeScreenshot.value = screenshot
   isVideoVisible.value = false
 }
@@ -72,16 +88,23 @@ watch(locale, () => {
           />
           {{ t(isVideoVisible ? 'gallery.close' : 'gallery.play') }}
         </Button>
-        <Button
-          @click="selectScreenshot(screenshot)"
-          v-for="screenshot in GALLERY_SCREENSHOTS"
-          :key="screenshot[0]"
-          :aria-pressed="!isVideoVisible && activeScreenshot === screenshot"
-          variant="ghost"
-          class="h-auto max-w-full justify-start whitespace-normal rounded-xl dark:hover:bg-hover px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-hover aria-pressed:bg-tint aria-pressed:text-accent md:px-5 md:py-3 md:text-base"
+        <ToggleGroup
+          @update:model-value="selectScreenshot"
+          :aria-label="t('gallery.title')"
+          :orientation="isVertical ? 'vertical' : 'horizontal'"
+          :model-value="isVideoVisible ? '' : activeScreenshot[0]"
+          class="justify-center gap-2 bg-transparent p-0 md:items-stretch"
+          wrap
         >
-          {{ t(screenshot[1]) }}
-        </Button>
+          <ToggleGroupItem
+            v-for="screenshot in GALLERY_SCREENSHOTS"
+            :key="screenshot[0]"
+            :value="screenshot[0]"
+            class="h-auto max-w-full justify-start whitespace-normal rounded-xl dark:hover:bg-hover px-3 py-2 text-left text-sm font-semibold text-muted hover:bg-hover aria-pressed:shadow-none aria-pressed:bg-tint aria-pressed:text-accent md:px-5 md:py-3 md:text-base"
+          >
+            {{ t(screenshot[1]) }}
+          </ToggleGroupItem></ToggleGroup
+        >
       </div>
       <video
         v-if="isVideoVisible"

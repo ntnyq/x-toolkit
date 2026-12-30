@@ -1,6 +1,11 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import {
+  CHECK_REASONS,
+  REPLY_SORT_ORDER,
+  REPLY_SORTS,
+} from '../constants/automatic'
+import {
   AUTO_FRAGMENT,
   DEFAULT_SAMPLE_LIMITS,
   MAX_REPLY_SAMPLES,
@@ -33,7 +38,11 @@ export const SampleLimitsSchema = v.strictObject({
  * Reject malformed observations before adding them to the report.
  */
 const ResponseSchema = v.object({
-  status: v.picklist(['waiting', 'interrupted', 'login']),
+  status: v.picklist([
+    'waiting',
+    CHECK_REASONS.interrupted,
+    CHECK_REASONS.login,
+  ]),
   snapshot: v.nullish(
     v.object({
       ...SnapshotSchema.entries,
@@ -90,14 +99,14 @@ export async function runAutomatic(
       }
 
       if (page.signals.protected) {
-        return 'private'
+        return CHECK_REASONS.private
       }
 
       if (
         page.userId !== snapshot.userId
         || page.author.toLowerCase() !== author
       ) {
-        return 'identity'
+        return CHECK_REASONS.identity
       }
 
       const posts = page.signals.samples
@@ -133,7 +142,7 @@ export async function runAutomatic(
     }
 
     if (check.viewer && viewerId && check.viewer.viewerId !== viewerId) {
-      return 'identity'
+      return CHECK_REASONS.identity
     }
 
     viewerId ??= check.viewer?.viewerId
@@ -176,7 +185,7 @@ export async function runAutomatic(
         ...check,
         viewer: check.viewer ?? previous.viewer,
         relevance:
-          action === 'recency'
+          action === REPLY_SORTS.recency
             ? (previous.relevance ?? check.relevance)
             : (check.relevance ?? previous.relevance),
         recency: check.recency ?? previous.recency,
@@ -201,7 +210,11 @@ export async function runAutomatic(
   }
 
   // A single tab per route keeps the user's tabs and their scroll positions untouched.
-  async function visit(path: string, actions: Action[], parent?: string) {
+  async function visit(
+    path: string,
+    actions: readonly Action[],
+    parent?: string,
+  ) {
     if (isStopped || signal.aborted) {
       return
     }
@@ -223,7 +236,7 @@ export async function runAutomatic(
       if (tabId === id) {
         tabId = undefined
         isStopped = true
-        issue('interrupted')
+        issue(CHECK_REASONS.interrupted)
       }
     }
 
@@ -237,7 +250,7 @@ export async function runAutomatic(
 
       if (tab.id === undefined || tab.active) {
         isStopped = true
-        issue('interrupted')
+        issue(CHECK_REASONS.interrupted)
 
         return
       }
@@ -281,7 +294,7 @@ export async function runAutomatic(
           if (current.active || current.windowId !== tab.windowId) {
             tabId = undefined
             isStopped = true
-            issue('interrupted')
+            issue(CHECK_REASONS.interrupted)
 
             return
           }
@@ -320,7 +333,7 @@ export async function runAutomatic(
 
             // Give the menu five seconds before requesting X's chronological view directly.
             if (
-              action === 'recency'
+              action === REPLY_SORTS.recency
               && parent
               && !hasRetriedSort
               && size < 0
@@ -336,7 +349,7 @@ export async function runAutomatic(
             hasReceivedResponse = true
 
             if (size >= MAX_RESULTS) {
-              issue('limited')
+              issue(CHECK_REASONS.limited)
               break
             }
 
@@ -352,7 +365,7 @@ export async function runAutomatic(
                 // The combined profile and replies sample may still reach both limits.
                 stalled.add(action)
               } else {
-                issue('stalled')
+                issue(CHECK_REASONS.stalled)
               }
 
               break
@@ -362,12 +375,13 @@ export async function runAutomatic(
           if (Date.now() >= deadline) {
             issue(
               hasReceivedResponse && action === 'suggest'
-                ? 'noSuggestion'
+                ? CHECK_REASONS.noSuggestion
                 : hasReceivedResponse
-                    && (action === 'relevance' || action === 'recency')
+                    && (action === REPLY_SORTS.relevance
+                      || action === REPLY_SORTS.recency)
                     && lastSize < 0
-                  ? 'noSort'
-                  : 'timeout',
+                  ? CHECK_REASONS.noSort
+                  : CHECK_REASONS.timeout,
             )
             break
           }
@@ -375,7 +389,7 @@ export async function runAutomatic(
       }
     } catch {
       if (!signal.aborted) {
-        issue('interrupted')
+        issue(CHECK_REASONS.interrupted)
       }
     } finally {
       browser.tabs.onActivated.removeListener(onActivated)
@@ -423,7 +437,7 @@ export async function runAutomatic(
     && report.samples.length < report.limits.posts
     && stalled.has('profile')
   ) {
-    report.issues.push({ action: 'profile', reason: 'stalled' })
+    report.issues.push({ action: 'profile', reason: CHECK_REASONS.stalled })
   }
 
   if (
@@ -431,21 +445,21 @@ export async function runAutomatic(
     && parents.size < report.limits.replies
     && stalled.has('replies')
   ) {
-    report.issues.push({ action: 'replies', reason: 'stalled' })
+    report.issues.push({ action: 'replies', reason: CHECK_REASONS.stalled })
   }
 
   if (!report.samples.length) {
-    report.issues.push({ action: 'profile', reason: 'noPosts' })
+    report.issues.push({ action: 'profile', reason: CHECK_REASONS.noPosts })
   }
 
   if (!parents.size) {
-    report.issues.push({ action: 'replies', reason: 'noReplies' })
+    report.issues.push({ action: 'replies', reason: CHECK_REASONS.noReplies })
   }
 
   await visit(`search?q=from%3A${author}&f=live`, ['search', 'suggest'])
 
   for (const parent of parents) {
-    await visit(`i/status/${parent}`, ['relevance', 'recency'], parent)
+    await visit(`i/status/${parent}`, REPLY_SORT_ORDER, parent)
   }
 
   return report

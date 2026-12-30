@@ -31,8 +31,10 @@ import {
   requestHistory,
   useHistoryAccounts,
 } from '~/features/browsing-history'
+import { HISTORY_FIELDS } from '~/schemas/browsing-history/changes'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import HistoryFields from './HistoryFields.vue'
+import type { HistoryField } from '~/schemas/browsing-history/changes'
 import type {
   BrowsingHistoryPreferences,
   VisitRange,
@@ -91,7 +93,7 @@ const to = shallowRef(formatDay())
 /**
  * The entries option clears whole visits. Other choices remove only the selected field.
  */
-const field = shallowRef<'entries' | 'excerpt' | 'played'>('entries')
+const field = shallowRef<'entries' | HistoryField>('entries')
 
 /**
  * Optional removal of this account's read marks during full cleanup.
@@ -532,10 +534,10 @@ watch(
               <SelectItem value="entries">{{
                 t('browsingHistory.cleanup')
               }}</SelectItem>
-              <SelectItem value="excerpt">
+              <SelectItem :value="HISTORY_FIELDS.excerpt">
                 {{ t('browsingHistory.clearExcerpts') }}
               </SelectItem>
-              <SelectItem value="played">
+              <SelectItem :value="HISTORY_FIELDS.played">
                 {{ t('browsingHistory.clearPlays') }}
               </SelectItem>
             </SelectContent></Select

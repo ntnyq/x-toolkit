@@ -30,7 +30,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
-import { DOWNLOAD_STATE_LABELS } from '~/features/downloads/constants'
+import { MEDIA_KINDS } from '~/constants/media'
+import {
+  DOWNLOAD_STATE_LABELS,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import { buildShareLinks, ShareDialog } from '~/features/sharing'
 import { summarizeDownloads } from '../utils/downloadLinks'
 import type { ShareLinks } from '~/features/sharing'
@@ -103,7 +107,9 @@ const summary = computed(() => summarizeDownloads(props.visit, props.tasks))
  */
 const status = computed(() =>
   summary.value.related.find(
-    item => item.kind !== 'poster' && item.state !== 'complete',
+    item =>
+      item.kind !== MEDIA_KINDS.poster
+      && item.state !== DOWNLOAD_STATES.complete,
   ),
 )
 /**
@@ -115,7 +121,9 @@ const actionLabel = computed(() => {
   }
 
   return i18n.t(
-    status.value?.state === 'interrupted' ? 'common.retry' : 'selection.videos',
+    status.value?.state === DOWNLOAD_STATES.interrupted
+      ? 'common.retry'
+      : 'selection.videos',
   )
 })
 
@@ -290,7 +298,7 @@ const { t } = i18n
                 <Badge
                   v-if="status && !summary.finished"
                   :class="
-                    status.state === 'interrupted'
+                    status.state === DOWNLOAD_STATES.interrupted
                       ? 'text-destructive'
                       : 'text-sky-600'
                   "
@@ -298,7 +306,7 @@ const { t } = i18n
                   >{{ t(DOWNLOAD_STATE_LABELS[status.state]) }}
                   {{
                     status.percent !== undefined
-                    && status.state === 'in_progress'
+                    && status.state === DOWNLOAD_STATES.inProgress
                       ? `${status.percent}%`
                       : ''
                   }}</Badge
@@ -331,7 +339,11 @@ const { t } = i18n
           >
             <ListChecks v-if="summary.finished" /><UiIcon
               v-else
-              :name="status?.state === 'interrupted' ? 'refresh' : 'download'"
+              :name="
+                status?.state === DOWNLOAD_STATES.interrupted
+                  ? 'refresh'
+                  : 'download'
+              "
             />{{ actionLabel }}
           </Button>
           <DropdownMenu
@@ -400,7 +412,9 @@ const { t } = i18n
           <span>{{ t(`archive.${task.kind}`) }} {{ task.index }}</span
           ><span class="mr-auto text-muted-foreground">{{ task.format }}</span>
           <Badge
-            :class="task.state === 'complete' && 'text-emerald-600'"
+            :class="
+              task.state === DOWNLOAD_STATES.complete && 'text-emerald-600'
+            "
             variant="secondary"
             >{{ t(DOWNLOAD_STATE_LABELS[task.state]) }}</Badge
           ><time class="text-muted-foreground"

@@ -6,7 +6,12 @@ import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/label'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
-import { KEYWORD_MATCH_MODES, KEYWORD_TARGETS } from '../constants'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
+import {
+  KEYWORD_MATCH_MODES,
+  KEYWORD_MODES,
+  KEYWORD_TARGETS,
+} from '../constants'
 import { KeywordFilterSchema } from '../utils/keywords'
 import type { ReadingPreferences } from '~/features/preferences'
 import type { KeywordRule } from '../utils/keywords'
@@ -39,7 +44,7 @@ const draft = ref(props.initial ?? '')
 /**
  * Comparison selected for this batch.
  */
-const mode = ref<KeywordRule['mode']>('contains')
+const mode = ref<KeywordRule['mode']>(KEYWORD_MODES.contains)
 /**
  * Field selected for this batch.
  */
@@ -109,28 +114,32 @@ function handleEnter(event: KeyboardEvent) {
       :aria-label="i18n.t('keywords.input')"
       maxlength="65000"
     />
-    <div class="flex flex-wrap gap-1">
-      <Button
-        @click="mode = item"
+    <ToggleGroup
+      v-model="mode"
+      :aria-label="i18n.t('keywords.matchMode')"
+      variant="outline"
+      wrap
+    >
+      <ToggleGroupItem
         v-for="item in KEYWORD_MATCH_MODES"
         :key="item"
-        :aria-pressed="mode === item"
-        :variant="mode === item ? 'default' : 'outline'"
-        size="sm"
-        >{{ i18n.t(`keywords.${item}`) }}</Button
+        :value="item"
+        >{{ i18n.t(`keywords.${item}`) }}</ToggleGroupItem
       >
-    </div>
-    <div class="flex flex-wrap gap-1">
-      <Button
-        @click="target = item"
+    </ToggleGroup>
+    <ToggleGroup
+      v-model="target"
+      :aria-label="i18n.t('keywords.matchTarget')"
+      variant="outline"
+      wrap
+    >
+      <ToggleGroupItem
         v-for="item in KEYWORD_TARGETS"
         :key="item"
-        :aria-pressed="target === item"
-        :variant="target === item ? 'default' : 'outline'"
-        size="sm"
-        >{{ i18n.t(`keywords.${item}`) }}</Button
+        :value="item"
+        >{{ i18n.t(`keywords.${item}`) }}</ToggleGroupItem
       >
-    </div>
+    </ToggleGroup>
     <div class="flex flex-wrap items-center gap-2">
       <Label class="me-auto flex items-center gap-2"
         ><Switch v-model="isCaseSensitive" />{{

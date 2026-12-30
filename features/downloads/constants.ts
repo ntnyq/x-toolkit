@@ -1,20 +1,69 @@
-/**
- * Operations accepted by the background download manager.
- */
-export const DOWNLOAD_ACTIONS = ['cancel', 'pause', 'resume', 'retry'] as const
+import type { DownloadState } from './types'
 
 /**
- * Transfer states shared by the persisted queue and the history view.
+ * Commands accepted by the background download manager.
  */
-export const DOWNLOAD_STATES = [
-  'queued',
-  'paused',
-  'in_progress',
-  'complete',
-  'cancelled',
-  'interrupted',
-  'missing',
-] as const
+export const DOWNLOAD_ACTIONS = {
+  /**
+   * Stop a pending or active transfer.
+   */
+  cancel: 'cancel',
+  /**
+   * Suspend a transfer.
+   */
+  pause: 'pause',
+  /**
+   * Continue a paused transfer.
+   */
+  resume: 'resume',
+  /**
+   * Queue another attempt.
+   */
+  retry: 'retry',
+} as const
+
+/**
+ * States shared by the download queue and its history.
+ */
+export const DOWNLOAD_STATES = {
+  /**
+   * Cancelled by the user.
+   */
+  cancelled: 'cancelled',
+  /**
+   * Transfer finished successfully.
+   */
+  complete: 'complete',
+  /**
+   * Transfer in progress.
+   */
+  inProgress: 'in_progress',
+  /**
+   * Stopped before completion.
+   */
+  interrupted: 'interrupted',
+  /**
+   * The saved file or browser record is unavailable.
+   */
+  missing: 'missing',
+  /**
+   * Suspended by the user.
+   */
+  paused: 'paused',
+  /**
+   * Waiting for a transfer slot.
+   */
+  queued: 'queued',
+} as const
+
+/**
+ * Transfers that still occupy a queue or history slot.
+ */
+export const ACTIVE_DOWNLOAD_STATES: readonly DownloadState[] = [
+  DOWNLOAD_STATES.queued,
+  DOWNLOAD_STATES.inProgress,
+  DOWNLOAD_STATES.paused,
+]
 
 /**
  * Maximum number of distinct media items accepted in one download request.
@@ -40,7 +89,7 @@ export const DOWNLOAD_REFRESH_INTERVAL_MS = 1000
  * Translation keys for every browser or extension download state.
  */
 export const DOWNLOAD_STATE_LABELS: Record<
-  (typeof DOWNLOAD_STATES)[number],
+  DownloadState,
   | 'download.state.queued'
   | 'download.state.downloading'
   | 'download.state.paused'
@@ -49,16 +98,73 @@ export const DOWNLOAD_STATE_LABELS: Record<
   | 'download.state.cancelled'
   | 'download.state.missing'
 > = {
-  cancelled: 'download.state.cancelled',
-  complete: 'download.state.complete',
-  in_progress: 'download.state.downloading',
-  interrupted: 'download.state.interrupted',
-  missing: 'download.state.missing',
-  paused: 'download.state.paused',
-  queued: 'download.state.queued',
+  [DOWNLOAD_STATES.cancelled]: 'download.state.cancelled',
+  [DOWNLOAD_STATES.complete]: 'download.state.complete',
+  [DOWNLOAD_STATES.inProgress]: 'download.state.downloading',
+  [DOWNLOAD_STATES.interrupted]: 'download.state.interrupted',
+  [DOWNLOAD_STATES.missing]: 'download.state.missing',
+  [DOWNLOAD_STATES.paused]: 'download.state.paused',
+  [DOWNLOAD_STATES.queued]: 'download.state.queued',
 }
 
 /**
  * History filter choices in display order, including the unfiltered view.
  */
 export const HISTORY_TYPES = ['all', 'video', 'image', 'gif'] as const
+
+/**
+ * Progress phases accepted from replay and file conversion pages.
+ */
+export const DOWNLOAD_PHASES = {
+  /**
+   * Combining staged tracks.
+   */
+  assembling: 'assembling',
+  /**
+   * Loading segments or frames.
+   */
+  fetching: 'fetching',
+  /**
+   * Waiting for access to the media host.
+   */
+  permission: 'permission',
+  /**
+   * Saving the completed file.
+   */
+  saving: 'saving',
+  /**
+   * Checking source media.
+   */
+  validating: 'validating',
+  /**
+   * Waiting for a workspace.
+   */
+  waiting: 'waiting',
+} as const
+
+/**
+ * Outcome of submitting a download request.
+ */
+export const SUBMISSION_RESULTS = {
+  /**
+   * Another matching request needs confirmation.
+   */
+  duplicate: 'duplicate',
+  /**
+   * The submission failed.
+   */
+  failed: 'failed',
+  /**
+   * The queue accepted the request.
+   */
+  queued: 'queued',
+} as const
+
+/**
+ * Previous attempts eligible for another download without explicit overwrite.
+ */
+export const RETRYABLE_DOWNLOAD_STATES: ReadonlySet<DownloadState> = new Set([
+  DOWNLOAD_STATES.cancelled,
+  DOWNLOAD_STATES.interrupted,
+  DOWNLOAD_STATES.missing,
+])

@@ -1,5 +1,11 @@
 import { formatCsvRow } from '~/utils/download/csv'
+import {
+  DIRECTORY_FORMATS,
+  RELATIONSHIP_DIRECTIONS,
+} from '../constants/directory'
+import { FOLLOW_BACK_HISTORY } from '../constants/following'
 import { getFollowBackHistory } from './followingStore'
+import type { DirectoryFormat } from '../constants/directory'
 import type {
   DirectoryRow,
   DirectorySort,
@@ -37,7 +43,9 @@ export function getDirectoryRows(
   const date = new Date(snapshot.at).toISOString()
   const rows: DirectoryRow[] = []
   const history =
-    view === 'outgoing' ? getFollowBackHistory(snapshot) : undefined
+    view === RELATIONSHIP_DIRECTIONS.outgoing
+      ? getFollowBackHistory(snapshot)
+      : undefined
 
   for (const member of snapshot.members) {
     const included = allowed.delete(member.id)
@@ -45,14 +53,18 @@ export function getDirectoryRows(
     if (
       view === 'following'
       || (view === 'allowed' && included)
-      || (view === member.status && (view !== 'outgoing' || !included))
+      || (view === member.status
+        && (view !== RELATIONSHIP_DIRECTIONS.outgoing || !included))
     ) {
       rows.push({
         ...member,
         date,
         allowed: included,
         ...(history
-          ? { followBackHistory: history[member.id] ?? 'unknown' }
+          ? {
+              followBackHistory:
+                history[member.id] ?? FOLLOW_BACK_HISTORY.unknown,
+            }
           : {}),
       })
     }
@@ -117,9 +129,9 @@ export function filterDirectory(
  */
 export function buildDirectoryExport(
   rows: DirectoryRow[],
-  format: 'csv' | 'json',
+  format: DirectoryFormat,
 ) {
-  if (format === 'json') {
+  if (format === DIRECTORY_FORMATS.json) {
     return new Blob([JSON.stringify(rows, null, 2)], {
       type: 'application/json;charset=utf-8',
     })

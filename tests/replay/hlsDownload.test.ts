@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { downloadReplay } from '~/entrypoints/replay/downloadReplay'
+import { DOWNLOAD_PHASES } from '~/features/downloads/constants'
 import { normalizePreferences } from '~/features/preferences/utils/preferences'
 import type { HlsSource } from '~/schemas/replay/video'
 
@@ -109,7 +110,12 @@ test('videos and broadcasts use one workspace and retain distinct filename ident
       signal,
     })
     expect(result.filename).toBe(filename)
-    expect(phases).toEqual(['waiting', 'validating', 'assembling', 'saving'])
+    expect(phases).toEqual([
+      DOWNLOAD_PHASES.waiting,
+      DOWNLOAD_PHASES.validating,
+      DOWNLOAD_PHASES.assembling,
+      DOWNLOAD_PHASES.saving,
+    ])
   }
 
   await run(video, 'author_123_3_creator_987_720x1280.mp4', 'archive/')
@@ -143,7 +149,7 @@ test('cancelling while waiting for the HLS lock leaves the active workspace unto
     onProgress: progress,
   })
 
-  expect(progress).toHaveBeenCalledWith({ phase: 'waiting' })
+  expect(progress).toHaveBeenCalledWith({ phase: DOWNLOAD_PHASES.waiting })
   controller.abort()
   await expect(pending).rejects.toBe(controller.signal.reason)
   expect(getDirectory).not.toHaveBeenCalled()

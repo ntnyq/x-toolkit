@@ -1,5 +1,9 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import {
+  ACTIVITY_ACTIONS,
+  MAINTENANCE_ACTIONS,
+} from '~/schemas/browsing-history/activity'
 import { ReadingSchema } from './model'
 import { readActivityAccounts, updateActivity } from './repository'
 
@@ -8,7 +12,7 @@ import { readActivityAccounts, updateActivity } from './repository'
  * @param viewerId - Account selected in settings or the floating panel.
  */
 export async function clearReadRecords(viewerId: string) {
-  await updateActivity(viewerId, { action: 'clearRead' })
+  await updateActivity(viewerId, { action: ACTIVITY_ACTIONS.clearRead })
   await browser.storage.local.set({
     readingCleared: { viewerId, at: Date.now() },
   })
@@ -28,10 +32,10 @@ export async function expireActivity() {
         {
           action:
             name === 'positions'
-              ? 'countPositions'
+              ? MAINTENANCE_ACTIONS.countPositions
               : name === 'read'
-                ? 'countRead'
-                : 'countProgress',
+                ? MAINTENANCE_ACTIONS.countRead
+                : MAINTENANCE_ACTIONS.countProgress,
         },
         settings.success ? settings.output.days : 30,
       )

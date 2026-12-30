@@ -1,4 +1,6 @@
 import { openDB } from 'idb'
+import { RELATIONSHIP_DIRECTIONS } from '../constants/directory'
+import { FOLLOW_BACK_HISTORY, FOLLOWING_CHANGES } from '../constants/following'
 import type { DBSchema } from 'idb'
 import type {
   FollowBackHistory,
@@ -28,9 +30,10 @@ export function getFollowBackHistory(snapshot: FollowingSnapshot) {
   // Events are newest first. A removal or addition starts a separate observation period.
   for (const { id, kind } of snapshot.changes ?? []) {
     history[id] ??=
-      kind === 'stoppedFollowing' || kind === 'followedBack'
-        ? 'formerlyMutual'
-        : 'unknown'
+      kind === FOLLOWING_CHANGES.stoppedFollowing
+      || kind === FOLLOWING_CHANGES.followedBack
+        ? FOLLOW_BACK_HISTORY.formerlyMutual
+        : FOLLOW_BACK_HISTORY.unknown
   }
 
   return history
@@ -59,18 +62,22 @@ function buildFollowBackHistory(
   for (const { id, status } of current.members) {
     const old = members.get(id)
 
-    if (!old || status === 'mutual') {
+    if (!old || status === RELATIONSHIP_DIRECTIONS.mutual) {
       continue
     }
 
-    if (old === 'mutual' || prior[id] === 'formerlyMutual') {
-      history[id] = 'formerlyMutual'
-    } else if (
-      old === 'outgoing'
-      && status === 'outgoing'
-      && (previous.at < current.at || prior[id] === 'neverObserved')
+    if (
+      old === RELATIONSHIP_DIRECTIONS.mutual
+      || prior[id] === FOLLOW_BACK_HISTORY.formerlyMutual
     ) {
-      history[id] = 'neverObserved'
+      history[id] = FOLLOW_BACK_HISTORY.formerlyMutual
+    } else if (
+      old === RELATIONSHIP_DIRECTIONS.outgoing
+      && status === RELATIONSHIP_DIRECTIONS.outgoing
+      && (previous.at < current.at
+        || prior[id] === FOLLOW_BACK_HISTORY.neverObserved)
+    ) {
+      history[id] = FOLLOW_BACK_HISTORY.neverObserved
     }
   }
 
@@ -100,23 +107,36 @@ function getFollowingChanges(
     remaining.delete(id)
 
     if (!old) {
-      changes.push({ id, handle, at: current.at, kind: 'added' })
+      changes.push({
+        id,
+        handle,
+        at: current.at,
+        kind: FOLLOWING_CHANGES.added,
+      })
     } else if (
       old.status !== status
-      && old.status !== 'unknown'
-      && status !== 'unknown'
+      && old.status !== RELATIONSHIP_DIRECTIONS.unknown
+      && status !== RELATIONSHIP_DIRECTIONS.unknown
     ) {
       changes.push({
         id,
         handle,
         at: current.at,
-        kind: status === 'mutual' ? 'followedBack' : 'stoppedFollowing',
+        kind:
+          status === RELATIONSHIP_DIRECTIONS.mutual
+            ? FOLLOWING_CHANGES.followedBack
+            : FOLLOWING_CHANGES.stoppedFollowing,
       })
     }
   }
 
   for (const { id, handle } of remaining.values()) {
-    changes.push({ id, handle, at: current.at, kind: 'removed' })
+    changes.push({
+      id,
+      handle,
+      at: current.at,
+      kind: FOLLOWING_CHANGES.removed,
+    })
   }
 
   return changes.concat(previous.changes ?? []).slice(0, HISTORY_LIMIT)
@@ -135,7 +155,10 @@ export function getFollowingSummary(snapshot?: FollowingSnapshot) {
   for (const member of snapshot?.members ?? []) {
     counts[member.status]++
 
-    if (member.status === 'outgoing' && !allowed.has(member.id)) {
+    if (
+      member.status === RELATIONSHIP_DIRECTIONS.outgoing
+      && !allowed.has(member.id)
+    ) {
       visible.push(member)
     }
   }

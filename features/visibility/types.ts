@@ -1,4 +1,5 @@
 import type * as v from 'valibot'
+import type { CHECK_REASONS } from './constants/automatic'
 import type { SampleLimitsSchema } from './utils/automatic'
 import type { Check, getViewerComparison } from './utils/checks'
 import type { AdvanceSchema } from './utils/controls'
@@ -18,18 +19,7 @@ export type Snapshot = v.InferOutput<typeof SnapshotSchema>
 /**
  * Distinguish missing evidence from partial pagination and browser interruptions.
  */
-export type Reason =
-  | 'identity'
-  | 'interrupted'
-  | 'limited'
-  | 'login'
-  | 'noPosts'
-  | 'noReplies'
-  | 'noSort'
-  | 'noSuggestion'
-  | 'private'
-  | 'stalled'
-  | 'timeout'
+export type Reason = (typeof CHECK_REASONS)[keyof typeof CHECK_REASONS]
 
 /**
  * Keep partial observations even if a subsequent page fails.

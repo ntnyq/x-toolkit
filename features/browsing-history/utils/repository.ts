@@ -3,6 +3,7 @@ import { createDownloadLink, resolveLinkedTask } from './downloadLinks'
 import { formatDay } from './filters'
 import type { IDBPDatabase, IDBPTransaction } from 'idb'
 import type { DownloadRecord } from '~/features/downloads'
+import type { HistoryField } from '~/schemas/browsing-history/changes'
 import type { VisitMedia } from '~/schemas/browsing-history/messages'
 import type {
   BrowsingHistoryPreferences,
@@ -264,7 +265,7 @@ export async function updateHistory(
   prefs: BrowsingHistoryPreferences,
   range?: VisitRange,
   expected?: number,
-  field?: 'excerpt' | 'played',
+  field?: HistoryField,
 ) {
   const tx = beginWrite(await openHistory())
   const { viewerId } = prefs

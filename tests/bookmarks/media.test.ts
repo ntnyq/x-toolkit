@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import { refreshSources } from '~/features/bookmarks/utils/collect'
 import {
   planMedia,
@@ -45,7 +46,7 @@ const video: Observation = {
   completeness: 'full',
   media: [
     {
-      kind: 'video',
+      kind: MEDIA_KINDS.video,
       id: '88',
       hasHls: false,
       variants: [
@@ -174,11 +175,11 @@ test('distinguishes GIF output choices and leaves HLS for the original post', ()
     media: [
       {
         id: '55',
-        kind: 'animated_gif',
+        kind: MEDIA_KINDS.animatedGif,
         hasHls: false,
         variants: video.media[0]?.variants ?? [],
       },
-      { id: '56', kind: 'video', hasHls: true, variants: [] },
+      { id: '56', kind: MEDIA_KINDS.video, hasHls: true, variants: [] },
     ],
   }
   const plan = planMedia(
@@ -249,7 +250,7 @@ test('caps each confirmed batch at 100 unique outputs and tracks shared posts af
   mock.getValue.mockResolvedValue(
     records.map(r => ({
       ...r,
-      request: { type: 'file-task', kind: 'photo' },
+      request: { type: 'file-task', kind: MEDIA_KINDS.photo },
       progress: { phase: 'permission' },
     })),
   )

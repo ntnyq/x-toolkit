@@ -1,4 +1,5 @@
 import { extractPostIdFromUrl } from '~/utils/video/identity'
+import { REPLY_SORT_ORDER } from '../constants/automatic'
 import type { Check } from './checks'
 
 /**
@@ -85,7 +86,7 @@ export function createReplyScrollTracker(onBottom?: (check: Check) => void) {
         && previous.viewer?.viewerId === active.viewer?.viewerId
       let shouldRecheck = false
 
-      for (const mode of ['relevance', 'recency'] as const) {
+      for (const mode of REPLY_SORT_ORDER) {
         const info = active[mode]?.diagnostics
 
         if (!info) {

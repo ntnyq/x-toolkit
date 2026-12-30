@@ -10,6 +10,7 @@ import HintTooltip from '~/components/shared/HintTooltip.vue'
 import IconButton from '~/components/shared/IconButton.vue'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Spinner } from '~/components/ui/spinner'
+import { MEDIA_KINDS } from '~/constants/media'
 import MediaActions from './MediaActions.vue'
 import QualityOptions from './QualityOptions.vue'
 import type { VNode } from 'vue'
@@ -64,7 +65,7 @@ defineSlots<{
 /**
  * Distinguishes original photos from playable media and their posters.
  */
-const isPhoto = computed(() => props.row.media.kind === 'photo')
+const isPhoto = computed(() => props.row.media.kind === MEDIA_KINDS.photo)
 /**
  * Suppresses the preview when capture reported an availability issue.
  */
@@ -94,7 +95,7 @@ const durationLabel = computed(() => {
 /**
  * Identifies X animations even when saved as MP4.
  */
-const isGif = computed(() => props.row.media.kind === 'animated_gif')
+const isGif = computed(() => props.row.media.kind === MEDIA_KINDS.animatedGif)
 /**
  * Localized media kind and one-based position within the post.
  */

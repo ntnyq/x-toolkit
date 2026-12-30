@@ -6,6 +6,7 @@ import {
   GroupSchema,
   TimeSchema,
 } from '~/schemas/bookmarks/model'
+import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { normalize } from './query'
 import { hasBetterText } from './repository'
@@ -43,7 +44,7 @@ const VolumeSchema = v.strictObject({
   backupId: UuidSchema,
   viewer: ViewerSchema,
   at: TimeSchema,
-  scope: v.picklist(['all', 'filtered', 'selected']),
+  scope: v.picklist(Object.values(BOOKMARK_SCOPES)),
   count: NonNegativeIntegerSchema,
   groupCount: NonNegativeIntegerSchema,
   volume: NonNegativeIntegerSchema,
@@ -70,7 +71,7 @@ export function buildBackup(
 ) {
   const used = new Set(rows.flatMap(row => row.groups))
   const groups = account.groups.filter(
-    group => scope === 'all' || used.has(group.id),
+    group => scope === BOOKMARK_SCOPES.all || used.has(group.id),
   )
   const header = {
     format: 'x-toolkit-bookmarks',

@@ -3,8 +3,12 @@ import { useId, useTemplateRef } from 'vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
+import type { VNode } from 'vue'
 
-defineProps<{
+/**
+ * Selection constraints and labels for a JSON import.
+ */
+interface Props {
   /**
    * Report or restore action described by the file picker.
    */
@@ -22,7 +26,9 @@ defineProps<{
    * @default false
    */
   multiple?: boolean
-}>()
+}
+
+defineProps<Props>()
 
 /**
  * Notify the parent only after copying the native file list.
@@ -32,6 +38,13 @@ const emit = defineEmits<{
    * Selected files in browser order, excluding cancelled selections.
    */
   select: [files: File[]]
+}>()
+
+/**
+ * A custom import action can display file details in its own preview.
+ */
+const slots = defineSlots<{
+  default?: () => VNode[]
 }>()
 
 /**
@@ -75,17 +88,20 @@ function handleChange(event: Event) {
     <Button
       @click="inputRef?.inputElement?.click()"
       :disabled
-      :aria-describedby="descriptionId"
+      :aria-describedby="slots.default ? undefined : descriptionId"
       type="button"
       variant="outline"
       size="sm"
     >
-      {{
-        multiple ? i18n.t('common.chooseFiles') : i18n.t('common.chooseFile')
-      }}
-      <span class="sr-only">{{ label }}</span>
+      <slot
+        >{{
+          multiple ? i18n.t('common.chooseFiles') : i18n.t('common.chooseFile')
+        }}
+        <span class="sr-only">{{ label }}</span></slot
+      >
     </Button>
     <span
+      v-if="!slots.default"
       :title="fileName"
       :id="descriptionId"
       class="min-w-0 flex-1 basis-32 truncate text-sm text-muted-foreground"

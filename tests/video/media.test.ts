@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   normalizeDownloadBatch,
   normalizeDownloadRequest,
@@ -31,7 +32,7 @@ const video = {
 }
 const imageRequest = {
   type: 'download-image',
-  kind: 'photo',
+  kind: MEDIA_KINDS.photo,
   postId: '77',
   mediaIndex: 1,
   url: imageUrl,
@@ -81,7 +82,7 @@ test('rebuilds original image URLs from thumbnail, legacy and article forms', ()
       type: 'download-videos',
       requests: [
         imageRequest,
-        { ...imageRequest, mediaIndex: 2, kind: 'video' },
+        { ...imageRequest, mediaIndex: 2, kind: MEDIA_KINDS.video },
       ],
     }),
   ).toBeUndefined()
@@ -187,7 +188,7 @@ test('combines public, legacy, card and repeated captures without losing qualiti
         hlsUrl: hls,
         variants: [{ url: hd }, { url: sd }],
       },
-      { imageUrl, kind: 'photo' },
+      { imageUrl, kind: MEDIA_KINDS.photo },
     ])
     const requests = createQuickDownloadRequests(merged, 'smallest')
 
@@ -214,14 +215,14 @@ test('combines public, legacy, card and repeated captures without losing qualiti
       }),
     ).toMatchObject([
       {
-        kind: 'poster',
+        kind: MEDIA_KINDS.poster,
         type: 'download-image',
         url: normalizeImageUrl(poster),
       },
     ])
     expect(
       createSelectedDownloadRequests(rows, { postId: '77', mediaIndex: 2 }),
-    ).toMatchObject([{ kind: 'photo', url: imageUrl }])
+    ).toMatchObject([{ kind: MEDIA_KINDS.photo, url: imageUrl }])
     expect(createSelectedDownloadRequests(rows)).toHaveLength(1)
   }
 })
@@ -323,7 +324,7 @@ test('keeps the player and its cover together when a legacy photo represents the
 
   expect(post?.media).toMatchObject([
     {
-      kind: 'video',
+      kind: MEDIA_KINDS.video,
       imageUrl: normalizeImageUrl(poster),
       variants: [{ url: hd }],
     },
@@ -353,7 +354,7 @@ test('keeps an ordinary HLS playlist separate from MP4 and refreshes its query o
   const post = capture(`${hls}?tag=1#fragment`)
 
   expect(post.media[1]).toMatchObject({
-    kind: 'video',
+    kind: MEDIA_KINDS.video,
     hasHls: true,
     hlsUrl: `${hls}?tag=1`,
     variants: [],
@@ -387,7 +388,7 @@ test('malformed or replay-only playlists cannot suppress a valid MP4 or start an
     hd,
     `${hls}?tag= `,
   ]) {
-    const media = { id: '1', kind: 'video', hlsUrl }
+    const media = { id: '1', kind: MEDIA_KINDS.video, hlsUrl }
 
     expect(normalizePost({ id: '123', media: [media] })).toBeUndefined()
     const post = normalizePost({
@@ -440,9 +441,9 @@ test('streamed article videos keep the outer tweet ID, preview and separate HLS 
 
   expect(post?.id).toBe('77')
   expect(post?.media).toMatchObject([
-    { kind: 'photo', id: '222' },
+    { kind: MEDIA_KINDS.photo, id: '222' },
     {
-      kind: 'video',
+      kind: MEDIA_KINDS.video,
       id: '333',
       hasHls: true,
       hlsUrl: hls,

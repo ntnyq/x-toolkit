@@ -4,18 +4,25 @@ import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Label } from '~/components/ui/label'
+import { POST_MEDIA_KINDS } from '~/constants/media'
 import {
   DOWNLOAD_STATE_LABELS,
   MAX_DOWNLOAD_BATCH_SIZE,
 } from '~/features/downloads'
 import {
+  DOWNLOAD_STATES,
+  RETRYABLE_DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
+import {
   QUALITY_OPTIONS,
   readDownloadPreferences,
 } from '~/features/preferences'
+import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { exportBackup } from '../utils/export'
 import { planMedia, readSources, submitBatch } from '../utils/media'
 import Choice from './Choice.vue'
 import type { Account, StoredBookmark } from '~/schemas/bookmarks/model'
+import type { BookmarkScope } from '~/schemas/bookmarks/scopes'
 import type { MediaLink } from '../types'
 
 /**
@@ -37,7 +44,7 @@ const props = defineProps<{
   /**
    * Group inclusion and backup timestamp policy.
    */
-  scope: 'all' | 'filtered' | 'selected'
+  scope: BookmarkScope
 }>()
 
 /**
@@ -66,7 +73,7 @@ const options = reactive({
 /**
  * Initially include all supported media types.
  */
-const kinds = ref<string[]>(['photo', 'video', 'animated_gif'])
+const kinds = ref<string[]>([...POST_MEDIA_KINDS])
 
 /**
  * Defaults apply only to this dialog and never mutate global preferences.
@@ -117,8 +124,8 @@ const available = computed(() =>
     item =>
       item.request
       && (!item.link
-        || ['missing', 'cancelled', 'interrupted'].includes(item.link.state)
-        || (item.link.state === 'complete' && options.again)),
+        || RETRYABLE_DOWNLOAD_STATES.has(item.link.state)
+        || (item.link.state === DOWNLOAD_STATES.complete && options.again)),
   ),
 )
 
@@ -147,8 +154,7 @@ const retries = computed(() => {
     .filter(
       item =>
         rejected.has(item.key)
-        || (item.link
-          && ['cancelled', 'missing', 'interrupted'].includes(item.link.state)),
+        || (item.link && RETRYABLE_DOWNLOAD_STATES.has(item.link.state)),
     )
     .map(item => item.key)
 })
@@ -176,11 +182,6 @@ const saveLabel = computed(() =>
         ])
       : i18n.t('notes.save'),
 )
-
-/**
- * Selectable output formats exclude replays and HLS-only streams.
- */
-const KINDS = ['photo', 'video', 'animated_gif'] as const
 
 /**
  * Planned filenames are portable; local paths and live requests stay in memory.
@@ -323,7 +324,7 @@ onMounted(async () => {
     <p>
       @{{ owner.handle }} ·
       {{
-        scope === 'selected'
+        scope === BOOKMARK_SCOPES.selected
           ? i18n.t('bookmarks.selected', [rows.length])
           : `${i18n.t(`bookmarks.${scope}`)} · ${rows.length}`
       }}
@@ -349,7 +350,7 @@ onMounted(async () => {
         class="flex flex-wrap gap-3"
       >
         <Label
-          v-for="kind in KINDS"
+          v-for="kind in POST_MEDIA_KINDS"
           :key="kind"
           class="flex items-center gap-2"
           ><Checkbox
@@ -386,9 +387,13 @@ onMounted(async () => {
         {{
           i18n.t('bookmarks.plan', [
             available.length,
-            selected.filter(m => m.link?.state === 'complete').length,
+            selected.filter(m => m.link?.state === DOWNLOAD_STATES.complete)
+              .length,
             selected.filter(
-              m => !m.request && !m.manual && m.link?.state !== 'complete',
+              m =>
+                !m.request
+                && !m.manual
+                && m.link?.state !== DOWNLOAD_STATES.complete,
             ).length,
             selected.filter(m => m.manual).length,
           ])

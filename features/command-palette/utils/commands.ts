@@ -17,7 +17,6 @@ import {
   Hash,
   History,
   ImageDown,
-  ImagePlus,
   Keyboard,
   Languages,
   Link,
@@ -47,12 +46,15 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { getSiteUrl } from '~/constants/languages'
 import { REPOSITORY_URL } from '~/constants/project'
+import { SURFACE_MODES } from '~/constants/theme'
 import {
   AD_REVIEW_KEY,
   AD_REVIEW_MS,
 } from '~/features/ad-stats/constants/counters'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { sendArchiveRequest } from '~/features/archive/utils/client'
 import { changeHistory } from '~/features/browsing-history/utils/client'
+import { MEDIA_VIEWS } from '~/features/media-selection/constants'
 import { NOTE_MESSAGES } from '~/features/notes/constants'
 import {
   PREFERENCE_SECTIONS,
@@ -198,18 +200,18 @@ function getPostCommands(context: CommandContext) {
   if (assistant) {
     items.push(
       {
-        id: 'translate',
-        label: i18n.t(COMMAND_LABELS.translate),
-        keywords: ['translate'],
+        id: ASSISTANT_MODES.translate,
+        label: i18n.t(COMMAND_LABELS[ASSISTANT_MODES.translate]),
+        keywords: [ASSISTANT_MODES.translate],
         icon: Languages,
-        run: event => assistant(event, 'translate'),
+        run: event => assistant(event, ASSISTANT_MODES.translate),
       },
       {
-        id: 'summary',
-        label: i18n.t(COMMAND_LABELS.summary),
-        keywords: ['summary'],
+        id: ASSISTANT_MODES.summary,
+        label: i18n.t(COMMAND_LABELS[ASSISTANT_MODES.summary]),
+        keywords: [ASSISTANT_MODES.summary],
         icon: Sparkles,
-        run: event => assistant(event, 'summary'),
+        run: event => assistant(event, ASSISTANT_MODES.summary),
       },
     )
   }
@@ -251,7 +253,7 @@ function getPostCommands(context: CommandContext) {
 function getPageCommands(context: CommandContext) {
   const { profile, count } = context
   const items: Command[] = []
-  const { player, reply, collectPhoto } = context
+  const { player, reply } = context
 
   if (player) {
     const pip = player.floating ? 'exitPip' : 'pip'
@@ -292,16 +294,6 @@ function getPageCommands(context: CommandContext) {
       keywords: ['reply', 'assistant'],
       icon: MessageSquareText,
       run: reply,
-    })
-  }
-
-  if (collectPhoto && !browser.extension?.inIncognitoContext) {
-    items.push({
-      id: 'collectPhoto',
-      label: i18n.t(COMMAND_LABELS.collectPhoto),
-      keywords: ['meme', 'photo'],
-      icon: ImagePlus,
-      run: collectPhoto,
     })
   }
 
@@ -494,7 +486,7 @@ function getAuthorCommands(context: CommandContext, author: string): Command[] {
     label: i18n.t(COMMAND_LABELS.authorDownloads),
     keywords: [...terms, 'downloads'],
     icon: Download,
-    run: () => context.openMedia('history', author),
+    run: () => context.openMedia(MEDIA_VIEWS.history, author),
   })
 
   if (!isPrivate) {
@@ -844,10 +836,10 @@ function getCommandGroups(context: CommandContext, query: string) {
 
   if (appearance) {
     for (const [id, icon] of [
-      ['lightMode', Sun],
-      ['darkMode', Moon],
-      ['systemMode', Monitor],
-      ['pageMode', PanelsTopLeft],
+      [SURFACE_MODES.lightMode, Sun],
+      [SURFACE_MODES.darkMode, Moon],
+      [SURFACE_MODES.systemMode, Monitor],
+      [SURFACE_MODES.pageMode, PanelsTopLeft],
     ] as const) {
       if (id !== appearance.mode) {
         links.push({
@@ -878,7 +870,7 @@ function getCommandGroups(context: CommandContext, query: string) {
     label: i18n.t(COMMAND_LABELS.downloads),
     keywords: ['download history'],
     icon: ListChecks,
-    run: () => context.openMedia('history'),
+    run: () => context.openMedia(MEDIA_VIEWS.history),
   })
 
   const post = getPostCommands(context)
@@ -912,10 +904,7 @@ export function canKeepOpen(id: string) {
     'authorProfile',
     'read',
     'markAll',
-    'lightMode',
-    'darkMode',
-    'systemMode',
-    'pageMode',
+    ...Object.values(SURFACE_MODES),
     'pauseHistory',
     'pauseCleanup',
     'showAds',

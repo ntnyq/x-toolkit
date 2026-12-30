@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
@@ -73,7 +74,8 @@ export async function runLocalArchiveTask(
     const { submission, index, format, postId } = item
     const post = posts.get(postId)
     const media = post?.media[index - 1]
-    const isImage = format === 'photo' || format === 'poster'
+    const isImage =
+      format === MEDIA_KINDS.photo || format === MEDIA_KINDS.poster
     const variant =
       !isImage && media
         ? selectPreferredVariant(media.variants, task.settings.quality)

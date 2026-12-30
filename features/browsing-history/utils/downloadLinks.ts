@@ -1,3 +1,5 @@
+import { MEDIA_KINDS } from '~/constants/media'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import { normalizeMediaId } from '~/utils/video/identity'
 import type { DownloadRecord } from '~/features/downloads'
 import type {
@@ -29,7 +31,7 @@ export function createDownloadLink(
     viewerId,
     postId,
     index: mediaIndex,
-    kind: kind ?? 'video',
+    kind: kind ?? MEDIA_KINDS.video,
     mediaId: normalizeMediaId(mediaId),
     queueId: record.queueId,
     startedAt: record.startedAt,
@@ -74,7 +76,7 @@ export function resolveLinkedTask(
   return {
     ...link,
     id: record.id,
-    state: record.state ?? 'missing',
+    state: record.state ?? DOWNLOAD_STATES.missing,
     format,
     percent,
   }
@@ -89,7 +91,11 @@ export function resolveLinkedTask(
 export function getDownloadedPostIds(tasks: LinkedTask[]) {
   return new Set(
     tasks
-      .filter(task => task.state === 'complete' && task.kind !== 'poster')
+      .filter(
+        task =>
+          task.state === DOWNLOAD_STATES.complete
+          && task.kind !== MEDIA_KINDS.poster,
+      )
       .map(task => task.postId),
   )
 }
@@ -110,7 +116,10 @@ export function summarizeDownloads(
   let isReliable = !!visit.media.length
 
   for (const task of related) {
-    if (task.kind === 'poster' || task.state !== 'complete') {
+    if (
+      task.kind === MEDIA_KINDS.poster
+      || task.state !== DOWNLOAD_STATES.complete
+    ) {
       continue
     }
 

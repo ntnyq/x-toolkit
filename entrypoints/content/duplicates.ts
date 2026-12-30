@@ -1,9 +1,10 @@
 import * as v from 'valibot'
 import { watch } from 'vue'
 import { i18n } from '#i18n'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MAX_CACHED_POSTS, MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { requestHistory } from '~/features/browsing-history/utils/client'
-import { DUPLICATE_RULES } from '~/features/browsing/constants'
+import { DUPLICATE_RULES, TIMELINE_SCOPE } from '~/features/browsing/constants'
 import {
   matchDuplicate,
   TimelineIdentitySchema,
@@ -183,9 +184,13 @@ export function readCandidate(
 
     if (
       media?.length
-      && media.every(m => (m.type === 'photo' ? prefs.photo : prefs.video))
+      && media.every(m =>
+        m.type === MEDIA_KINDS.photo ? prefs.photo : prefs.video,
+      )
     ) {
-      const rule = media.some(m => m.type !== 'photo') ? 'video' : 'photo'
+      const rule = media.some(m => m.type !== MEDIA_KINDS.photo)
+        ? 'video'
+        : 'photo'
 
       keys.push({
         rule,
@@ -431,7 +436,7 @@ export function observeDuplicates(
         }
 
         const reasons =
-          prefs.scope === 'timeline'
+          prefs.scope === TIMELINE_SCOPE
             ? fingerprints.map(fp => matchDuplicate(seen, fp))
             : await requestHistory(
                 {

@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { shallowRef } from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { observeBrowsingHistory } from '~/entrypoints/content/browsingHistory'
 import { extractEmbeddedPosts } from '~/entrypoints/content/embeddedPosts'
@@ -286,7 +287,9 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
   posts.push({
     id: '104',
     text: '',
-    media: [{ id: '3_42', kind: 'photo', hasHls: false, variants: [] }],
+    media: [
+      { id: '3_42', kind: MEDIA_KINDS.photo, hasHls: false, variants: [] },
+    ],
   })
   scan()
   scan()
@@ -302,7 +305,7 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
       revision: 1,
       source: 'detail',
       postId: '104',
-      media: [{ id: '42', kind: 'photo' }],
+      media: [{ id: '42', kind: MEDIA_KINDS.photo }],
     },
   ])
   const focus = mock.addListener.mock.lastCall?.[0]
@@ -312,15 +315,19 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
     postId: '104',
     expires: Date.now() + 5000,
     media: [
-      { kind: 'photo', id: '21' },
-      { kind: 'photo', id: '42' },
+      { kind: MEDIA_KINDS.photo, id: '21' },
+      { kind: MEDIA_KINDS.photo, id: '42' },
     ],
     completed: [1, 2],
   }
 
   focus(command, { id: 'test' }, vi.fn())
   expect(open).toHaveBeenCalledWith('104', [1])
-  focus({ ...command, media: [{ kind: 'photo' }] }, { id: 'test' }, vi.fn())
+  focus(
+    { ...command, media: [{ kind: MEDIA_KINDS.photo }] },
+    { id: 'test' },
+    vi.fn(),
+  )
   expect(open).toHaveBeenLastCalledWith('104', [])
   article.id = '105'
   article.entryId = 'broadcast-abc'
@@ -330,7 +337,7 @@ test('restarts foreground dwell for reused nodes, focus and viewer changes, and 
   await vi.advanceTimersByTimeAsync(1500)
   expect(records()[3]).toMatchObject({
     postId: '105',
-    media: [{ kind: 'replay' }],
+    media: [{ kind: MEDIA_KINDS.replay }],
   })
   article.id = '106'
   scan()

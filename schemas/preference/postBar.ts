@@ -1,4 +1,9 @@
 import * as v from 'valibot'
+import {
+  POST_BAR_DISPLAY_OPTIONS,
+  POST_BAR_DISPLAYS,
+} from '~/constants/display'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { RecordSchema } from '~/schemas/shared/object'
 
 /**
@@ -9,8 +14,8 @@ export const POST_ACTIONS = [
   'reader',
   'shareCard',
   'copyLink',
-  'translate',
-  'summary',
+  ASSISTANT_MODES.translate,
+  ASSISTANT_MODES.summary,
   'readStatus',
 ] as const
 
@@ -46,8 +51,8 @@ export const PostBarSchema = v.pipe(
     reader: v.fallback(PlacementSchema, true),
     shareCard: v.fallback(PlacementSchema, true),
     copyLink: v.fallback(PlacementSchema, true),
-    translate: v.fallback(PlacementSchema, true),
-    summary: v.fallback(PlacementSchema, true),
+    [ASSISTANT_MODES.translate]: v.fallback(PlacementSchema, true),
+    [ASSISTANT_MODES.summary]: v.fallback(PlacementSchema, true),
     readStatus: v.fallback(PlacementSchema, false),
     linkFormat: v.fallback(v.picklist(LINK_FORMATS), 'clean'),
     /**
@@ -57,7 +62,10 @@ export const PostBarSchema = v.pipe(
     toolboxOnly: v.fallback(v.boolean(), false),
     compact: v.fallback(v.boolean(), true),
     separator: v.fallback(v.boolean(), true),
-    display: v.fallback(v.picklist(['auto', 'labels', 'icons']), 'auto'),
+    display: v.fallback(
+      v.picklist(POST_BAR_DISPLAY_OPTIONS),
+      POST_BAR_DISPLAYS.auto,
+    ),
   }),
 )
 

@@ -1,13 +1,13 @@
 <script lang="ts" setup>
 import { ToggleGroupItem } from 'reka-ui'
-import { cn } from '~/lib/utils'
+import { cn } from '../../../lib/utils'
 import type { HTMLAttributes, VNode } from 'vue'
 
 const props = defineProps<{
   /**
-   * Non-empty selection key for this group.
+   * Unique selection key for this group.
    */
-  value: string
+  value: string | number
   /**
    * Layout overrides for text or icon choices.
    */

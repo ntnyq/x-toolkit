@@ -1,16 +1,13 @@
 import { createSharedComposable } from '@vueuse/core'
 import { storage } from '#imports'
-
-/**
- * Default to the page background on X and system colors on extension pages.
- */
-export type SurfaceMode = 'pageMode' | 'systemMode' | 'lightMode' | 'darkMode'
+import { SURFACE_MODES } from '~/constants/theme'
+import type { SurfaceMode } from '~/constants/theme'
 
 /**
  * Explicit overrides apply only to the extension's own surfaces.
  */
 const preference = storage.defineItem<SurfaceMode>('local:surfaceMode', {
-  fallback: 'pageMode',
+  fallback: SURFACE_MODES.pageMode,
 })
 
 /**
@@ -24,19 +21,20 @@ export const useSurfaceMode = createSharedComposable(() => {
       mode.value = value
     }),
   )
+
   preference
     .getValue()
     .then(value => {
       mode.value ??= value
     })
     .catch(() => {
-      mode.value ??= 'pageMode'
+      mode.value ??= SURFACE_MODES.pageMode
     })
 
   const forced = computed(() =>
-    mode.value === 'lightMode'
+    mode.value === SURFACE_MODES.lightMode
       ? 'light'
-      : mode.value === 'darkMode'
+      : mode.value === SURFACE_MODES.darkMode
         ? 'dark'
         : undefined,
   )

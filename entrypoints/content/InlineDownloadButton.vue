@@ -9,10 +9,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '~/components/ui/popover'
+import { Separator } from '~/components/ui/separator'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useTheme } from '~/composables/useTheme'
+import { MEDIA_KINDS } from '~/constants/media'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { DuplicateDownloadNotice } from '~/features/downloads'
 import { useQuickDownload } from '~/features/media-selection'
+import { QUICK_DOWNLOAD_MODES } from '~/features/media-selection/constants'
 import {
   PostBarSettings,
   useDownloadPreferences,
@@ -20,6 +24,7 @@ import {
 } from '~/features/preferences'
 import { resolvePostBarLayout } from './postBarLayout'
 import { usePageTheme } from './usePageTheme'
+import type { ReadingMode } from '~/features/ai/constants/modes'
 import type { ShareLinks } from '~/features/sharing'
 import type { IconName } from '~/types/icon'
 import type { MediaPost } from '~/types/video'
@@ -60,7 +65,7 @@ const props = defineProps<{
   /**
    * Open the AI preview without sending a request.
    */
-  openAssistant?: (event: MouseEvent, mode: 'translate' | 'summary') => void
+  openAssistant?: (event: MouseEvent, mode: ReadingMode) => void
   /**
    * Undefined until the current account's read record is known.
    */
@@ -154,8 +159,8 @@ const actions = computed(() => {
     reader: props.read,
     shareCard: props.shareCard,
     copyLink: props.shareLink,
-    translate: props.openAssistant,
-    summary: props.openAssistant,
+    [ASSISTANT_MODES.translate]: props.openAssistant,
+    [ASSISTANT_MODES.summary]: props.openAssistant,
     readStatus: props.toggleRead && props.isRead !== undefined,
   }
 
@@ -174,7 +179,7 @@ const downloadIcon = computed<IconName>(() =>
 const hasOptions = computed(
   () =>
     quickRequests.value.length !== 1
-    || quickRequests.value[0]?.kind !== 'photo',
+    || quickRequests.value[0]?.kind !== MEDIA_KINDS.photo,
 )
 /**
  * Describe the current capture, including the size of a batch.
@@ -186,14 +191,14 @@ const quickLabel = computed(() => {
 
   if (
     quickRequests.value.length === 1
-    && quickRequests.value[0]?.kind === 'photo'
+    && quickRequests.value[0]?.kind === MEDIA_KINDS.photo
   ) {
     return i18n.t('image.download')
   }
 
   if (
     quickRequests.value.length === 1
-    && quickRequests.value[0]?.kind === 'animated_gif'
+    && quickRequests.value[0]?.kind === MEDIA_KINDS.animatedGif
   ) {
     return i18n.t(
       preferences.value.gifDownloadFormat === 'gif'
@@ -205,7 +210,7 @@ const quickLabel = computed(() => {
   return quickRequests.value.length === 1
     ? i18n.t('download.video')
     : quickRequests.value.length > 1
-      ? `${i18n.t(quickRequests.value.every(request => request.kind === 'photo') ? 'postBar.photos' : 'download.videos')} (${quickRequests.value.length})`
+      ? `${i18n.t(quickRequests.value.every(request => request.kind === MEDIA_KINDS.photo) ? 'postBar.photos' : 'download.videos')} (${quickRequests.value.length})`
       : i18n.t('page.detect')
 })
 
@@ -232,15 +237,19 @@ const groups = computed(() => {
       icon: isCopied.value ? 'check' : 'link',
       run: handleCopy,
     },
-    translate: {
+    [ASSISTANT_MODES.translate]: {
       label: i18n.t('postBar.translate'),
       icon: 'languages',
-      run: (event: MouseEvent) => props.openAssistant?.(event, 'translate'),
+      run(event: MouseEvent) {
+        return props.openAssistant?.(event, ASSISTANT_MODES.translate)
+      },
     },
-    summary: {
+    [ASSISTANT_MODES.summary]: {
       label: i18n.t('postBar.summary'),
       icon: 'file',
-      run: (event: MouseEvent) => props.openAssistant?.(event, 'summary'),
+      run(event: MouseEvent) {
+        return props.openAssistant?.(event, ASSISTANT_MODES.summary)
+      },
     },
     readStatus: {
       label: i18n.t(props.isRead ? 'reading.unmark' : 'reading.mark'),
@@ -405,7 +414,9 @@ async function handleQuickDownload(event: MouseEvent) {
 
   if (
     await submitQuickDownload(
-      quickRequests.value.length === 1 ? 'single' : 'batch',
+      quickRequests.value.length === 1
+        ? QUICK_DOWNLOAD_MODES.single
+        : QUICK_DOWNLOAD_MODES.batch,
     )
   ) {
     showQueued()
@@ -573,7 +584,7 @@ async function confirmDuplicate(event: MouseEvent) {
                 ><UiIcon name="chevronDown" />{{ group.options.label }}</Button
               >
             </template>
-            <hr class="my-1" />
+            <Separator class="my-1" />
             <Button
               @click.stop="isCustomizing = true"
               variant="ghost"

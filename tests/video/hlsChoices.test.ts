@@ -2,6 +2,7 @@ import { setImmediate } from 'node:timers/promises'
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { effectScope, nextTick, shallowRef } from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
 import { createRuntimeMessaging } from '../helpers/runtimeMessaging'
 import type { MediaPost } from '../../types/video'
 
@@ -12,7 +13,9 @@ test('limits visible HLS lookups to four and ignores replies after removal or di
     Array.from({ length: 7 }, (_, index) => ({
       id: String(index + 1),
       text: '',
-      media: [{ id: 'video', kind: 'video', hasHls: true, variants: [] }],
+      media: [
+        { id: 'video', kind: MEDIA_KINDS.video, hasHls: true, variants: [] },
+      ],
     })),
   )
   const first = createDeferred<unknown>()

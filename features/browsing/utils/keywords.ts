@@ -1,5 +1,9 @@
 import * as v from 'valibot'
-import { KEYWORD_MATCH_MODES, KEYWORD_TARGETS } from '../constants'
+import {
+  KEYWORD_MATCH_MODES,
+  KEYWORD_MODES,
+  KEYWORD_TARGETS,
+} from '../constants'
 
 /**
  * Normalize only comparison copies, preserving emoji joiners.
@@ -67,7 +71,7 @@ export function createKeywordMatcher(filter: KeywordFilter) {
       ...rule,
       needle: normalize(rule.keyword, filter.spaces, rule.caseSensitive),
     }))
-  const segmenter = rules.some(rule => rule.mode === 'word')
+  const segmenter = rules.some(rule => rule.mode === KEYWORD_MODES.word)
     ? new Intl.Segmenter(undefined, { granularity: 'word' })
     : undefined
 
@@ -88,11 +92,11 @@ export function createKeywordMatcher(filter: KeywordFilter) {
 
       values.set(key, value)
 
-      if (rule.mode === 'exact') {
+      if (rule.mode === KEYWORD_MODES.exact) {
         return value === rule.needle
       }
 
-      if (rule.mode === 'contains') {
+      if (rule.mode === KEYWORD_MODES.contains) {
         return value.includes(rule.needle)
       }
 

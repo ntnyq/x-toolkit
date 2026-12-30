@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { BOOKMARK_PATHS } from '~/features/bookmarks/constants'
 import { NOTE_LIMITS } from '~/features/notes/constants'
 import {
@@ -9,6 +10,7 @@ import {
 import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { PostIdSchema } from '~/schemas/shared/identity'
 import { BOOKMARK_MESSAGES } from './messageTypes'
+import type { BookmarkScope } from './scopes'
 
 /**
  * Bookmarks may include authors other than the signed-in viewer.
@@ -119,7 +121,12 @@ export type Group = v.InferOutput<typeof GroupSchema>
 const AttachmentSchema = v.strictObject({
   id: v.optional(PostIdSchema),
   source: PostIdSchema,
-  kind: v.picklist(['video', 'photo', 'animated_gif', 'replay']),
+  kind: v.picklist([
+    MEDIA_KINDS.video,
+    MEDIA_KINDS.photo,
+    MEDIA_KINDS.animatedGif,
+    MEDIA_KINDS.replay,
+  ]),
   width: v.optional(NonNegativeIntegerSchema),
   height: v.optional(NonNegativeIntegerSchema),
   manual: v.boolean(),
@@ -185,5 +192,5 @@ export type Account = v.InferOutput<typeof ViewerSchema> & {
   runs: Run[]
   count: number
   backup?: number
-  exported?: { at: number; scope: 'all' | 'filtered' | 'selected' }
+  exported?: { at: number; scope: BookmarkScope }
 }

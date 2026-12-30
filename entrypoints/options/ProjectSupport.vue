@@ -4,7 +4,16 @@ import { i18n } from '#i18n'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import { Label } from '~/components/ui/label'
+import { Switch } from '~/components/ui/switch'
+import { useSponsorLinks } from '~/composables/useSponsorLinks'
 import { PATREON_MEMBERSHIP_URL, PATREON_SHOP_URL } from '~/constants/project'
+
+/**
+ * Visibility of support links outside the About card.
+ */
+const { showSponsorLinks, isBusy, hasError, setSponsorLinks } =
+  useSponsorLinks()
 
 /**
  * Billing terms and destinations in reading order. Blend accents with theme ink
@@ -51,7 +60,7 @@ const SUPPORT_OPTIONS = [
         <h3
           id="support"
           tabindex="-1"
-          class="scroll-mt-12 rounded-sm text-base font-semibold focus-visible:outline-2 focus-visible:outline-ring"
+          class="scroll-mt-12 text-base font-semibold focus:outline-none"
         >
           {{ i18n.t('sponsor.title') }}
         </h3>
@@ -126,6 +135,27 @@ const SUPPORT_OPTIONS = [
         class="mt-0.5 size-3.5 shrink-0"
         aria-hidden="true"
       />{{ i18n.t('sponsor.notice') }}
+    </p>
+    <div class="flex items-center justify-between gap-4 border-t pt-4">
+      <Label
+        for="show-sponsor-links"
+        class="leading-snug"
+      >
+        {{ i18n.t('sponsor.showLinks') }}
+      </Label>
+      <Switch
+        @update:model-value="setSponsorLinks"
+        :model-value="showSponsorLinks"
+        :disabled="isBusy"
+        id="show-sponsor-links"
+      />
+    </div>
+    <p
+      v-if="hasError"
+      role="alert"
+      class="text-sm text-destructive"
+    >
+      {{ i18n.t('sponsor.preferenceError') }}
     </p>
   </Card>
 </template>

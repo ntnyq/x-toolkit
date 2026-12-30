@@ -2,6 +2,7 @@ import { LOCAL_WINDOW_MS, MAX_LOCAL_CHECKS } from '../constants/checks'
 import { findLocalTarget, getInitialTarget } from './local'
 import { createCheckObserver } from './observe'
 import type { Viewer } from '~/schemas/browsing-history/model'
+import type { ReplySort } from '../constants/automatic'
 import type { Check } from './checks'
 
 /**
@@ -19,7 +20,7 @@ export function createPassiveObserver(manual?: Check) {
 
   return (
     href: string,
-    url: URL | 'relevance' | 'recency',
+    url: URL | ReplySort,
     payload: unknown,
     sequence: number,
     viewer?: Viewer,

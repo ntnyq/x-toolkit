@@ -1,3 +1,5 @@
+import { MEDIA_KINDS } from '~/constants/media'
+
 /**
  * Use an unlisted page because WXT reserves bookmarks.html for Chrome's bookmark manager.
  */
@@ -42,8 +44,8 @@ export const STATES = [
 export const KINDS = [
   'text',
   'link',
-  'photo',
-  'video',
-  'animated_gif',
-  'replay',
+  MEDIA_KINDS.photo,
+  MEDIA_KINDS.video,
+  MEDIA_KINDS.animatedGif,
+  MEDIA_KINDS.replay,
 ] as const

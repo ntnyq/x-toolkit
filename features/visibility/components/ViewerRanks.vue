@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/select'
 import { FOLD_FILTERS, REPLY_PREVIEWS } from '../constants/report'
 import { filterViewerReplies } from '../utils/rankFilters'
+import type { ReplySort } from '../constants/automatic'
 import type { ViewerComparison } from '../types'
 
 /**
@@ -26,7 +27,7 @@ const props = defineProps<{
   /**
    * A union has no display order and cannot supply ranks.
    */
-  mode: 'relevance' | 'recency'
+  mode: ReplySort
 }>()
 
 /**

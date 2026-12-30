@@ -1,6 +1,10 @@
 import { parseHTML } from 'linkedom'
 import * as v from 'valibot'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import {
+  CHECK_REASONS,
+  REPLY_SORTS,
+} from '~/features/visibility/constants/automatic'
 import { runAutomatic } from '~/features/visibility/utils/automatic'
 import { getCheck } from '~/features/visibility/utils/checks'
 import {
@@ -93,7 +97,7 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
         kind: 'thread',
         target: parent,
         relevance: result,
-        recency: action === 'recency' ? result : undefined,
+        recency: action === REPLY_SORTS.recency ? result : undefined,
       },
     }
   })
@@ -102,7 +106,9 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
   await vi.runAllTimersAsync()
   const report = await task
 
-  expect(report.issues).toEqual([{ action: 'profile', reason: 'stalled' }])
+  expect(report.issues).toEqual([
+    { action: 'profile', reason: CHECK_REASONS.stalled },
+  ])
   expect(report.limits).toEqual({ posts: 100, replies: 5 })
   expect(report.samples).toHaveLength(7)
   expect(report.search?.suggested).toBe(false)
@@ -141,10 +147,10 @@ test('distinguishes absent posts, missing parents, missing suggestions and timeo
 
   await vi.runAllTimersAsync()
   expect((await task).issues.map(item => item.reason)).toEqual([
-    'noPosts',
-    'noReplies',
-    'timeout',
-    'noSuggestion',
+    CHECK_REASONS.noPosts,
+    CHECK_REASONS.noReplies,
+    CHECK_REASONS.timeout,
+    CHECK_REASONS.noSuggestion,
   ])
 })
 
@@ -156,7 +162,7 @@ test('stops on a protected profile without sending a search request', async () =
   const task = run()
 
   await vi.runAllTimersAsync()
-  expect((await task).issues[0]?.reason).toBe('private')
+  expect((await task).issues[0]?.reason).toBe(CHECK_REASONS.private)
   expect(tabs.create).toHaveBeenCalledTimes(1)
   expect(tabs.remove).toHaveBeenCalledWith(1)
 })
@@ -167,7 +173,7 @@ test('leaves an activated temporary tab open and stops sending commands', async 
   await vi.advanceTimersByTimeAsync(50)
   tabs.onActivated.addListener.mock.calls[0]![0]({ tabId: 1 })
   await vi.runAllTimersAsync()
-  expect((await task).issues[0]?.reason).toBe('interrupted')
+  expect((await task).issues[0]?.reason).toBe(CHECK_REASONS.interrupted)
   expect(tabs.remove).not.toHaveBeenCalled()
   expect(tabs.sendMessage).not.toHaveBeenCalled()
 })
@@ -194,7 +200,7 @@ test('only opens the matching sort and spam controls on hidden parent pages', ()
   Object.defineProperty(document, 'hasFocus', { value: () => true })
   const request = {
     type: 'advance-visibility',
-    action: 'recency',
+    action: REPLY_SORTS.recency,
     author: 'example',
     parent: '10',
   } as const
@@ -203,9 +209,11 @@ test('only opens the matching sort and spam controls on hidden parent pages', ()
   document.addEventListener('click', event =>
     labels.push((event.target as HTMLElement).textContent ?? ''),
   )
-  expect(advancePage(request, false)).toBe('interrupted')
+  expect(advancePage(request, false)).toBe(CHECK_REASONS.interrupted)
   Object.defineProperty(document, 'hidden', { value: true })
-  expect(advancePage({ ...request, parent: '20' }, false)).toBe('interrupted')
+  expect(advancePage({ ...request, parent: '20' }, false)).toBe(
+    CHECK_REASONS.interrupted,
+  )
   advancePage(request, false)
   document.body.innerHTML = '<button role="menuitem">Recent</button>'
   advancePage(request, false)
@@ -387,7 +395,7 @@ test('opens only the sort menu in the focal article even when another tweet has 
   advancePage(
     {
       type: 'advance-visibility',
-      action: 'recency',
+      action: REPLY_SORTS.recency,
       author: 'example',
       parent: '10',
     },
@@ -443,7 +451,8 @@ test('retries a missing recent order in the same inactive tab and retains the or
   tabs.update.mockImplementation(async (_, options) => {
     if (options.url) {
       latest =
-        new URL(options.url).searchParams.get('sort_replies') === 'recency'
+        new URL(options.url).searchParams.get('sort_replies')
+        === REPLY_SORTS.recency
     }
   })
   const list = { ids: ['101'], complete: true }

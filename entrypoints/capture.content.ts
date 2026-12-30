@@ -29,6 +29,7 @@ import {
 import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
 import { readPostAuthor } from '~/features/notes/utils/authors'
 import { readReaderPost } from '~/features/reader/utils/posts'
+import { UNFOLLOW_RESULTS } from '~/features/relationships/constants/following'
 import { RELATIONSHIP_MESSAGES } from '~/features/relationships/constants/messages'
 import {
   RELATIONSHIP_PATH,
@@ -41,6 +42,7 @@ import {
 } from '~/features/relationships/utils/following'
 import { parseRelationships } from '~/features/relationships/utils/model'
 import { getUnfollowEvidence } from '~/features/relationships/utils/unfollow'
+import { REPLY_SORTS } from '~/features/visibility/constants/automatic'
 import {
   AUTO_FRAGMENT,
   SPAM_LABEL,
@@ -191,13 +193,19 @@ export default defineContentScript({
         onProfile(payload) {
           initialViewer ??= findGraphqlViewer(payload)
 
-          if (mode && mode !== 'recency' && mode !== 'relevance') {
+          if (
+            mode
+            && mode !== REPLY_SORTS.recency
+            && mode !== REPLY_SORTS.relevance
+          ) {
             return
           }
 
           const check = observeCheck(
             href,
-            mode === 'recency' ? 'recency' : 'relevance',
+            mode === REPLY_SORTS.recency
+              ? REPLY_SORTS.recency
+              : REPLY_SORTS.relevance,
             payload,
             0,
             responseViewer
@@ -656,7 +664,12 @@ export default defineContentScript({
           {
             channel: MEDIA_CAPTURE_CHANNEL,
             type: RELATIONSHIP_MESSAGES.unfollowEvidence,
-            evidence: { kind: status === 429 ? 'limited' : 'failed' },
+            evidence: {
+              kind:
+                status === 429
+                  ? UNFOLLOW_RESULTS.limited
+                  : UNFOLLOW_RESULTS.failed,
+            },
           },
           location.origin,
         )

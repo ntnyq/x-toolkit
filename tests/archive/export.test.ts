@@ -193,3 +193,13 @@ test('offline format filters default to all media and offer every archive format
     Array.from(radios).filter(radio => radio.hasAttribute('checked')),
   ).toEqual([radios[0]])
 })
+
+test('offline archives embed the logo and date filters without external dependencies', () => {
+  const { document } = parseHTML(buildOfflineHeaderHtml(createExportTask()))
+
+  expect(document.querySelector('header > svg')).toBeTruthy()
+  expect(
+    document.querySelector('link, script[src], header img[src]'),
+  ).toBeNull()
+  expect(document.querySelectorAll('input[type="date"]')).toHaveLength(2)
+})

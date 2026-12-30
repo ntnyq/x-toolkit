@@ -7,6 +7,7 @@ import {
   updateActivity,
 } from '~/features/browsing'
 import { useHistoryAccounts } from '~/features/browsing-history'
+import { MAINTENANCE_ACTIONS } from '~/schemas/browsing-history/activity'
 
 /**
  * Settings surface scopes each destructive action to one store and viewer.
@@ -80,10 +81,10 @@ async function refresh() {
             id,
             {
               action: props.positions
-                ? 'countPositions'
+                ? MAINTENANCE_ACTIONS.countPositions
                 : props.progress
-                  ? 'countProgress'
-                  : 'countRead',
+                  ? MAINTENANCE_ACTIONS.countProgress
+                  : MAINTENANCE_ACTIONS.countRead,
             },
             props.days,
           ),
@@ -104,9 +105,9 @@ async function refresh() {
 async function remove(id: string) {
   try {
     if (props.positions) {
-      await updateActivity(id, { action: 'clearPositions' })
+      await updateActivity(id, { action: MAINTENANCE_ACTIONS.clearPositions })
     } else if (props.progress) {
-      await updateActivity(id, { action: 'clearProgress' })
+      await updateActivity(id, { action: MAINTENANCE_ACTIONS.clearProgress })
     } else {
       await clearReadRecords(id)
     }

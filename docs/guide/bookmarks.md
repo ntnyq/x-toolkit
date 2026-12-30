@@ -10,6 +10,8 @@ If account verification fails, check that the X home page loads in the same brow
 
 Search saved text, authors, domains or groups. Combine words with spaces or enter an exact `@handle`, post ID or link. Filter by group, media, local calendar date or save status. Select the current page of up to 50 posts, then all results if needed. Each post supports 12 groups with names up to 32 characters. Removing a group keeps its posts.
 
+Choose two days in the calendar to filter by an inclusive range. For a one-sided filter, choose one day and select **Start date** or **End date**. **Clear filters** inside the calendar removes only the date limits.
+
 Selecting several groups in **Filters** shows posts in any of those groups. Select **Require all selected groups** to see only posts in every selected group. Sidebar counts always cover the whole account.
 
 Changing the search or filters clears the selection. **Remove from groups** keeps the bookmarks. **Remove locally** deletes the selected snapshots. If another tab changes a group, the open deletion prompt closes so you can review the group again.

@@ -4,6 +4,11 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '~/components/ui/collapsible'
 import { Input } from '~/components/ui/input'
 import { ARCHIVE_API_PERMISSION } from '~/features/archive'
 import { queryVisibility, TokenSchema } from '../utils/api'
@@ -121,21 +126,24 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="space-y-3 border-t border-border pt-4">
-    <Button
-      @click="isEnabled ? reset() : (isEnabled = true)"
-      :aria-expanded="isEnabled"
-      variant="outline"
-      size="sm"
-      >{{ i18n.t(isEnabled ? 'hybrid.disable' : 'hybrid.enable') }}</Button
-    >
+  <Collapsible
+    @update:open="$event ? (isEnabled = true) : reset()"
+    :open="isEnabled"
+    class="space-y-3 border-t border-border pt-4"
+    ><CollapsibleTrigger as-child>
+      <Button
+        variant="outline"
+        size="sm"
+        >{{ i18n.t(isEnabled ? 'hybrid.disable' : 'hybrid.enable') }}</Button
+      >
+    </CollapsibleTrigger>
     <p
       v-if="!isEnabled"
       class="text-[13px] text-muted-foreground"
     >
       {{ i18n.t('hybrid.fee') }}
     </p>
-    <template v-if="isEnabled">
+    <CollapsibleContent class="space-y-3">
       <p class="text-muted-foreground">{{ i18n.t('hybrid.cost', [limit]) }}</p>
       <LabeledField
         v-slot="{ id }"
@@ -199,6 +207,6 @@ onUnmounted(() => {
           </div>
         </template>
       </div>
-    </template>
-  </div>
+    </CollapsibleContent>
+  </Collapsible>
 </template>

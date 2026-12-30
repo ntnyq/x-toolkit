@@ -5,7 +5,6 @@ import {
   Ellipsis,
   Info,
   Keyboard,
-  LoaderCircle,
   Pin,
   SearchX,
 } from '@lucide/vue'
@@ -26,6 +25,11 @@ import {
   DialogTitle,
 } from '~/components/ui/dialog'
 import { Kbd } from '~/components/ui/kbd'
+import { Spinner } from '~/components/ui/spinner'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
+import { useSponsorLinks } from '~/composables/useSponsorLinks'
+import { SURFACE_MODES } from '~/constants/theme'
+import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { DuplicateDownloadNotice } from '~/features/downloads'
 import { PREFERENCE_SUBPATHS } from '~/features/preferences/constants/sections'
 import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
@@ -83,6 +87,11 @@ const emit = defineEmits<{
    */
   feedback: [message: string]
 }>()
+
+/**
+ * Visibility of support links outside the About card.
+ */
+const { showSponsorLinks } = useSponsorLinks()
 
 /**
  * Load optional group ranking before highlighting the first command.
@@ -191,6 +200,15 @@ const isDialogReady = computed(
 )
 
 /**
+ * Exclude support from search, pins and recent actions without changing saved commands.
+ */
+const excludedIds = computed(() =>
+  showSponsorLinks.value
+    ? hiddenIds.value
+    : [...hiddenIds.value, 'settings-support'],
+)
+
+/**
  * Derive the visible rows and full available count from the same page snapshot.
  */
 const palette = computed(() =>
@@ -199,7 +217,7 @@ const palette = computed(() =>
     query.value,
     usage.value,
     pinnedIds.value,
-    hiddenIds.value,
+    excludedIds.value,
     recentIds.value,
     isBrowsing.value,
     aliases.value,
@@ -263,10 +281,7 @@ function reportSuccess(id: string, label = '') {
     emit('feedback', i18n.t('commandPalette.markedAll'))
   } else if (
     [
-      'lightMode',
-      'darkMode',
-      'systemMode',
-      'pageMode',
+      ...Object.values(SURFACE_MODES),
       'pauseHistory',
       'resumeHistory',
       'pauseCleanup',
@@ -565,10 +580,7 @@ function reportFailure(id: string) {
       'read',
       'markAll',
       'showAds',
-      'lightMode',
-      'darkMode',
-      'systemMode',
-      'pageMode',
+      ...Object.values(SURFACE_MODES),
     ].includes(getCommandKey(id))
   ) {
     message = i18n.t('commandPalette.updateFailed')
@@ -633,7 +645,7 @@ async function execute(
           query.value,
           usage.value,
           pinnedIds.value,
-          hiddenIds.value,
+          excludedIds.value,
           recentIds.value,
           isBrowsing.value,
           aliases.value,
@@ -664,7 +676,15 @@ async function execute(
   failure.value = undefined
 
   try {
-    if (['reader', 'card', 'translate', 'summary', 'reply'].includes(id)) {
+    if (
+      [
+        'reader',
+        'card',
+        ASSISTANT_MODES.translate,
+        ASSISTANT_MODES.summary,
+        'reply',
+      ].includes(id)
+    ) {
       fresh.releaseFocus?.()
     }
 
@@ -908,40 +928,38 @@ defineExpose({
             role="combobox"
             aria-autocomplete="list"
           />
-          <button
+          <Button
             @click="emit('close')"
             :aria-label="i18n.t('panel.close')"
+            variant="ghost"
+            size="xs"
             type="button"
-            class="absolute right-3 top-1/2 -translate-y-1/2"
+            class="h-auto p-0 absolute right-3 top-1/2 -translate-y-1/2"
           >
             <Kbd>Esc</Kbd>
-          </button>
+          </Button>
         </div>
-        <div
+        <ToggleGroup
+          @update:model-value="
+            changeSearch($event ? `${$event} ${palette.terms}` : palette.terms)
+          "
           v-if="!duplicateRequests.length"
           :aria-label="i18n.t('commandPalette.categoryAll')"
-          role="group"
-          class="flex flex-wrap items-center gap-1 border-b px-3 py-2"
+          :model-value="palette.token"
+          :disabled="isRunning"
+          class="rounded-none border-b bg-transparent px-3 py-2"
+          allow-deselect
+          wrap
         >
-          <Button
+          <ToggleGroupItem
             @mousedown.prevent
-            @click="
-              changeSearch(
-                palette.category === filter.key
-                  ? palette.terms
-                  : `${filter.token} ${palette.terms}`,
-              )
-            "
             v-for="filter in palette.categories"
             :key="filter.key"
-            :aria-pressed="palette.category === filter.key"
-            :disabled="isRunning"
-            variant="ghost"
-            size="sm"
-            class="h-6 rounded-md px-2 text-xs text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground forced-colors:aria-pressed:outline-solid forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:outline-[Highlight]"
-            >{{ filter.token }}</Button
+            :value="filter.token"
+            class="min-h-6 px-2 aria-pressed:bg-primary aria-pressed:text-primary-foreground forced-colors:aria-pressed:outline-solid forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:outline-[Highlight]"
+            >{{ filter.token }}</ToggleGroupItem
           >
-        </div>
+        </ToggleGroup>
         <DuplicateDownloadNotice
           @confirm="repeatDownload"
           @dismiss="dismissDuplicates"
@@ -1188,9 +1206,7 @@ defineExpose({
             role="status"
             class="inline-flex items-center gap-2 text-foreground"
           >
-            <LoaderCircle class="size-4 animate-spin" />{{
-              i18n.t('commandPalette.running', [runningLabel])
-            }}
+            <Spinner />{{ i18n.t('commandPalette.running', [runningLabel]) }}
           </span>
           <div
             v-else-if="failure || hasPinError"
@@ -1230,14 +1246,16 @@ defineExpose({
                   )
                 }}
               </span>
-              <button
+              <Button
                 @mousedown.prevent
                 @click="editShortcut(highlightedId)"
+                variant="ghost"
+                size="xs"
                 type="button"
-                class="inline-flex cursor-pointer items-center gap-1 hover:text-foreground"
+                class="h-auto p-0 cursor-pointer gap-1 hover:text-foreground"
               >
                 <Kbd>F2</Kbd>{{ i18n.t('commandPalette.editBinding') }}
-              </button>
+              </Button>
               <span
                 v-if="canKeepOpen(highlightedId)"
                 class="inline-flex items-center gap-1"

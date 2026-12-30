@@ -1,8 +1,10 @@
 import { PLAYER_RATES } from '~/schemas/preference/player'
+import { RATE_DIRECTIONS } from '../constants'
 import type {
   PlayerPreferences,
   PlayerVolume,
 } from '~/schemas/preference/player'
+import type { RateDirection } from '../constants'
 
 /**
  * Maximum delay in milliseconds for a native gesture to trigger volumechange.
@@ -357,8 +359,8 @@ export function findPlayerKey(event: KeyboardEvent, video: HTMLVideoElement) {
  * @param direction - Move to a higher or lower preset.
  * @returns The nearest preset in that direction, or undefined at the boundary.
  */
-export function findNextRate(rate: number, direction: 'increase' | 'decrease') {
-  return direction === 'increase'
+export function findNextRate(rate: number, direction: RateDirection) {
+  return direction === RATE_DIRECTIONS.increase
     ? PLAYER_RATES.find(value => value > rate)
     : PLAYER_RATES.findLast(value => value < rate)
 }

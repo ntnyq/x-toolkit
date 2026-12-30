@@ -1,15 +1,20 @@
-import { convertToBytes, isString } from '@ntnyq/utils'
+import { isString } from '@ntnyq/utils'
 import { useEventListener } from '@vueuse/core'
 import { computed, onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
-import { MAX_BYTES } from '~/features/memes/constants/limits'
+import {
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
+import { FILE_JOB_ACTIONS } from '~/schemas/fileJob/actions'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
 import {
   BlobSaveCancelledError,
   BlobSaveError,
 } from '~/utils/download/blobSaveErrors'
 import { logger } from '~/utils/logger'
+import { FILE_JOB_STATES } from '../constants'
 import { downloadFileJobItem, readFileJob } from '../utils/fileJob'
 import {
   listenForFileActions,
@@ -18,31 +23,25 @@ import {
   toTaskUpdate,
 } from '../utils/taskQueue'
 import type { DownloadRequest } from '~/features/downloads'
-import type { MemeSaveResult } from '~/features/memes'
+import type { FileJobAction } from '~/schemas/fileJob/actions'
 import type { FileJobProgress } from '../types'
 
 /**
  * Page state with progress, failure details or saved output for one item.
  */
 type FileJobItemState =
-  | { status: 'pending' | 'cancelled' }
-  | { status: 'failed'; message: string }
   | {
-      status: 'complete'
+      status: typeof FILE_JOB_STATES.pending | typeof FILE_JOB_STATES.cancelled
+    }
+  | { status: typeof FILE_JOB_STATES.failed; message: string }
+  | {
+      status: typeof FILE_JOB_STATES.complete
       filename: string
       bytes: number
       savedId?: number
       savedPath?: string
-      /**
-       * Temporary access to this tab's already encoded GIF.
-       */
-      gif?: Blob
-      /**
-       * Local collection status independent of download completion.
-       */
-      collection?: MemeSaveResult['status'] | 'busy' | 'failed' | 'quota'
     }
-  | { status: 'active'; progress: FileJobProgress }
+  | { status: typeof FILE_JOB_STATES.active; progress: FileJobProgress }
 
 /**
  * Links a session source to its queue record and local conversion state.
@@ -61,11 +60,6 @@ interface FileJobItem {
    */
   state: FileJobItemState
 }
-
-/**
- * Maximum combined size of completed GIFs retained for collection in this tab.
- */
-const MAX_RETAINED_GIF_BYTES = convertToBytes(32, 'MB')
 
 /**
  * Origin access required to fetch the animation's source MP4.
@@ -92,87 +86,15 @@ export function useFileJobRunner() {
   const pageError = shallowRef('')
   const active = shallowRef<{ id: number; controller: AbortController }>()
 
-  /**
-   * Keep at most 32 MiB in this tab for optional collection after conversion.
-   * The saved files remain available to import after older entries expire.
-   * @param gif - Completed conversion, never sent through extension messages.
-   */
-  function retainGif(gif?: Blob) {
-    if (
-      !gif
-      || gif.size > MAX_BYTES
-      || browser.extension?.inIncognitoContext
-      || isDisposed
-    ) {
-      return
-    }
-
-    let remainingBytes = MAX_RETAINED_GIF_BYTES - gif.size
-
-    for (const { state } of items.value.toReversed()) {
-      if (state.status === 'complete' && state.gif) {
-        if (state.gif.size > remainingBytes) {
-          state.gif = undefined
-        } else {
-          remainingBytes -= state.gif.size
-        }
-      }
-    }
-
-    return gif
-  }
+  // A cancelled save can outlive its queue slot. Serialize cleanup locally so
+  // the background can continue processing messages while a save dialog closes.
+  let pendingRun: Promise<void> | undefined
 
   /**
-   * Save a completed conversion on explicit activation without fetching it again.
-   * @param index - Row in the restored job.
-   * @param event - Trusted activation of the collection action.
+   * Report only the conversion attempt still owned by this page.
+   * @param item - Restored GIF queue entry.
+   * @param controller - Cancellation and identity of this attempt.
    */
-  async function collectGif(index: number, event: MouseEvent) {
-    const item = items.value[index]
-    const state = item?.state
-
-    if (
-      !event.isTrusted
-      || isDisposed
-      || !item
-      || state?.status !== 'complete'
-      || !state.gif
-      || state.collection === 'busy'
-      || browser.extension?.inIncognitoContext
-    ) {
-      return
-    }
-
-    const file = new File(
-      [state.gif],
-      `X-${item.request.postId}-${item.request.mediaIndex}.gif`,
-      { type: 'image/gif' },
-    )
-
-    state.collection = 'busy'
-
-    try {
-      const { storeImage } = await import('~/features/memes/utils/images')
-
-      if (isDisposed) {
-        return
-      }
-
-      const { status } = await storeImage(file, item.request.postId)
-
-      state.collection = status
-
-      if (status === 'added' || status === 'duplicate') {
-        state.gif = undefined
-      }
-    } catch (error) {
-      state.collection =
-        error instanceof DOMException && error.name === 'QuotaExceededError'
-          ? 'quota'
-          : 'failed'
-    }
-  }
-
   async function run(item: FileJobItem, controller: AbortController) {
     if (!job) {
       return
@@ -183,6 +105,7 @@ export function useFileJobRunner() {
     let lastProgress = 0
 
     try {
+      signal.throwIfAborted()
       const result = await downloadFileJobItem(item.request, {
         filenameTemplate: job.filenameTemplate,
         saveAs: job.saveAs,
@@ -193,7 +116,7 @@ export function useFileJobRunner() {
             return
           }
 
-          item.state = { status: 'active', progress }
+          item.state = { status: FILE_JOB_STATES.active, progress }
 
           // Report phase changes immediately and throttle frame updates to one per 300 ms.
           if (isString(progress) || Date.now() - lastProgress > 300) {
@@ -210,21 +133,29 @@ export function useFileJobRunner() {
       })
 
       signal.throwIfAborted()
-      item.state = { ...result, gif: retainGif(result.gif) }
+      item.state = result
     } catch (error) {
+      // A remote cancellation already settled this attempt in the manager.
+      // Never overwrite a retry of the same queue ID with its late result.
+      if (active.value?.controller !== controller) {
+        return
+      }
+
       if (signal.aborted || error instanceof BlobSaveCancelledError) {
-        item.state = { status: 'cancelled' }
+        item.state = { status: FILE_JOB_STATES.cancelled }
       } else {
         log.warn('GIF conversion failed', error)
         item.state = {
-          status: 'failed',
+          status: FILE_JOB_STATES.failed,
           message: i18n.t(
             error instanceof BlobSaveError ? 'gif.saveFailed' : 'gif.failed',
           ),
         }
       }
     } finally {
-      active.value = undefined
+      if (active.value?.controller === controller) {
+        active.value = undefined
+      }
     }
 
     if (isDisposed) {
@@ -236,17 +167,17 @@ export function useFileJobRunner() {
     await reportFileTask(
       pageId,
       id,
-      state.status === 'complete'
+      state.status === FILE_JOB_STATES.complete
         ? {
-            state: 'complete',
+            state: DOWNLOAD_STATES.complete,
             filename: state.filename,
             bytes: state.bytes,
             savedId: state.savedId,
             savedPath: state.savedPath,
           }
-        : state.status === 'cancelled'
-          ? { state: 'cancelled' }
-          : { state: 'interrupted', error: 'downloadFailed' },
+        : state.status === FILE_JOB_STATES.cancelled
+          ? { state: DOWNLOAD_STATES.cancelled }
+          : { state: DOWNLOAD_STATES.interrupted, error: 'downloadFailed' },
     )
   }
 
@@ -260,33 +191,40 @@ export function useFileJobRunner() {
   }
 
   async function ready(item: FileJobItem, retry: boolean) {
-    item.state = { status: 'pending' }
+    item.state = { status: FILE_JOB_STATES.pending }
 
     if (
       !(await markFileTaskReady(pageId, item.queueId, retry))
       && !isDisposed
-      && item.state.status === 'pending'
+      && item.state.status === FILE_JOB_STATES.pending
     ) {
       item.state = {
-        status: 'failed',
+        status: FILE_JOB_STATES.failed,
         message: i18n.t('gif.sourceUnavailable'),
       }
     }
   }
 
-  function handleAction(id: number, action: 'start' | 'cancel' | 'retry') {
+  /**
+   * Reserve a slot immediately and wait for any cancelled encoder to finish.
+   * @param id - Queue item targeted by the background.
+   * @param action - Request for the current converter document.
+   * @returns Whether the page accepted the action.
+   */
+  function handleAction(id: number, action: FileJobAction) {
     const item = items.value.find(row => row.queueId === id)
 
     if (!item || isDisposed) {
       return false
     }
 
-    if (action === 'cancel') {
+    if (action === FILE_JOB_ACTIONS.cancel) {
       if (active.value?.id === id) {
         active.value.controller.abort()
+        active.value = undefined
       }
 
-      item.state = { status: 'cancelled' }
+      item.state = { status: FILE_JOB_STATES.cancelled }
 
       return true
     }
@@ -295,25 +233,45 @@ export function useFileJobRunner() {
       return false
     }
 
-    if (action === 'retry') {
-      if (!['failed', 'cancelled'].includes(item.state.status)) {
+    if (action === FILE_JOB_ACTIONS.retry) {
+      if (
+        item.state.status !== FILE_JOB_STATES.failed
+        && item.state.status !== FILE_JOB_STATES.cancelled
+      ) {
         return false
       }
 
-      item.state = { status: 'pending' }
+      item.state = { status: FILE_JOB_STATES.pending }
 
       return true
     }
 
-    if (active.value || item.state.status !== 'pending') {
+    if (active.value || item.state.status !== FILE_JOB_STATES.pending) {
       return false
     }
 
     const controller = new AbortController()
 
     active.value = { id, controller }
-    item.state = { status: 'active', progress: 'waiting' }
-    run(item, controller).catch(fail)
+    item.state = {
+      status: FILE_JOB_STATES.active,
+      progress: DOWNLOAD_PHASES.waiting,
+    }
+    const startConversion = () =>
+      active.value?.controller === controller && !isDisposed
+        ? run(item, controller)
+        : undefined
+    const operation = pendingRun
+      ? pendingRun.then(startConversion)
+      : run(item, controller)
+
+    const settled = operation.catch(fail).finally(() => {
+      if (pendingRun === settled) {
+        pendingRun = undefined
+      }
+    })
+
+    pendingRun = settled
 
     return true
   }
@@ -324,7 +282,7 @@ export function useFileJobRunner() {
         return
       }
 
-      if (item.state.status === 'pending') {
+      if (item.state.status === FILE_JOB_STATES.pending) {
         await ready(item, false)
       }
     }
@@ -372,7 +330,8 @@ export function useFileJobRunner() {
 
     if (
       item
-      && ['failed', 'cancelled'].includes(item.state.status)
+      && (item.state.status === FILE_JOB_STATES.failed
+        || item.state.status === FILE_JOB_STATES.cancelled)
       && (await authorize(event))
     ) {
       await ready(item, true).catch(fail)
@@ -389,13 +348,6 @@ export function useFileJobRunner() {
     }
 
     isDisposed = true
-
-    for (const { state } of items.value) {
-      if (state.status === 'complete') {
-        state.gif = undefined
-      }
-    }
-
     stopListening?.()
     cancelJob()
 
@@ -426,7 +378,7 @@ export function useFileJobRunner() {
       items.value = restored.requests.map((request, index) => ({
         queueId: restored.queueIds[index]!,
         request,
-        state: { status: 'pending' },
+        state: { status: FILE_JOB_STATES.pending },
       }))
       stopListening = listenForFileActions(pageId, handleAction)
       const granted = await browser.permissions.contains(VIDEO_HOST_PERMISSION)
@@ -453,7 +405,9 @@ export function useFileJobRunner() {
     () =>
       !isLoading.value
       && isPermissionNeeded.value
-      && items.value.some(item => item.state.status === 'pending'),
+      && items.value.some(
+        item => item.state.status === FILE_JOB_STATES.pending,
+      ),
   )
 
   return {
@@ -466,6 +420,5 @@ export function useFileJobRunner() {
     start,
     retry,
     cancelJob,
-    collectGif,
   }
 }

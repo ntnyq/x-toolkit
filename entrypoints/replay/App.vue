@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import { DOWNLOAD_PHASES } from '~/features/downloads/constants'
 import { QUALITY_OPTIONS, useDownloadPreferences } from '~/features/preferences'
 import { REPLAY_MESSAGES } from '~/schemas/replay/messageTypes'
 import {
@@ -99,7 +100,7 @@ const {
 const progressLabel = computed(() => {
   const state = progress.value
 
-  if (state?.phase === 'fetching') {
+  if (state?.phase === DOWNLOAD_PHASES.fetching) {
     return i18n.t('replay.fetching', [state.completed, state.total])
   }
 
@@ -231,7 +232,7 @@ onMounted(() => {
       </div>
 
       <Progress
-        v-if="progress?.phase === 'fetching'"
+        v-if="progress?.phase === DOWNLOAD_PHASES.fetching"
         :model-value="getProgressPercent(progress.completed, progress.total)"
         :aria-label="progressLabel"
       />

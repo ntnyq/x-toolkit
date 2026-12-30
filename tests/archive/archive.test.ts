@@ -1,6 +1,7 @@
 import { openDB } from 'idb'
 import * as v from 'valibot'
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   getDateBounds,
   projectPost,
@@ -89,7 +90,7 @@ function post(id: number) {
     completeness: 'full',
     media: [
       {
-        kind: 'video',
+        kind: MEDIA_KINDS.video,
         id: String(id),
         hasHls: false,
         variants: [
@@ -363,7 +364,7 @@ test('only timeline owners contribute, including top level quotes, replies, pins
   expect(page?.posts[3]).toMatchObject({
     originalId: '99',
     originalAuthor: 'other',
-    media: [{ kind: 'photo' }],
+    media: [{ kind: MEDIA_KINDS.photo }],
   })
 })
 

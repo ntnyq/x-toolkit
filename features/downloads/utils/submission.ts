@@ -7,6 +7,7 @@ import {
   DownloadBatchResultSchema,
   DownloadResponseSchema,
 } from '~/schemas/download/response'
+import { SUBMISSION_RESULTS } from '../constants'
 import type { Arrayable } from '@ntnyq/utils'
 import type { DownloadRequest } from '../types'
 
@@ -14,8 +15,12 @@ import type { DownloadRequest } from '../types'
  * Per-item result distinguishing repeat confirmation from a failed request.
  */
 type Outcome =
-  | { status: 'queued' | 'duplicate' }
-  | { status: 'failed'; error?: string }
+  | {
+      status:
+        | typeof SUBMISSION_RESULTS.queued
+        | typeof SUBMISSION_RESULTS.duplicate
+    }
+  | { status: typeof SUBMISSION_RESULTS.failed; error?: string }
 
 /**
  * Validated background reply for a single media item.
@@ -45,18 +50,18 @@ function getRequestKey({
 function classify(result?: DownloadResponse): Outcome {
   if (!result) {
     return {
-      status: 'failed',
+      status: SUBMISSION_RESULTS.failed,
     }
   }
 
   if (!result.ok) {
     return result.error === 'duplicateDownload'
-      ? { status: 'duplicate' }
-      : { status: 'failed', error: result.error }
+      ? { status: SUBMISSION_RESULTS.duplicate }
+      : { status: SUBMISSION_RESULTS.failed, error: result.error }
   }
 
   return {
-    status: 'queued',
+    status: SUBMISSION_RESULTS.queued,
   }
 }
 

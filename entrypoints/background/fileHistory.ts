@@ -1,6 +1,7 @@
 import { isArray } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { MEDIA_KINDS } from '~/constants/media'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { FileHistoryRecordSchema } from '~/schemas/fileJob/history'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
@@ -125,7 +126,7 @@ export function createLegacyHistory() {
         continue
       }
 
-      if (request.kind === 'animated_gif') {
+      if (request.kind === MEDIA_KINDS.animatedGif) {
         for (const key of getGifKeys(request)) {
           animations.add(key)
         }

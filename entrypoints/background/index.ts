@@ -1,6 +1,7 @@
 import { createDeferred, hasOwn, isString, isUndefined } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser, defineBackground } from '#imports'
+import { MEDIA_KINDS } from '~/constants/media'
 import { AD_MESSAGES } from '~/features/ad-stats/constants/messages'
 import { AI_MESSAGES } from '~/features/ai/constants/messages'
 import { registerAiService, updateAiHistory } from '~/features/ai/service'
@@ -18,12 +19,15 @@ import {
 import { expireActivity } from '~/features/browsing/utils/clear'
 import { expireDuplicates } from '~/features/browsing/utils/duplicateStore'
 import { CommandRequestSchema } from '~/features/command-palette/utils/changes'
+import {
+  DOWNLOAD_ACTIONS,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import { downloadRecords } from '~/features/downloads/utils/downloadRecords'
 import {
   createImageDownloadRequest,
   createVideoDownloadRequest,
 } from '~/features/downloads/utils/requests'
-import { MEME_MESSAGES } from '~/features/memes/constants/messages'
 import { NOTE_MESSAGES } from '~/features/notes/constants'
 import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import { PREFERENCE_DESTINATIONS } from '~/features/preferences/constants/sections'
@@ -101,7 +105,6 @@ import { updateCommand } from './commandPreferences'
 import { createDownloadManager } from './downloadManager'
 import { fileTasks, getGifPageUrl, getImageAccessPageUrl } from './fileTasks'
 import { inspectHlsChoices } from './hlsChoices'
-import { getMemeKey, handleMeme } from './memes'
 import {
   DefaultsSchema,
   PostBarUpdateSchema,
@@ -116,11 +119,6 @@ import type { HlsVideoIdentity } from '~/schemas/replay/video'
  * Logger for extension lifecycle, runtime messages, and background operations.
  */
 const log = logger.withTag('background')
-
-/**
- * Route only known library requests to the sender and payload checks.
- */
-const MEME_MESSAGE_TYPES = new Set<string>(Object.values(MEME_MESSAGES))
 
 /**
  * Route preference writes to their shared sender and payload checks.
@@ -188,7 +186,7 @@ function resolveFileRetry(
     return
   }
 
-  if (source.kind === 'animated_gif') {
+  if (source.kind === MEDIA_KINDS.animatedGif) {
     const variant = media.variants[0]
 
     if (
@@ -276,7 +274,10 @@ export default defineBackground(() => {
     const onChanged: Parameters<
       typeof browser.downloads.onChanged.addListener
     >[0] = delta => {
-      if (delta.id === id && delta.state?.current === 'in_progress') {
+      if (
+        delta.id === id
+        && delta.state?.current === DOWNLOAD_STATES.inProgress
+      ) {
         started.resolve()
       }
     }
@@ -352,7 +353,7 @@ export default defineBackground(() => {
       scheduleArchiveUpdate?.()
       const completed = new Set<string>()
       const changes = records.filter(record => {
-        if (record.state !== 'complete') {
+        if (record.state !== DOWNLOAD_STATES.complete) {
           return false
         }
 
@@ -475,7 +476,6 @@ export default defineBackground(() => {
   const replayPageUrl = browser.runtime.getURL('/replay.html')
 
   browser.tabs.onRemoved.addListener(tabId => {
-    browser.storage.session.remove(getMemeKey(tabId)).catch(() => undefined)
     removeRecovery(RECOVERY_PREFIX + tabId).catch(() => undefined)
     archive.pauseDisconnectedTasks(tabId)
     browser.storage.session
@@ -535,22 +535,6 @@ export default defineBackground(() => {
       }
 
       const type = message['type']
-
-      if (typeof type === 'string' && MEME_MESSAGE_TYPES.has(type)) {
-        handleMeme(message, sender)
-          .then(sendResponse)
-          .catch(error =>
-            sendResponse({
-              status:
-                error instanceof DOMException
-                && error.name === 'QuotaExceededError'
-                  ? 'quota'
-                  : 'failed',
-            }),
-          )
-
-        return true
-      }
 
       if (typeof type === 'string' && PREFERENCE_WRITE_TYPES.has(type)) {
         const options = browser.runtime.getURL('/options.html')
@@ -975,7 +959,7 @@ export default defineBackground(() => {
                 id,
                 tabId: owner,
                 update: {
-                  state: 'interrupted',
+                  state: DOWNLOAD_STATES.interrupted,
                   error: 'sourceUnavailable',
                 },
               })
@@ -1243,7 +1227,7 @@ export default defineBackground(() => {
 
         if (
           request.type === DOWNLOAD_MESSAGES.downloadAction
-          && request.action !== 'retry'
+          && request.action !== DOWNLOAD_ACTIONS.retry
         ) {
           return manager.performAction(request.downloadId, request.action)
         }

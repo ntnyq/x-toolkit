@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
+import { REPLY_SORT_ORDER } from '../constants/automatic'
 import { getReplyComparison } from '../utils/checks'
 import ViewerRanks from './ViewerRanks.vue'
 import type { ViewerComparison } from '../types'
@@ -75,7 +76,7 @@ const summary = computed(() => {
  * Render page evidence independently of the sampled reply's visibility.
  */
 const rows = computed(() =>
-  (['relevance', 'recency'] as const).map(sort => {
+  REPLY_SORT_ORDER.map(sort => {
     const result = props.check[sort]
     const info = result?.diagnostics
     const labels: string[] = []
@@ -123,7 +124,7 @@ const rows = computed(() =>
 /**
  * Keep the cross-sort union separate from each observed ranking.
  */
-const VIEWER_MODES = ['relevance', 'recency', 'union'] as const
+const VIEWER_MODES = [...REPLY_SORT_ORDER, 'union'] as const
 
 /**
  * Each direction links to replies seen by just one viewer.

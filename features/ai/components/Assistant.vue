@@ -8,11 +8,13 @@ import { Checkbox, CheckboxGroup } from '~/components/ui/checkbox'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
 import { Label } from '~/components/ui/label'
 import { Textarea } from '~/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { activeLocale } from '~/utils/language'
 import { label, languageName, runRequest } from '../client'
 import { EXPLANATIONS } from '../constants/editor'
 import { AI_MESSAGES } from '../constants/messages'
+import { ASSISTANT_MODES, READING_MODES } from '../constants/modes'
 import { MAX_PROMPT_SIZE, SYSTEM_PROMPT } from '../constants/prompts'
 import {
   findCommand,
@@ -32,6 +34,7 @@ import {
 } from '../utils/draft'
 import { buildPrompt, getModels, resolveLanguage } from '../utils/model'
 import WritingFields from './WritingFields.vue'
+import type { AssistantMode, ReadingMode } from '../constants/modes'
 import type { Excerpt, Settings } from '../types'
 import type { readContext as readPostContext } from '../utils/editor'
 import type { parseCandidates } from '../utils/model'
@@ -50,9 +53,9 @@ const props = defineProps<{
   readOnly?: boolean
   /**
    * Task requested by the post bar before any generation.
-   * @default 'translate' for read-only posts
+   * @default ASSISTANT_MODES.translate for read-only posts
    */
-  initialMode?: 'translate' | 'summary'
+  initialMode?: ReadingMode
   /**
    * Remove a read-only panel when dismissed.
    */
@@ -205,7 +208,7 @@ const history = shallowRef<
     task: string
     source: string
     selection?: Excerpt
-    mode: string
+    mode: AssistantMode
     targetId: string
     refinement: string
     model: string
@@ -233,13 +236,17 @@ const status = ref('')
  * Current assistant mode.
  */
 const task = ref<string>(
-  props.readOnly ? (props.initialMode ?? 'translate') : 'rewrite',
+  props.readOnly
+    ? (props.initialMode ?? ASSISTANT_MODES.translate)
+    : ASSISTANT_MODES.rewrite,
 )
 /**
  * Choose reading actions before sending to expose their exact context.
  */
-const mode = ref<string>(
-  props.readOnly ? (props.initialMode ?? 'translate') : 'rewrite',
+const mode = ref<AssistantMode>(
+  props.readOnly
+    ? (props.initialMode ?? ASSISTANT_MODES.translate)
+    : ASSISTANT_MODES.rewrite,
 )
 /**
  * Panel visibility independent of native composer focus.
@@ -305,7 +312,8 @@ const isPostMissing = computed(
   () =>
     !context.value.chain[0]?.text
     && context.value.composition !== 'post'
-    && (mode.value !== 'rewrite' || prefs.value.context !== 'input'),
+    && (mode.value !== ASSISTANT_MODES.rewrite
+      || prefs.value.context !== 'input'),
 )
 /**
  * The context preview uses the same payload as the backend.
@@ -338,7 +346,8 @@ const weight = computed(() =>
  * Reading actions target the explanation locale unless manually overridden.
  */
 const target = computed(() =>
-  mode.value !== 'rewrite' && ['auto', 'keep'].includes(prefs.value.language)
+  mode.value !== ASSISTANT_MODES.rewrite
+  && ['auto', 'keep'].includes(prefs.value.language)
     ? prefs.value.meaning || activeLocale.value
     : language.value.target,
 )
@@ -354,7 +363,7 @@ const promptData = computed(() => {
     targetLanguage: target.value,
     composition: context.value.composition,
     maxLength:
-      part && mode.value === 'rewrite'
+      part && mode.value === ASSISTANT_MODES.rewrite
         ? Math.max(0, limit.value - getWeight(part.prefix + part.suffix))
         : limit.value,
     profile:
@@ -362,11 +371,11 @@ const promptData = computed(() => {
       || '',
     instruction: instruction.value,
     task:
-      mode.value === 'summary'
+      mode.value === ASSISTANT_MODES.summary
         ? 'Summarize the provided conversation'
-        : mode.value === 'translate'
+        : mode.value === ASSISTANT_MODES.translate
           ? 'Translate the post and explain slang'
-          : 'rewrite',
+          : ASSISTANT_MODES.rewrite,
     refinement,
     previous:
       refinement && batch.value?.mode === mode.value
@@ -383,9 +392,7 @@ const prompt = computed(() => buildPrompt(prefs.value, promptData.value))
  * Editor and menu surfaces share translation and summary commands.
  */
 const modes = computed(() =>
-  props.readOnly
-    ? ['translate', 'summary']
-    : ['rewrite', 'translate', 'summary'],
+  props.readOnly ? READING_MODES : [ASSISTANT_MODES.rewrite, ...READING_MODES],
 )
 /**
  * Annotations can be turned off individually to limit token consumption.
@@ -399,7 +406,7 @@ const explanations = computed(() =>
 const canGenerate = computed(
   () =>
     prompt.value.length <= MAX_PROMPT_SIZE
-    && (mode.value === 'rewrite'
+    && (mode.value === ASSISTANT_MODES.rewrite
       ? !!input.value.trim()
       : !!sources.value.post || !!sources.value.conversation.length),
 )
@@ -523,7 +530,7 @@ function handleComposition(event: Event) {
  * Update the request preview before the next generation.
  * @param value - Explicitly chosen action.
  */
-function selectMode(value: string) {
+function selectMode(value: AssistantMode) {
   replacement.value = undefined
 
   if (batch.value?.mode !== value) {
@@ -570,7 +577,7 @@ function handleCandidate(value: number, action: 'copy' | 'replace') {
  */
 function changeVersion(offset: number) {
   version.value += offset
-  selectMode(batch.value?.mode || 'rewrite')
+  selectMode(batch.value?.mode || ASSISTANT_MODES.rewrite)
   index.value = 0
 }
 
@@ -644,7 +651,10 @@ function capture() {
     resetDraft()
   }
 
-  if (!isOpen.value && !history.value.some(item => item.mode === 'summary')) {
+  if (
+    !isOpen.value
+    && !history.value.some(item => item.mode === ASSISTANT_MODES.summary)
+  ) {
     included.value = next.thread.map(post => post.id)
   } else {
     included.value = included.value.filter(id =>
@@ -707,7 +717,9 @@ function close(dispose = false) {
   cancelGeneration()
   isPreferencesOpen.value = false
   isOpen.value = false
-  selectMode(props.readOnly ? 'translate' : 'rewrite')
+  selectMode(
+    props.readOnly ? ASSISTANT_MODES.translate : ASSISTANT_MODES.rewrite,
+  )
 
   if (!dispose) {
     props.onClose?.()
@@ -776,8 +788,8 @@ function apply(restore = false) {
     || isComposing
     || pending.value
     || props.readOnly
-    || mode.value !== 'rewrite'
-    || batch.value?.mode !== 'rewrite'
+    || mode.value !== ASSISTANT_MODES.rewrite
+    || batch.value?.mode !== ASSISTANT_MODES.rewrite
   ) {
     return
   }
@@ -883,7 +895,7 @@ function apply(restore = false) {
  * @param action - Rewrite, reading task or refinement direction.
  * @param confirmed - Explicit consent for the displayed provider.
  */
-async function generate(action = mode.value, confirmed = false) {
+async function generate(action: string = mode.value, confirmed = false) {
   if (isComposing || pending.value) {
     return
   }
@@ -894,11 +906,16 @@ async function generate(action = mode.value, confirmed = false) {
 
   isOpen.value = true
 
-  if (
-    ['translate', 'summary', 'rewrite'].includes(action)
-    && action !== mode.value
-  ) {
-    selectMode(props.readOnly && action === 'rewrite' ? 'translate' : action)
+  const requestedMode = Object.values(ASSISTANT_MODES).find(
+    item => item === action,
+  )
+
+  if (requestedMode && requestedMode !== mode.value) {
+    selectMode(
+      props.readOnly && requestedMode === ASSISTANT_MODES.rewrite
+        ? ASSISTANT_MODES.translate
+        : requestedMode,
+    )
   }
 
   replacement.value = undefined
@@ -923,7 +940,7 @@ async function generate(action = mode.value, confirmed = false) {
   pending.value = controller
   const before = props.readOnly ? '' : readDraft(props.editor)
   const selection =
-    mode.value === 'rewrite' ? selectedFragment.value : undefined
+    mode.value === ASSISTANT_MODES.rewrite ? selectedFragment.value : undefined
   const targetId = getTargetKey(context.value)
   const snapshot = promptData.value
   let usedModel = chosen.label
@@ -1071,7 +1088,7 @@ async function generate(action = mode.value, confirmed = false) {
       && prefs.value.count === 1
       && items.length === 1
       && weight.value <= limit.value
-      && mode.value === 'rewrite'
+      && mode.value === ASSISTANT_MODES.rewrite
     ) {
       apply()
     }
@@ -1171,7 +1188,11 @@ function handleKey(event: KeyboardEvent) {
   if (command === 'regenerate') {
     regenerate()
   } else {
-    generate(event.currentTarget === props.editor ? 'rewrite' : mode.value)
+    generate(
+      event.currentTarget === props.editor
+        ? ASSISTANT_MODES.rewrite
+        : mode.value,
+    )
   }
 }
 
@@ -1269,7 +1290,7 @@ defineExpose({
     class="trigger"
   >
     <Button
-      @click="pending ? cancelGeneration() : generate('rewrite')"
+      @click="pending ? cancelGeneration() : generate(ASSISTANT_MODES.rewrite)"
       :aria-label="pending ? label('cancel') : label('generate')"
       :disabled="!pending && !draft.trim()"
       variant="ghost"
@@ -1319,22 +1340,22 @@ defineExpose({
       </Button>
     </header>
     <fieldset :disabled="!!pending">
-      <div
+      <ToggleGroup
+        @update:model-value="selectMode"
         v-if="context.chain[0]?.text"
-        class="actions modes"
+        :model-value="mode"
+        :aria-label="label('title')"
+        :disabled="!!pending"
+        class="actions modes bg-transparent p-0"
+        wrap
       >
-        <Button
-          @click="selectMode(item)"
+        <ToggleGroupItem
           v-for="item in modes"
           :key="item"
-          :aria-pressed="mode === item"
-          :class="{ selected: mode === item }"
-          variant="ghost"
-          size="sm"
-        >
-          {{ label(`${item}Tab`) }}
-        </Button>
-      </div>
+          :value="item"
+          >{{ label(`${item}Tab`) }}</ToggleGroupItem
+        ></ToggleGroup
+      >
       <div
         v-if="isPreferencesOpen"
         class="preferences"
@@ -1343,7 +1364,7 @@ defineExpose({
           v-model="prefs"
           :settings
           :recent
-          :reading="mode !== 'rewrite'"
+          :reading="mode !== ASSISTANT_MODES.rewrite"
           :target
           :detected="
             languageName(
@@ -1369,11 +1390,13 @@ defineExpose({
           </Button>
         </div>
       </div>
-      <small v-if="mode === 'rewrite' && language.fallback"
+      <small v-if="mode === ASSISTANT_MODES.rewrite && language.fallback"
         >{{ label('fallback') }} · {{ languageName(language.target) }}</small
       >
       <small v-if="isPostMissing">{{ label('missing') }}</small>
-      <CollapsibleSection v-if="mode === 'summary' && context.thread.length">
+      <CollapsibleSection
+        v-if="mode === ASSISTANT_MODES.summary && context.thread.length"
+      >
         <template #title>
           {{ label('conversation') }} · {{ included.length }} /
           {{ context.thread.length }}
@@ -1389,7 +1412,9 @@ defineExpose({
           ></CheckboxGroup
         >
       </CollapsibleSection>
-      <div v-if="mode === 'rewrite' && prefs.context === 'custom'">
+      <div
+        v-if="mode === ASSISTANT_MODES.rewrite && prefs.context === 'custom'"
+      >
         <CheckboxGroup
           v-model="selected"
           :aria-label="label('context')"
@@ -1403,7 +1428,8 @@ defineExpose({
       </div>
       <Label
         v-if="
-          context.quoted && (mode !== 'rewrite' || prefs.context !== 'input')
+          context.quoted
+          && (mode !== ASSISTANT_MODES.rewrite || prefs.context !== 'input')
         "
         ><Checkbox v-model="isQuoted" />{{ label('quote') }} ·
         {{ context.quoted }}</Label
@@ -1596,7 +1622,7 @@ defineExpose({
             </Button>
             <Button
               @click="handleCandidate(i, 'replace')"
-              v-if="batch.mode === 'rewrite' && !readOnly"
+              v-if="batch.mode === ASSISTANT_MODES.rewrite && !readOnly"
               size="sm"
               class="primary"
             >
@@ -1612,7 +1638,7 @@ defineExpose({
         </div>
       </div>
       <small
-        v-if="batch.mode === 'rewrite'"
+        v-if="batch.mode === ASSISTANT_MODES.rewrite"
         :class="{ warn: weight > limit }"
         >{{ weight }} / {{ limit }}
         {{ weight > limit ? label('overLimit') : '' }}</small
@@ -1643,7 +1669,7 @@ defineExpose({
         </Button>
         <Button
           @click="apply(true)"
-          v-if="original && batch.mode === 'rewrite'"
+          v-if="original && batch.mode === ASSISTANT_MODES.rewrite"
           variant="ghost"
           size="sm"
         >
@@ -1651,7 +1677,9 @@ defineExpose({
         ><Button
           @click="apply()"
           v-if="
-            batch.items.length === 1 && batch.mode === 'rewrite' && !readOnly
+            batch.items.length === 1
+            && batch.mode === ASSISTANT_MODES.rewrite
+            && !readOnly
           "
           size="sm"
           class="primary"

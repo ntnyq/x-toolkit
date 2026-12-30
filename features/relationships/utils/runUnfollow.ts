@@ -1,5 +1,11 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { RELATIONSHIP_DIRECTIONS } from '../constants/directory'
+import {
+  UNFOLLOW_OUTCOMES,
+  UNFOLLOW_PHASES,
+  UNFOLLOW_RESULTS,
+} from '../constants/following'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import {
   FOLLOWING_WRITE_LOCK,
@@ -36,13 +42,14 @@ export function canUnfollow(
       item =>
         item.id === target.id
         && item.handle === target.handle
-        && item.status === 'outgoing',
+        && item.status === RELATIONSHIP_DIRECTIONS.outgoing,
     )
     && !latest.operations?.some(
       item =>
         item.id === target.id
         && item.at >= latest.at
-        && (item.outcome === 'success' || item.outcome === 'unconfirmed'),
+        && (item.outcome === UNFOLLOW_RESULTS.success
+          || item.outcome === UNFOLLOW_OUTCOMES.unconfirmed),
     )
   )
 }
@@ -96,7 +103,10 @@ export async function runUnfollow(
           await updateSnapshot(account.viewerId, entry)
           onResult(entry)
 
-          if (entry.outcome !== 'success' && entry.outcome !== 'skipped') {
+          if (
+            entry.outcome !== UNFOLLOW_RESULTS.success
+            && entry.outcome !== UNFOLLOW_OUTCOMES.skipped
+          ) {
             return
           }
 
@@ -142,7 +152,7 @@ async function runTarget(
     handle,
     token,
     type: RELATIONSHIP_MESSAGES.unfollow,
-    phase: 'prepare',
+    phase: UNFOLLOW_PHASES.prepare,
   })
   const url = `https://x.com/${handle}${UNFOLLOW_FRAGMENT}${token}`
   const entry: UnfollowOperation = {
@@ -150,7 +160,7 @@ async function runTarget(
     handle,
     token,
     at: Date.now(),
-    outcome: 'failed',
+    outcome: UNFOLLOW_RESULTS.failed,
   }
   const eligible = async () =>
     canUnfollow(
@@ -162,7 +172,7 @@ async function runTarget(
   if (!(await eligible())) {
     return {
       ...entry,
-      outcome: 'skipped',
+      outcome: UNFOLLOW_OUTCOMES.skipped,
     }
   }
 
@@ -183,7 +193,7 @@ async function runTarget(
     }
 
     tabId = idOfTab
-    const send = (phase: typeof request.phase) =>
+    const send = (phase: typeof request.phase): Promise<unknown> =>
       browser.tabs.sendMessage(idOfTab, { ...request, phase }).catch(() => null)
     // Allow thirty seconds each for profile readiness and native acknowledgement.
     const deadline = Date.now() + 30000
@@ -201,9 +211,12 @@ async function runTarget(
         return entry
       }
 
-      const reply = await send('prepare')
+      const reply = await send(UNFOLLOW_PHASES.prepare)
 
-      if (reply === 'failed' || reply === 'limited') {
+      if (
+        reply === UNFOLLOW_RESULTS.failed
+        || reply === UNFOLLOW_RESULTS.limited
+      ) {
         return {
           ...entry,
           outcome: reply,
@@ -218,7 +231,7 @@ async function runTarget(
         FOLLOWING_WRITE_LOCK,
         async () => {
           if (!(await eligible())) {
-            return 'skipped' as const
+            return UNFOLLOW_OUTCOMES.skipped
           }
 
           if (interrupted()) {
@@ -227,25 +240,28 @@ async function runTarget(
 
           // Persist before dispatch so closing settings cannot erase an in-flight write.
           entry.at = Date.now()
-          entry.outcome = 'unconfirmed'
+          entry.outcome = UNFOLLOW_OUTCOMES.unconfirmed
           await updateSnapshot(account.viewerId, entry)
 
           if (interrupted()) {
             await updateSnapshot(account.viewerId, {
               ...entry,
-              outcome: 'skipped',
+              outcome: UNFOLLOW_OUTCOMES.skipped,
             })
 
             return
           }
 
-          const response = await send('commit')
+          const response = await send(UNFOLLOW_PHASES.commit)
 
-          if (response === 'failed' || response === 'limited') {
-            return response as 'failed' | 'limited'
+          if (
+            response === UNFOLLOW_RESULTS.failed
+            || response === UNFOLLOW_RESULTS.limited
+          ) {
+            return response
           }
 
-          return 'unconfirmed' as const
+          return UNFOLLOW_OUTCOMES.unconfirmed
         },
       )
 
@@ -253,7 +269,7 @@ async function runTarget(
         return
       }
 
-      if (result !== 'unconfirmed') {
+      if (result !== UNFOLLOW_OUTCOMES.unconfirmed) {
         return {
           ...entry,
           outcome: result,
@@ -264,9 +280,9 @@ async function runTarget(
 
       while (Date.now() < resultDeadline) {
         await waitForPoll()
-        const outcome = await send('result')
+        const outcome = await send(UNFOLLOW_PHASES.result)
 
-        if (v.is(v.picklist(['success', 'limited', 'failed']), outcome)) {
+        if (v.is(v.picklist(Object.values(UNFOLLOW_RESULTS)), outcome)) {
           return {
             ...entry,
             outcome,
@@ -286,7 +302,7 @@ async function runTarget(
     if (
       tabId !== undefined
       && (await browser.tabs
-        .sendMessage(tabId, { ...request, phase: 'check' })
+        .sendMessage(tabId, { ...request, phase: UNFOLLOW_PHASES.check })
         .catch(() => false)) === true
     ) {
       await browser.tabs.remove(tabId).catch(() => {})

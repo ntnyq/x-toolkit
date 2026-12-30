@@ -16,3 +16,29 @@ export const GIF_ENCODER_MESSAGES = {
    */
   frame: 'frame',
 } as const
+
+/**
+ * Local states of a conversion item.
+ */
+export const FILE_JOB_STATES = {
+  /**
+   * Currently converting.
+   */
+  active: 'active',
+  /**
+   * Conversion cancelled.
+   */
+  cancelled: 'cancelled',
+  /**
+   * File saved.
+   */
+  complete: 'complete',
+  /**
+   * Conversion failed.
+   */
+  failed: 'failed',
+  /**
+   * Ready to start.
+   */
+  pending: 'pending',
+} as const

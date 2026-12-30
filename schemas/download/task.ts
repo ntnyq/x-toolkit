@@ -1,4 +1,8 @@
 import * as v from 'valibot'
+import {
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import { RelativePathSchema } from '~/schemas/archive/model'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { IMAGE_SIZES } from '~/utils/video/images'
@@ -21,22 +25,23 @@ export const TaskProgressSchema = v.pipe(
   v.variant('phase', [
     v.object({
       phase: v.picklist([
-        'waiting',
-        'validating',
-        'assembling',
-        'saving',
-        'permission',
+        DOWNLOAD_PHASES.waiting,
+        DOWNLOAD_PHASES.validating,
+        DOWNLOAD_PHASES.assembling,
+        DOWNLOAD_PHASES.saving,
+        DOWNLOAD_PHASES.permission,
       ]),
     }),
     v.object({
-      phase: v.literal('fetching'),
+      phase: v.literal(DOWNLOAD_PHASES.fetching),
       completed: CountSchema,
       total: CountSchema,
     }),
   ]),
   v.check(
     progress =>
-      progress.phase !== 'fetching' || progress.completed <= progress.total,
+      progress.phase !== DOWNLOAD_PHASES.fetching
+      || progress.completed <= progress.total,
   ),
 )
 
@@ -45,19 +50,22 @@ export const TaskProgressSchema = v.pipe(
  * byte size, interruption supplies an error, and cancellation needs no details.
  */
 export const TaskUpdateSchema = v.variant('state', [
-  v.object({ state: v.literal('in_progress'), progress: TaskProgressSchema }),
   v.object({
-    state: v.literal('complete'),
+    state: v.literal(DOWNLOAD_STATES.inProgress),
+    progress: TaskProgressSchema,
+  }),
+  v.object({
+    state: v.literal(DOWNLOAD_STATES.complete),
     filename: v.pipe(v.string(), v.nonEmpty(), v.maxLength(256)),
     bytes: CountSchema,
     savedId: v.optional(CountSchema),
     savedPath: v.optional(RelativePathSchema),
   }),
   v.object({
-    state: v.literal('interrupted'),
+    state: v.literal(DOWNLOAD_STATES.interrupted),
     error: v.pipe(v.string(), v.maxLength(1024)),
   }),
-  v.object({ state: v.literal('cancelled') }),
+  v.object({ state: v.literal(DOWNLOAD_STATES.cancelled) }),
 ])
 
 /**

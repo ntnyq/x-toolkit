@@ -9,9 +9,15 @@ import {
   CollapsibleTrigger,
 } from '~/components/ui/collapsible'
 import { Progress } from '~/components/ui/progress'
+import { MEDIA_KINDS } from '~/constants/media'
 import { formatBytes } from '~/utils/formatBytes'
 import { localizeDownloadError } from '~/utils/i18n'
-import { DOWNLOAD_STATE_LABELS } from '../constants'
+import {
+  DOWNLOAD_ACTIONS,
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATE_LABELS,
+  DOWNLOAD_STATES,
+} from '../constants'
 import { isTerminalDownload, splitDownloadFilename } from '../utils/history'
 import DownloadMenu from './DownloadMenu.vue'
 import type { IconName } from '~/types/icon'
@@ -74,7 +80,10 @@ const dateFormatter = computed(
  * @returns Whole percent, or undefined for an indeterminate transfer.
  */
 function getProgressPercent(item: DownloadStatus) {
-  if (item.progress?.phase === 'fetching' && item.progress.total) {
+  if (
+    item.progress?.phase === DOWNLOAD_PHASES.fetching
+    && item.progress.total
+  ) {
     return Math.floor((100 * item.progress.completed) / item.progress.total)
   }
 
@@ -92,10 +101,14 @@ function getProgressPercent(item: DownloadStatus) {
  */
 function canPause(item: DownloadStatus) {
   if (item.format === 'hls') {
-    return item.state === 'queued'
+    return item.state === DOWNLOAD_STATES.queued
   }
 
-  return !item.format && ['queued', 'in_progress'].includes(item.state)
+  return (
+    !item.format
+    && (item.state === DOWNLOAD_STATES.queued
+      || item.state === DOWNLOAD_STATES.inProgress)
+  )
 }
 
 /**
@@ -113,12 +126,12 @@ function getProgressLabel(item: DownloadStatus) {
 
   const { phase } = progress
 
-  if (format === 'image' && phase === 'permission') {
+  if (format === 'image' && phase === DOWNLOAD_PHASES.permission) {
     return i18n.t('image.permissionDenied')
   }
 
   if (format === 'image' || format === 'gif') {
-    if (phase === 'fetching') {
+    if (phase === DOWNLOAD_PHASES.fetching) {
       return i18n.t(
         format === 'gif' && progress.total
           ? 'gif.encoding'
@@ -126,17 +139,19 @@ function getProgressLabel(item: DownloadStatus) {
       )
     }
 
-    if (phase === 'waiting' || phase === 'saving') {
+    if (phase === DOWNLOAD_PHASES.waiting || phase === DOWNLOAD_PHASES.saving) {
       return i18n.t(`${format}.${phase}`)
     }
   }
 
-  if (phase === 'fetching') {
+  if (phase === DOWNLOAD_PHASES.fetching) {
     return i18n.t('replay.fetching', [progress.completed, progress.total])
   }
 
   return i18n.t(
-    phase === 'permission' ? 'replay.permissionDenied' : `replay.${phase}`,
+    phase === DOWNLOAD_PHASES.permission
+      ? 'replay.permissionDenied'
+      : `replay.${phase}`,
   )
 }
 
@@ -146,7 +161,7 @@ function getProgressLabel(item: DownloadStatus) {
  * @param item - Download with the media position and optional poster kind.
  */
 function getMediaNumber(item: DownloadStatus) {
-  if (item.imageKind === 'poster') {
+  if (item.imageKind === MEDIA_KINDS.poster) {
     return i18n.t('image.posterNumber', [item.mediaIndex])
   }
 
@@ -167,7 +182,7 @@ function formatLabel(item: DownloadStatus) {
   }
 
   const label = i18n.t(
-    item.imageKind === 'poster' ? 'history.poster' : 'history.photo',
+    item.imageKind === MEDIA_KINDS.poster ? 'history.poster' : 'history.photo',
   )
 
   if (!item.imageSize) {
@@ -205,13 +220,13 @@ function getFailureMessage(error?: string) {
  */
 function getStateIcon(state: DownloadState): IconName {
   switch (state) {
-    case 'complete':
+    case DOWNLOAD_STATES.complete:
       return 'check'
-    case 'interrupted':
+    case DOWNLOAD_STATES.interrupted:
       return 'alert'
-    case 'paused':
+    case DOWNLOAD_STATES.paused:
       return 'pause'
-    case 'queued':
+    case DOWNLOAD_STATES.queued:
       return 'clock'
     default:
       return 'download'
@@ -244,7 +259,7 @@ function toggleDetails(id: number) {
       <div class="flex items-center gap-2">
         <div
           :class="
-            item.state === 'interrupted'
+            item.state === DOWNLOAD_STATES.interrupted
               ? 'bg-destructive/10 text-destructive'
               : 'bg-secondary text-muted-foreground'
           "
@@ -313,29 +328,29 @@ function toggleDetails(id: number) {
             :item
           />
           <IconButton
-            @click="emit('action', item.id, 'pause', $event)"
+            @click="emit('action', item.id, DOWNLOAD_ACTIONS.pause, $event)"
             v-if="canPause(item)"
             :disabled
             :label="i18n.t('download.pauseVideo', [item.mediaIndex])"
             icon="pause"
           />
           <IconButton
-            @click="emit('action', item.id, 'resume', $event)"
-            v-if="item.state === 'paused'"
+            @click="emit('action', item.id, DOWNLOAD_ACTIONS.resume, $event)"
+            v-if="item.state === DOWNLOAD_STATES.paused"
             :disabled
             :label="i18n.t('download.resumeVideo', [item.mediaIndex])"
             icon="play"
           />
           <IconButton
-            @click="emit('action', item.id, 'cancel', $event)"
+            @click="emit('action', item.id, DOWNLOAD_ACTIONS.cancel, $event)"
             v-if="!isTerminalDownload(item)"
             :disabled
             :label="i18n.t('download.cancelMedia', [getMediaNumber(item)])"
             icon="close"
           />
           <IconButton
-            @click="emit('action', item.id, 'retry', $event)"
-            v-else-if="item.state !== 'complete'"
+            @click="emit('action', item.id, DOWNLOAD_ACTIONS.retry, $event)"
+            v-else-if="item.state !== DOWNLOAD_STATES.complete"
             :disabled
             :label="i18n.t('download.retryMedia', [getMediaNumber(item)])"
             icon="refresh"
@@ -352,7 +367,7 @@ function toggleDetails(id: number) {
         </div>
       </div>
       <Collapsible
-        v-if="item.state === 'interrupted'"
+        v-if="item.state === DOWNLOAD_STATES.interrupted"
         class="group mt-2.25"
       >
         <CollapsibleTrigger
@@ -388,15 +403,18 @@ function toggleDetails(id: number) {
         <span>{{ formatLabel(item) }}</span>
         <span
           v-if="
-            (item.state === 'in_progress' && item.progress)
-            || item.progress?.phase === 'permission'
+            (item.state === DOWNLOAD_STATES.inProgress && item.progress)
+            || item.progress?.phase === DOWNLOAD_PHASES.permission
           "
         >
           {{ getProgressLabel(item) }}
         </span>
         <span v-else>{{ i18n.t(DOWNLOAD_STATE_LABELS[item.state]) }}</span>
         <template
-          v-if="item.state === 'in_progress' || item.state === 'paused'"
+          v-if="
+            item.state === DOWNLOAD_STATES.inProgress
+            || item.state === DOWNLOAD_STATES.paused
+          "
         >
           <Progress
             :model-value="getProgressPercent(item)"
@@ -418,7 +436,10 @@ function toggleDetails(id: number) {
             >{{ getProgressPercent(item) }}%</span
           >
         </template>
-        <span v-else-if="item.state === 'complete' && item.bytesReceived > 0"
+        <span
+          v-else-if="
+            item.state === DOWNLOAD_STATES.complete && item.bytesReceived > 0
+          "
           >· {{ formatBytes(item.bytesReceived) }}</span
         >
       </div>

@@ -1,9 +1,11 @@
 import { safeParse } from '@ntnyq/utils'
 import { readAuthor, readField } from '~/utils/video/entities'
 import { isPostId } from '~/utils/video/identity'
+import { REPLY_SORTS } from '../constants/automatic'
 import { MAX_RESULTS } from '../constants/checks'
 import { readReplyParent } from './profile'
 import type { Viewer } from '~/schemas/browsing-history/model'
+import type { ReplySort } from '../constants/automatic'
 import type { Check, ReplyIssue, ReplyPreview, Results } from './checks'
 
 /**
@@ -360,7 +362,7 @@ export function createCheckObserver(initial: Check) {
   let lastSequence = 0
 
   return (
-    url: URL | 'relevance' | 'recency',
+    url: URL | ReplySort,
     payload: unknown,
     sequence: number,
     viewer?: Viewer,
@@ -427,7 +429,7 @@ export function createCheckObserver(initial: Check) {
           success: true,
           value: {
             focalTweetId: check.target,
-            rankingMode: url === 'recency' ? 'Recency' : 'Relevance',
+            rankingMode: url === REPLY_SORTS.recency ? 'Recency' : 'Relevance',
           },
         }
       : safeParse(query.get('variables') ?? '')
@@ -443,8 +445,8 @@ export function createCheckObserver(initial: Check) {
       check.kind === 'search'
         ? 'latest'
         : mode === 'Recency'
-          ? 'recency'
-          : 'relevance'
+          ? REPLY_SORTS.recency
+          : REPLY_SORTS.relevance
 
     if (check.kind === 'search') {
       const raw = readField(variables, 'rawQuery')
@@ -480,7 +482,7 @@ export function createCheckObserver(initial: Check) {
     const prior =
       check.kind === 'search'
         ? check.latest
-        : sort === 'recency'
+        : sort === REPLY_SORTS.recency
           ? check.recency
           : check.relevance
     const isContinuation = typeof cursor === 'string' && cursor.length > 0
@@ -553,7 +555,10 @@ export function createCheckObserver(initial: Check) {
 
         return saved ?? (preview ? { ...preview, source } : [])
       })
-      check.updatedSort = sort === 'recency' ? 'recency' : 'relevance'
+      check.updatedSort =
+        sort === REPLY_SORTS.recency
+          ? REPLY_SORTS.recency
+          : REPLY_SORTS.relevance
       result.diagnostics = {
         expected,
         // X can terminate the timeline while retaining a bottom navigation cursor.
@@ -581,7 +586,7 @@ export function createCheckObserver(initial: Check) {
 
     if (check.kind === 'search') {
       check.latest = result
-    } else if (sort === 'recency') {
+    } else if (sort === REPLY_SORTS.recency) {
       check.recency = result
     } else {
       check.relevance = result

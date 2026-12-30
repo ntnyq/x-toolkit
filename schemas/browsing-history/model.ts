@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { DownloadStateSchema } from '~/schemas/download/status'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
@@ -44,7 +45,12 @@ export const DaySchema = v.pipe(v.string(), v.isoDate())
  * Bounded media metadata without source URLs.
  */
 export const MediaSchema = v.strictObject({
-  kind: v.picklist(['video', 'photo', 'animated_gif', 'replay']),
+  kind: v.picklist([
+    MEDIA_KINDS.video,
+    MEDIA_KINDS.photo,
+    MEDIA_KINDS.animatedGif,
+    MEDIA_KINDS.replay,
+  ]),
   id: v.optional(PostIdSchema),
   durationMs: v.optional(v.pipe(SafeIntegerSchema, v.minValue(1))),
 })
@@ -109,7 +115,12 @@ export const LinkSchema = v.strictObject({
   queueId: SafeIntegerSchema,
   startedAt: SafeIntegerSchema,
   index: SafeIntegerSchema,
-  kind: v.picklist(['video', 'photo', 'animated_gif', 'poster']),
+  kind: v.picklist([
+    MEDIA_KINDS.video,
+    MEDIA_KINDS.photo,
+    MEDIA_KINDS.animatedGif,
+    MEDIA_KINDS.poster,
+  ]),
   mediaId: v.optional(PostIdSchema),
 })
 
@@ -154,7 +165,14 @@ export type VisitRange = v.InferOutput<typeof RangeSchema>
 export const VisitFiltersSchema = v.strictObject({
   ...RangeSchema.entries,
   query: v.pipe(v.string(), v.maxLength(500)),
-  kind: v.picklist(['', 'text', 'photo', 'video', 'animated_gif', 'replay']),
+  kind: v.picklist([
+    '',
+    'text',
+    MEDIA_KINDS.photo,
+    MEDIA_KINDS.video,
+    MEDIA_KINDS.animatedGif,
+    MEDIA_KINDS.replay,
+  ]),
   behavior: v.picklist(['', 'opened', 'played', 'downloaded']),
 })
 

@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { DownloadStatusSchema } from '~/schemas/download/status'
+import { ACTIVE_DOWNLOAD_STATES } from '../constants'
 import type { DownloadStatus, HistoryType } from '../types'
 
 /**
@@ -19,7 +20,7 @@ export function isDownloadStatus(value: unknown): value is DownloadStatus {
  * @returns Whether the task has reached a terminal state.
  */
 export function isTerminalDownload(download: DownloadStatus): boolean {
-  return !['queued', 'in_progress', 'paused'].includes(download.state)
+  return !ACTIVE_DOWNLOAD_STATES.includes(download.state)
 }
 
 /**

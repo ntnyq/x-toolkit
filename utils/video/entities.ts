@@ -1,4 +1,5 @@
 import { isArray, isString, last, safeParse } from '@ntnyq/utils'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MAX_MEDIA_PER_POST } from '../../constants/video'
 import { isRecord } from '../isRecord'
 import { extractBroadcastIdFromUrl } from './identity'
@@ -128,11 +129,11 @@ function readMedia(items: unknown, isArticleMedia = false): MediaItem[] {
       isArticleMedia && readField(info, '__typename') === 'ApiVideo'
     const kind = isArticleMedia
       ? isArticleVideo
-        ? 'video'
-        : 'photo'
+        ? MEDIA_KINDS.video
+        : MEDIA_KINDS.photo
       : item['type']
 
-    if (kind !== 'photo' && !isVideoMediaKind(kind)) {
+    if (kind !== MEDIA_KINDS.photo && !isVideoMediaKind(kind)) {
       continue
     }
 

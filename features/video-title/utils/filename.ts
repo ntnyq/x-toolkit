@@ -1,4 +1,5 @@
 import { createVideoTitleExtractor } from 'video-title-extractor'
+import { MEDIA_KINDS } from '~/constants/media'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import type { VideoTitleResult } from 'video-title-extractor'
 import type { VideoDownloadRequest } from '~/features/downloads'
@@ -21,7 +22,11 @@ export function createVideoTitleResolver(preferences: VideoTitlePreferences) {
   return (request: VideoDownloadRequest) => {
     const context = request.videoTitleContext
 
-    if (!preferences.enabled || !context || request.kind === 'animated_gif') {
+    if (
+      !preferences.enabled
+      || !context
+      || request.kind === MEDIA_KINDS.animatedGif
+    ) {
       return
     }
 

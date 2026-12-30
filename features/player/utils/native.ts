@@ -1,3 +1,4 @@
+import { MEDIA_KINDS } from '~/constants/media'
 import { normalizeMediaId } from '~/utils/video/identity'
 import { normalizeImageUrl } from '~/utils/video/images'
 import { PLAYER_GROUP } from '../constants'
@@ -32,8 +33,8 @@ export function findVideoIndex(
     : undefined
   const matches = post?.media.flatMap((item, index) => {
     if (
-      item.kind === 'animated_gif'
-      || item.kind === 'photo'
+      item.kind === MEDIA_KINDS.animatedGif
+      || item.kind === MEDIA_KINDS.photo
       || item.unavailableReason !== undefined
     ) {
       return []

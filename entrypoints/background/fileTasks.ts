@@ -13,6 +13,7 @@ import type {
   ImageDownloadRequest,
 } from '~/features/downloads/types'
 import type { DownloadPreferences } from '~/features/preferences/types'
+import type { FileJobAction } from '~/schemas/fileJob/actions'
 
 export const getGifPageUrl = () => browser.runtime.getURL('/gif.html')
 export const getImageAccessPageUrl = () =>
@@ -107,11 +108,7 @@ export const fileTasks = {
       throw error
     }
   },
-  async sendGifTaskAction(
-    id: number,
-    action: 'start' | 'cancel' | 'retry',
-    pageId?: string,
-  ) {
+  async sendGifTaskAction(id: number, action: FileJobAction, pageId?: string) {
     if (!pageId) {
       return false
     }

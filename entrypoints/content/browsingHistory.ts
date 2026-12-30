@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { requestHistory } from '~/features/browsing-history/utils/client'
 import { formatDay } from '~/features/browsing-history/utils/filters'
@@ -149,10 +150,12 @@ export function observeBrowsingHistory(
 
     if (
       !post
-      || post.media.some(item => item.kind === 'animated_gif')
+      || post.media.some(item => item.kind === MEDIA_KINDS.animatedGif)
       || (!post.broadcastId
         && !post.relatedBroadcastId
-        && !post.media.some(item => (item.kind ?? 'video') === 'video'))
+        && !post.media.some(
+          item => (item.kind ?? MEDIA_KINDS.video) === MEDIA_KINDS.video,
+        ))
     ) {
       return
     }
@@ -210,12 +213,12 @@ export function observeBrowsingHistory(
 
   function getMedia(post?: MediaPost): Observation['media'] {
     if (post?.broadcastId || (post?.relatedBroadcastId && !post.media.length)) {
-      return [{ kind: 'replay' }]
+      return [{ kind: MEDIA_KINDS.replay }]
     }
 
     return (
       post?.media.map(item => ({
-        kind: item.kind ?? 'video',
+        kind: item.kind ?? MEDIA_KINDS.video,
         id: normalizeMediaId(item.id),
         durationMs: item.durationMs,
       })) ?? []

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { ASSISTANT_MODES } from '../constants/modes'
 import { PRESETS } from '../constants/presets'
 import { DEFAULT_TEMPLATE, MAX_PROMPT_SIZE } from '../constants/prompts'
 import type { Post, Preferences, Provider, Settings } from '../types'
@@ -380,7 +381,8 @@ export function buildPrompt(prefs: Preferences, data: PromptData) {
       data.targetLanguage === 'keep' ? 'same as input' : data.targetLanguage,
     explanationLanguage: prefs.meaning || data.locale,
     count,
-    contextScope: data.task === 'rewrite' ? prefs.context : undefined,
+    contextScope:
+      data.task === ASSISTANT_MODES.rewrite ? prefs.context : undefined,
     annotations: prefs.annotations,
     customStyle: style === 'custom' ? prefs.customStyle : undefined,
     vocabulary: prefs.vocabulary

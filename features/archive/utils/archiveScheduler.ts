@@ -1,5 +1,10 @@
 import * as v from 'valibot'
-import { MAX_OUTSTANDING_DOWNLOADS } from '~/features/downloads/constants'
+import { MEDIA_KINDS } from '~/constants/media'
+import {
+  ACTIVE_DOWNLOAD_STATES,
+  DOWNLOAD_STATES,
+  MAX_OUTSTANDING_DOWNLOADS,
+} from '~/features/downloads/constants'
 import {
   ArchiveFileRecordSchema,
   RelativePathSchema,
@@ -21,6 +26,7 @@ import {
 } from './archiveRepository'
 import type { createDownloadManager } from '~/entrypoints/background/downloadManager'
 import type { DownloadRecord, DownloadRequest } from '~/features/downloads'
+import type { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
 import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
 import type { ArchiveDatabase } from '../types'
 
@@ -47,7 +53,7 @@ export const getSourceKey = (item: ArchiveMediaRecord) =>
  * @param record - Queue entry to check against the transfer limit.
  */
 const isOutstanding = (record: DownloadRecord) =>
-  ['queued', 'paused', 'in_progress'].includes(record.state ?? '')
+  record.state !== undefined && ACTIVE_DOWNLOAD_STATES.includes(record.state)
 
 /**
  * Computes the number of submissions available in one scheduling pass.
@@ -78,7 +84,7 @@ function complete(
   const path = record.savedPath
 
   if (
-    record.state === 'complete'
+    record.state === DOWNLOAD_STATES.complete
     && record.archiveKey === item.key
     && record.directory === item.directory
     && v.is(RelativePathSchema, path)
@@ -106,7 +112,7 @@ function complete(
   // Retry transient failures after 2 and 4 seconds, up to three attempts in total.
   if (
     item.attempts < 3
-    && record.state === 'interrupted'
+    && record.state === DOWNLOAD_STATES.interrupted
     && [
       'NETWORK_FAILED',
       'NETWORK_TIMEOUT',
@@ -122,8 +128,8 @@ function complete(
 
   // A missing receipt or unusable final path can still correspond to a saved file.
   const uncertain =
-    record.state === 'missing'
-    || record.state === 'complete'
+    record.state === DOWNLOAD_STATES.missing
+    || record.state === DOWNLOAD_STATES.complete
     || record.error === 'START_INTERRUPTED'
 
   setMediaStatus(
@@ -164,7 +170,10 @@ export function createArchiveScheduler(
   async function control(
     db: ArchiveDatabase,
     task: ArchiveTask,
-    action: 'cancel' | 'pause' | 'resume',
+    action:
+      | typeof DOWNLOAD_ACTIONS.cancel
+      | typeof DOWNLOAD_ACTIONS.pause
+      | typeof DOWNLOAD_ACTIONS.resume,
   ) {
     const refs = new Set<string>()
 
@@ -227,7 +236,7 @@ export function createArchiveScheduler(
             active++
 
             if (
-              record.request.kind === 'animated_gif'
+              record.request.kind === MEDIA_KINDS.animatedGif
               && record.request.type === FILE_JOB_MESSAGES.fileTask
             ) {
               isGif = true
@@ -330,7 +339,7 @@ export function createArchiveScheduler(
           !parsed.success
           || parsed.output.mediaIndex !== item.index
           || parsed.output.postId !== (item.sourcePostId ?? item.postId)
-          || (item.format === 'replay'
+          || (item.format === MEDIA_KINDS.replay
             ? parsed.output.type !== DOWNLOAD_MESSAGES.downloadHls
               || parsed.output.mediaId !== `broadcast-${item.broadcastId}`
             : parsed.output.kind !== item.format)
@@ -345,7 +354,7 @@ export function createArchiveScheduler(
 
         if (
           (isGif
-            && request.kind === 'animated_gif'
+            && request.kind === MEDIA_KINDS.animatedGif
             && task.settings.gifDownloadFormat === 'gif')
           || positions.has(position)
           || keys.has(item.key)

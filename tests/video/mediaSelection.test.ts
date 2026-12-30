@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { computed, shallowRef, toValue } from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MAX_DOWNLOAD_BATCH_SIZE } from '../../features/downloads/constants'
 import { normalizeDownloadBatch } from '../../features/downloads/utils/requests'
 import { usePageMediaSelection } from '../../features/media-selection/composables/usePageMediaSelection'
@@ -262,7 +263,7 @@ test('an unavailable item stays visible alongside the only downloadable video', 
 
   post.media.push({
     id: 'deleted',
-    kind: 'photo',
+    kind: MEDIA_KINDS.photo,
     hasHls: false,
     variants: [],
     unavailableReason: 'Deleted',

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { MEDIA_KINDS } from '~/constants/media'
 import { MediaItemSchema } from '~/schemas/media/item'
 import {
   FilenameTemplateSchema,
@@ -50,11 +51,11 @@ export const ARCHIVE_POST_KINDS = [
  * Archive outputs selectable independently, including posters and replays.
  */
 export const ARCHIVE_MEDIA_FORMATS = [
-  'photo',
-  'video',
-  'animated_gif',
-  'poster',
-  'replay',
+  MEDIA_KINDS.photo,
+  MEDIA_KINDS.video,
+  MEDIA_KINDS.animatedGif,
+  MEDIA_KINDS.poster,
+  MEDIA_KINDS.replay,
 ] as const
 
 /**

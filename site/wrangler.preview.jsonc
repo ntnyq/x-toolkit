@@ -10,7 +10,7 @@
     },
   ],
   "preview_urls": false,
-  "main": "./preview-worker.mjs",
+  "main": "./preview-worker.ts",
   "assets": {
     "directory": "./.output/public",
     "binding": "ASSETS",

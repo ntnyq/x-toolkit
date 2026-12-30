@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { computed, effectScope, onScopeDispose, shallowRef, watch } from 'vue'
+import { MEDIA_KINDS } from '~/constants/media'
 import { useBrowsingHistory } from '~/features/browsing-history/composables/useBrowsingHistory'
+import { HISTORY_RESULTS } from '~/schemas/browsing-history/changes'
 import { stubGlobals } from '../helpers/globals'
 import type { HistoryRequest } from '~/schemas/browsing-history/messages'
 import type { LinkedTask } from '~/schemas/browsing-history/model'
@@ -54,7 +56,7 @@ test('keeps downloaded pages mounted during progress, rechecks completion and st
     queueId: -1,
     startedAt: 1000,
     index: 1,
-    kind: 'video',
+    kind: MEDIA_KINDS.video,
     state: 'in_progress',
     format: 'MP4',
     percent: 10,
@@ -187,7 +189,7 @@ test('preserves visit navigation, removal scope and recording state when using n
     media: [],
   }
 
-  mock.sendMessage.mockResolvedValueOnce('opened')
+  mock.sendMessage.mockResolvedValueOnce(HISTORY_RESULTS.opened)
   await timeline.openVisit(visit)
   expect(mock.sendMessage).toHaveBeenLastCalledWith({
     type: 'visits-select',
@@ -196,7 +198,7 @@ test('preserves visit navigation, removal scope and recording state when using n
     postId: '201',
     source: undefined,
   })
-  mock.sendMessage.mockResolvedValueOnce('opened')
+  mock.sendMessage.mockResolvedValueOnce(HISTORY_RESULTS.opened)
   await timeline.openVisit(visit, { locate: true })
   expect(mock.sendMessage).toHaveBeenLastCalledWith({
     type: 'visits-locate',

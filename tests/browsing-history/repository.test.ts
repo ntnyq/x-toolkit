@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import { summarizeDownloads } from '~/features/browsing-history/utils/downloadLinks'
 import { formatDay } from '~/features/browsing-history/utils/filters'
 import {
@@ -18,6 +19,7 @@ import {
   initializeReadPosts,
   updateActivity,
 } from '~/features/browsing/utils/repository'
+import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import 'fake-indexeddb/auto'
 import type { DownloadRecord } from '~/features/downloads/types'
 import type {
@@ -33,9 +35,9 @@ const event: Observation = {
   author: 'Mori',
   excerpt: 'Along the coast',
   media: [
-    { kind: 'photo', id: '111' },
-    { kind: 'photo', id: '222' },
-    { kind: 'photo' },
+    { kind: MEDIA_KINDS.photo, id: '111' },
+    { kind: MEDIA_KINDS.photo, id: '222' },
+    { kind: MEDIA_KINDS.photo },
   ],
   action: 'view',
   at: now,
@@ -161,8 +163,13 @@ test('paginates by time and post without ties, and intersects type, search and b
     'https://twitter.com/mori/status/100?s=1',
   ]) {
     expect(
-      (await queryVisits('3', { query, kind: 'photo', behavior: 'opened' }, []))
-        .total,
+      (
+        await queryVisits(
+          '3',
+          { query, kind: MEDIA_KINDS.photo, behavior: 'opened' },
+          [],
+        )
+      ).total,
     ).toBe(1)
   }
 
@@ -183,7 +190,7 @@ test('only attaches new owned downloads to existing visits, counts each position
     state: 'queued',
     request: {
       type: 'file-task',
-      kind: 'photo',
+      kind: MEDIA_KINDS.photo,
       postId: '123',
       mediaIndex: 1,
       mediaId: '111',
@@ -200,7 +207,7 @@ test('only attaches new owned downloads to existing visits, counts each position
     queueId: -3,
     request: {
       type: 'file-task',
-      kind: 'poster',
+      kind: MEDIA_KINDS.poster,
       postId: '123',
       mediaIndex: 2,
     },
@@ -398,10 +405,10 @@ test('seeds read marks once without restoring cleared history or copying new vis
   await enable(viewerId)
   await recordVisit({ ...event, viewerId })
   await initializeReadPosts(viewerId, 30)
-  const lookup = { action: 'lookup' as const, ids: [event.postId] }
+  const lookup = { action: ACTIVITY_ACTIONS.lookup, ids: [event.postId] }
 
   expect(await updateActivity(viewerId, lookup)).toEqual([event.postId])
-  await updateActivity(viewerId, { action: 'clearRead' })
+  await updateActivity(viewerId, { action: ACTIVITY_ACTIONS.clearRead })
   await initializeReadPosts(viewerId, 30)
   expect(await updateActivity(viewerId, lookup)).toEqual([])
   expect(await countVisits(viewerId, {})).toBe(1)

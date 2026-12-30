@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   findPictureInPictureButton,
   findVideoIndex,
@@ -13,7 +14,7 @@ test('matches blob players across X poster formats without losing gallery indice
     poster: `${image}?format=webp&name=medium`,
   }
   const item = {
-    kind: 'video' as const,
+    kind: MEDIA_KINDS.video,
     variants: [],
     id: '13_123',
     hasHls: true,

@@ -38,6 +38,25 @@ const activeMode = ref(DEMO_MODES[0])
 
 Use `DEFAULT_XXX` for defaults and a domain noun for shared option lists, such as `ARCHIVE_SOURCES`. Keep runtime instances and service objects in `camelCase`. A fixed lookup may use a singular noun when its name describes one mapping.
 
+### Shared string values
+
+When multiple callers select, compare, or store the same fixed set of modes, statuses, or command IDs, define one `as const` object in the owning constants module. Use a plural `UPPER_SNAKE_CASE` name and `camelCase` keys. Preserve the existing string values, including serialized IDs.
+
+```ts
+export const SURFACE_MODES = {
+  darkMode: 'darkMode',
+  lightMode: 'lightMode',
+  pageMode: 'pageMode',
+  systemMode: 'systemMode',
+} as const
+
+export type SurfaceMode = (typeof SURFACE_MODES)[keyof typeof SURFACE_MODES]
+```
+
+Derive the union from the values. Reference members such as `SURFACE_MODES.pageMode` in defaults, comparisons, mapping keys, Vue templates, and tests. Use `Object.values(SURFACE_MODES)` for the complete set when order is irrelevant. For ordered lists or subsets, list the members explicitly. Keep raw strings in compatibility tests that independently verify serialized values.
+
+Reuse an existing schema or option table when it already defines the domain. Keep one-off local unions inline.
+
 ## Values and State
 
 - Distinguish an entity, its ID, a collection and a count, as in `selectedTask`, `selectedTaskId`, `selectedTaskIds` and `selectedTaskCount`. Prefer `valueByKey` for lookups when the direction matters, as in `abortControllerByTaskId`.
