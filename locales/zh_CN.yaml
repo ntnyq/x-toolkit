@@ -1410,10 +1410,10 @@ page:
   tab: 页面媒体
   title: 当前页面的媒体
 panel:
-  close: 关闭下载面板
+  close: 关闭面板
   options: 媒体下载选项
   qualityAndProgress: 选择画质 / 进度
-  toggle: 打开或关闭媒体下载面板
+  toggle: 打开或关闭 X 工具箱面板
   views: 下载视图
 player:
   adjust: 调节音量 5%

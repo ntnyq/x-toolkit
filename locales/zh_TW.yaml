@@ -1410,10 +1410,10 @@ page:
   tab: 頁面媒體
   title: 目前頁面的媒體
 panel:
-  close: 關閉下載面板
+  close: 關閉面板
   options: 媒體下載選項
   qualityAndProgress: 選擇畫質／進度
-  toggle: 開啟或關閉媒體下載面板
+  toggle: 開啟或關閉 X 工具箱面板
   views: 下載檢視
 player:
   adjust: 調整音量 5%

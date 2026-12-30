@@ -1,7 +1,7 @@
 /**
  * Width and height of the floating launcher in CSS pixels.
  */
-export const FLOATING_BUTTON_SIZE_PX = 44
+export const FLOATING_BUTTON_SIZE_PX = 56
 
 /**
  * Minimum inset between the launcher or panel and viewport edges, in CSS pixels.
@@ -24,9 +24,9 @@ export const FLOATING_PANEL_MAX_WIDTH_PX = 360
 export const FLOATING_PANEL_MAX_HEIGHT_PX = 640
 
 /**
- * Initial launcher distance from the bottom of the viewport, in CSS pixels.
+ * Bottom inset in CSS pixels that leaves room for X’s native chat button.
  */
-export const FLOATING_INITIAL_BOTTOM_GAP_PX = 20
+export const FLOATING_INITIAL_BOTTOM_GAP_PX = 84
 
 /**
  * Minimum pointer travel in CSS pixels before a press becomes a drag.

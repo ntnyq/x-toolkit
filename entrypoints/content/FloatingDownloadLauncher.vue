@@ -1,15 +1,14 @@
 <script lang="ts" setup>
-import { unrefElement, useEventListener } from '@vueuse/core'
+import { unrefElement } from '@vueuse/core'
 import { i18n } from '#i18n'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
-import { BookmarkButton, isBookmarkPath } from '~/features/bookmarks'
 import { useFloatingLauncher } from './useFloatingLauncher'
 import type { VNode } from 'vue'
 
 defineProps<{
   /**
-   * Whether the associated download panel is expanded.
+   * Whether the associated panel is expanded.
    */
   isOpen: boolean
   /**
@@ -26,17 +25,10 @@ defineSlots<{
   default: () => VNode[]
 }>()
 
-useEventListener(window, 'wxt:locationchange', onLocationChange)
-
 /**
  * Launcher component and its native pointer capture target.
  */
 const buttonRef = useTemplateRef('buttonRef')
-
-/**
- * Only the all-bookmarks routes receive a direct shortcut beside the launcher.
- */
-const pagePath = shallowRef(location.pathname)
 
 /**
  * Dragging requires the actual button for geometry and pointer capture.
@@ -58,13 +50,6 @@ const {
   shouldToggle,
 } = useFloatingLauncher(buttonElement)
 
-/**
- * Follow X client navigation without leaving a shortcut on a folder page.
- */
-function onLocationChange() {
-  pagePath.value = location.pathname
-}
-
 defineExpose({
   focus() {
     buttonElement.value?.focus({ preventScroll: true })
@@ -80,18 +65,7 @@ defineExpose({
   >
     <slot />
   </div>
-  <BookmarkButton
-    v-if="!isOpen && isBookmarkPath(pagePath)"
-    :style="buttonStyle"
-    :class="
-      Number.parseFloat(buttonStyle.top) > 54
-        ? '-translate-y-12'
-        : 'translate-y-12'
-    "
-    class="pointer-events-auto fixed rounded-full border bg-background text-foreground shadow-sm"
-  />
-  <HintTooltip
-    :text="isOpen ? i18n.t('panel.close') : i18n.t('download.videos')"
+  <HintTooltip :text="isOpen ? i18n.t('panel.close') : i18n.t('extension.name')"
     ><Button
       @click.stop="shouldToggle($event) && emit('toggle')"
       @pointerdown.stop="onPointerDown"
@@ -101,7 +75,7 @@ defineExpose({
       @lostpointercapture="onPointerCancel"
       @dragstart.prevent
       ref="buttonRef"
-      :aria-label="isOpen ? i18n.t('panel.close') : i18n.t('download.videos')"
+      :aria-label="isOpen ? i18n.t('panel.close') : i18n.t('extension.name')"
       :aria-expanded="isOpen"
       :aria-controls="panelId"
       :style="buttonStyle"
@@ -112,11 +86,37 @@ defineExpose({
       "
       variant="outline"
       size="icon"
-      class="xtk-panel-shadow pointer-events-auto fixed touch-none select-none rounded-full p-0 text-foreground shadow-none"
+      class="launcher pointer-events-auto fixed touch-none select-none rounded-2xl p-0 text-foreground shadow-none"
     >
       <UiIcon
-        :name="isOpen ? 'close' : 'download'"
-        class="size-5"
+        v-if="isOpen"
+        name="close"
+        class="size-7"
+      />
+      <span
+        v-else
+        aria-hidden="true"
+        class="launcher-mark pointer-events-none size-8 bg-current"
       /> </Button
   ></HintTooltip>
 </template>
+
+<style scoped>
+.launcher {
+  border-color: color-mix(
+    in srgb,
+    var(--xtk-control-line, var(--xtk-default-control-line)),
+    currentColor 22%
+  );
+  box-shadow: var(
+    --xtk-shadow,
+    0 0 15px rgb(101 119 134 / 20%),
+    0 0 3px 1px rgb(101 119 134 / 15%)
+  );
+}
+
+.launcher-mark {
+  mask: url('../../assets/images/toolkit-mark.svg?inline') center / contain
+    no-repeat;
+}
+</style>

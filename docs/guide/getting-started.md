@@ -16,7 +16,7 @@ For an unpacked installation, follow the [build instructions](../development/loc
 1. Open a post and wait for its images or video to load.
 2. Click **Download original** for a photo or **Download video** for a video.
 3. For a batch, open **Select media**, check the items, and choose **Download selected**.
-4. Open **Quality / progress**, the floating **Download media** button, or the toolbar popup to choose quality and manage downloads.
+4. Open **Quality / progress**, the floating **X Toolkit** button, or the toolbar popup to choose quality and manage downloads.
 
 Hover over a button or focus it with the keyboard to see what it does. Batch actions show the number of selected items.
 

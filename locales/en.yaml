@@ -1410,10 +1410,10 @@ page:
   tab: Page media
   title: Media on this page
 panel:
-  close: Close download panel
+  close: Close panel
   options: Media download options
   qualityAndProgress: Quality / progress
-  toggle: Open or close the media download panel
+  toggle: Open or close the X Toolkit panel
   views: Download views
 player:
   adjust: Change volume by 5%

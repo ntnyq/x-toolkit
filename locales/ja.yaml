@@ -1410,10 +1410,10 @@ page:
   tab: ページのメディア
   title: このページのメディア
 panel:
-  close: ダウンロードパネルを閉じる
+  close: パネルを閉じる
   options: メディアのダウンロード設定
   qualityAndProgress: 画質／進捗
-  toggle: メディアダウンロードパネルを開く／閉じる
+  toggle: X ツールキットのパネルを開く／閉じる
   views: ダウンロードの表示切り替え
 player:
   adjust: 音量を 5% 調整

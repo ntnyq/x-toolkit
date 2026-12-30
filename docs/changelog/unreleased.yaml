@@ -45,3 +45,17 @@ changes:
     paths:
       - features/sharing/components/ShareDialog.vue
     commits: []
+  - id: floating-toolkit-button
+    type: changelog.improvement
+    messages:
+      en: The floating button now shows the X Toolkit logo in the current theme color. On the Bookmarks page, open the bookmark library from the panel instead of a second floating button.
+      zh_CN: 悬浮按钮改用随主题变色的 X 工具箱图标。书签页移除了单独的悬浮书签按钮，可从面板顶部打开书签库。
+      zh_TW: 浮動按鈕改用隨主題變色的 X 工具箱圖示。書籤頁移除了獨立的浮動書籤按鈕，可從面板頂端開啟書籤庫。
+      ja: フローティングボタンにテーマに合わせて色が変わる X ツールキットのロゴを表示します。ブックマークページの専用ボタンを廃止し、パネル上部からブックマークライブラリを開けます。
+      ko: 플로팅 버튼에 테마에 따라 색상이 바뀌는 X 도구 모음 로고를 표시합니다. 북마크 페이지의 별도 플로팅 버튼을 없앴습니다. 패널 상단에서 북마크 라이브러리를 열 수 있습니다.
+    paths:
+      - assets/images/toolkit-mark.svg
+      - entrypoints/content/FloatingDownloadLauncher.vue
+      - entrypoints/content/App.vue
+      - constants/floatingPosition.ts
+    commits: []

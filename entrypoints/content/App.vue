@@ -526,7 +526,7 @@ watch(
     >
       <section
         v-if="isOpen"
-        :aria-label="i18n.t('panel.options')"
+        :aria-label="i18n.t('extension.name')"
         :id="panelId"
         class="animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none xtk-panel-shadow max-h-[inherit] w-full flex flex-col overflow-hidden overscroll-contain border border-border rounded-2xl bg-background"
       >

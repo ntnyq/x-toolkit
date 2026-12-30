@@ -1410,10 +1410,10 @@ page:
   tab: 페이지 미디어
   title: 현재 페이지의 미디어
 panel:
-  close: 다운로드 패널 닫기
+  close: 패널 닫기
   options: 미디어 다운로드 옵션
   qualityAndProgress: 화질 선택 / 진행 상황
-  toggle: 미디어 다운로드 패널 열기 또는 닫기
+  toggle: X 도구 모음 패널 열기 또는 닫기
   views: 다운로드 보기
 player:
   adjust: 음량 5% 조절

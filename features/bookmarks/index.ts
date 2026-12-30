@@ -1,6 +1,5 @@
 export { readLinks } from './utils/media'
 export { KINDS, STATES } from './constants'
-export { isBookmarkPath } from './utils/routes'
 export { scheduleSourceExpiry } from './utils/expiry'
 export { default as Choice } from './components/Choice.vue'
 export { default as SavePanel } from './components/SavePanel.vue'

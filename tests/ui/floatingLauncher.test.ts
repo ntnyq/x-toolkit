@@ -56,8 +56,8 @@ async function createLauncher(
   const { useFloatingLauncher } =
     await import('../../entrypoints/content/useFloatingLauncher')
   let getRect = () => ({
-    left: 948,
-    top: 736,
+    left: 936,
+    top: 660,
   })
   // Only pointer capture and geometry are needed from the button in this harness.
   const button: Pick<
@@ -120,9 +120,9 @@ function pointer(x: number, y: number): PointerEvent {
 test('dragged placements survive remounts on all four edges', async () => {
   for (const [x, y, edge] of [
     [8, 300, 'left'],
-    [948, 300, 'right'],
+    [936, 300, 'right'],
     [400, 8, 'top'],
-    [400, 748, 'bottom'],
+    [400, 736, 'bottom'],
   ] as const) {
     let saved: FloatingPlacement | null = null
     const launcher = await createLauncher(
@@ -133,7 +133,7 @@ test('dragged placements survive remounts on all four edges', async () => {
     )
 
     await vi.advanceTimersByTimeAsync(0)
-    launcher.state.onPointerDown(pointer(948, 736))
+    launcher.state.onPointerDown(pointer(936, 660))
     launcher.state.onPointerMove(pointer(x, y))
     expect(launcher.writes.length).toBe(0)
     launcher.state.onPointerUp(pointer(x, y))
@@ -157,7 +157,7 @@ test('restoration uses the current viewport and preserves the saved edge after r
   const launcher = await createLauncher(async () => ({
     edge: 'bottom',
     x: 900,
-    y: 748,
+    y: 736,
   }))
 
   onTestFinished(() => launcher.scope.stop())
@@ -166,8 +166,8 @@ test('restoration uses the current viewport and preserves the saved edge after r
   await vue.nextTick()
   launcher.window.dispatchEvent(new Event('resize'))
   await vi.advanceTimersByTimeAsync(0)
-  expect(launcher.state.buttonStyle.value.left).toBe('268px')
-  expect(launcher.state.buttonStyle.value.top).toBe('188px')
+  expect(launcher.state.buttonStyle.value.left).toBe('256px')
+  expect(launcher.state.buttonStyle.value.top).toBe('176px')
   expect(launcher.writes.length).toBe(0)
 })
 
@@ -184,10 +184,10 @@ test('missing or malformed stored placements keep the default and clicks do not 
     const launcher = await createLauncher(async () => saved)
 
     await vi.advanceTimersByTimeAsync(0)
-    expect(launcher.state.buttonStyle.value.left).toBe('948px')
-    expect(launcher.state.buttonStyle.value.top).toBe('736px')
-    launcher.state.onPointerDown(pointer(948, 736))
-    launcher.state.onPointerUp(pointer(948, 736))
+    expect(launcher.state.buttonStyle.value.left).toBe('936px')
+    expect(launcher.state.buttonStyle.value.top).toBe('660px')
+    launcher.state.onPointerDown(pointer(936, 660))
+    launcher.state.onPointerUp(pointer(936, 660))
     await vi.advanceTimersByTimeAsync(0)
     expect(launcher.writes.length).toBe(0)
     launcher.scope.stop()
@@ -207,17 +207,17 @@ test('a late storage read cannot overwrite a new drag or a disposed launcher', a
     if (dispose) {
       launcher.scope.stop()
     } else {
-      launcher.state.onPointerDown(pointer(948, 736))
+      launcher.state.onPointerDown(pointer(936, 660))
       launcher.state.onPointerUp(pointer(8, 300))
     }
 
     resolveRead({ edge: 'top', x: 400, y: 8 })
     await vi.advanceTimersByTimeAsync(0)
     expect(launcher.state.buttonStyle.value.left).toBe(
-      dispose ? '948px' : '8px',
+      dispose ? '936px' : '8px',
     )
     expect(launcher.state.buttonStyle.value.top).toBe(
-      dispose ? '736px' : '300px',
+      dispose ? '660px' : '300px',
     )
     launcher.scope.stop()
   }
@@ -240,7 +240,7 @@ test('failed storage reads and writes leave dragging usable and later writes can
 
   onTestFinished(() => launcher.scope.stop())
   await vi.advanceTimersByTimeAsync(0)
-  launcher.state.onPointerDown(pointer(948, 736))
+  launcher.state.onPointerDown(pointer(936, 660))
   launcher.state.onPointerUp(pointer(8, 300))
   await vi.advanceTimersByTimeAsync(0)
   expect(launcher.warnings.length).toBe(2)
