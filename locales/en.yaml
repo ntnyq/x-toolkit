@@ -226,6 +226,7 @@ ai:
   rewriteTab: Draft
   save: Save
   saved: Saved
+  savedCleanupPending: Settings saved. Save again to retry removing old session credentials.
   scope: Accounts
   search: Search or enter a language
   session: Browser session

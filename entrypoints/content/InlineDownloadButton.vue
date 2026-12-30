@@ -631,6 +631,15 @@ async function confirmDuplicate(event: MouseEvent) {
   border-top: 1px solid var(--divider);
   padding-top: 4px;
 }
+.post-bar:has(> .actions)::after {
+  content: '';
+  display: var(--xtk-reply-sort-spacer-display, none);
+  height: 12px;
+}
+.divided::after {
+  margin-top: 4px;
+  border-top: 1px solid var(--divider);
+}
 .actions,
 .action,
 .action-slot,

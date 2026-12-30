@@ -10,6 +10,7 @@ import { REPLAY_HOST_PERMISSIONS, X_MATCHES } from './constants/video'
 import pkg from './package.json'
 import { buildLicenseAssets } from './scripts/licenses'
 import { localeCatalog } from './scripts/localeCatalog'
+import { stageExtension } from './scripts/publishExtension'
 import { resolveProjectPath } from './scripts/utils'
 
 export default defineConfig({
@@ -21,6 +22,28 @@ export default defineConfig({
   },
 
   hooks: {
+    'build:before': function (wxt) {
+      const { config } = wxt
+
+      if (
+        config.command !== 'build'
+        || config.browser !== 'chrome'
+        || config.mode !== 'production'
+        || config.filterEntrypoints
+      ) {
+        return
+      }
+
+      const destination = config.outDir
+      const staging = stageExtension(destination)
+
+      config.outDir = staging.directory
+      wxt.hook('build:done', () => {
+        // Keep compatibility files for open tabs out of release archives.
+        config.zip.exclude.push(...staging.publish())
+        config.outDir = destination
+      })
+    },
     'build:publicAssets': function (_wxt, files) {
       files.push(...buildLicenseAssets())
     },
@@ -41,6 +64,14 @@ export default defineConfig({
     '@wxt-dev/i18n/module',
     '@wxt-dev/module-vue',
   ],
+
+  vue: {
+    vite: {
+      // Open X tabs fetch fresh CSS for each shadow root while retaining the
+      // previous content script. Keep scoped selectors stable across edits.
+      features: { componentIdGenerator: 'filepath' },
+    },
+  },
 
   manifest({ browser }) {
     return {

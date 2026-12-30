@@ -226,6 +226,7 @@ ai:
   rewriteTab: 下書き
   save: 保存
   saved: 保存しました
+  savedCleanupPending: 設定を保存しました。古いセッションの認証情報を削除できませんでした。もう一度保存すると削除を再試行します。
   scope: 対象アカウント
   search: 言語を検索または入力
   session: ブラウザーセッションのみ

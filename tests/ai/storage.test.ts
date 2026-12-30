@@ -68,12 +68,12 @@ beforeEach(() => {
 })
 
 test('a stale editor cannot restore a deleted provider or its credentials', async () => {
-  const [revision, stale] = await Promise.all([
+  const [result, stale] = await Promise.all([
     saveAiSettings(createSettings(), secrets, ''),
     saveAiSettings(settings, secrets, ''),
   ])
 
-  expect(revision).toBeTruthy()
+  expect(result?.revision).toBeTruthy()
   expect(stale).toBeUndefined()
   expect(local.values[key]).toBeUndefined()
   expect(local.values['aiSettings']).toEqual(createSettings())
@@ -95,11 +95,36 @@ test('a failed settings commit rolls back session staging, then retry migrates b
   await expect(saveAiSettings(migrated, secrets, '')).rejects.toThrow('write')
   expect(session.values).toEqual({})
   expect(local.values[key]).toEqual(secret)
-  const revision = await saveAiSettings(migrated, secrets, '')
+  const result = await saveAiSettings(migrated, secrets, '')
 
   expect(session.values[key]).toEqual(secret)
   expect(local.values[key]).toBeUndefined()
-  await saveAiSettings(settings, secrets, revision!)
+  await saveAiSettings(settings, secrets, result!.revision)
+  expect(session.values[key]).toBeUndefined()
+  expect(local.values[key]).toEqual(secret)
+})
+
+test('a committed migration returns the new revision and retries failed session cleanup on save', async () => {
+  const initial = await saveAiSettings(migrated, secrets, '')
+
+  session.remove.mockRejectedValueOnce(new Error('interrupted'))
+  const result = await saveAiSettings(settings, secrets, initial!.revision)
+
+  expect(result).toEqual({
+    revision: local.values['aiRevision'],
+    hasPendingSessionCleanup: true,
+  })
+  expect(result!.revision).not.toBe(initial!.revision)
+  expect(local.values['aiSettings']).toEqual(settings)
+  expect(local.values[key]).toEqual(secret)
+  expect(session.values[key]).toEqual(secret)
+  expect(
+    await saveAiSettings(migrated, secrets, initial!.revision),
+  ).toBeUndefined()
+
+  const retry = await saveAiSettings(settings, secrets, result!.revision)
+
+  expect(retry?.hasPendingSessionCleanup).toBe(false)
   expect(session.values[key]).toBeUndefined()
   expect(local.values[key]).toEqual(secret)
 })

@@ -29,6 +29,18 @@ changes:
       - features/preferences/components/PostBarSettings.vue
       - features/preferences/constants/sections.ts
     commits: []
+  - id: post-bar-reply-spacing
+    type: changelog.improvement
+    messages:
+      en: The post action bar now leaves more space above the reply sort menu and adds a line between them when dividers are enabled.
+      zh_CN: 增大帖子操作栏与回复排序菜单之间的间距。开启分隔线后，两者之间也会显示分隔线。
+      zh_TW: 增加貼文操作列與回覆排序選單之間的間距。開啟分隔線後，兩者之間也會顯示分隔線。
+      ja: ポストの操作バーと返信の並べ替えメニューの間隔を広げました。区切り線が有効な場合は、その間にも線が表示されます。
+      ko: 게시물 작업 표시줄과 답글 정렬 메뉴 사이의 간격을 넓혔습니다. 구분선을 켜면 두 요소 사이에도 구분선이 표시됩니다.
+    paths:
+      - entrypoints/content/InlineDownloadButton.vue
+      - entrypoints/content/articleControls.ts
+    commits: []
   - id: post-header-toolbox
     type: changelog.improvement
     messages:
@@ -105,6 +117,19 @@ changes:
       - features/ai/utils/storage.ts
       - features/ai/components/AiSettings.vue
       - entrypoints/background/preferences.ts
+    commits: []
+  - id: ai-session-cleanup
+    type: changelog.fix
+    messages:
+      en: AI settings now show when a save succeeded but old session credentials remain. Save again to retry cleanup without reloading.
+      zh_CN: AI 设置保存成功后，若旧会话凭据清理失败，页面会提示再次保存以重试清理，无需重新加载。
+      zh_TW: AI 設定儲存成功後，若舊的工作階段憑證清除失敗，頁面會提示再次儲存以重試，無須重新載入。
+      ja: AI 設定の保存後に古いセッションの認証情報が残った場合は、保存済みと表示され、ページを再読み込みせずにもう一度保存して削除を再試行できます。
+      ko: AI 설정을 저장한 뒤 이전 세션 인증 정보가 남아 있으면 저장 성공과 함께 안내가 표시됩니다. 페이지를 새로 고치지 않고 다시 저장하여 삭제를 재시도할 수 있습니다.
+    paths:
+      - features/ai/utils/storage.ts
+      - features/ai/components/AiSettings.vue
+      - tests/ai/storage.test.ts
     commits: []
   - id: ai-history-and-response-limits
     type: changelog.fix
@@ -203,28 +228,30 @@ changes:
   - id: command-palette-defaults
     type: changelog.improvement
     messages:
-      en: The command palette shows up to 12 commands by default, with post and page actions before quick links. The footer shows the total available on this page. Search to see all matches.
-      zh_CN: 命令面板默认最多显示 12 条命令，优先显示帖子和当前页面操作，其次是快捷入口。底栏显示当前页面的可用命令总数，搜索时显示全部匹配项。
-      zh_TW: 命令面板預設最多顯示 12 個命令，優先顯示貼文和目前頁面的操作，其次是快速入口。底部顯示目前頁面可用的命令總數，搜尋時顯示所有相符項目。
-      ja: コマンドパレットの初期表示は最大 12 件で、クイックリンクよりもポストと現在のページの操作を優先します。下部に利用可能なコマンドの総数が表示され、検索すると一致するコマンドがすべて表示されます。
-      ko: 명령 팔레트는 기본으로 최대 12개를 표시하며 게시물과 현재 페이지 작업을 바로가기보다 먼저 보여 줍니다. 하단에서 사용 가능한 명령의 총개수를 확인할 수 있으며 검색하면 일치하는 명령이 모두 표시됩니다.
+      en: Click the pin or press Shift + Enter to pin or unpin a command. All available pins stay visible even beyond the usual 12 rows. Search shows the match count and total available.
+      zh_CN: 点击图钉或按 Shift + Enter 置顶或取消置顶命令。默认列表显示全部可用的置顶命令，即使超过 12 条。搜索时显示匹配数和可用总数。
+      zh_TW: 點選圖釘或按 Shift + Enter 置頂或取消置頂命令。預設清單顯示所有可用的置頂命令，即使超過 12 個。搜尋時顯示相符數量和可用總數。
+      ja: ピンをクリックするか Shift + Enter でコマンドを固定または解除できます。通常の 12 件を超えても利用可能な固定項目をすべて表示し、検索時には一致件数と総数を表示します。
+      ko: 핀을 클릭하거나 Shift + Enter로 명령을 고정하거나 해제하세요. 12개를 넘어도 사용 가능한 고정 명령을 모두 표시하며 검색하면 일치하는 수와 전체 개수를 보여 줍니다.
     paths:
       - features/command-palette/utils/commands.ts
       - features/command-palette/components/CommandPalette.vue
+      - features/command-palette/composables/usePinnedCommands.ts
     commits: []
   - id: command-palette-actions
     type: changelog.improvement
     messages:
-      en: Copy post text or links, read, share, translate, summarize, download media and change read status from the command palette. Show filtered replies, open download history or pause cleanup and browsing history. Enable frequency sorting in Keyboard shortcuts to put frequently used commands first within each group.
-      zh_CN: 命令面板支持复制主帖正文和链接、阅读、制作分享卡片、AI 翻译与总结、下载媒体和切换已读状态。还可显示或折叠已过滤回复、查看下载记录、暂停或恢复界面精简与浏览历史记录。在「快捷键」中可开启按使用频率排序，优先显示各组常用命令。
-      zh_TW: 命令面板支援複製主貼文內文和連結、閱讀、製作分享卡片、AI 翻譯與摘要、下載媒體和切換已讀狀態。還可顯示或摺疊已過濾的回覆、查看下載紀錄、暫停或恢復介面精簡與瀏覽紀錄的儲存。在「快速鍵」中可開啟依使用頻率排序，優先顯示各群組常用命令。
-      ja: コマンドパレットで本文やリンクのコピー、閲覧、共有カードの作成、AI 翻訳と要約、メディアのダウンロード、既読の切り替えができます。返信の表示と折りたたみ、ダウンロード履歴の表示、画面の整理や閲覧履歴の記録の一時停止と再開にも対応。「キーボードショートカット」でグループ内の使用頻度順を有効にできます。
-      ko: 명령 팔레트에서 게시물 본문과 링크 복사, 읽기, 공유 카드 만들기, AI 번역과 요약, 미디어 다운로드, 읽음 상태 변경을 할 수 있습니다. 필터링된 답글을 표시하거나 접고 다운로드 기록을 확인하며 화면 정리와 방문 기록 저장을 일시 중지하거나 재개할 수 있습니다. 단축키에서 그룹별 사용 빈도순 정렬을 켤 수 있습니다.
+      en: Copy post text or links, read, share, translate, summarize, download media and change read status from the command palette. Show filtered replies, open download history or pause cleanup and browsing history. With frequency sorting enabled, each group favors commands used in the current context, then overall usage. Search relevance takes priority.
+      zh_CN: 命令面板支持复制主帖正文和链接、阅读、制作分享卡片、AI 翻译与总结、下载媒体和切换已读状态。还可显示或折叠已过滤回复、查看下载记录、暂停或恢复界面精简与浏览历史记录。开启按使用频率排序后，组内优先显示当前场景下常用的命令，次数相同时按总次数排序。搜索时匹配度优先。
+      zh_TW: 命令面板支援複製主貼文內文和連結、閱讀、製作分享卡片、AI 翻譯與摘要、下載媒體和切換已讀狀態。還可顯示或摺疊已過濾的回覆、查看下載紀錄、暫停或恢復介面精簡與瀏覽紀錄的儲存。開啟依使用頻率排序後，群組內優先顯示目前情境下常用的命令，次數相同時依總次數排序。搜尋時相符程度優先。
+      ja: コマンドパレットで本文やリンクのコピー、閲覧、共有カードの作成、AI 翻訳と要約、メディアのダウンロード、既読の切り替えができます。返信の表示と折りたたみ、ダウンロード履歴の表示、画面の整理や閲覧履歴の記録の一時停止と再開にも対応。使用頻度順を有効にすると、グループ内で現在の状況での使用回数、次に合計回数の順で並びます。検索時は一致度を優先します。
+      ko: 명령 팔레트에서 게시물 본문과 링크 복사, 읽기, 공유 카드 만들기, AI 번역과 요약, 미디어 다운로드, 읽음 상태 변경을 할 수 있습니다. 필터링된 답글을 표시하거나 접고 다운로드 기록을 확인하며 화면 정리와 방문 기록 저장을 일시 중지하거나 재개할 수 있습니다. 사용 빈도순 정렬을 켜면 그룹 내에서 현재 상황의 사용 횟수, 전체 사용 횟수 순으로 정렬됩니다. 검색 시 일치도가 우선합니다.
     paths:
       - features/command-palette/utils/commands.ts
       - features/command-palette/components/ShortcutSettings.vue
       - features/command-palette/composables/useFrequency.ts
       - entrypoints/content/index.ts
+      - features/command-palette/utils/frequency.ts
     commits: []
   - id: command-palette-author
     type: changelog.improvement

@@ -8,7 +8,7 @@ import type { Credentials, Settings } from '../types'
  * @param settings - Detached snapshot of the edited provider configuration.
  * @param secrets - Detached credentials including providers removed in this draft.
  * @param revision - Version read before the editor loaded its credentials.
- * @returns The new revision, or undefined when a newer draft has been committed.
+ * @returns The committed revision and session cleanup status, or undefined for a stale draft.
  */
 export function saveAiSettings(
   settings: Settings,
@@ -106,15 +106,24 @@ export function saveAiSettings(
       throw error
     }
 
-    // Session cleanup takes precedence over removing empty local slots.
+    // The revision is committed. A later save rechecks the remaining session keys.
+    let hasPendingSessionCleanup = false
+
     if (removeSession.length) {
-      await session.remove(removeSession)
+      try {
+        await session.remove(removeSession)
+      } catch {
+        hasPendingSessionCleanup = true
+      }
     }
 
     if (removeLocal.length) {
       await local.remove(removeLocal).catch(() => {})
     }
 
-    return next
+    return {
+      revision: next,
+      hasPendingSessionCleanup,
+    }
   })
 }

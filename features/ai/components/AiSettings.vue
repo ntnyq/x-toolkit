@@ -361,19 +361,19 @@ async function save(provider?: Provider) {
       throw new Error('permission')
     }
 
-    const next = await saveAiSettings(
+    const result = await saveAiSettings(
       structuredClone(toRaw(settings.value)),
       structuredClone(toRaw(secrets)),
       revision.value,
     )
 
-    if (!next) {
+    if (!result) {
       status.value = label('settingsChanged')
 
       return false
     }
 
-    revision.value = next
+    revision.value = result.revision
 
     for (const provider of settings.value.providers) {
       if (provider.storage === 'none') {
@@ -381,7 +381,9 @@ async function save(provider?: Provider) {
       }
     }
 
-    status.value = label('saved')
+    status.value = label(
+      result.hasPendingSessionCleanup ? 'savedCleanupPending' : 'saved',
+    )
 
     return true
   } catch (error) {

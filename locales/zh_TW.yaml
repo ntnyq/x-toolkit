@@ -226,6 +226,7 @@ ai:
   rewriteTab: 起草
   save: 儲存
   saved: 已儲存
+  savedCleanupPending: 設定已儲存。舊的工作階段憑證清除失敗，再次儲存可重試清除。
   scope: 適用帳號
   search: 搜尋或輸入語言
   session: 僅目前瀏覽器工作階段

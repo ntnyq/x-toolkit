@@ -12,7 +12,7 @@ Choose **Post bar**, **More menu only** or **Hidden** for each action. Menu-only
 - With the assistant enabled, [AI translation](./ai.md) and **AI summary** open the corresponding preview. Nothing is sent until you request generation.
 - **Read / unread** is hidden by default. Enable read tracking and show this action to toggle the post’s status on supported pages.
 
-Buttons default to 36 px. Turn off compact buttons for 44 px. The divider is on by default. Choose **Auto** (default), **Icons and text** or **Icons only**. Auto hides labels from the end as space runs out. Hover over an icon or focus a button with the keyboard for its label. Actions that do not fit move into **⋯**, above **Customize post actions**.
+Buttons default to 36 px. Turn off compact buttons for 44 px. The divider is on by default. When reply sorting is available, a second divider separates the post bar from the sort menu. Choose **Auto** (default), **Icons and text** or **Icons only**. Auto hides labels from the end as space runs out. Hover over an icon or focus a button with the keyboard for its label. Actions that do not fit move into **⋯**, above **Customize post actions**.
 
 The main button saves all available media in the post at your preferred quality. Use the arrow to pick items or quality. A single photo has no arrow. With **Separate download icon** enabled, click the icon to open the panel or double-click for the highest quality.
 

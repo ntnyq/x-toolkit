@@ -113,11 +113,18 @@ export async function observeArticleControls(
   const { sharing, assistant, reading } = actions
   // X stacks the text row over the last 4px of the button. Raise only the
   // adjacent header while it contains an extension icon beside the native buttons.
-  const headerStyle = document.createElement('style')
+  const articleStyle = document.createElement('style')
 
-  headerStyle.textContent = `article div:has(:is(${BUTTON_HOST}, x-toolkit-download-icon)):has([data-testid="caret"]):has(+ div [data-testid="tweetText"]) { z-index: 1 !important; }`
-  document.head.append(headerStyle)
-  ctx.onInvalidated(() => headerStyle.remove())
+  // X places the reply sort menu directly below the action wrapper. Match its
+  // structure so late renders and sort changes work in every display language.
+  articleStyle.textContent = `
+    article div:has(:is(${BUTTON_HOST}, x-toolkit-download-icon)):has([data-testid="caret"]):has(+ div [data-testid="tweetText"]) { z-index: 1 !important; }
+    article div:has(+ div button[aria-haspopup="menu"]) > [role="group"] + ${BUTTON_HOST} {
+      --xtk-reply-sort-spacer-display: block;
+    }
+  `
+  document.head.append(articleStyle)
+  ctx.onInvalidated(() => articleStyle.remove())
 
   // A feature may be the only enabled action on a text post.
   const stopAvailability = watch(
