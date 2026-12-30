@@ -1,6 +1,7 @@
 import { browser } from '#imports'
 import { activeLocale } from '~/utils/language'
-import type { GeneratedI18nStructure, i18n as wxtI18n } from '~/.wxt/i18n/index'
+import type { GeneratedI18nStructure } from '~/.wxt/i18n/index'
+import type { TranslationArguments } from './arguments'
 
 export type { GeneratedI18nStructure }
 
@@ -26,12 +27,39 @@ function isBrowserMessageKey(
 }
 
 /**
+ * Resolve parameterless keys once so generic template keys can be checked
+ * without evaluating a conditional rest tuple for an unresolved type.
+ */
+type SimpleMessageKey = {
+  [Key in keyof GeneratedI18nStructure]: GeneratedI18nStructure[Key] extends {
+    plural: false
+    substitutions: 0
+    namedSubstitutions?: never
+  }
+    ? Key
+    : never
+}[keyof GeneratedI18nStructure]
+
+/**
+ * Returns localized text for messages without substitutions.
+ *
+ * @param key - A parameterless message key.
+ * @returns The localized text.
+ */
+function translate(key: SimpleMessageKey): string
+/**
  * Returns localized text using WXT's positional, plural and named arguments.
+ *
  * @param key - Message key from the generated WXT schema.
  * @param args - Substitution values or a plural count.
  * @returns The localized message, falling back to English and then an empty string.
  */
-const translate: typeof wxtI18n.t = (
+function translate<Key extends keyof GeneratedI18nStructure>(
+  key: Key,
+  ...args: TranslationArguments<GeneratedI18nStructure[Key]>
+): string
+
+function translate(
   key: keyof GeneratedI18nStructure,
   ...args: (
     | number
@@ -39,7 +67,7 @@ const translate: typeof wxtI18n.t = (
     | Record<string, string | number>
     | undefined
   )[]
-) => {
+) {
   const locale = activeLocale.value.replace('-', '_')
   const messageKey = key.replaceAll('.', '_')
 

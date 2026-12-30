@@ -63,6 +63,8 @@ Preserve sender and payload validation. Accept direct downloads only from HTTPS 
 
 ## Documentation Updates
 
+- Link every feature title under Features in `README.md` to the corresponding English documentation page or section. Link every feature title under 功能 in `README.zh-CN.md` to the corresponding Simplified Chinese page or section (`/zh/`). Verify the links and anchors in both lists after editing.
+- Limit each feature description to 90 characters in `README.md` (Features) and 40 characters in `README.zh-CN.md` (功能). Count rendered text after the `—` separator, including spaces, punctuation, link labels and inline code content. Exclude Markdown syntax and link destinations. Summarize the main use. Check both lists after editing.
 - For each user-facing feature addition, change, or removal, review the documentation site (`docs/`), website (`site/`), and both READMEs. Update affected content in the same change, including guides, navigation, feature lists, FAQs, and screenshots as needed.
 - Keep all supported languages in sync for each affected surface. Check labels, defaults, limitations, and shortcuts against the implementation. Link to the matching localized guide.
 - Run `pnpm docs:build` for documentation site changes and `pnpm site:typecheck` and `pnpm site:build` for website changes. Verify changed links and anchors in each language.
