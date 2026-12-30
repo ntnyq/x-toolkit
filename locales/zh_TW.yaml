@@ -711,6 +711,12 @@ changelog:
       settingsKeyboardNavigation: 在閱讀選項、播放速度和快速鍵檢視中，可用左右方向鍵移動焦點，按空白鍵選取。
       settingsStartup: 讀取語言偏好較慢時也能開啟設定頁。月報下載和檔案選擇控制項會跟隨擴充功能的語言。
       visibilityAutomatic: 可設定貼文和回覆的抽樣數量，透過暫時開啟的背景分頁自動檢查貼文搜尋結果、帳號搜尋建議和回覆排名。
+    v0_0_16:
+      floatingToolkitButton: 浮動按鈕改用隨主題變色的 X 工具箱圖示。書籤頁移除了獨立的浮動書籤按鈕，可從面板頂端開啟書籤庫。
+      postActionLayout: 使用箭頭調整貼文操作順序，透過圖示按鈕選擇顯示位置。
+      postDetailNotePosition: 修正貼文詳細頁面的備註按鈕位置，按鈕現在緊鄰作者顯示名稱。
+      shareCardAuthorAvatars: 修正分享卡片中原貼文和引用貼文的作者頭像遺失的問題。
+      thirdPartyLinkNotice: 調整第三方分享連結的隱私提示排版，方便閱讀。
     v0_0_2:
       batch: 支援跨貼文選取並批次下載目前頁面的影片。
       interface: 使用 shadcn-vue 更新控制項與設定介面。

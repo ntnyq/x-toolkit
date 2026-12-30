@@ -7,6 +7,32 @@ import type { ChangelogEntry } from '../types/changelog'
 export const CHANGELOG_ENTRIES = [
   {
     date: '2026-12-30',
+    version: '0.0.16',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_16.postActionLayout',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_16.shareCardAuthorAvatars',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_16.postDetailNotePosition',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_16.thirdPartyLinkNotice',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_16.floatingToolkitButton',
+        type: 'changelog.improvement',
+      },
+    ],
+  },
+  {
+    date: '2026-12-30',
     version: '0.0.15',
     changes: [
       {

@@ -711,6 +711,12 @@ changelog:
       settingsKeyboardNavigation: 在阅读选项、播放倍速和快捷键视图中，可用左右方向键移动焦点，按空格键选中。
       settingsStartup: 读取语言偏好较慢时也能打开设置页。月报下载和文件选择控件会跟随扩展语言。
       visibilityAutomatic: 可设置帖子和回复的抽样数量，通过临时后台标签页自动检查帖子在搜索结果中的显示情况、账号搜索建议和回复排名。
+    v0_0_16:
+      floatingToolkitButton: 悬浮按钮改用随主题变色的 X 工具箱图标。书签页移除了单独的悬浮书签按钮，可从面板顶部打开书签库。
+      postActionLayout: 使用箭头调整帖子操作顺序，通过图标按钮选择显示位置。
+      postDetailNotePosition: 修复帖子详情页的备注按钮错位问题，按钮现在紧邻作者显示名称。
+      shareCardAuthorAvatars: 修复分享卡片中原帖和引用帖的作者头像缺失的问题。
+      thirdPartyLinkNotice: 调整第三方分享链接的隐私提示排版，方便阅读。
     v0_0_2:
       batch: 支持跨帖文选择并批量下载当前页面的视频。
       interface: 使用 shadcn-vue 更新控件和设置界面。

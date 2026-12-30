@@ -711,6 +711,12 @@ changelog:
       settingsKeyboardNavigation: Use the left and right arrow keys to move between reading options, playback speeds and shortcut views. Press Space to select an option.
       settingsStartup: Settings now opens even when language preferences load slowly. Monthly reports and file pickers follow the extension language.
       visibilityAutomatic: Choose how many posts and replies to sample. Temporary background tabs check search results, account suggestions and reply rankings automatically.
+    v0_0_16:
+      floatingToolkitButton: The floating button now shows the X Toolkit logo in the current theme color. On the Bookmarks page, open the bookmark library from the panel instead of a second floating button.
+      postActionLayout: Use arrow and icon buttons to reorder post actions and choose where they appear.
+      postDetailNotePosition: The note button now stays beside the author’s display name on post detail pages.
+      shareCardAuthorAvatars: Fixed missing author avatars on share cards for posts and quoted posts.
+      thirdPartyLinkNotice: Made the privacy notice for third-party sharing links easier to read.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.
