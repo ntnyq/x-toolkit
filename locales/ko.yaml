@@ -1848,8 +1848,10 @@ theme:
   amber: 앰버
   apply: 색상 적용
   blue: X 블루
+  collapseSidebar: 사이드바 접기
   custom: 사용자 지정 RGB 색상
   description: '패널은 X, 확장 페이지는 시스템 테마를 따릅니다.'
+  expandSidebar: 사이드바 펼치기
   finishOrder: 완료
   green: 그린
   grok: Grok · 기본
@@ -1859,7 +1861,7 @@ theme:
   moveSection: 위아래 화살표 키로 $1 이동 (총 $3개 중 $2번째)
   ocean: 오션
   orange: 오렌지
-  orderHint: 사이드바의 핸들을 드래그하거나 핸들에 포커스를 두고 ↑ 또는 ↓ 키를 누르세요. 변경 사항은 자동으로 저장됩니다.
+  orderHint: 설정 오른쪽의 사이드바 순서 변경을 누른 다음 핸들을 끌거나 핸들에 포커스를 두고 ↑ 또는 ↓ 키를 누르세요. 변경 사항은 자동으로 저장됩니다.
   orderReadFailed: 사이드바 순서를 불러올 수 없습니다.
   presets: 기본 테마 색상
   preview: 미리 보기

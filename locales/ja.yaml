@@ -1848,8 +1848,10 @@ theme:
   amber: アンバー
   apply: 色を適用
   blue: X ブルー
+  collapseSidebar: サイドバーを折りたたむ
   custom: カスタム RGB カラー
   description: パネルは X、拡張ページはシステムの外観に合わせます。
+  expandSidebar: サイドバーを展開
   finishOrder: 完了
   green: グリーン
   grok: Grok · 標準
@@ -1859,7 +1861,7 @@ theme:
   moveSection: $1（$3 件中 $2 番目）を上下の矢印キーで移動
   ocean: オーシャン
   orange: オレンジ
-  orderHint: サイドバーのハンドルをドラッグするか、ハンドルにフォーカスして ↑ または ↓ を押します。変更は自動保存されます。
+  orderHint: 「設定」の右にある「サイドバーを並べ替え」を選び、ハンドルをドラッグするか、フォーカスして ↑ または ↓ を押します。変更は自動保存されます。
   orderReadFailed: サイドバーの順序を読み込めませんでした。
   presets: テーマカラー
   preview: プレビュー

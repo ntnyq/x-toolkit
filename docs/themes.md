@@ -16,9 +16,9 @@ Click **Apply color** to save a custom color. Click **Grok · Default** to reset
 
 ## Settings sidebar
 
-On wide screens, choose **Reorder sidebar** below the settings links to show all handles. Choose **Done** to hide them again.
+On wide screens, use the button in the top bar to collapse or expand the sidebar. Help and About stay at the bottom.
 
-On wide screens, hover over a settings link and drag the handle on its right. You can also press Tab to focus a handle and use ↑ or ↓ to move the item. The current page stays open. The order is saved locally and also applies to the drop-down menu on narrow screens.
+With the sidebar expanded, choose **Reorder sidebar** next to **Settings**. Drag a handle or focus it with Tab and press ↑ or ↓. Press Esc during a drag to cancel it. Choose **Done** to hide the handles. Changes are saved locally and also apply to the narrow-screen menu.
 
 Choose **Settings → Appearance → Settings sidebar → Restore default order** to reset just the menu order.
 

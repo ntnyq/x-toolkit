@@ -1848,8 +1848,10 @@ theme:
   amber: Amber
   apply: Apply color
   blue: X blue
+  collapseSidebar: Collapse sidebar
   custom: Custom RGB color
   description: Panels follow X; extension pages follow your system appearance.
+  expandSidebar: Expand sidebar
   finishOrder: Done
   green: Green
   grok: Grok · Default
@@ -1859,7 +1861,7 @@ theme:
   moveSection: Move $1 ($2 of $3) with the up or down arrow key
   ocean: Ocean
   orange: Orange
-  orderHint: Drag a sidebar handle or focus it and press ↑ or ↓. Changes are saved automatically.
+  orderHint: Choose Reorder sidebar next to Settings. Drag a handle or focus it and press ↑ or ↓. Changes are saved automatically.
   orderReadFailed: Could not load the sidebar order.
   presets: Built-in color themes
   preview: Preview

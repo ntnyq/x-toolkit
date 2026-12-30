@@ -1848,8 +1848,10 @@ theme:
   amber: 琥珀
   apply: 套用顏色
   blue: X 藍
+  collapseSidebar: 收合側欄
   custom: 自訂 RGB 顏色
   description: 明暗跟隨 X 頁面或系統。
+  expandSidebar: 展開側欄
   finishOrder: 完成排序
   green: 翠綠
   grok: Grok · 預設
@@ -1859,7 +1861,7 @@ theme:
   moveSection: 移動$1（第 $2 項，共 $3 項），按上下方向鍵調整順序
   ocean: 海藍
   orange: 橙色
-  orderHint: 拖曳側欄控點，或將焦點移至控點後按 ↑ 或 ↓ 調整順序。變更會自動儲存。
+  orderHint: 按一下「設定」右側的「調整側欄順序」，拖曳控點或將焦點移至控點後按 ↑ 或 ↓ 調整順序。變更會自動儲存。
   orderReadFailed: 無法讀取側欄順序。
   presets: 內建主題配色
   preview: 效果預覽

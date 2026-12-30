@@ -1,5 +1,18 @@
 baseTag: v0.0.14
 changes:
+  - id: settings-collapsible-sidebar
+    type: changelog.improvement
+    messages:
+      en: Collapse the settings sidebar to show only icons. When reordering, preview the new position as you drag and press Esc to cancel. Help and About stay at the bottom.
+      zh_CN: 设置侧栏可收起为图标。拖动排序时可预览新位置，按 Esc 取消本次移动。使用帮助和关于固定在底部。
+      zh_TW: 設定側欄可收合為圖示。拖曳排序時可預覽新位置，按 Esc 取消本次移動。使用說明和關於固定在底部。
+      ja: 設定のサイドバーを折りたたんでアイコンだけを表示できます。ドラッグ中に移動先を確認でき、Esc で移動を取り消せます。「使い方」と「この拡張機能について」は下部に固定されます。
+      ko: 설정 사이드바를 접어 아이콘만 표시할 수 있습니다. 드래그하는 동안 이동할 위치를 확인하고 Esc로 이동을 취소할 수 있습니다. 도움말과 정보는 하단에 고정됩니다.
+    paths:
+      - entrypoints/options/App.vue
+      - entrypoints/options/SectionNav.vue
+      - features/preferences/utils/sectionOrder.ts
+    commits: []
   - id: content-command-palette
     type: changelog.feature
     messages:

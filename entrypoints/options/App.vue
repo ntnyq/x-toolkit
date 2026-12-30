@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import { Heart } from '@lucide/vue'
+import { ChevronRight, Heart, PanelLeft } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { defineAsyncComponent } from 'vue'
 import { i18n } from '#i18n'
 import ExtensionHelp from '~/components/shared/ExtensionHelp.vue'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
-import SurfaceHeader from '~/components/shared/SurfaceHeader.vue'
+import { Button } from '~/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -40,12 +40,21 @@ import SectionNav from './SectionNav.vue'
  * Both navigation layouts use the saved order without changing the fallback route.
  */
 const { orderedSections } = useSectionOrder()
-
 const { themeStyle } = useTheme()
 
 useEventListener(window, 'hashchange', syncSection)
 
+/**
+ * Scroll only the settings pane when the destination changes.
+ */
+const contentRef = useTemplateRef('contentRef')
+
 const overlayRef = useTemplateRef('overlayRef')
+
+/**
+ * The sidebar starts expanded on each visit.
+ */
+const isCollapsed = shallowRef(false)
 
 /**
  * Consume the initial shortcut once so refresh and back navigation keep the directory.
@@ -122,7 +131,7 @@ function syncSection() {
   memeHash.value = undefined
   noteSource.value = undefined
   hash.value = location.hash
-  window.scrollTo(0, 0)
+  contentRef.value?.scrollTo(0, 0)
 }
 
 /**
@@ -157,45 +166,52 @@ watchPostEffect(() => {
 <template>
   <main
     :style="themeStyle"
-    class="min-h-screen bg-background text-foreground font-sans"
+    class="flex h-dvh bg-background text-foreground font-sans"
   >
-    <SurfaceHeader
-      :title="t('extension.name')"
-      class="flex-wrap border-b p-4 sm:px-8"
-    >
-      <a
-        v-if="section.id !== 'about'"
-        href="#support"
-        class="inline-flex min-h-8 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11 max-[350px]:max-w-32 text-center wrap-anywhere"
+    <SectionNav
+      :active="section"
+      :collapsed="isCollapsed"
+    />
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header
+        class="flex h-16 shrink-0 items-center gap-3 border-b px-4 text-sm sm:pr-7"
       >
-        <Heart
-          aria-hidden="true"
-          class="size-4 shrink-0 max-[380px]:hidden"
-        />{{ t('sponsor.title') }}
-      </a>
-      <HintTooltip :text="t('guide.title')"
-        ><a
-          :aria-label="t('guide.title')"
-          href="#help"
-          class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary pointer-coarse:size-11"
-          ><UiIcon name="help" /></a
-      ></HintTooltip>
-    </SurfaceHeader>
-    <div
-      class="mx-auto grid max-w-255 gap-4 sm:gap-7 p-4 sm:py-7 sm:px-5 md:grid-cols-[208px_minmax(0,1fr)] md:gap-12 md:py-12"
-    >
-      <aside>
-        <h2 class="hidden sm:block mb-5 px-2 text-2xl font-semibold">
-          {{ t('common.settings') }}
-        </h2>
-        <SectionNav :active="section" />
+        <div class="hidden min-w-0 items-center gap-3 md:flex">
+          <HintTooltip
+            :text="
+              t(isCollapsed ? 'theme.expandSidebar' : 'theme.collapseSidebar')
+            "
+          >
+            <Button
+              @click="isCollapsed = !isCollapsed"
+              :aria-expanded="!isCollapsed"
+              :aria-label="
+                t(isCollapsed ? 'theme.expandSidebar' : 'theme.collapseSidebar')
+              "
+              aria-controls="settings-sidebar"
+              variant="ghost"
+              size="icon"
+            >
+              <PanelLeft class="size-5" />
+            </Button>
+          </HintTooltip>
+          <span class="border-l pl-4 text-muted-foreground">{{
+            t('common.settings')
+          }}</span>
+          <ChevronRight
+            aria-hidden="true"
+            class="size-3.5 text-muted-foreground"
+          />
+          <span class="truncate font-medium">{{ t(section.label) }}</span>
+        </div>
+        <AppIcon class="size-7 shrink-0 md:hidden" />
         <Select
           @update:model-value="changeSection"
           :model-value="section.id"
         >
           <SelectTrigger
             :aria-label="t('common.settings')"
-            class="h-11 font-semibold sm:hidden"
+            class="h-11 min-w-0 flex-1 font-semibold md:hidden"
           >
             <SelectValue>{{ t(section.label) }}</SelectValue>
           </SelectTrigger>
@@ -209,41 +225,61 @@ watchPostEffect(() => {
             </SelectItem>
           </SelectContent>
         </Select>
-      </aside>
+        <HintTooltip
+          v-if="section.id !== 'about'"
+          :text="t('sponsor.title')"
+        >
+          <a
+            :aria-label="t('sponsor.title')"
+            href="#support"
+            class="ml-auto flex shrink-0 size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary pointer-coarse:size-11"
+          >
+            <Heart
+              aria-hidden="true"
+              class="size-5"
+            />
+          </a>
+        </HintTooltip>
+      </header>
       <div
-        :class="{
-          'max-sm:[&_h2.text-xl]:sr-only': section.id !== 'interface-cleanup',
-        }"
-        class="min-w-0"
+        ref="contentRef"
+        class="min-h-0 flex-1 overflow-auto p-4 sm:px-7 sm:py-8 lg:px-10 lg:py-11"
       >
-        <section v-if="section.id === 'post-bar'">
-          <h2 class="mb-4 text-xl font-semibold">{{ t('postBar.title') }}</h2>
-          <PostBarSettings standalone />
-        </section>
-        <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
-        <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
-        <AiSettings v-if="section.id === 'ai'" />
-        <PlayerSettings v-if="section.id === 'player'" />
-        <RelationshipSettings v-if="section.id === 'relationships'" />
-        <MemeSettings
-          v-if="section.id === 'memes'"
-          :initial-hash="memeHash"
-        />
-        <NoteSettings
-          v-if="section.id === 'notes'"
-          :source="noteSource"
-        />
-        <ReadingSettings v-if="section.id === 'reading'" />
-        <BookmarkSettings v-if="section.id === 'bookmarks'" />
-        <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
-        <CleanupSettings v-if="section.id === 'interface-cleanup'" />
-        <ThemeSettings v-if="section.id === 'appearance'" />
-        <ShortcutSettings
-          v-if="section.id === 'shortcuts'"
-          :key="hash"
-        />
-        <ExtensionHelp v-if="section.id === 'help'" />
-        <ExtensionAbout v-if="section.id === 'about'" />
+        <div
+          :class="{
+            'max-md:[&_h2.text-xl]:sr-only': section.id !== 'interface-cleanup',
+          }"
+          class="mx-auto max-w-200 md:[&_h2.text-xl]:text-3xl md:[&_h2.text-xl]:tracking-tight md:[&_h2.text-xl]:mb-3"
+        >
+          <section v-if="section.id === 'post-bar'">
+            <h2 class="mb-4 text-xl font-semibold">{{ t('postBar.title') }}</h2>
+            <PostBarSettings standalone />
+          </section>
+          <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
+          <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
+          <AiSettings v-if="section.id === 'ai'" />
+          <PlayerSettings v-if="section.id === 'player'" />
+          <RelationshipSettings v-if="section.id === 'relationships'" />
+          <MemeSettings
+            v-if="section.id === 'memes'"
+            :initial-hash="memeHash"
+          />
+          <NoteSettings
+            v-if="section.id === 'notes'"
+            :source="noteSource"
+          />
+          <ReadingSettings v-if="section.id === 'reading'" />
+          <BookmarkSettings v-if="section.id === 'bookmarks'" />
+          <BrowsingHistorySettings v-if="section.id === 'browsing-history'" />
+          <CleanupSettings v-if="section.id === 'interface-cleanup'" />
+          <ThemeSettings v-if="section.id === 'appearance'" />
+          <ShortcutSettings
+            v-if="section.id === 'shortcuts'"
+            :key="hash"
+          />
+          <ExtensionHelp v-if="section.id === 'help'" />
+          <ExtensionAbout v-if="section.id === 'about'" />
+        </div>
       </div>
     </div>
     <Toaster position="bottom-right" />

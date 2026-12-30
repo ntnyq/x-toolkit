@@ -19,7 +19,13 @@ export function getOrderedSections(value: unknown): Section[] {
     for (const id of value) {
       const item = PREFERENCE_SECTIONS.find(section => section.id === id)
 
-      if (item && remaining.delete(item)) {
+      // Ignore legacy positions for the two permanent footer links.
+      if (
+        item
+        && item.id !== 'help'
+        && item.id !== 'about'
+        && remaining.delete(item)
+      ) {
         if (
           id === 'downloads'
           && postBar

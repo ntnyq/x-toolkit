@@ -1848,8 +1848,10 @@ theme:
   amber: 琥珀
   apply: 应用颜色
   blue: X 蓝
+  collapseSidebar: 收起侧栏
   custom: 自定义 RGB 颜色
   description: 明暗跟随 X 页面或系统。
+  expandSidebar: 展开侧栏
   finishOrder: 完成排序
   green: 翠绿
   grok: Grok · 默认
@@ -1859,7 +1861,7 @@ theme:
   moveSection: 移动$1（第 $2 项，共 $3 项），按上下方向键调整顺序
   ocean: 海蓝
   orange: 橙色
-  orderHint: 拖动侧栏手柄，或聚焦手柄后按 ↑ 或 ↓ 调整顺序。更改会自动保存。
+  orderHint: 点击「设置」右侧的「调整侧栏顺序」，拖动手柄或聚焦手柄后按 ↑ 或 ↓ 调整顺序。更改会自动保存。
   orderReadFailed: 无法读取侧栏顺序。
   presets: 内置主题配色
   preview: 效果预览

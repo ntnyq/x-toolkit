@@ -1,15 +1,21 @@
 <script lang="ts" setup>
 import { ArrowDownUp, Check, GripVertical } from '@lucide/vue'
+import { useEventListener, usePreferredReducedMotion } from '@vueuse/core'
 import { i18n } from '#i18n'
+import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
 import { moveSection, useSectionOrder } from '~/features/preferences'
 import type { Section } from '~/features/preferences'
 
-defineProps<{
+const props = defineProps<{
   /**
    * Active hash destination, independent of the visual order.
    */
   active: Section
+  /**
+   * Show icons alone and leave sorting mode.
+   */
+  collapsed: boolean
 }>()
 
 /**
@@ -18,187 +24,384 @@ defineProps<{
 const { orderedSections, isBusy, saveSectionOrder } = useSectionOrder()
 
 /**
- * Pin all handles while sorting without changing the saved navigation order.
+ * Match the system preference for the landing animation.
+ */
+const motion = usePreferredReducedMotion()
+
+useEventListener(window, 'keydown', handleEscape)
+
+/**
+ * Stable pointer capture target across keyed row moves.
+ */
+const sidebarRef = useTemplateRef('sidebarRef')
+
+/**
+ * Keep intermediate positions out of extension storage.
+ */
+const preview = shallowRef<Section[]>()
+/**
+ * Leave a placeholder until the floating copy lands.
+ */
+const moving = shallowRef<Section>()
+/**
+ * Handles appear only in the expanded editing view.
  */
 const isReordering = shallowRef(false)
 
 /**
- * Only drags initiated by a local handle can change the order.
+ * Normalized orders always end with Help and About.
  */
-const dragged = shallowRef<Section>()
+const footer = computed(() => orderedSections.value.slice(-2))
+/**
+ * Only primary destinations can move.
+ */
+const sections = computed(() => orderedSections.value.slice(0, -2))
+/**
+ * Accessible action of the icon beside the group heading.
+ */
+const action = computed(() =>
+  i18n.t(isReordering.value ? 'theme.finishOrder' : 'theme.reorder'),
+)
+/**
+ * Separate scrollable settings from permanent links.
+ */
+const groups = computed(() => [preview.value ?? sections.value, footer.value])
 
 /**
- * Gap before a row or after the final row during a drag.
+ * Cancel the active pointer gesture without writing its preview.
  */
-const gap = shallowRef<number>()
+let cancelDrag: (() => void) | undefined
 
 /**
- * Uses the row as the drag image while keeping the link clickable.
- * @param event - Native handle drag.
- * @param item - Section being moved.
+ * Escape cancels a pending move before leaving reorder mode.
+ * @param event - Keyboard input anywhere during pointer capture.
  */
-function startDrag(event: DragEvent, item: Section) {
-  const handle = event.currentTarget as HTMLElement
-
-  if (!event.dataTransfer || isBusy.value) {
-    event.preventDefault()
-
+function handleEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape') {
     return
   }
 
-  dragged.value = item
-  event.dataTransfer.effectAllowed = 'move'
-  event.dataTransfer.setData('text/plain', item.id)
-  event.dataTransfer.setDragImage(
-    handle.parentElement!,
-    handle.offsetLeft,
-    handle.offsetTop,
+  if (cancelDrag) {
+    cancelDrag()
+  } else if (sidebarRef.value?.contains(event.target as Node)) {
+    isReordering.value = false
+  }
+}
+
+/**
+ * Move within the primary group, converting the destination to an insertion gap.
+ * @param items - Current primary links.
+ * @param item - Dragged or focused link.
+ * @param target - Destination row index.
+ * @returns The same array at a boundary or a reordered copy.
+ */
+function moveTo(items: Section[], item: Section, target: number) {
+  return moveSection(
+    items,
+    item,
+    target > items.indexOf(item) ? target + 1 : target,
   )
 }
 
 /**
- * Locates the insertion gap by comparing the pointer with each row midpoint.
- * @param event - Pointer position over the navigation, including gaps.
+ * Capture the pointer on the sidebar so reordering never detaches the target.
+ * @param event - Primary press on the handle.
+ * @param item - Section represented by the floating copy.
  */
-function updateGap(event: DragEvent) {
-  if (!dragged.value) {
+function startDrag(event: PointerEvent, item: Section) {
+  const host = sidebarRef.value
+
+  if (
+    !host
+    || event.button
+    || !event.isPrimary
+    || isBusy.value
+    || moving.value
+  ) {
     return
   }
 
-  event.preventDefault()
-  const rows = (event.currentTarget as HTMLElement).children
-  const index = Array.from(rows).findIndex(row => {
-    const rect = row.getBoundingClientRect()
+  const row = (event.currentTarget as HTMLElement).parentElement!
+  const list = row.parentElement!
+  const box = row.getBoundingClientRect()
+  const clone = row.cloneNode(true) as HTMLElement
 
-    return event.clientY < rect.top + rect.height / 2
+  clone.inert = true
+  clone.classList.remove('section-move')
+  clone.classList.add('drag-clone')
+  Object.assign(clone.style, {
+    left: `${box.left}px`,
+    top: `${box.top}px`,
+    width: `${box.width}px`,
   })
+  host.append(clone)
+  host.setPointerCapture(event.pointerId)
+  moving.value = item
+  preview.value = sections.value
 
-  gap.value = index === -1 ? rows.length : index
-}
+  // Use layout offsets so FLIP transforms never change the drop threshold.
+  const start = sections.value.indexOf(item)
+  const step =
+    row.offsetHeight + Number(getComputedStyle(list).rowGap.replace('px', ''))
+  const scrollTop = list.scrollTop
+  const listeners = new AbortController()
+  const options = { signal: listeners.signal }
 
-/**
- * Clears the insertion marker on drop, Escape or release outside the list.
- */
-function endDrag() {
-  dragged.value = undefined
-  gap.value = undefined
-}
+  function update(pointer: PointerEvent) {
+    if (pointer.pointerId !== event.pointerId) {
+      return
+    }
 
-/**
- * Saves a completed local move without following the underlying link.
- * @param event - Release inside the navigation.
- */
-function dropSection(event: DragEvent) {
-  if (dragged.value) {
-    updateGap(event)
-    saveSectionOrder(
-      moveSection(orderedSections.value, dragged.value, gap.value!),
+    const dy = pointer.clientY - event.clientY
+
+    clone.style.transform = `translate(${pointer.clientX - event.clientX}px, ${dy}px)`
+    const offset = Math.round((dy + list.scrollTop - scrollTop) / step)
+    const target = Math.max(
+      0,
+      Math.min(sections.value.length - 1, start + offset),
     )
-    endDrag()
+
+    preview.value = moveTo(preview.value!, item, target)
   }
+
+  async function finish(cancel: boolean) {
+    listeners.abort()
+    cancelDrag = undefined
+
+    if (host?.hasPointerCapture(event.pointerId)) {
+      host.releasePointerCapture(event.pointerId)
+    }
+
+    const order = preview.value
+
+    if (cancel) {
+      preview.value = undefined
+    }
+
+    await nextTick()
+
+    // The placeholder skips list transitions so its bounds are the final position.
+    const dest = row.getBoundingClientRect()
+    const save =
+      !cancel && order && order !== sections.value
+        ? saveSectionOrder([...order, ...footer.value])
+        : undefined
+
+    if (motion.value !== 'reduce' && clone.isConnected) {
+      const animation = clone.animate(
+        [
+          { transform: clone.style.transform || 'none' },
+          {
+            transform: `translate(${dest.left - box.left}px, ${dest.top - box.top}px)`,
+            boxShadow: 'none',
+          },
+        ],
+        { duration: 180, easing: 'ease-out', fill: 'forwards' },
+      )
+
+      await animation.finished.catch(() => {})
+    }
+
+    clone.remove()
+    moving.value = undefined
+    await save
+    preview.value = undefined
+  }
+
+  cancelDrag = () => finish(true)
+  host.addEventListener('pointermove', update, options)
+  host.addEventListener(
+    'pointerup',
+    pointer => {
+      if (pointer.pointerId === event.pointerId) {
+        finish(false)
+      }
+    },
+    options,
+  )
+  host.addEventListener(
+    'lostpointercapture',
+    pointer => {
+      if (pointer.pointerId === event.pointerId) {
+        finish(true)
+      }
+    },
+    options,
+  )
+  window.addEventListener('blur', cancelDrag, options)
+  window.addEventListener('resize', cancelDrag, options)
 }
 
 /**
- * Restores keyboard focus after Vue moves the keyed row.
+ * Restore keyboard focus after Vue moves the keyed row.
  * @param event - Arrow key pressed on the handle.
  * @param item - Focused section.
  */
 async function moveByKey(event: KeyboardEvent, item: Section) {
-  const handle = event.currentTarget as HTMLElement
-  const items = orderedSections.value
-  const index = items.indexOf(item)
+  if (moving.value || isBusy.value) {
+    return
+  }
 
-  // Moving down crosses both the current row and its successor.
-  await saveSectionOrder(
-    moveSection(items, item, event.key === 'ArrowUp' ? index - 1 : index + 2),
+  const handle = event.currentTarget as HTMLElement
+  const items = sections.value
+  const next = moveTo(
+    items,
+    item,
+    items.indexOf(item) + (event.key === 'ArrowUp' ? -1 : 1),
   )
+
+  if (next === items) {
+    return
+  }
+
+  await saveSectionOrder([...next, ...footer.value])
   await nextTick()
   handle.focus()
 }
+
+watch(orderedSections, () => {
+  cancelDrag?.()
+})
+watch(
+  () => props.collapsed,
+  () => {
+    cancelDrag?.()
+    isReordering.value = false
+  },
+)
+
+onBeforeUnmount(() => {
+  cancelDrag?.()
+})
 </script>
 
 <template>
-  <nav
-    @keydown.esc="isReordering = false"
-    @dragover="updateGap"
-    @dragleave.self="gap = undefined"
-    @drop="dropSection"
-    @dragend="endDrag"
-    :aria-label="i18n.t('common.settings')"
-    class="hidden flex-wrap gap-1 sm:flex md:grid md:grid-cols-1"
+  <aside
+    ref="sidebarRef"
+    :class="[
+      collapsed ? 'w-16' : 'w-64',
+      { 'cursor-grabbing select-none': moving },
+    ]"
+    id="settings-sidebar"
+    class="hidden shrink-0 flex-col border-r bg-muted/50 md:flex"
   >
+    <h1
+      :class="collapsed ? 'justify-center' : 'px-5.5'"
+      class="flex h-16 shrink-0 items-center gap-3 border-b text-[17px] font-semibold tracking-tight"
+    >
+      <AppIcon class="size-7.5" />
+      <span :class="{ 'sr-only': collapsed }">{{
+        i18n.t('extension.name')
+      }}</span>
+    </h1>
     <div
-      v-for="(item, index) in orderedSections"
-      :key="item.id"
-      :class="{
-        'bg-control text-foreground': active.id === item.id,
-        'text-muted-foreground': active.id !== item.id,
-        'opacity-50': dragged === item,
-      }"
-      class="group relative flex items-center rounded-lg hover:bg-secondary"
+      v-if="!collapsed"
+      class="flex items-center justify-between pt-3.5 pr-4 pb-1 pl-5.75 text-[13px] font-medium text-muted-foreground"
     >
-      <span
-        v-if="
-          gap === index || (gap === orderedSections.length && index === gap - 1)
-        "
-        :class="gap === index ? '-top-0.5' : '-bottom-0.5'"
-        class="pointer-events-none absolute inset-x-0 h-0.5 rounded-full bg-primary"
-      />
-      <a
-        :href="`#${item.id}`"
-        :aria-current="active.id === item.id ? 'page' : undefined"
-        draggable="false"
-        class="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-3 text-sm font-medium md:gap-3 md:pr-0"
-        ><UiIcon :name="item.icon" />{{ i18n.t(item.label) }}</a
-      >
-      <Button
-        @dragstart="startDrag($event, item)"
-        @keydown.up.down.prevent="moveByKey($event, item)"
-        :draggable="!isBusy"
-        :aria-label="
-          i18n.t('theme.moveSection', [
-            i18n.t(item.label),
-            index + 1,
-            orderedSections.length,
-          ])
-        "
-        :title="i18n.t('theme.orderHint')"
-        :class="{
-          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100':
-            !isReordering,
-        }"
-        variant="ghost"
-        size="icon-sm"
-        class="mr-1 hidden cursor-grab active:cursor-grabbing md:inline-flex"
-        ><GripVertical
-      /></Button>
+      {{ i18n.t('common.settings') }}
+      <HintTooltip :text="action">
+        <Button
+          @click="isReordering = !isReordering"
+          :aria-label="action"
+          :aria-pressed="isReordering"
+          :variant="isReordering ? 'default' : 'ghost'"
+          size="icon-sm"
+        >
+          <Check v-if="isReordering" />
+          <ArrowDownUp v-else />
+        </Button>
+      </HintTooltip>
     </div>
-  </nav>
-  <div class="hidden md:grid gap-2 mt-3 pt-3 border-t">
-    <Button
-      @click="isReordering = !isReordering"
-      @keydown.esc="isReordering = false"
-      :aria-expanded="isReordering"
-      :variant="isReordering ? 'secondary' : 'ghost'"
-      :class="{ 'text-muted-foreground': !isReordering }"
-      class="justify-start gap-3 h-auto px-3 py-2.5 text-left whitespace-normal text-sm"
+    <nav
+      :aria-label="i18n.t('common.settings')"
+      :class="{ 'pt-4': collapsed }"
+      class="flex min-h-0 flex-1 flex-col px-3"
     >
-      <Check
-        v-if="isReordering"
-        aria-hidden="true"
-      />
-      <ArrowDownUp
-        v-else
-        aria-hidden="true"
-      />
-      {{ i18n.t(isReordering ? 'theme.finishOrder' : 'theme.reorder') }}
-    </Button>
-    <p
-      v-if="isReordering"
-      class="px-3 text-xs text-muted-foreground"
-      role="status"
-    >
-      {{ i18n.t('theme.orderHint') }}
-    </p>
-  </div>
+      <TransitionGroup
+        v-for="(group, index) in groups"
+        :key="index"
+        :class="
+          index
+            ? 'mt-auto shrink-0 border-t pt-2.5 pb-3'
+            : 'overflow-y-auto pb-4'
+        "
+        tag="div"
+        name="section"
+        class="flex flex-col gap-0.5"
+      >
+        <div
+          v-for="(item, position) in group"
+          :key="item.id"
+          :class="{
+            'bg-control font-semibold': active.id === item.id,
+            'placeholder-row': moving === item,
+          }"
+          class="flex h-9.75 shrink-0 items-center rounded-lg hover:bg-secondary"
+        >
+          <HintTooltip :text="collapsed ? i18n.t(item.label) : undefined">
+            <a
+              :href="`#${item.id}`"
+              :aria-current="active.id === item.id ? 'page' : undefined"
+              :class="collapsed ? 'justify-center' : 'gap-2.75 px-2.75 text-sm'"
+              draggable="false"
+              class="flex h-full min-w-0 flex-1 items-center rounded-lg [&:has(+button)]:gap-2 [&:has(+button)]:pr-0 [&:has(+button)]:text-[13px] [&:lang(ja):has(+button)]:tracking-[-0.04em]"
+            >
+              <UiIcon
+                :name="item.icon"
+                :class="{ 'text-muted-foreground': active.id !== item.id }"
+                class="size-4.5"
+              />
+              <span :class="collapsed ? 'sr-only' : 'truncate'">{{
+                i18n.t(item.label)
+              }}</span>
+            </a>
+          </HintTooltip>
+          <Button
+            @pointerdown.prevent="startDrag($event, item)"
+            @keydown.up.down.prevent="moveByKey($event, item)"
+            v-if="isReordering && !index"
+            :aria-label="
+              i18n.t('theme.moveSection', [
+                i18n.t(item.label),
+                position + 1,
+                group.length,
+              ])
+            "
+            :title="i18n.t('theme.orderHint')"
+            variant="ghost"
+            size="icon-sm"
+            class="mr-1 w-6 touch-none cursor-grab text-muted-foreground active:cursor-grabbing"
+          >
+            <GripVertical />
+          </Button>
+        </div>
+      </TransitionGroup>
+    </nav>
+  </aside>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .section-move {
+    transition: transform 190ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+}
+.placeholder-row {
+  transform: none !important;
+  background: var(--xtk-default-input);
+  outline: 1px dashed var(--xtk-default-control-line);
+  outline-offset: -1px;
+}
+.placeholder-row > * {
+  visibility: hidden;
+}
+.drag-clone {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--xtk-default-background);
+  box-shadow:
+    0 6px 16px #12182620,
+    0 0 0 1px var(--xtk-default-line);
+}
+</style>

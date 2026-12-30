@@ -11,24 +11,38 @@ test('restores defaults for missing or invalid order preferences', () => {
   }
 })
 
-test('keeps known IDs once and appends new sections in default order', () => {
+test('keeps unique settings and pins Help and About after legacy orders', () => {
   expect(
-    getOrderedSections(['about', null, 'obsolete', 'about', 'downloads']),
-  ).toEqual([PREFERENCE_SECTIONS.at(-1), ...PREFERENCE_SECTIONS.slice(0, -1)])
+    getOrderedSections([
+      'about',
+      'notes',
+      null,
+      'obsolete',
+      'help',
+      'notes',
+      'downloads',
+    ]),
+  ).toEqual([
+    PREFERENCE_SECTIONS.find(item => item.id === 'notes'),
+    ...PREFERENCE_SECTIONS.filter(item => item.id !== 'notes'),
+  ])
 })
 
 test('moves to either end and round trips IDs without changing the default route', () => {
-  const items = [...PREFERENCE_SECTIONS]
+  const items = PREFERENCE_SECTIONS.slice(0, -2)
   const next = moveSection(items, PREFERENCE_SECTIONS[0], items.length)
 
   expect(next).toEqual([...items.slice(1), PREFERENCE_SECTIONS[0]])
-  expect(getOrderedSections(next.map(item => item.id))).toEqual(next)
+  expect(getOrderedSections(next.map(item => item.id))).toEqual([
+    ...next,
+    ...PREFERENCE_SECTIONS.slice(-2),
+  ])
   expect(moveSection(next, PREFERENCE_SECTIONS[0], 0)).toEqual(items)
   expect(PREFERENCE_SECTIONS[0].id).toBe('post-bar')
 })
 
 test('ignores adjacent drops and arrow keys beyond the list boundaries', () => {
-  const items = [...PREFERENCE_SECTIONS]
+  const items = PREFERENCE_SECTIONS.slice(0, -2)
 
   for (const gap of [-1, 0, 1, items.length + 1]) {
     expect(moveSection(items, PREFERENCE_SECTIONS[0], gap)).toBe(items)
