@@ -156,12 +156,14 @@ async function handleCopy(event: MouseEvent, format: keyof ShareLinks) {
         >
           <div
             v-if="format === 'fx'"
-            class="mx-2 mt-1 border-t pt-2 pb-1 text-xs text-muted-foreground"
+            class="mx-2 mt-3 space-y-1.5 border-t pt-4 pb-2"
           >
-            <p class="font-medium text-foreground">
+            <p class="text-sm font-semibold">
               {{ i18n.t('sharing.thirdParty') }}
             </p>
-            <p>{{ i18n.t('sharing.privacy') }}</p>
+            <p class="text-xs/relaxed text-balance text-muted-foreground">
+              {{ i18n.t('sharing.privacy') }}
+            </p>
           </div>
           <Button
             @click="handleCopy($event, format)"

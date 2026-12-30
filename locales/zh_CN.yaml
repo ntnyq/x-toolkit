@@ -1450,6 +1450,7 @@ player:
 popup:
   tagline: 原图、视频、动图和直播回放
 postBar:
+  action: 操作
   auto: 自动
   bar: 操作栏
   compact: 紧凑按钮（36 像素）
@@ -1460,11 +1461,15 @@ postBar:
   downloadHelp: 点击主按钮按偏好画质下载全部可用媒体。点击箭头选择媒体和画质。
   help: 调整顺序并选择显示位置。阅读模式、AI 助手和已读标记需分别开启。
   hidden: 隐藏
+  hint: 阅读模式、AI 助手和已读标记需分别开启。
   icons: 仅图标
   labels: 图标和文字
+  layout: 操作顺序和显示位置
   linkFormat: 默认链接格式
   menu: 仅在更多菜单显示
+  menuLabel: 更多菜单
   more: 更多操作
+  order: 排序
   photos: 下载图片
   readFailed: 无法读取帖子操作栏设置。
   readStatus: 已读 / 未读

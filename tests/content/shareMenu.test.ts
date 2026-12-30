@@ -412,3 +412,42 @@ test('copies the requested format for trusted activations and falls back to the 
   expect(selected.value).toEqual(buildShareLinks('123', 'owner'))
   invalidate()
 })
+
+test('keeps the author avatar in share cards when the profile link has a link role', () => {
+  const avatar = 'https://pbs.twimg.com/profile_images/1/avatar_normal.jpg'
+  const { document, window } = parseHTML(`<article>
+    <a href="/owner" role="link"><div class="x-avatar"><img src="${avatar}"></div></a>
+    <a href="/owner">Display Name</a><a href="/owner">@owner</a>
+    <div data-slot="embedded-tweet-frame"><img src="https://pbs.twimg.com/profile_images/2/other.jpg"></div>
+  </article>`)
+
+  stubGlobals({ document, window, Element: window.Element })
+  const { current } = createCardSource(
+    document.querySelector('article')!,
+    '123',
+  )
+
+  expect(current.author).toBe('owner')
+  expect(current.avatar).toBe(avatar)
+})
+
+test('reads background and SVG avatars separately for the post and quote', () => {
+  const owner = 'https://pbs.twimg.com/profile_images/1/owner.jpg'
+  const other = 'https://pbs.twimg.com/profile_images/2/other.jpg'
+  const { document, window } = parseHTML(`<article>
+    <div class="x-avatar" style="background-image:url('${owner}')"></div>
+    <div data-slot="embedded-tweet-frame">
+      <div class="x-avatar"><svg><image href="${other}"/></svg></div>
+    </div>
+  </article>`)
+
+  stubGlobals({ document, window, Element: window.Element })
+  const article = document.querySelector('article')!
+
+  expect(createCardSource(article, '123').current).toMatchObject({
+    avatar: owner,
+    quote: { avatar: other },
+  })
+  article.querySelector('.x-avatar')!.remove()
+  expect(createCardSource(article, '123').current.avatar).toBeUndefined()
+})

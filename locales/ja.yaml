@@ -1450,6 +1450,7 @@ player:
 popup:
   tagline: 画像、動画、GIF、ライブ配信のアーカイブ
 postBar:
+  action: 操作
   auto: 自動
   bar: 操作バー
   compact: コンパクトなボタン（36 px）
@@ -1460,11 +1461,15 @@ postBar:
   downloadHelp: メインボタンで利用可能なメディアをすべて設定した画質で保存します。矢印でメディアと画質を選べます。
   help: 順序と表示場所を選択します。リーダーモード、AI アシスタント、既読記録は個別に有効にしてください。
   hidden: 非表示
+  hint: リーダーモード、AI アシスタント、既読記録は個別に有効にしてください。
   icons: アイコンのみ
   labels: アイコンと文字
+  layout: 操作の順序と表示位置
   linkFormat: 既定のリンク形式
   menu: その他メニューのみ
+  menuLabel: その他
   more: その他の操作
+  order: 順序
   photos: 画像をダウンロード
   readFailed: ポストの操作バーの設定を読み込めませんでした。
   readStatus: 既読 / 未読

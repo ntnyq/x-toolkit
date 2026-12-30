@@ -83,6 +83,45 @@ function formatPostDate(
 }
 
 /**
+ * Read the author's avatar inside its own post or quote. X also marks profile
+ * links with role="link", so the generic quote filter can discard the avatar.
+ * @param root - Article or embedded quote being captured.
+ * @returns The first supported profile image in the author container.
+ */
+function findAvatar(root: Element | undefined) {
+  const containers = root?.querySelectorAll<HTMLElement>(
+    '.x-avatar, [data-testid^="UserAvatar-Container-"], a[role="link"][href^="/"] > img[src^="https://pbs.twimg.com/profile_images/"]',
+  )
+
+  for (const container of containers ?? []) {
+    const quote = container.closest(QUOTE_SELECTOR)
+
+    if (quote && quote !== root && root?.contains(quote)) {
+      continue
+    }
+
+    for (const node of [
+      container,
+      ...container.querySelectorAll<HTMLElement | SVGElement>(
+        'img, image, [style]',
+      ),
+    ]) {
+      const url =
+        node.getAttribute('src')
+        || node.getAttribute('href')
+        || node.getAttribute('xlink:href')
+        || node.style.backgroundImage?.match(
+          /^url\(["']?([^"')]+)["']?\)$/,
+        )?.[1]
+
+      if (url?.startsWith('https://pbs.twimg.com/profile_images/')) {
+        return url
+      }
+    }
+  }
+}
+
+/**
  * Read a single level of visible content, keeping quote fields out of its parent.
  * @param root - Matching article or quote when still present.
  * @param post - Captured reader metadata if available.
@@ -145,9 +184,11 @@ function readContent(
         ) === post.id
         && !!link.textContent?.trim(),
     )
-  const avatar = find(
-    'img[src^="https://pbs.twimg.com/profile_images/"]',
-  )[0]?.getAttribute('src')
+  const avatar =
+    findAvatar(root)
+    || find(
+      'img[src^="https://pbs.twimg.com/profile_images/"]',
+    )[0]?.getAttribute('src')
   const images = find(
     'img[src^="https://pbs.twimg.com/media/"],img[src*="_video_thumb/"],img[src*="/tweet_video_thumb/"],video[poster]',
   ).map(node => ({

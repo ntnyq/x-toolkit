@@ -239,8 +239,11 @@ watchPostEffect(() => {
           }"
           class="mx-auto max-w-200 md:[&_h2.text-xl]:text-3xl md:[&_h2.text-xl]:tracking-tight md:[&_h2.text-xl]:mb-3"
         >
-          <section v-if="section.id === 'post-bar'">
-            <h2 class="mb-4 text-xl font-semibold">{{ t('postBar.title') }}</h2>
+          <section
+            v-if="section.id === 'post-bar'"
+            class="grid min-w-0 gap-4"
+          >
+            <h2 class="text-xl font-semibold">{{ t('postBar.title') }}</h2>
             <PostBarSettings standalone />
           </section>
           <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->

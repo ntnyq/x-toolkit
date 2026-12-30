@@ -1,2 +1,47 @@
 baseTag: v0.0.15
-changes: []
+changes:
+  - id: post-action-layout
+    type: changelog.improvement
+    messages:
+      en: Use arrow and icon buttons to reorder post actions and choose where they appear.
+      zh_CN: 使用箭头调整帖子操作顺序，通过图标按钮选择显示位置。
+      zh_TW: 使用箭頭調整貼文操作順序，透過圖示按鈕選擇顯示位置。
+      ja: 矢印でポストの操作を並べ替え、アイコンボタンで表示位置を選べるようになりました。
+      ko: 화살표로 게시물 작업 순서를 바꾸고 아이콘 버튼으로 표시 위치를 선택할 수 있습니다.
+    paths:
+      - features/preferences/components/PostBarSettings.vue
+      - entrypoints/options/App.vue
+    commits: []
+  - id: share-card-author-avatars
+    type: changelog.fix
+    messages:
+      en: Fixed missing author avatars on share cards for posts and quoted posts.
+      zh_CN: 修复分享卡片中原帖和引用帖的作者头像缺失的问题。
+      zh_TW: 修正分享卡片中原貼文和引用貼文的作者頭像遺失的問題。
+      ja: シェアカードで元のポストや引用ポストの投稿者アイコンが表示されない問題を修正しました。
+      ko: 공유 카드에서 원본 게시물과 인용 게시물의 작성자 프로필 사진이 누락되는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/postCard.ts
+    commits: []
+  - id: post-detail-note-position
+    type: changelog.fix
+    messages:
+      en: The note button now stays beside the author’s display name on post detail pages.
+      zh_CN: 修复帖子详情页的备注按钮错位问题，按钮现在紧邻作者显示名称。
+      zh_TW: 修正貼文詳細頁面的備註按鈕位置，按鈕現在緊鄰作者顯示名稱。
+      ja: ポスト詳細画面でメモボタンが投稿者の表示名の横に並ぶように修正しました。
+      ko: 게시물 상세 화면에서 메모 버튼이 작성자의 표시 이름 옆에 오도록 수정했습니다.
+    paths:
+      - entrypoints/content/notes.ts
+    commits: []
+  - id: third-party-link-notice
+    type: changelog.improvement
+    messages:
+      en: Made the privacy notice for third-party sharing links easier to read.
+      zh_CN: 调整第三方分享链接的隐私提示排版，方便阅读。
+      zh_TW: 調整第三方分享連結的隱私提示排版，方便閱讀。
+      ja: 外部サービスの共有リンクに関するプライバシーの注意書きを読みやすくしました。
+      ko: 외부 서비스 공유 링크의 개인정보 보호 안내를 읽기 쉽게 정리했습니다.
+    paths:
+      - features/sharing/components/ShareDialog.vue
+    commits: []

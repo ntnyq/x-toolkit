@@ -1450,6 +1450,7 @@ player:
 popup:
   tagline: Images, videos, GIFs and live replays
 postBar:
+  action: Action
   auto: Auto
   bar: Post bar
   compact: Compact buttons (36 px)
@@ -1460,11 +1461,15 @@ postBar:
   downloadHelp: Use the main button to download all available media at your preferred quality. The arrow opens media and quality selection.
   help: Reorder actions and choose where they appear. Enable reader mode, the AI assistant and read tracking separately.
   hidden: Hidden
+  hint: Enable reader mode, the AI assistant and read tracking separately.
   icons: Icons only
   labels: Icons and text
+  layout: Action order and visibility
   linkFormat: Default link format
   menu: More menu only
+  menuLabel: More
   more: More actions
+  order: Order
   photos: Download photos
   readFailed: Could not load post action bar settings.
   readStatus: Read / unread

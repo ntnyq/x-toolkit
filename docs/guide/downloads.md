@@ -6,7 +6,7 @@ The X Toolkit icon marks the start of the bar below X’s own actions. Open **�
 
 If X’s native action row is missing, the bar switches to a single toolbox icon, preferably to the left of the post’s **⋯**. If Grok appears next to **⋯**, the toolbox sits to the left of Grok. The bar returns when the row reappears. Turn on **Toolbox icon only** to always use this menu. Click the icon to access available actions in your saved order and customize the bar. The toolbox button in the post header stays at 32 × 32 px regardless of the compact button setting.
 
-Choose **Post bar**, **More menu only** or **Hidden** for each action. Menu-only actions stay in **⋯** in your chosen order even when there is space.
+Use the up and down arrows to reorder actions and the icons to set their visibility. Choose **Post bar**, **More menu only** or **Hidden** for each action. Menu-only actions stay in **⋯** in your chosen order even when there is space.
 
 - [Copy link](./reading.md#share-links) copies a clean link by default. Use the arrow to choose another format once, or customize the bar to make Markdown, FXTwitter or VXTwitter the default.
 - With the assistant enabled, [AI translation](./ai.md) and **AI summary** open the corresponding preview. Nothing is sent until you request generation.

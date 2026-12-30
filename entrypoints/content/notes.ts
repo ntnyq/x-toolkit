@@ -119,7 +119,8 @@ export function createPageNotes(
       host = [
         ...root.querySelectorAll('[data-testid="User-Name"],.x-middot-group'),
       ].find(node => !isQuotedContent(node) && node.closest('article') === root)
-      const path = host?.querySelector('a[href^="/"]')?.getAttribute('href')
+      const authorLink = host?.querySelector('a[href^="/"]')
+      const path = authorLink?.getAttribute('href')
 
       handle = path
         ?.match(/^\/(\w{1,30})(?:\/status\/\d+)?\/?$/)?.[1]
@@ -134,6 +135,22 @@ export function createPageNotes(
 
       if (host instanceof HTMLElement) {
         id ??= host.dataset['userId']
+
+        // Post details stack the name and handle. Skip vertical wrappers
+        // around the author link so the button stays on the name row.
+        if (getComputedStyle(host).flexDirection === 'column') {
+          let row = authorLink?.parentElement
+
+          while (
+            row
+            && row !== host
+            && getComputedStyle(row).flexDirection === 'column'
+          ) {
+            row = row.parentElement
+          }
+
+          host = row
+        }
       }
     } else if (card) {
       const targets = findRelationshipTargets(root)

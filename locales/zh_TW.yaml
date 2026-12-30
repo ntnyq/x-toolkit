@@ -1450,6 +1450,7 @@ player:
 popup:
   tagline: 原圖、影片、動圖和直播回放
 postBar:
+  action: 操作
   auto: 自動
   bar: 操作列
   compact: 精簡按鈕（36 像素）
@@ -1460,11 +1461,15 @@ postBar:
   downloadHelp: 點選主按鈕以偏好畫質下載所有可用媒體。點選箭頭選擇媒體和畫質。
   help: 調整順序並選擇顯示位置。閱讀模式、AI 助理和已讀標記需分別啟用。
   hidden: 隱藏
+  hint: 閱讀模式、AI 助理和已讀標記需分別啟用。
   icons: 僅圖示
   labels: 圖示和文字
+  layout: 操作順序與顯示位置
   linkFormat: 預設連結格式
   menu: 僅在更多選單顯示
+  menuLabel: 更多選單
   more: 更多操作
+  order: 排序
   photos: 下載圖片
   readFailed: 無法讀取貼文操作列設定。
   readStatus: 已讀 / 未讀

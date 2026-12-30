@@ -138,6 +138,30 @@ test('updates one button per visible account and rejects conflicting identities,
   expect(count()).toBe(0)
 })
 
+test('keeps the note button beside the display name in a stacked post header', () => {
+  const { refresh, invalidate, sendMessage } = setup(`
+    <article><div data-testid="User-Name" style="flex-direction:column">
+      <div id="name"><div style="flex-direction:column"><a href="/Alice">Alice</a></div></div>
+      <div><a href="/Alice">@Alice</a></div>
+    </div><a href="/Alice/status/123"><time>now</time></a></article>`)
+
+  vi.stubGlobal('getComputedStyle', (node: HTMLElement) => ({
+    flexDirection: node.style.flexDirection || 'row',
+  }))
+  sendMessage(capture)
+  refresh()
+  expect(document.querySelector('#name > [data-xtk-note]')).toBeTruthy()
+  const header = document.querySelector<HTMLElement>(
+    '[data-testid="User-Name"]',
+  )!
+
+  header.style.flexDirection = 'row'
+  refresh()
+  expect(header.querySelectorAll('[data-xtk-note]')).toHaveLength(1)
+  expect(header.lastElementChild?.matches('[data-xtk-note]')).toBe(true)
+  invalidate()
+})
+
 test('supports redesigned profile photos, author groups and portal cards with embedded data', () => {
   const { notes, refresh, invalidate } = setup(`
     <main><div><a href="/Alice/photo"><div class="x-avatar"></div></a></div></main>

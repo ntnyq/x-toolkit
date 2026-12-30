@@ -6,11 +6,13 @@ import {
   EyeOffIcon,
   PanelBottomIcon,
 } from '@lucide/vue'
+import { createReusableTemplate } from '@vueuse/core'
 import { computed, shallowRef } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
 import { Button } from '~/components/ui/button'
+import { Card } from '~/components/ui/card'
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Switch } from '~/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
@@ -30,6 +32,9 @@ defineProps<{
   standalone?: boolean
 }>()
 
+/**
+ * Shared post action preferences and initial storage state.
+ */
 const { postBar, isReady, hasReadError } = usePostBarPreferences()
 /**
  * Only the separate download icon affects which actions can be reordered.
@@ -85,6 +90,11 @@ const PLACEMENTS = {
    */
   hidden: { value: false, icon: EyeOffIcon },
 } as const
+
+/**
+ * Place appearance switches below the inline list and above the standalone list.
+ */
+const [DefineSwitches, AppearanceSwitches] = createReusableTemplate()
 
 /**
  * Persist one change without mutating the shared storage snapshot.
@@ -194,9 +204,9 @@ function setLinkFormat(value: unknown) {
 }
 
 /**
- * Only persist display modes offered by the radio group.
+ * Only persist display modes offered by the display controls.
  *
- * @param value - Current selection from the shared radio control.
+ * @param value - Current selection from the display control.
  */
 function handleDisplay(value: unknown) {
   const display = POST_BAR_DISPLAY_OPTIONS.find(mode => mode === value)
@@ -210,147 +220,258 @@ function handleDisplay(value: unknown) {
 <template>
   <fieldset
     :disabled="!isReady || !downloadsReady || isSaving"
-    class="min-w-0 space-y-2 text-sm"
+    :class="standalone ? 'space-y-4' : 'space-y-2'"
+    class="min-w-0 text-sm"
   >
     <legend :class="standalone ? 'sr-only' : 'mb-1 font-medium'">
       {{ i18n.t('postBar.title') }}
     </legend>
-    <p class="text-xs/relaxed text-muted-foreground">
+    <DefineSwitches>
+      <div
+        :class="{ 'min-h-13 py-3 font-medium': standalone }"
+        class="flex items-center justify-between gap-2"
+      >
+        {{ i18n.t('postBar.compact') }}
+        <Switch
+          @update:model-value="save({ compact: $event })"
+          :aria-label="i18n.t('postBar.compact')"
+          :model-value="postBar.compact"
+        />
+      </div>
+      <div
+        :class="{ 'min-h-13 py-3 font-medium': standalone }"
+        class="flex items-center justify-between gap-2"
+      >
+        {{ i18n.t('postBar.separator') }}
+        <Switch
+          @update:model-value="save({ separator: $event })"
+          :aria-label="i18n.t('postBar.separator')"
+          :model-value="postBar.separator"
+        />
+      </div>
+    </DefineSwitches>
+    <p
+      v-if="!standalone"
+      class="text-xs/relaxed text-muted-foreground"
+    >
       {{ i18n.t('postBar.help') }}
     </p>
-    <div class="flex items-center justify-between gap-2">
-      <div>
-        {{ i18n.t('postBar.toolboxOnly') }}
-        <p class="text-xs/relaxed text-muted-foreground">
-          {{ i18n.t('postBar.toolboxHelp') }}
-        </p>
-      </div>
-      <Switch
-        @update:model-value="save({ toolboxOnly: $event })"
-        :aria-label="i18n.t('postBar.toolboxOnly')"
-        :model-value="postBar.toolboxOnly"
-      />
-    </div>
-    <RadioGroup
-      @update:model-value="handleDisplay"
-      :model-value="postBar.display"
-      :aria-label="i18n.t('postBar.display')"
-      class="flex flex-wrap gap-x-4 gap-y-2 py-1"
+    <component
+      :is="standalone ? Card : 'div'"
+      :class="standalone ? 'gap-0 divide-y px-4 py-0 shadow-none' : 'space-y-2'"
     >
-      <label
-        v-for="mode in POST_BAR_DISPLAY_OPTIONS"
-        :key="mode"
-        class="inline-flex items-center gap-1.5 cursor-pointer"
+      <div
+        :class="{ 'py-4 font-medium': standalone }"
+        class="flex items-center justify-between gap-2"
       >
-        <RadioGroupItem
-          :value="mode"
-          :aria-label="i18n.t(`postBar.${mode}`)"
+        <div>
+          {{ i18n.t('postBar.toolboxOnly') }}
+          <p
+            :class="{ 'mt-1': standalone }"
+            class="font-normal text-xs/relaxed text-muted-foreground"
+          >
+            {{ i18n.t('postBar.toolboxHelp') }}
+          </p>
+        </div>
+        <Switch
+          @update:model-value="save({ toolboxOnly: $event })"
+          :aria-label="i18n.t('postBar.toolboxOnly')"
+          :model-value="postBar.toolboxOnly"
         />
-        {{ i18n.t(`postBar.${mode}`) }}
-      </label>
-    </RadioGroup>
-    <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <span
-        v-for="(placement, key) in PLACEMENTS"
-        :key
-        class="inline-flex items-center gap-1"
-        ><component
-          :is="placement.icon"
-          class="size-3.5"
-        />{{ i18n.t(`postBar.${key}`) }}</span
+      </div>
+      <div
+        v-if="standalone"
+        class="flex flex-wrap items-center justify-between gap-3 py-4"
       >
-    </div>
-    <div
-      v-for="action in postBar.order"
-      :key="action"
-      class="flex flex-wrap items-center gap-1"
-    >
-      <span class="min-w-20 flex-1 wrap-anywhere">{{ getLabel(action) }}</span>
-      <template v-if="orderedActions.includes(action)">
-        <Button
-          @click.stop="move(orderedActions.indexOf(action), -1)"
-          :disabled="orderedActions[0] === action"
-          :aria-label="i18n.t('postBar.up', [getLabel(action)])"
-          variant="ghost"
-          size="icon-sm"
-          ><ArrowUpIcon
-        /></Button>
-        <Button
-          @click.stop="move(orderedActions.indexOf(action), 1)"
-          :disabled="orderedActions.at(-1) === action"
-          :aria-label="i18n.t('postBar.down', [getLabel(action)])"
-          variant="ghost"
-          size="icon-sm"
-          ><ArrowDownIcon
-        /></Button>
-      </template>
-      <ToggleGroup
-        @update:model-value="setPlacement(action, $event)"
-        v-if="orderedActions.includes(action)"
-        :model-value="getPlacement(action)"
-        :aria-label="getLabel(action)"
-        class="gap-0.5 p-0.5"
-      >
-        <HintTooltip
-          v-for="(placement, key) in PLACEMENTS"
-          :key
-          :text="i18n.t(`postBar.${key}`)"
+        <span class="font-medium">{{ i18n.t('postBar.display') }}</span>
+        <ToggleGroup
+          @update:model-value="handleDisplay"
+          :model-value="postBar.display"
+          :aria-label="i18n.t('postBar.display')"
+          variant="outline"
+          wrap
         >
           <ToggleGroupItem
-            :value="key"
-            :aria-label="i18n.t(`postBar.${key}`)"
-            class="size-8"
-            ><component :is="placement.icon"
-          /></ToggleGroupItem>
-        </HintTooltip>
-      </ToggleGroup>
-      <Switch
-        @update:model-value="save({ download: $event })"
-        v-else
-        :aria-label="getLabel(action)"
-        :model-value="!!postBar.download"
-        class="ms-2"
-      />
-      <div
-        v-if="action === 'copyLink' && postBar.copyLink"
-        class="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground"
-      >
-        {{ i18n.t('postBar.linkFormat') }}
-        <RadioGroup
-          @update:model-value="setLinkFormat"
-          :model-value="postBar.linkFormat"
-          :aria-label="i18n.t('postBar.linkFormat')"
-          class="flex flex-wrap gap-x-3 gap-y-2 py-1 text-foreground"
-        >
-          <label
-            v-for="format in LINK_FORMATS"
-            :key="format"
-            class="inline-flex items-center gap-1 cursor-pointer"
+            v-for="mode in POST_BAR_DISPLAY_OPTIONS"
+            :key="mode"
+            :value="mode"
+            >{{ i18n.t(`postBar.${mode}`) }}</ToggleGroupItem
           >
-            <RadioGroupItem
-              :value="format"
-              :aria-label="formatLabels[format]"
-            />{{ formatLabels[format] }}
-          </label>
-        </RadioGroup>
+        </ToggleGroup>
       </div>
-    </div>
-    <div class="flex items-center justify-between gap-2">
-      {{ i18n.t('postBar.compact') }}
-      <Switch
-        @update:model-value="save({ compact: $event })"
-        :aria-label="i18n.t('postBar.compact')"
-        :model-value="postBar.compact"
-      />
-    </div>
-    <div class="flex items-center justify-between gap-2">
-      {{ i18n.t('postBar.separator') }}
-      <Switch
-        @update:model-value="save({ separator: $event })"
-        :aria-label="i18n.t('postBar.separator')"
-        :model-value="postBar.separator"
-      />
-    </div>
+      <RadioGroup
+        @update:model-value="handleDisplay"
+        v-else
+        :model-value="postBar.display"
+        :aria-label="i18n.t('postBar.display')"
+        class="flex flex-wrap gap-x-4 gap-y-2 py-1"
+      >
+        <label
+          v-for="mode in POST_BAR_DISPLAY_OPTIONS"
+          :key="mode"
+          class="inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <RadioGroupItem
+            :value="mode"
+            :aria-label="i18n.t(`postBar.${mode}`)"
+          />
+          {{ i18n.t(`postBar.${mode}`) }}
+        </label>
+      </RadioGroup>
+      <AppearanceSwitches v-if="standalone" />
+    </component>
+    <component
+      :is="standalone ? Card : 'div'"
+      :class="
+        standalone
+          ? '@container gap-0 divide-y px-4 py-0 shadow-none'
+          : 'space-y-2'
+      "
+    >
+      <div
+        v-if="standalone"
+        class="py-4"
+      >
+        <h3 class="text-base font-semibold">{{ i18n.t('postBar.layout') }}</h3>
+        <p class="mt-1 text-xs/relaxed text-muted-foreground">
+          {{ i18n.t('postBar.hint') }}
+        </p>
+      </div>
+      <div
+        v-if="standalone"
+        aria-hidden="true"
+        class="hidden @lg:grid grid-cols-[1fr_72px_repeat(3,70px)] items-center py-3 text-center text-xs text-muted-foreground"
+      >
+        <span class="text-start">{{ i18n.t('postBar.action') }}</span>
+        <span>{{ i18n.t('postBar.order') }}</span>
+        <span>{{ i18n.t('postBar.bar') }}</span>
+        <span>{{ i18n.t('postBar.menuLabel') }}</span>
+        <span>{{ i18n.t('postBar.hidden') }}</span>
+      </div>
+      <div
+        :class="{ 'py-3 @lg:hidden': standalone }"
+        class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+      >
+        <span
+          v-for="(placement, key) in PLACEMENTS"
+          :key
+          class="inline-flex items-center gap-1"
+          ><component
+            :is="placement.icon"
+            class="size-3.5"
+          />{{ i18n.t(`postBar.${key}`) }}</span
+        >
+      </div>
+      <div
+        v-for="action in postBar.order"
+        :key="action"
+        :class="{ 'min-h-14 gap-y-2 py-3': standalone }"
+        class="flex flex-wrap items-center gap-1"
+      >
+        <span
+          :class="{ 'font-medium': standalone }"
+          class="min-w-20 flex-1 wrap-anywhere"
+          >{{ getLabel(action) }}</span
+        >
+        <div
+          v-if="orderedActions.includes(action)"
+          class="flex items-center gap-1"
+        >
+          <Button
+            @click.stop="move(orderedActions.indexOf(action), -1)"
+            :disabled="orderedActions[0] === action"
+            :aria-label="i18n.t('postBar.up', [getLabel(action)])"
+            variant="ghost"
+            size="icon-sm"
+            ><ArrowUpIcon
+          /></Button>
+          <Button
+            @click.stop="move(orderedActions.indexOf(action), 1)"
+            :disabled="orderedActions.at(-1) === action"
+            :aria-label="i18n.t('postBar.down', [getLabel(action)])"
+            variant="ghost"
+            size="icon-sm"
+            ><ArrowDownIcon
+          /></Button>
+          <ToggleGroup
+            @update:model-value="setPlacement(action, $event)"
+            :model-value="getPlacement(action)"
+            :aria-label="getLabel(action)"
+            :class="
+              standalone
+                ? 'gap-1 bg-transparent p-0 @lg:w-52.5 @lg:justify-around @lg:gap-0'
+                : 'gap-0.5 p-0.5'
+            "
+          >
+            <HintTooltip
+              v-for="(placement, key) in PLACEMENTS"
+              :key
+              :text="i18n.t(`postBar.${key}`)"
+            >
+              <ToggleGroupItem
+                :value="key"
+                :aria-label="i18n.t(`postBar.${key}`)"
+                :class="{
+                  'aria-pressed:bg-primary aria-pressed:text-primary-foreground':
+                    standalone,
+                }"
+                class="size-8"
+                ><component :is="placement.icon"
+              /></ToggleGroupItem>
+            </HintTooltip>
+          </ToggleGroup>
+        </div>
+        <Switch
+          @update:model-value="save({ download: $event })"
+          v-else
+          :aria-label="getLabel(action)"
+          :model-value="!!postBar.download"
+          class="ms-2"
+        />
+        <div
+          v-if="action === 'copyLink' && postBar.copyLink"
+          class="flex w-full flex-wrap items-center justify-between gap-x-1 gap-y-2 text-xs text-muted-foreground"
+        >
+          {{ i18n.t('postBar.linkFormat') }}
+
+          <ToggleGroup
+            @update:model-value="setLinkFormat"
+            v-if="standalone"
+            :model-value="postBar.linkFormat"
+            :aria-label="i18n.t('postBar.linkFormat')"
+            variant="outline"
+            class="@max-sm:grid @max-sm:w-full @max-sm:grid-cols-2 *:px-2.5 *:text-[13px]"
+            wrap
+          >
+            <ToggleGroupItem
+              v-for="format in LINK_FORMATS"
+              :key="format"
+              :value="format"
+              >{{ formatLabels[format] }}</ToggleGroupItem
+            >
+          </ToggleGroup>
+          <RadioGroup
+            @update:model-value="setLinkFormat"
+            v-else
+            :model-value="postBar.linkFormat"
+            :aria-label="i18n.t('postBar.linkFormat')"
+            class="flex flex-wrap gap-x-3 gap-y-2 py-1 text-foreground"
+          >
+            <label
+              v-for="format in LINK_FORMATS"
+              :key="format"
+              class="inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RadioGroupItem
+                :value="format"
+                :aria-label="formatLabels[format]"
+              />{{ formatLabels[format] }}
+            </label>
+          </RadioGroup>
+        </div>
+      </div>
+    </component>
+    <AppearanceSwitches v-if="!standalone" />
     <p
       v-if="hasError || hasReadError || preferenceError"
       role="alert"
