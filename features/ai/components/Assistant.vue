@@ -13,8 +13,12 @@ import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { activeLocale } from '~/utils/language'
 import { label, languageName, runRequest } from '../client'
 import { EXPLANATIONS } from '../constants/editor'
-import { AI_MESSAGES } from '../constants/messages'
-import { ASSISTANT_MODES, READING_MODES } from '../constants/modes'
+import { AI_ACTIONS, AI_MESSAGES } from '../constants/messages'
+import {
+  ASSISTANT_MODES,
+  COMPOSER_MODES,
+  READING_MODES,
+} from '../constants/modes'
 import { MAX_PROMPT_SIZE, SYSTEM_PROMPT } from '../constants/prompts'
 import {
   findCommand,
@@ -233,21 +237,17 @@ const hasConsent = ref(false)
  */
 const status = ref('')
 /**
- * Current assistant mode.
- */
-const task = ref<string>(
-  props.readOnly
-    ? (props.initialMode ?? ASSISTANT_MODES.translate)
-    : ASSISTANT_MODES.rewrite,
-)
-/**
- * Choose reading actions before sending to expose their exact context.
+ * Base mode determines which source text is sent to the assistant.
  */
 const mode = ref<AssistantMode>(
   props.readOnly
     ? (props.initialMode ?? ASSISTANT_MODES.translate)
     : ASSISTANT_MODES.rewrite,
 )
+/**
+ * The current request can refine a previous response without changing the base mode.
+ */
+const task = ref<string>(mode.value)
 /**
  * Panel visibility independent of native composer focus.
  */
@@ -391,9 +391,7 @@ const prompt = computed(() => buildPrompt(prefs.value, promptData.value))
 /**
  * Editor and menu surfaces share translation and summary commands.
  */
-const modes = computed(() =>
-  props.readOnly ? READING_MODES : [ASSISTANT_MODES.rewrite, ...READING_MODES],
-)
+const modes = computed(() => (props.readOnly ? READING_MODES : COMPOSER_MODES))
 /**
  * Annotations can be turned off individually to limit token consumption.
  */
@@ -732,7 +730,7 @@ function close(dispose = false) {
 function configure(privacy = false) {
   runRequest(
     {
-      action: privacy ? 'privacy' : 'settings',
+      action: privacy ? AI_ACTIONS.privacy : AI_ACTIONS.settings,
       model: '',
       provider: '',
       destination: '',
@@ -906,9 +904,7 @@ async function generate(action: string = mode.value, confirmed = false) {
 
   isOpen.value = true
 
-  const requestedMode = Object.values(ASSISTANT_MODES).find(
-    item => item === action,
-  )
+  const requestedMode = COMPOSER_MODES.find(item => item === action)
 
   if (requestedMode && requestedMode !== mode.value) {
     selectMode(
@@ -1020,7 +1016,7 @@ async function generate(action: string = mode.value, confirmed = false) {
 
     const items = await runRequest<ReturnType<typeof parseCandidates>>(
       {
-        action: 'generate',
+        action: AI_ACTIONS.generate,
         confirmed,
         provider: chosen.provider.id,
         model: chosen.id,

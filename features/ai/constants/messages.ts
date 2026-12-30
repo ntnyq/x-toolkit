@@ -20,3 +20,33 @@ export const AI_MESSAGES = {
    */
   saveDefaults: 'save-ai-defaults',
 } as const
+
+/**
+ * Requests accepted on the assistant port.
+ */
+export const AI_ACTIONS = {
+  /**
+   * Generate candidates from the confirmed prompt.
+   */
+  generate: 'generate',
+  /**
+   * List available provider models.
+   */
+  models: 'models',
+  /**
+   * Open the assistant privacy settings.
+   */
+  privacy: 'privacy',
+  /**
+   * Check whether the model catalog is reachable.
+   */
+  probe: 'probe',
+  /**
+   * Open the assistant settings.
+   */
+  settings: 'settings',
+  /**
+   * Check generation with a sample prompt.
+   */
+  test: 'test',
+} as const

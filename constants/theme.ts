@@ -67,3 +67,8 @@ export const SURFACE_MODES = {
  * Surface preference accepted by storage and appearance commands.
  */
 export type SurfaceMode = (typeof SURFACE_MODES)[keyof typeof SURFACE_MODES]
+
+/**
+ * All appearance command IDs for menu membership checks.
+ */
+export const SURFACE_MODE_IDS = Object.values(SURFACE_MODES)

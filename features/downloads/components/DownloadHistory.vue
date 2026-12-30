@@ -26,7 +26,7 @@ import { Label } from '~/components/ui/label'
 import { Separator } from '~/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { useDownloadQueue } from '../composables/useDownloadQueue'
-import { HISTORY_TYPES } from '../constants'
+import { HISTORY_MEDIA_TYPES, HISTORY_TYPES } from '../constants'
 import { filterDownloadHistory, isTerminalDownload } from '../utils/history'
 import DownloadProgress from './DownloadProgress.vue'
 import type { DownloadAction, HistoryType } from '../types'
@@ -77,7 +77,7 @@ const author = shallowRef(props.initialAuthor ?? '')
 /**
  * History category shared by the list and bulk removal controls.
  */
-const mediaType = shallowRef<HistoryType>('all')
+const mediaType = shallowRef<HistoryType>(HISTORY_MEDIA_TYPES.all)
 
 /**
  * Prefixes handles to distinguish an author named "all" from the reset option.
@@ -169,7 +169,7 @@ watch(
     if (!count) {
       query.value = ''
       author.value = ''
-      mediaType.value = 'all'
+      mediaType.value = HISTORY_MEDIA_TYPES.all
       isClearDialogOpen.value = false
     }
   },
@@ -179,7 +179,9 @@ watch(isClearDialogOpen, value => {
   if (value) {
     idsToClear.value = [...terminalDownloadIds.value]
     includeLegacy.value =
-      mediaType.value === 'all' && !author.value && !query.value.trim()
+      mediaType.value === HISTORY_MEDIA_TYPES.all
+      && !author.value
+      && !query.value.trim()
   }
 })
 </script>

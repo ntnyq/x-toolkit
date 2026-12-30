@@ -98,3 +98,17 @@ export const UNFOLLOW_PHASES = {
    */
   result: 'result',
 } as const
+
+/**
+ * Intermediate responses that must never be recorded as final outcomes.
+ */
+export const UNFOLLOW_SIGNALS = {
+  /**
+   * The native confirmation can now be submitted.
+   */
+  ready: 'ready',
+  /**
+   * The page has not supplied enough evidence yet.
+   */
+  wait: 'wait',
+} as const

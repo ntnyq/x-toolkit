@@ -5,6 +5,7 @@ import {
   UNFOLLOW_OUTCOMES,
   UNFOLLOW_PHASES,
   UNFOLLOW_RESULTS,
+  UNFOLLOW_SIGNALS,
 } from '../constants/following'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import {
@@ -19,6 +20,11 @@ import type {
   UnfollowOperation,
   UnfollowTarget,
 } from '../types/following'
+
+/**
+ * Accept only confirmed bridge results while polling the native page.
+ */
+const UnfollowResultSchema = v.picklist(Object.values(UNFOLLOW_RESULTS))
 
 /**
  * Reject changed snapshots, renamed accounts and newly protected IDs.
@@ -223,7 +229,7 @@ async function runTarget(
         }
       }
 
-      if (reply !== 'ready') {
+      if (reply !== UNFOLLOW_SIGNALS.ready) {
         continue
       }
 
@@ -282,14 +288,14 @@ async function runTarget(
         await waitForPoll()
         const outcome = await send(UNFOLLOW_PHASES.result)
 
-        if (v.is(v.picklist(Object.values(UNFOLLOW_RESULTS)), outcome)) {
+        if (v.is(UnfollowResultSchema, outcome)) {
           return {
             ...entry,
             outcome,
           }
         }
 
-        if (outcome !== 'wait') {
+        if (outcome !== UNFOLLOW_SIGNALS.wait) {
           break
         }
       }

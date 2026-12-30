@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { RESUME_MODES } from '~/constants/display'
 import { summarizeDownloads } from '~/features/browsing-history/utils/downloadLinks'
 import { formatDay } from '~/features/browsing-history/utils/filters'
 import {
@@ -303,7 +304,8 @@ export async function handleHistory(
 
         if (
           values['player.enabled'] !== true
-          || !['auto', 'ask'].includes(String(values['player.resume']))
+          || (values['player.resume'] !== RESUME_MODES.auto
+            && values['player.resume'] !== RESUME_MODES.ask)
           || (operation.action === ACTIVITY_ACTIONS.save
             && Math.abs(Date.now() - operation.at) > 30000)
         ) {

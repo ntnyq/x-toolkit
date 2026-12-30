@@ -13,6 +13,8 @@ export const DEFAULT_SHORTCUT = 'Alt+K'
 export const BINDABLE_COMMANDS = [
   ...Object.entries(COMMAND_LABELS)
     .filter(([key]) => !['settingsSuffix', 'following'].includes(key))
+    // Computed keys can move during linting. Keep the original ID order for tied results.
+    .sort(([left], [right]) => left.localeCompare(right, 'en'))
     .map(([key, label]) => ({
       id: key === 'changes' ? 'relationshipChanges' : key,
       isSettings: false,

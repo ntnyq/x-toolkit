@@ -2,7 +2,10 @@ import { useEventListener } from '@vueuse/core'
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { HISTORY_CHANGES } from '~/schemas/browsing-history/changes'
-import { AccountsSchema } from '~/schemas/browsing-history/messages'
+import {
+  AccountsSchema,
+  HistoryChangeSchema,
+} from '~/schemas/browsing-history/messages'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { isPostId } from '~/utils/video/identity'
 import { requestHistory } from '../utils/client'
@@ -97,21 +100,18 @@ export function useHistoryAccounts(options: UseHistoryAccountsOptions = {}) {
   >[0] = (message: unknown, sender) => {
     if (
       sender.id !== browser.runtime.id
-      || !v.is(
-        v.object({
-          type: v.literal(HISTORY_MESSAGES.changed),
-          change: v.picklist([HISTORY_CHANGES.scope, HISTORY_CHANGES.visit]),
-          viewerId: v.string(),
-        }),
-        message,
-      )
+      || !v.is(HistoryChangeSchema, message)
     ) {
       return
     }
 
     if (message.change === HISTORY_CHANGES.scope) {
       refresh()
-    } else if (isSettingsPage && message.viewerId === viewerId.value) {
+    } else if (
+      message.change === HISTORY_CHANGES.visit
+      && isSettingsPage
+      && message.viewerId === viewerId.value
+    ) {
       visitRevision.value++
     }
   }

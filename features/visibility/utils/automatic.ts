@@ -1,7 +1,9 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import {
+  CHECK_ACTIONS,
   CHECK_REASONS,
+  CHECK_WAITING,
   REPLY_SORT_ORDER,
   REPLY_SORTS,
 } from '../constants/automatic'
@@ -39,7 +41,7 @@ export const SampleLimitsSchema = v.strictObject({
  */
 const ResponseSchema = v.object({
   status: v.picklist([
-    'waiting',
+    CHECK_WAITING,
     CHECK_REASONS.interrupted,
     CHECK_REASONS.login,
   ]),
@@ -89,11 +91,11 @@ export async function runAutomatic(
     action: Action,
     parent?: string,
   ): number | 'done' | Reason {
-    if (status !== 'waiting') {
+    if (status !== CHECK_WAITING) {
       return status
     }
 
-    if (action === 'profile' || action === 'replies') {
+    if (action === CHECK_ACTIONS.profile || action === CHECK_ACTIONS.replies) {
       if (!page) {
         return -1
       }
@@ -124,7 +126,7 @@ export async function runAutomatic(
 
       if (
         posts.length >= MAX_RESULTS
-        || (action === 'profile'
+        || (action === CHECK_ACTIONS.profile
           ? posts.length >= report.limits.posts
           : samples.size >= report.limits.posts
             && new Set(
@@ -147,14 +149,14 @@ export async function runAutomatic(
 
     viewerId ??= check.viewer?.viewerId
 
-    if (action === 'search' || action === 'suggest') {
+    if (action === CHECK_ACTIONS.search || action === CHECK_ACTIONS.suggest) {
       if (check.kind !== 'search') {
         return -1
       }
 
       report.search = check
 
-      if (action === 'suggest') {
+      if (action === CHECK_ACTIONS.suggest) {
         return check.suggested === undefined ? -1 : 'done'
       }
 
@@ -275,7 +277,8 @@ export async function runAutomatic(
         }
 
         // Stop after five seconds without new IDs or scroll progress, or at the hard deadline.
-        const deadline = Date.now() + (action === 'suggest' ? 8000 : 30000)
+        const deadline =
+          Date.now() + (action === CHECK_ACTIONS.suggest ? 8000 : 30000)
         let lastSize = -1
         let maxScroll = 0
         let lastChange = Date.now()
@@ -361,7 +364,10 @@ export async function runAutomatic(
               lastSize = size
               lastChange = Date.now()
             } else if (size >= 0 && Date.now() - lastChange >= 5000) {
-              if (action === 'profile' || action === 'replies') {
+              if (
+                action === CHECK_ACTIONS.profile
+                || action === CHECK_ACTIONS.replies
+              ) {
                 // The combined profile and replies sample may still reach both limits.
                 stalled.add(action)
               } else {
@@ -374,7 +380,7 @@ export async function runAutomatic(
 
           if (Date.now() >= deadline) {
             issue(
-              hasReceivedResponse && action === 'suggest'
+              hasReceivedResponse && action === CHECK_ACTIONS.suggest
                 ? CHECK_REASONS.noSuggestion
                 : hasReceivedResponse
                     && (action === REPLY_SORTS.relevance
@@ -398,8 +404,8 @@ export async function runAutomatic(
     }
   }
 
-  await visit(author, ['profile'])
-  await visit(`${author}/with_replies`, ['replies'])
+  await visit(author, [CHECK_ACTIONS.profile])
+  await visit(`${author}/with_replies`, [CHECK_ACTIONS.replies])
 
   if (isStopped || signal.aborted) {
     return report
@@ -435,28 +441,43 @@ export async function runAutomatic(
   if (
     report.samples.length
     && report.samples.length < report.limits.posts
-    && stalled.has('profile')
+    && stalled.has(CHECK_ACTIONS.profile)
   ) {
-    report.issues.push({ action: 'profile', reason: CHECK_REASONS.stalled })
+    report.issues.push({
+      action: CHECK_ACTIONS.profile,
+      reason: CHECK_REASONS.stalled,
+    })
   }
 
   if (
     parents.size
     && parents.size < report.limits.replies
-    && stalled.has('replies')
+    && stalled.has(CHECK_ACTIONS.replies)
   ) {
-    report.issues.push({ action: 'replies', reason: CHECK_REASONS.stalled })
+    report.issues.push({
+      action: CHECK_ACTIONS.replies,
+      reason: CHECK_REASONS.stalled,
+    })
   }
 
   if (!report.samples.length) {
-    report.issues.push({ action: 'profile', reason: CHECK_REASONS.noPosts })
+    report.issues.push({
+      action: CHECK_ACTIONS.profile,
+      reason: CHECK_REASONS.noPosts,
+    })
   }
 
   if (!parents.size) {
-    report.issues.push({ action: 'replies', reason: CHECK_REASONS.noReplies })
+    report.issues.push({
+      action: CHECK_ACTIONS.replies,
+      reason: CHECK_REASONS.noReplies,
+    })
   }
 
-  await visit(`search?q=from%3A${author}&f=live`, ['search', 'suggest'])
+  await visit(`search?q=from%3A${author}&f=live`, [
+    CHECK_ACTIONS.search,
+    CHECK_ACTIONS.suggest,
+  ])
 
   for (const parent of parents) {
     await visit(`i/status/${parent}`, REPLY_SORT_ORDER, parent)

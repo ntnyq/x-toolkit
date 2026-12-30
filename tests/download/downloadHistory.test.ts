@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest'
 import { MEDIA_KINDS } from '~/constants/media'
-import { DOWNLOAD_STATES } from '~/features/downloads/constants'
+import {
+  DOWNLOAD_STATES,
+  HISTORY_MEDIA_TYPES,
+} from '~/features/downloads/constants'
 import {
   filterDownloadHistory,
   isDownloadStatus,
@@ -217,27 +220,29 @@ test('combines media group, author and text filters and validates the saved imag
     { ...download, id: -4, format: 'gif', filename: 'movie.gif' },
   ]
 
-  expect(filterDownloadHistory(rows, { type: 'video' })).toEqual(
-    rows.slice(0, 2),
-  )
-  expect(filterDownloadHistory(rows, { type: 'image' })).toEqual(
-    rows.slice(2, 4),
-  )
+  expect(
+    filterDownloadHistory(rows, { type: HISTORY_MEDIA_TYPES.video }),
+  ).toEqual(rows.slice(0, 2))
+  expect(
+    filterDownloadHistory(rows, { type: HISTORY_MEDIA_TYPES.image }),
+  ).toEqual(rows.slice(2, 4))
   expect(
     filterDownloadHistory(rows, {
       query: 'cover',
       author: '@alice',
-      type: 'image',
+      type: HISTORY_MEDIA_TYPES.image,
     }),
   ).toEqual([rows[3]])
   expect(
     filterDownloadHistory(rows, {
       query: 'cover',
       author: 'Bob',
-      type: 'image',
+      type: HISTORY_MEDIA_TYPES.image,
     }),
   ).toEqual([])
-  expect(filterDownloadHistory(rows, { type: 'gif' })).toEqual([rows[4]])
+  expect(
+    filterDownloadHistory(rows, { type: HISTORY_MEDIA_TYPES.gif }),
+  ).toEqual([rows[4]])
   expect(rows.every(isDownloadStatus)).toBe(true)
   expect(isDownloadStatus({ ...rows[3], imageSize: 'invalid' })).toBe(false)
 })

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { AI_ACTIONS } from '../constants/messages'
 import { ASSISTANT_MODES } from '../constants/modes'
 import { PRESETS } from '../constants/presets'
 import { DEFAULT_TEMPLATE, MAX_PROMPT_SIZE } from '../constants/prompts'
@@ -200,14 +201,7 @@ const TextSchema = v.pipe(v.string(), v.maxLength(MAX_PROMPT_SIZE))
  * Background requests never accept an endpoint or credentials from the page.
  */
 export const RequestSchema = v.object({
-  action: v.picklist([
-    'generate',
-    'models',
-    'probe',
-    'privacy',
-    'test',
-    'settings',
-  ]),
+  action: v.picklist(Object.values(AI_ACTIONS)),
   model: v.pipe(v.string(), v.maxLength(512)),
   provider: v.pipe(v.string(), v.maxLength(128)),
   prompt: TextSchema,

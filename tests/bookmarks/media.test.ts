@@ -12,6 +12,10 @@ import {
   createAccount,
   describeMedia,
 } from '~/features/bookmarks/utils/repository'
+import {
+  DOWNLOAD_PHASES,
+  DOWNLOAD_STATES,
+} from '~/features/downloads/constants'
 import { normalizePreferences } from '~/features/preferences/utils/preferences'
 import 'fake-indexeddb/auto'
 import type { Observation, StoredBookmark } from '~/schemas/bookmarks/model'
@@ -232,7 +236,7 @@ test('caps each confirmed batch at 100 unique outputs and tracks shared posts af
   const records = results.map((r, i) => ({
     id: r.result.downloadId,
     startedAt: 20 + i,
-    state: 'queued',
+    state: DOWNLOAD_STATES.queued,
     filename: 'test.mp4',
   }))
 
@@ -251,7 +255,7 @@ test('caps each confirmed batch at 100 unique outputs and tracks shared posts af
     records.map(r => ({
       ...r,
       request: { type: 'file-task', kind: MEDIA_KINDS.photo },
-      progress: { phase: 'permission' },
+      progress: { phase: DOWNLOAD_PHASES.permission },
     })),
   )
   const waiting = await readLinks(account.viewerId)
@@ -262,12 +266,14 @@ test('caps each confirmed batch at 100 unique outputs and tracks shared posts af
       ...r,
       id: 100 - r.id,
       queueId: r.id,
-      state: 'complete',
+      state: DOWNLOAD_STATES.complete,
     })),
   )
   const links = await readLinks(account.viewerId)
 
-  expect(links.filter(link => link.state === 'complete')).toHaveLength(101)
+  expect(
+    links.filter(link => link.state === DOWNLOAD_STATES.complete),
+  ).toHaveLength(101)
   expect(links.some(link => link.needsImagePermission)).toBe(false)
   await commit(account, [], [], new Map(), true)
   expect(await readLinks(account.viewerId)).toEqual([])

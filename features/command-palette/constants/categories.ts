@@ -1,4 +1,4 @@
-import { SURFACE_MODES } from '~/constants/theme'
+import { SURFACE_MODE_IDS } from '~/constants/theme'
 import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 
 /**
@@ -66,7 +66,7 @@ export const COMMAND_CATEGORY_RULES = [
   },
   { ids: [], label: DEFAULT_COMMAND_CATEGORY },
   {
-    ids: ['settings', 'shortcuts', ...Object.values(SURFACE_MODES)],
+    ids: ['settings', 'shortcuts', ...SURFACE_MODE_IDS],
     label: 'commandPalette.categorySettings',
     prefix: 'settings-',
     tokenLabel: 'common.settings',

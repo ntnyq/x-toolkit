@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_KINDS } from '~/constants/media'
 import {
+  DOWNLOAD_PHASES,
   DOWNLOAD_STATES,
   MAX_DOWNLOAD_BATCH_SIZE,
 } from '~/features/downloads/constants'
@@ -59,7 +60,7 @@ export async function readLinks(viewer: string) {
     }
 
     if (
-      record?.progress?.phase === 'permission'
+      record?.progress?.phase === DOWNLOAD_PHASES.permission
       && record.request.type === FILE_JOB_MESSAGES.fileTask
       && record.request.kind === MEDIA_KINDS.photo
     ) {

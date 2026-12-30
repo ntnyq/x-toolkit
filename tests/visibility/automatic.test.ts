@@ -2,7 +2,9 @@ import { parseHTML } from 'linkedom'
 import * as v from 'valibot'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
+  CHECK_ACTIONS,
   CHECK_REASONS,
+  CHECK_WAITING,
   REPLY_SORTS,
 } from '~/features/visibility/constants/automatic'
 import { runAutomatic } from '~/features/visibility/utils/automatic'
@@ -62,13 +64,14 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
   let pages = 0
 
   tabs.sendMessage.mockImplementation(async (_, { action, parent }) => {
-    if (action === 'profile' || action === 'replies') {
+    if (action === CHECK_ACTIONS.profile || action === CHECK_ACTIONS.replies) {
       return {
-        status: 'waiting',
+        status: CHECK_WAITING,
         snapshot: {
           ...snapshot,
           signals: {
-            samples: action === 'profile' ? [{ id: '200' }] : samples,
+            samples:
+              action === CHECK_ACTIONS.profile ? [{ id: '200' }] : samples,
           },
         },
       }
@@ -79,12 +82,12 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
         ++pages === 1 ? ['200'] : ['200', ...samples.map(item => item.id)]
 
       return {
-        status: 'waiting',
+        status: CHECK_WAITING,
         check: {
           kind: 'search',
           target: 'example',
           latest: { ids, complete: false },
-          suggested: action === 'suggest' ? false : undefined,
+          suggested: action === CHECK_ACTIONS.suggest ? false : undefined,
         },
       }
     }
@@ -92,7 +95,7 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
     const result = { ids: [String(Number(parent) + 90)], complete: true }
 
     return {
-      status: 'waiting',
+      status: CHECK_WAITING,
       check: {
         kind: 'thread',
         target: parent,
@@ -107,7 +110,7 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
   const report = await task
 
   expect(report.issues).toEqual([
-    { action: 'profile', reason: CHECK_REASONS.stalled },
+    { action: CHECK_ACTIONS.profile, reason: CHECK_REASONS.stalled },
   ])
   expect(report.limits).toEqual({ posts: 100, replies: 5 })
   expect(report.samples).toHaveLength(7)
@@ -142,7 +145,7 @@ test('loads fresh samples, paginates Latest and checks both orders for five rece
 })
 
 test('distinguishes absent posts, missing parents, missing suggestions and timeout', async () => {
-  tabs.sendMessage.mockResolvedValue({ status: 'waiting', snapshot })
+  tabs.sendMessage.mockResolvedValue({ status: CHECK_WAITING, snapshot })
   const task = run()
 
   await vi.runAllTimersAsync()
@@ -156,7 +159,7 @@ test('distinguishes absent posts, missing parents, missing suggestions and timeo
 
 test('stops on a protected profile without sending a search request', async () => {
   tabs.sendMessage.mockResolvedValue({
-    status: 'waiting',
+    status: CHECK_WAITING,
     snapshot: { ...snapshot, signals: { samples: [], protected: true } },
   })
   const task = run()
@@ -243,19 +246,24 @@ test.each([
     let pages = 0
 
     tabs.sendMessage.mockImplementation(async (_, { action, parent }) => {
-      if (action === 'profile' || action === 'replies') {
+      if (
+        action === CHECK_ACTIONS.profile
+        || action === CHECK_ACTIONS.replies
+      ) {
         const samples =
-          action === 'profile' ? posts.slice(0, 100 * ++pages) : replies
+          action === CHECK_ACTIONS.profile
+            ? posts.slice(0, 100 * ++pages)
+            : replies
 
         return {
-          status: 'waiting',
+          status: CHECK_WAITING,
           snapshot: { ...snapshot, signals: { samples } },
         }
       }
 
       if (!parent) {
         return {
-          status: 'waiting',
+          status: CHECK_WAITING,
           check: {
             kind: 'search',
             target: 'example',
@@ -271,7 +279,7 @@ test.each([
       const list = { ids: [], complete: true }
 
       return {
-        status: 'waiting',
+        status: CHECK_WAITING,
         check: {
           kind: 'thread',
           target: parent,
@@ -339,7 +347,7 @@ test('continues paging the replies feed after reaching the conversation limit wh
   tabs.sendMessage.mockImplementation(async (_, { action, parent }) => {
     const posts: { id: string; parent?: string }[] = [{ id: '100' }]
 
-    if (action === 'replies') {
+    if (action === CHECK_ACTIONS.replies) {
       posts.push(
         ...(++pages === 1
           ? [{ id: '101', parent: '20' }]
@@ -351,7 +359,7 @@ test('continues paging the replies feed after reaching the conversation limit wh
     }
 
     return {
-      status: 'waiting',
+      status: CHECK_WAITING,
       snapshot: { ...snapshot, signals: { samples: posts } },
       check: parent
         ? {
@@ -458,7 +466,7 @@ test('retries a missing recent order in the same inactive tab and retains the or
   const list = { ids: ['101'], complete: true }
 
   tabs.sendMessage.mockImplementation(async (_, { parent }) => ({
-    status: 'waiting',
+    status: CHECK_WAITING,
     snapshot: {
       ...snapshot,
       signals: { samples: [{ id: '101', parent: '10' }] },
@@ -491,14 +499,14 @@ test('keeps paging while scroll advances toward the next virtualized batch', asy
   let pages = 0
 
   tabs.sendMessage.mockImplementation(async (_, { action, parent }) => {
-    if (action === 'replies') {
+    if (action === CHECK_ACTIONS.replies) {
       pages++
     }
 
     const list = { ids: ['101', '100'], complete: true }
 
     return {
-      status: 'waiting',
+      status: CHECK_WAITING,
       scrollTop: pages * 1500,
       snapshot: {
         ...snapshot,

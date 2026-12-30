@@ -5,6 +5,7 @@ import {
   UNFOLLOW_OUTCOMES,
   UNFOLLOW_PHASES,
   UNFOLLOW_RESULTS,
+  UNFOLLOW_SIGNALS,
 } from '~/features/relationships/constants/following'
 import { UNFOLLOW_LIMIT } from '~/features/relationships/constants/sync'
 import {
@@ -142,7 +143,7 @@ test('rechecks a concurrent allowlist change before committing', async () => {
     if (message.phase === UNFOLLOW_PHASES.prepare) {
       await updateSnapshot('1', { id: first.id, allow: true })
 
-      return 'ready'
+      return UNFOLLOW_SIGNALS.ready
     }
 
     return true
@@ -172,14 +173,14 @@ test('persists each attempt before submitting, stops at a rate limit and keeps h
 
   tabs.sendMessage.mockImplementation(async (_, message) => {
     if (message.phase === UNFOLLOW_PHASES.prepare) {
-      return 'ready'
+      return UNFOLLOW_SIGNALS.ready
     }
 
     if (message.phase === UNFOLLOW_PHASES.commit) {
       pending.push((await readSnapshots())[0]!.operations![0]!.outcome)
       writes.push(message.id)
 
-      return 'wait'
+      return UNFOLLOW_SIGNALS.wait
     }
 
     if (message.phase === UNFOLLOW_PHASES.result) {
@@ -221,7 +222,9 @@ test('stopping during preparation prevents the native write and later tabs', asy
       controller.abort()
     }
 
-    return message.phase === UNFOLLOW_PHASES.check ? true : 'ready'
+    return message.phase === UNFOLLOW_PHASES.check
+      ? true
+      : UNFOLLOW_SIGNALS.ready
   })
   await runUnfollow(
     account,
@@ -289,7 +292,7 @@ test('binds the native confirmation to the viewer, profile, document and reviewe
       }),
     )
 
-  expect(handle(request, viewer)).toBe('wait')
+  expect(handle(request, viewer)).toBe(UNFOLLOW_SIGNALS.wait)
   publish({ kind: 'profile', id: '2', handle: 'user2', eligible: true })
   expect(handle(request, { ...viewer, viewerId: '4' })).toBe(
     UNFOLLOW_RESULTS.failed,
@@ -298,15 +301,15 @@ test('binds the native confirmation to the viewer, profile, document and reviewe
     UNFOLLOW_RESULTS.failed,
   )
   expect(open).not.toHaveBeenCalled()
-  expect(handle(request, viewer)).toBe('wait')
-  expect(handle(request, viewer)).toBe('ready')
+  expect(handle(request, viewer)).toBe(UNFOLLOW_SIGNALS.wait)
+  expect(handle(request, viewer)).toBe(UNFOLLOW_SIGNALS.ready)
   const commit = { ...request, phase: UNFOLLOW_PHASES.commit } as const
 
   sheet = { ...sheet }
   expect(handle(commit, viewer)).toBe(UNFOLLOW_RESULTS.failed)
   expect(submit).not.toHaveBeenCalled()
-  expect(handle(request, viewer)).toBe('ready')
-  expect(handle(commit, viewer)).toBe('wait')
+  expect(handle(request, viewer)).toBe(UNFOLLOW_SIGNALS.ready)
+  expect(handle(commit, viewer)).toBe(UNFOLLOW_SIGNALS.wait)
   expect(handle(commit, viewer)).toBe(UNFOLLOW_RESULTS.failed)
   expect(submit).toHaveBeenCalledOnce()
   const result = { ...request, phase: UNFOLLOW_PHASES.result } as const
@@ -317,7 +320,7 @@ test('binds the native confirmation to the viewer, profile, document and reviewe
     handle: 'user3',
     at: Date.now(),
   })
-  expect(handle(result, viewer)).toBe('wait')
+  expect(handle(result, viewer)).toBe(UNFOLLOW_SIGNALS.wait)
   publish({
     kind: UNFOLLOW_RESULTS.success,
     id: '2',

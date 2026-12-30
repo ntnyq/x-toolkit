@@ -74,3 +74,30 @@ export const REPLY_SORT_ORDER = [
   REPLY_SORTS.relevance,
   REPLY_SORTS.recency,
 ] as const
+
+/**
+ * Non-thread actions requested by the automatic report.
+ */
+export const CHECK_ACTIONS = {
+  /**
+   * Collect authored posts.
+   */
+  profile: 'profile',
+  /**
+   * Collect replies and their parent IDs.
+   */
+  replies: 'replies',
+  /**
+   * Inspect the latest search results.
+   */
+  search: 'search',
+  /**
+   * Look for an exact account suggestion.
+   */
+  suggest: 'suggest',
+} as const
+
+/**
+ * The page can continue collecting evidence on the next poll.
+ */
+export const CHECK_WAITING = 'waiting'

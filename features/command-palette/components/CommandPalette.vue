@@ -28,7 +28,7 @@ import { Kbd } from '~/components/ui/kbd'
 import { Spinner } from '~/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { useSponsorLinks } from '~/composables/useSponsorLinks'
-import { SURFACE_MODES } from '~/constants/theme'
+import { SURFACE_MODE_IDS } from '~/constants/theme'
 import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { DuplicateDownloadNotice } from '~/features/downloads'
 import { PREFERENCE_SUBPATHS } from '~/features/preferences/constants/sections'
@@ -281,7 +281,7 @@ function reportSuccess(id: string, label = '') {
     emit('feedback', i18n.t('commandPalette.markedAll'))
   } else if (
     [
-      ...Object.values(SURFACE_MODES),
+      ...SURFACE_MODE_IDS,
       'pauseHistory',
       'resumeHistory',
       'pauseCleanup',
@@ -580,7 +580,7 @@ function reportFailure(id: string) {
       'read',
       'markAll',
       'showAds',
-      ...Object.values(SURFACE_MODES),
+      ...SURFACE_MODE_IDS,
     ].includes(getCommandKey(id))
   ) {
     message = i18n.t('commandPalette.updateFailed')

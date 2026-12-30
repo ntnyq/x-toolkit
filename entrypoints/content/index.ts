@@ -30,6 +30,7 @@ import { observeRelationships } from '~/features/relationships/utils/sync'
 import { UnfollowRequestSchema } from '~/features/relationships/utils/unfollow'
 import { observeUnfollow } from '~/features/relationships/utils/unfollowBridge'
 import {
+  CHECK_ACTIONS,
   CHECK_REASONS,
   REPLY_SORTS,
 } from '~/features/visibility/constants/automatic'
@@ -546,7 +547,7 @@ export default defineContentScript({
           && !!observation[action]
 
         const profile =
-          action === 'profile' || action === 'replies'
+          action === CHECK_ACTIONS.profile || action === CHECK_ACTIONS.replies
             ? archive.getVisibility()
             : null
         const snapshot =
@@ -562,7 +563,7 @@ export default defineContentScript({
           snapshot,
           check: mismatch
             ? undefined
-            : action === 'suggest'
+            : action === CHECK_ACTIONS.suggest
                 && observation?.kind === 'search'
                 && hasAccountSuggestion(message.author)
               ? { ...observation, suggested: true }

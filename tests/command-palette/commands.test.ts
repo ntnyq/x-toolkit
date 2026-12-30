@@ -78,6 +78,32 @@ function getCommandGroups(...args: Parameters<typeof getCommandPalette>) {
   return getCommandPalette(...args).groups
 }
 
+test('keeps assistant and appearance commands in ID order before settings links', () => {
+  const ids = BINDABLE_COMMANDS.filter(item => !item.isSettings).map(
+    item => item.id,
+  )
+  const expected = [
+    'authorBookmarks',
+    'clean',
+    SURFACE_MODES.darkMode,
+    'download',
+    'history',
+    SURFACE_MODES.lightMode,
+    'markAll',
+    'openPost',
+    SURFACE_MODES.pageMode,
+    'pauseCleanup',
+    'showReplies',
+    ASSISTANT_MODES.summary,
+    SURFACE_MODES.systemMode,
+    'text',
+    ASSISTANT_MODES.translate,
+    'unread',
+  ]
+
+  expect(ids.filter(id => expected.includes(id))).toEqual(expected)
+})
+
 test('only shows actions for current targets and enabled features in group order', () => {
   const groups = getCommandGroups(profile, '')
 

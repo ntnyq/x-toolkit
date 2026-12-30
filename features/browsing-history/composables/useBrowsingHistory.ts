@@ -8,7 +8,11 @@ import {
   HISTORY_CHANGES,
   HISTORY_RESULTS,
 } from '~/schemas/browsing-history/changes'
-import { PageSchema } from '~/schemas/browsing-history/messages'
+import {
+  HistoryChangeSchema,
+  HistoryResultSchema,
+  PageSchema,
+} from '~/schemas/browsing-history/messages'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
 import { LinkedTaskSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema } from '~/schemas/shared/identity'
@@ -234,7 +238,7 @@ export function useBrowsingHistory() {
           source: locate ? visit.source : undefined,
           postId: visit.postId,
         },
-        v.picklist(Object.values(HISTORY_RESULTS)),
+        HistoryResultSchema,
       )
 
       if (
@@ -392,14 +396,7 @@ export function useBrowsingHistory() {
   >[0] = (message: unknown, sender) => {
     if (
       sender.id !== browser.runtime.id
-      || !v.is(
-        v.object({
-          type: v.literal(HISTORY_MESSAGES.changed),
-          viewerId: v.string(),
-          change: v.string(),
-        }),
-        message,
-      )
+      || !v.is(HistoryChangeSchema, message)
       || message.viewerId !== viewerId.value
     ) {
       return

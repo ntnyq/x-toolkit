@@ -1,5 +1,6 @@
 import { createDeferred } from '@ntnyq/utils'
 import { browser } from '#imports'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import { BlobSaveCancelledError, BlobSaveError } from './blobSaveErrors'
 import { resolveSavedFileInfo } from './savedFile'
 
@@ -83,9 +84,9 @@ export async function saveBlobUrl(url: string, options: BlobSaveOptions) {
    * @param actual - Final native path if supplied by the completed lookup.
    */
   function check(state?: string, error?: string, actual?: string) {
-    if (state === 'complete') {
+    if (state === DOWNLOAD_STATES.complete) {
       resolve(actual)
-    } else if (state === 'interrupted') {
+    } else if (state === DOWNLOAD_STATES.interrupted) {
       reject(
         error === 'USER_CANCELED'
           ? new BlobSaveCancelledError()
@@ -147,7 +148,7 @@ export async function saveBlobUrl(url: string, options: BlobSaveOptions) {
       ?? (await browser.downloads
         .search({ id: downloadId })
         .then(([item]) =>
-          item?.state === 'complete' ? item.filename : undefined,
+          item?.state === DOWNLOAD_STATES.complete ? item.filename : undefined,
         )
         .catch(() => undefined))
 

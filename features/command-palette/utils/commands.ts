@@ -46,7 +46,7 @@ import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { getSiteUrl } from '~/constants/languages'
 import { REPOSITORY_URL } from '~/constants/project'
-import { SURFACE_MODES } from '~/constants/theme'
+import { SURFACE_MODE_IDS, SURFACE_MODES } from '~/constants/theme'
 import {
   AD_REVIEW_KEY,
   AD_REVIEW_MS,
@@ -904,7 +904,7 @@ export function canKeepOpen(id: string) {
     'authorProfile',
     'read',
     'markAll',
-    ...Object.values(SURFACE_MODES),
+    ...SURFACE_MODE_IDS,
     'pauseHistory',
     'pauseCleanup',
     'showAds',

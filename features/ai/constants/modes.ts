@@ -34,3 +34,11 @@ export const READING_MODES = [
  * Mode accepted when opening the assistant from a post.
  */
 export type ReadingMode = (typeof READING_MODES)[number]
+
+/**
+ * Composer tabs keep rewriting first, followed by the post reading modes.
+ */
+export const COMPOSER_MODES = [
+  ASSISTANT_MODES.rewrite,
+  ...READING_MODES,
+] as const

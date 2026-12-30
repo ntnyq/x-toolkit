@@ -2,7 +2,9 @@ import * as v from 'valibot'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
 import {
+  CHECK_ACTIONS,
   CHECK_REASONS,
+  CHECK_WAITING,
   REPLY_SORT_ORDER,
   REPLY_SORTS,
 } from '../constants/automatic'
@@ -20,13 +22,7 @@ export const AdvanceSchema = v.strictObject({
   type: v.literal(VISIBILITY_MESSAGES.advance),
   author: AuthorSchema,
   parent: v.optional(PostIdSchema),
-  action: v.picklist([
-    'profile',
-    'replies',
-    'search',
-    'suggest',
-    ...REPLY_SORT_ORDER,
-  ]),
+  action: v.picklist([...Object.values(CHECK_ACTIONS), ...REPLY_SORT_ORDER]),
 })
 
 /**
@@ -134,14 +130,17 @@ export function advancePage(
     return CHECK_REASONS.login
   }
 
-  if (action === 'profile' || action === 'replies') {
+  if (action === CHECK_ACTIONS.profile || action === CHECK_ACTIONS.replies) {
     if (
       url.pathname.toLowerCase()
-      !== `/${author}${action === 'replies' ? '/with_replies' : ''}`
+      !== `/${author}${action === CHECK_ACTIONS.replies ? '/with_replies' : ''}`
     ) {
       return CHECK_REASONS.interrupted
     }
-  } else if (action === 'search' || action === 'suggest') {
+  } else if (
+    action === CHECK_ACTIONS.search
+    || action === CHECK_ACTIONS.suggest
+  ) {
     if (
       url.pathname !== '/search'
       || url.searchParams.get('q')?.toLowerCase() !== `from:${author}`
@@ -150,7 +149,7 @@ export function advancePage(
       return CHECK_REASONS.interrupted
     }
 
-    if (action === 'suggest') {
+    if (action === CHECK_ACTIONS.suggest) {
       const input = document.querySelector<HTMLInputElement>(SEARCH_INPUT)
 
       if (input && input.value !== author) {
@@ -175,7 +174,7 @@ export function advancePage(
         )
       }
 
-      return 'waiting'
+      return CHECK_WAITING
     }
   } else {
     if (!parent || extractPostIdFromUrl(location.href) !== parent) {
@@ -205,7 +204,7 @@ export function advancePage(
         window.scrollTo(0, 0)
       }
 
-      return 'waiting'
+      return CHECK_WAITING
     }
 
     const spam = findControl(buttons, SPAM_LABEL)
@@ -213,7 +212,7 @@ export function advancePage(
     if (spam && !other) {
       spam.click()
 
-      return 'waiting'
+      return CHECK_WAITING
     }
   }
 
@@ -230,7 +229,7 @@ export function advancePage(
     document.dispatchEvent(new Event('scroll', { bubbles: true }))
   }
 
-  return 'waiting'
+  return CHECK_WAITING
 }
 
 /**

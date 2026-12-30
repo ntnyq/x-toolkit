@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { DownloadStatusSchema } from '~/schemas/download/status'
-import { ACTIVE_DOWNLOAD_STATES } from '../constants'
+import { ACTIVE_DOWNLOAD_STATES, HISTORY_MEDIA_TYPES } from '../constants'
 import type { DownloadStatus, HistoryType } from '../types'
 
 /**
@@ -38,7 +38,7 @@ export function filterDownloadHistory(
   {
     query = '',
     author = '',
-    type = 'all',
+    type = HISTORY_MEDIA_TYPES.all,
   }: {
     query?: string
     author?: string
@@ -50,11 +50,12 @@ export function filterDownloadHistory(
 
   return downloads.filter(download => {
     const category =
-      download.format === 'gif' || download.format === 'image'
+      download.format === HISTORY_MEDIA_TYPES.gif
+      || download.format === HISTORY_MEDIA_TYPES.image
         ? download.format
-        : 'video'
+        : HISTORY_MEDIA_TYPES.video
 
-    if (type !== 'all' && category !== type) {
+    if (type !== HISTORY_MEDIA_TYPES.all && category !== type) {
       return false
     }
 

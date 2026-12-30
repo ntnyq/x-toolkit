@@ -1,7 +1,11 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
-import { UNFOLLOW_PHASES, UNFOLLOW_RESULTS } from '../constants/following'
+import {
+  UNFOLLOW_PHASES,
+  UNFOLLOW_RESULTS,
+  UNFOLLOW_SIGNALS,
+} from '../constants/following'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { UNFOLLOW_FRAGMENT } from '../constants/sync'
 import { UnfollowEvidenceSchema } from './unfollow'
@@ -86,7 +90,9 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     }
 
     if (phase === UNFOLLOW_PHASES.result || !viewer || !profiles.has(id)) {
-      return phase === UNFOLLOW_PHASES.commit ? UNFOLLOW_RESULTS.failed : 'wait'
+      return phase === UNFOLLOW_PHASES.commit
+        ? UNFOLLOW_RESULTS.failed
+        : UNFOLLOW_SIGNALS.wait
     }
 
     if (
@@ -113,7 +119,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
       const button = buttons[0]
 
       if (!button || button.disabled) {
-        return 'wait'
+        return UNFOLLOW_SIGNALS.wait
       }
 
       if (
@@ -127,13 +133,15 @@ export function observeUnfollow(ctx: ContentScriptContext) {
       hasOpened = true
       button.click()
 
-      return 'wait'
+      return UNFOLLOW_SIGNALS.wait
     }
 
     const button = confirm[0]
 
     if (!button || button.disabled) {
-      return phase === UNFOLLOW_PHASES.commit ? UNFOLLOW_RESULTS.failed : 'wait'
+      return phase === UNFOLLOW_PHASES.commit
+        ? UNFOLLOW_RESULTS.failed
+        : UNFOLLOW_SIGNALS.wait
     }
 
     // Reject unrelated confirmation sheets, including handles with the same prefix.
@@ -154,7 +162,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     if (phase === UNFOLLOW_PHASES.prepare) {
       reviewedButton = button
 
-      return 'ready'
+      return UNFOLLOW_SIGNALS.ready
     }
 
     // A replaced dialog needs its own review, even if it mentions the same handle.
@@ -165,6 +173,6 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     committedAt = Date.now()
     button.click()
 
-    return 'wait'
+    return UNFOLLOW_SIGNALS.wait
   }
 }

@@ -108,9 +108,36 @@ export const DOWNLOAD_STATE_LABELS: Record<
 }
 
 /**
+ * Queue history groups HLS and MP4 transfers under the same video filter.
+ */
+export const HISTORY_MEDIA_TYPES = {
+  /**
+   * Include every transfer.
+   */
+  all: 'all',
+  /**
+   * Converted GIF files.
+   */
+  gif: 'gif',
+  /**
+   * Photos and poster images.
+   */
+  image: 'image',
+  /**
+   * Direct video downloads and HLS transfers.
+   */
+  video: 'video',
+} as const
+
+/**
  * History filter choices in display order, including the unfiltered view.
  */
-export const HISTORY_TYPES = ['all', 'video', 'image', 'gif'] as const
+export const HISTORY_TYPES = [
+  HISTORY_MEDIA_TYPES.all,
+  HISTORY_MEDIA_TYPES.video,
+  HISTORY_MEDIA_TYPES.image,
+  HISTORY_MEDIA_TYPES.gif,
+] as const
 
 /**
  * Progress phases accepted from replay and file conversion pages.

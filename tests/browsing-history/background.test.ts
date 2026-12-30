@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest'
+import { RESUME_MODES } from '~/constants/display'
+import { MEDIA_KINDS } from '~/constants/media'
 import {
   createHistoryReservationHandler,
   handleHistory,
@@ -8,6 +10,7 @@ import {
   readTasks,
 } from '~/features/browsing-history/utils/repository'
 import { DUPLICATE_WINDOWS } from '~/features/browsing/constants'
+import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import 'fake-indexeddb/auto'
 import type { DownloadRecord } from '~/features/downloads/types'
@@ -16,6 +19,7 @@ const mock = vi.hoisted(() => ({
   viewer: { viewerId: '72', handle: 'reader', source: 'home' },
   records: [] as DownloadRecord[],
   createTab: vi.fn(),
+  resume: undefined as unknown,
 }))
 
 vi.mock('#imports', () => ({
@@ -31,7 +35,7 @@ vi.mock('#imports', () => ({
               scope: DUPLICATE_WINDOWS.week,
             },
             'player.enabled': true,
-            'player.resume': 'auto',
+            'player.resume': mock.resume ?? RESUME_MODES.auto,
           }
         },
       },
@@ -75,7 +79,7 @@ const event = {
   viewerId: '72',
   revision: 1,
   postId: '101',
-  media: [{ kind: 'photo' }],
+  media: [{ kind: MEDIA_KINDS.photo }],
   action: 'view',
   center: true,
   source: 'home',
@@ -152,7 +156,7 @@ test('limits each history operation to its extension surface and verifies the si
       revision: 1,
       source: 'home',
       at: record.event.at,
-      media: [{ kind: 'photo', id: '99' }],
+      media: [{ kind: MEDIA_KINDS.photo, id: '99' }],
     },
   }
 
@@ -246,7 +250,7 @@ test('verifies a replay open against the live tab after same-document navigation
         source: 'detail',
         action: 'open',
         at: Date.now(),
-        media: [{ kind: 'replay' }],
+        media: [{ kind: MEDIA_KINDS.replay }],
       },
     }
     const sender = {
@@ -297,8 +301,13 @@ test('rechecks account at queue reservation and only links retries of verified t
     queueId: -7,
     startedAt: Date.now(),
     filename: 'test.jpg',
-    state: 'interrupted',
-    request: { type: 'file-task', kind: 'photo', postId: '101', mediaIndex: 1 },
+    state: DOWNLOAD_STATES.interrupted,
+    request: {
+      type: 'file-task',
+      kind: MEDIA_KINDS.photo,
+      postId: '101',
+      mediaIndex: 1,
+    },
   }
 
   mock.records = [record]
@@ -313,12 +322,17 @@ test('rechecks account at queue reservation and only links retries of verified t
   await reserve([record])
   expect(await readTasks('74', [record])).toHaveLength(1)
   const live = async (): Promise<DownloadRecord[]> => [
-    { ...record, state: 'in_progress', bytesReceived: 2, totalBytes: 5 },
+    {
+      ...record,
+      state: DOWNLOAD_STATES.inProgress,
+      bytesReceived: 2,
+      totalBytes: 5,
+    },
   ]
   const tasks = { type: 'visits-tasks', viewerId: '74' }
 
   expect(await handleHistory(tasks, timeline, live)).toMatchObject([
-    { percent: 40, state: 'in_progress' },
+    { percent: 40, state: DOWNLOAD_STATES.inProgress },
   ])
   expect(
     await handleHistory({ ...tasks, viewerId: '75' }, timeline, live),
@@ -329,6 +343,43 @@ test('rechecks account at queue reservation and only links retries of verified t
   )
   expect(await createHistoryReservationHandler(content, -8)).toBeUndefined()
 })
+
+test.each([
+  [RESUME_MODES.off, false],
+  [RESUME_MODES.auto, true],
+  [RESUME_MODES.ask, true],
+  [[RESUME_MODES.auto], false],
+  ['invalid', false],
+] as const)(
+  'accepts playback writes only for enabled resume modes (%j)',
+  async (mode, allowed) => {
+    mock.resume = mode
+
+    try {
+      const operation = {
+        action: ACTIVITY_ACTIONS.save,
+        id: '999',
+        postId: '999',
+        duration: 60,
+        time: 20,
+        at: Date.now(),
+      }
+
+      expect(
+        await handleHistory(
+          {
+            type: 'visits-activity',
+            viewerId: mock.viewer.viewerId,
+            operation,
+          },
+          content,
+        ),
+      ).toBe(allowed)
+    } finally {
+      mock.resume = undefined
+    }
+  },
+)
 
 test('activity requests verify viewer, allowed surface, timestamp and sender', async () => {
   const viewerId = mock.viewer.viewerId

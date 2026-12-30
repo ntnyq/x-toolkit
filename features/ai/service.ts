@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { isAllowedSender } from '~/utils/extension/sender'
-import { AI_PORT_NAME } from './constants/messages'
+import { AI_ACTIONS, AI_PORT_NAME } from './constants/messages'
 import { SYSTEM_PROMPT } from './constants/prompts'
 import {
   createUsage,
@@ -404,7 +404,8 @@ async function request(
 
   const isGemini = provider.protocol === 'Gemini'
   const isClaude = provider.protocol === 'Anthropic'
-  const shouldListModels = data.action === 'models' || data.action === 'probe'
+  const shouldListModels =
+    data.action === AI_ACTIONS.models || data.action === AI_ACTIONS.probe
   const { stream } = provider
   const action = stream ? 'streamGenerateContent?alt=sse' : 'generateContent'
   const path = shouldListModels
@@ -506,7 +507,7 @@ async function request(
     })
 
     // Some compatible servers implement chat completions but no model catalog.
-    if (data.action === 'probe' && response.ok) {
+    if (data.action === AI_ACTIONS.probe && response.ok) {
       return []
     }
 
@@ -646,10 +647,14 @@ export function registerAiService() {
       try {
         const data = v.parse(RequestSchema, raw)
 
-        if (data.action === 'settings' || data.action === 'privacy') {
+        if (
+          data.action === AI_ACTIONS.settings
+          || data.action === AI_ACTIONS.privacy
+        ) {
           await browser.tabs.create({
             url:
-              options + (data.action === 'privacy' ? '?privacy=1#ai' : '#ai'),
+              options
+              + (data.action === AI_ACTIONS.privacy ? '?privacy=1#ai' : '#ai'),
           })
           send({ result: [] })
 
@@ -665,7 +670,7 @@ export function registerAiService() {
           !provider
           || (!trusted
             && (!settings.enabled
-              || data.action !== 'generate'
+              || data.action !== AI_ACTIONS.generate
               || !getModels(settings.providers).some(
                 m => m.provider.id === data.provider && m.id === data.model,
               )))
@@ -694,12 +699,12 @@ export function registerAiService() {
 
         const models = [data.model]
 
-        if (data.action === 'generate' && provider.retry) {
+        if (data.action === AI_ACTIONS.generate && provider.retry) {
           models.push(data.model)
         }
 
         if (
-          data.action === 'generate'
+          data.action === AI_ACTIONS.generate
           && provider.backup
           && provider.backup !== data.model
           && provider.models.some(m => !m.hidden && m.id === provider.backup)

@@ -4,7 +4,7 @@ import { FingerprintSchema } from '~/features/browsing/utils/duplicates'
 import { ActivitySchema } from '~/features/browsing/utils/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
-import { HISTORY_FIELDS } from './changes'
+import { HISTORY_CHANGES, HISTORY_FIELDS, HISTORY_RESULTS } from './changes'
 import { HISTORY_MESSAGES } from './messageTypes'
 import {
   BrowsingHistoryPreferencesSchema,
@@ -17,6 +17,20 @@ import {
   VisitFiltersSchema,
   VisitSchema,
 } from './model'
+
+/**
+ * Background notifications for open history and account views.
+ */
+export const HistoryChangeSchema = v.object({
+  type: v.literal(HISTORY_MESSAGES.changed),
+  viewerId: v.string(),
+  change: v.picklist(Object.values(HISTORY_CHANGES)),
+})
+
+/**
+ * Final result returned after trying to locate a visited post.
+ */
+export const HistoryResultSchema = v.picklist(Object.values(HISTORY_RESULTS))
 
 /**
  * A late capture may only update media on the exact visit already credited.

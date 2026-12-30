@@ -20,7 +20,7 @@ import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
 import { activeLocale } from '~/utils/language'
 import { label, languageName, runRequest } from '../client'
-import { AI_MESSAGES } from '../constants/messages'
+import { AI_ACTIONS, AI_MESSAGES } from '../constants/messages'
 import { ASSISTANT_MODES } from '../constants/modes'
 import { PRESETS } from '../constants/presets'
 import { DEFAULT_TEMPLATE, SYSTEM_PROMPT } from '../constants/prompts'
@@ -426,11 +426,14 @@ async function testProvider(provider: Provider, model?: string, probe = false) {
     }
 
     if (probe) {
-      await runRequest({ ...request, action: 'probe' }, controller.signal)
+      await runRequest(
+        { ...request, action: AI_ACTIONS.probe },
+        controller.signal,
+      )
       status.value = label('connected')
     } else if (model) {
       const result = await runRequest<{ text: string }[]>(
-        { ...request, action: 'test' },
+        { ...request, action: AI_ACTIONS.test },
         controller.signal,
       )
 
@@ -438,7 +441,7 @@ async function testProvider(provider: Provider, model?: string, probe = false) {
         result.map(item => item.text).join('\n\n') || label('empty')
     } else {
       const result = await runRequest<string[]>(
-        { ...request, action: 'models' },
+        { ...request, action: AI_ACTIONS.models },
         controller.signal,
       )
 

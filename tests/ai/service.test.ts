@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { browser } from '#imports'
+import { AI_ACTIONS } from '~/features/ai/constants/messages'
 import {
   readOutput,
   registerAiService,
@@ -96,7 +97,7 @@ function setup(index = 0, url = 'https://x.com/home') {
     fetch,
     send,
     abort: () => disconnect.mock.lastCall![0](),
-    run(confirmed = false, action = 'generate', model = 'a') {
+    run(confirmed = false, action: string = AI_ACTIONS.generate, model = 'a') {
       return listen.mock.lastCall![0]({
         action,
         provider: provider.id,
@@ -205,7 +206,7 @@ test.for([
   },
 )
 
-test.each(['probe', 'models'])(
+test.each([AI_ACTIONS.probe, AI_ACTIONS.models])(
   'missing catalog on %s requests suggests manual model entry without retrying generation',
   async action => {
     const { fetch, send, run } = setup(
@@ -236,7 +237,7 @@ test('local Qwen keeps the short generation budget for answers and requests toke
   const { provider, fetch, run } = setup(4)
 
   provider.models[0]!.id = 'qwen3:8b'
-  await run(false, 'generate', 'qwen3:8b')
+  await run(false, AI_ACTIONS.generate, 'qwen3:8b')
   expect(JSON.parse(String(fetch.mock.calls[0]![1].body))).toMatchObject({
     model: 'qwen3:8b',
     reasoning_effort: 'none',
@@ -245,7 +246,7 @@ test('local Qwen keeps the short generation budget for answers and requests toke
   const remote = setup()
 
   remote.provider.models[0]!.id = 'qwen3:8b'
-  await remote.run(false, 'generate', 'qwen3:8b')
+  await remote.run(false, AI_ACTIONS.generate, 'qwen3:8b')
   expect(
     JSON.parse(String(remote.fetch.mock.calls[0]![1].body)),
   ).not.toHaveProperty('reasoning_effort')
@@ -297,7 +298,7 @@ test.each([200, 403])(
     fetch.mockResolvedValueOnce(
       new Response('{}', { status, headers: { 'content-length': '5000000' } }),
     )
-    await run(false, 'models')
+    await run(false, AI_ACTIONS.models)
     expect(send).toHaveBeenLastCalledWith({ error: 'responseTooLarge' })
   },
 )
