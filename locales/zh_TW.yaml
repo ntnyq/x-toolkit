@@ -696,6 +696,21 @@ changelog:
       visibilityReportExpiry: 更新後的帳號可見性報告會保留到新的到期時間。關閉個人檔案分頁後，會清除對應的報告。
       visibilitySampleRefresh: 重新整理個人檔案後，如果樣本貼文或其父貼文有變更，會清除舊的本機檢測和 API 查詢結果。再次查詢 API 仍需確認。
       websiteFeatureCards: 官網首頁精簡了功能說明，並用不同顏色的圖示區分各項功能，方便查找對應指南。
+    v0_0_15:
+      aiReplyContextAndDrafts: 產生 AI 回覆或摘要前可勾選相關貼文。若在產生期間修改草稿，覆寫前會再次確認。修正 API 金鑰儲存和用量紀錄清除問題。
+      bookmarkCalendarFilter: 書籤庫可在日曆中選取日期區間，也可只設定開始日或結束日。清除日期時會保留其他篩選條件。
+      bookmarkExportAndStorage: 書籤匯出會使用最新輸入的搜尋詞。收集時若儲存空間不足，書籤庫會提示錯誤並保留已儲存的頁面。
+      commandCategoryKeyboard: 可用方向鍵在命令分類、筆記群組或 AI 模式之間移動，按空白鍵選取。取消命令分類時會保留搜尋詞。
+      contentCommandPalette: 在 X 按 Alt + K 搜尋貼文、影片和作者相關操作，支援拼音搜尋。可釘選常用命令、自訂快速鍵並備份設定。
+      gifDownloadRetry: 修正了取消請求延遲送達時可能中斷同一 GIF 下載重試的問題。
+      offlineArchiveLayout: 離線封存集中顯示日期篩選控制項，並在每張預覽下方顯示貼文日期和類型。
+      postActionBar: 自訂貼文操作列的按鈕和順序，設定預設複製連結格式。可將單篇貼文或串文製作成分享卡片，儲存為 PNG 或打包下載為 ZIP。
+      projectSupport: 可在設定中前往官網或透過 Patreon 自願支持專案。所有本機功能仍可免費使用。可在「關於」中隱藏其他位置的贊助入口。
+      readerOutlineLayout: 閱讀模式顯示進度，寬螢幕下會記住串文目錄的展開狀態。離線封存可依媒體格式篩選，修正了在 X 站內切換至個人檔案後封存可能遺漏貼文的問題。
+      settingsCollapsibleSidebar: 設定側欄可收合為圖示。拖曳排序時可預覽新位置，按 Esc 取消本次移動。使用說明和關於固定在底部。
+      settingsKeyboardNavigation: 在閱讀選項、播放速度和快速鍵檢視中，可用左右方向鍵移動焦點，按空白鍵選取。
+      settingsStartup: 讀取語言偏好較慢時也能開啟設定頁。月報下載和檔案選擇控制項會跟隨擴充功能的語言。
+      visibilityAutomatic: 可設定貼文和回覆的抽樣數量，透過暫時開啟的背景分頁自動檢查貼文搜尋結果、帳號搜尋建議和回覆排名。
     v0_0_2:
       batch: 支援跨貼文選取並批次下載目前頁面的影片。
       interface: 使用 shadcn-vue 更新控制項與設定介面。

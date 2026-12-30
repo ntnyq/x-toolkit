@@ -6,6 +6,68 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2026-12-30',
+    version: '0.0.15',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_15.commandCategoryKeyboard',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.settingsKeyboardNavigation',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.bookmarkCalendarFilter',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.settingsCollapsibleSidebar',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.contentCommandPalette',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.postActionBar',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.aiReplyContextAndDrafts',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.visibilityAutomatic',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.readerOutlineLayout',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.settingsStartup',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.projectSupport',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.bookmarkExportAndStorage',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.offlineArchiveLayout',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_15.gifDownloadRetry',
+        type: 'changelog.fix',
+      },
+    ],
+  },
+  {
     date: '2026-12-28',
     version: '0.0.14',
     changes: [

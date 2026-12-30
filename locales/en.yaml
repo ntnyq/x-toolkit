@@ -696,6 +696,21 @@ changelog:
       visibilityReportExpiry: Updated visibility reports remain available until their new expiry time. Closing the profile tab clears its saved report.
       visibilitySampleRefresh: Refreshing a profile clears outdated local and API results when the sampled posts or their parents change. API queries still require confirmation.
       websiteFeatureCards: The website now uses shorter feature descriptions and distinct icon colors to help you find each guide.
+    v0_0_15:
+      aiReplyContextAndDrafts: Choose which posts to include in AI replies and summaries. The assistant asks before replacing edits made during generation. Fixed issues with API key storage and clearing usage history.
+      bookmarkCalendarFilter: Choose a date range, a start date or an end date in the bookmark calendar. Clear dates without changing other filters.
+      bookmarkExportAndStorage: Bookmark exports use the latest search text. If storage fills up during collection, the library reports the error and keeps saved pages.
+      commandCategoryKeyboard: Use the arrow keys to move between command categories, note groups and AI modes. Press Space to select an option. Clearing a category keeps your search terms.
+      contentCommandPalette: Press Alt + K on X to search for actions on posts, videos and authors. Pin favorites, assign shortcuts and back up your preferences.
+      gifDownloadRetry: Fixed an issue where a delayed cancellation could interrupt a retry of the same GIF download.
+      offlineArchiveLayout: Offline archives group date filters together and show the post date and type below each preview.
+      postActionBar: Choose which actions appear under posts and in what order. Create share cards from a post or thread, save them as PNGs or a ZIP, and choose a default link format.
+      projectSupport: Find the official website and optional Patreon support in Settings. All local features remain free. You can hide support links outside About.
+      readerOutlineLayout: Reading mode shows progress and remembers the thread outline on wide screens. Filter offline archives by media format. Fixed missing posts when archiving a profile after navigating within X.
+      settingsCollapsibleSidebar: Collapse the settings sidebar to show only icons. When reordering, preview the new position as you drag and press Esc to cancel. Help and About stay at the bottom.
+      settingsKeyboardNavigation: Use the left and right arrow keys to move between reading options, playback speeds and shortcut views. Press Space to select an option.
+      settingsStartup: Settings now opens even when language preferences load slowly. Monthly reports and file pickers follow the extension language.
+      visibilityAutomatic: Choose how many posts and replies to sample. Temporary background tabs check search results, account suggestions and reply rankings automatically.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.
