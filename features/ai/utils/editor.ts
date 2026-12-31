@@ -130,23 +130,21 @@ function getConversationPosts(
     return []
   }
 
-  return (
-    [...posts.values()]
-      .filter(
-        post =>
-          post.id !== id
-          && post.id !== quote
-          && post.text
-          && resolveRoot(post.id) === root,
-      )
-      // Captures may arrive in reverse order. Compare decimal snowflakes without rounding.
-      .sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))
-      .map(post => ({
-        text: post.text,
-        id: post.id,
-        language: post.language || '',
-      }))
-  )
+  return [...posts.values()]
+    .filter(
+      post =>
+        post.id !== id
+        && post.id !== quote
+        && post.text
+        && resolveRoot(post.id) === root,
+    )
+    // Captures may arrive in reverse order. Compare decimal snowflakes without rounding.
+    .sort((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id))
+    .map(post => ({
+      text: post.text,
+      id: post.id,
+      language: post.language || '',
+    }))
 }
 
 /**
