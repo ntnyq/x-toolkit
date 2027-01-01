@@ -3,7 +3,7 @@ import { browser } from '#imports'
 import { NOTE_MESSAGES } from '~/features/notes/constants'
 import type * as v from 'valibot'
 import type { NoteFrameRequestSchema, NoteTarget } from '~/features/notes'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 
 /**
  * Keep the editor independent of the original row or transient hover card.

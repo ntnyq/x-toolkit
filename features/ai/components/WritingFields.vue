@@ -4,6 +4,7 @@ import { Input } from '~/components/ui/input'
 import { Textarea } from '~/components/ui/textarea'
 import { findLanguages, label, languageName } from '../client'
 import { CONTEXTS, STYLES } from '../constants/prompts'
+import { getProviderIcons } from '../constants/providerIcons'
 import { LANGUAGES, REGIONS } from '../constants/regions'
 import { getModels, getRegion } from '../utils/model'
 import AiSelect from './AiSelect.vue'
@@ -136,25 +137,42 @@ const languageOptions = computed(() => {
 })
 
 /**
+ * Share each connection's logo across its models and selected value.
+ */
+const iconByProviderId = computed(() =>
+  getProviderIcons(props.settings.providers),
+)
+
+/**
  * Preserve the selected model label while filtering the provider catalog.
  */
 const modelOptions = computed(() => {
   const all = getModels(props.settings.providers)
   const options = models.value.map(item => ({
     value: item.key,
+    icon: iconByProviderId.value.get(item.provider.id),
     label: (item.favorite ? '★ ' : '') + item.label,
+    menuLabel: item.name,
     group: item.favorite ? label('favorite') : item.provider.name,
   }))
   const current = all.find(item => item.key === prefs.value.model)
 
   if (current && !models.value.some(item => item.key === current.key)) {
-    options.unshift({ value: current.key, label: current.label, group: '' })
+    options.unshift({
+      value: current.key,
+      icon: iconByProviderId.value.get(current.provider.id),
+      label: current.label,
+      menuLabel: current.name,
+      group: '',
+    })
   }
 
   return [
     {
       value: '',
+      icon: all[0] && iconByProviderId.value.get(all[0].provider.id),
       label: `${label('firstModel')} · ${all[0]?.label || label('providers')}`,
+      menuLabel: all[0] && `${label('firstModel')} · ${all[0].name}`,
     },
     ...options,
   ]
@@ -272,6 +290,7 @@ function selectLanguage(event: KeyboardEvent) {
       :label="label('custom')"
       ><Textarea
         v-model="prefs.customStyle"
+        :placeholder="label('customStyleHint')"
         :id
         rows="2"
       />

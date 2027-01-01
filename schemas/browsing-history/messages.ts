@@ -2,8 +2,13 @@ import * as v from 'valibot'
 import { DUPLICATE_WINDOWS } from '~/features/browsing/constants'
 import { FingerprintSchema } from '~/features/browsing/utils/duplicates'
 import { ActivitySchema } from '~/features/browsing/utils/model'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import {
+  AuthorSchema,
+  PostIdSchema,
+  UserIdSchema,
+} from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { HISTORY_CHANGES, HISTORY_FIELDS, HISTORY_RESULTS } from './changes'
 import { HISTORY_MESSAGES } from './messageTypes'
 import {
@@ -13,7 +18,6 @@ import {
   MediaSchema,
   ObservationSchema,
   RangeSchema,
-  ViewerSchema,
   VisitFiltersSchema,
   VisitSchema,
 } from './model'
@@ -58,7 +62,7 @@ export const HistoryRequestSchema = v.variant('type', [
   ActivitySchema,
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.duplicates),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     scope: v.picklist(Object.values(DUPLICATE_WINDOWS)),
     rows: v.pipe(v.array(FingerprintSchema), v.nonEmpty(), v.maxLength(100)),
   }),
@@ -68,12 +72,12 @@ export const HistoryRequestSchema = v.variant('type', [
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.pause),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     paused: v.boolean(),
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.scope),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.record),
@@ -81,7 +85,7 @@ export const HistoryRequestSchema = v.variant('type', [
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.author),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     author: AuthorSchema,
   }),
   v.strictObject({
@@ -92,7 +96,7 @@ export const HistoryRequestSchema = v.variant('type', [
   v.strictObject({ type: v.literal(HISTORY_MESSAGES.accounts) }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.count),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     range: RangeSchema,
   }),
   v.strictObject({
@@ -103,26 +107,26 @@ export const HistoryRequestSchema = v.variant('type', [
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.delete),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     range: RangeSchema,
     expected: SafeIntegerSchema,
     field: v.optional(v.picklist(Object.values(HISTORY_FIELDS))),
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.query),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     filters: VisitFiltersSchema,
     cursor: v.optional(v.tuple([SafeIntegerSchema, PostIdSchema])),
   }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.tasks),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
   }),
   v.strictObject({ type: v.literal(HISTORY_MESSAGES.links) }),
   v.strictObject({
     type: v.picklist([HISTORY_MESSAGES.select, HISTORY_MESSAGES.locate]),
     source: v.optional(ObservationSchema.entries.source),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     postId: PostIdSchema,
     day: DaySchema,
   }),
@@ -149,12 +153,12 @@ export const TabRequestSchema = v.union([
   v.strictObject({ type: v.literal(HISTORY_MESSAGES.viewer) }),
   v.strictObject({
     type: v.literal(HISTORY_MESSAGES.invalidate),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     range: v.optional(RangeSchema),
   }),
   v.strictObject({
     type: v.picklist([HISTORY_MESSAGES.focus, HISTORY_MESSAGES.scroll]),
-    viewerId: PostIdSchema,
+    viewerId: UserIdSchema,
     postId: PostIdSchema,
     completed: v.array(SafeIntegerSchema),
     media: v.pipe(v.array(MediaSchema), v.maxLength(100)),

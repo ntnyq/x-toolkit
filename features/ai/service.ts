@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { isAllowedSender } from '~/utils/extension/sender'
+import { isAllowedSender, isOptionsUrl } from '~/utils/extension/sender'
 import { AI_ACTIONS, AI_PORT_NAME } from './constants/messages'
 import { SYSTEM_PROMPT } from './constants/prompts'
 import {
@@ -613,10 +613,7 @@ export function registerAiService() {
     const sender = port.sender
     const options = browser.runtime.getURL('/options.html')
     const trusted =
-      sender?.id === browser.runtime.id
-      && [options, `${options}?privacy=1`].includes(
-        sender.url?.split('#')[0] || '',
-      )
+      sender?.id === browser.runtime.id && isOptionsUrl(sender.url, options)
 
     if (
       !sender

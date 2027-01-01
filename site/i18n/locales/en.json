@@ -78,7 +78,7 @@
     },
     "privacy": {
       "label": "Extension permissions",
-      "text": "Preferences and download records stay in your browser. Browsing history is off by default and can be enabled separately for each X account. Read marks and playback positions are also opt-in and stored locally by account.",
+      "text": "Preferences and download records stay in your browser. Browsing history is off by default and can be enabled separately for each X account. Read marks and playback positions are also opt-in and stored locally by account. GitHub sync sends the token to api.github.com. The private repository stores encrypted settings, allowlist IDs and edit records including removals. Git retains older versions. The browser keeps an encrypted merge baseline. Only enabling automatic sync saves the token and recovery key in the local extension database. Anyone with access to this browser profile may read them. Turn off automatic sync to delete saved credentials. WebDAV sends the username and password only to the selected HTTPS server. It stores the same encrypted data and may retain versions. With automatic sync enabled, the extension saves the directory, username, password and recovery key in the local browser profile.",
       "title": "Where is my data stored?"
     },
     "support": {
@@ -100,6 +100,10 @@
       "text": "Filter posts by date or media type and browse the index offline.",
       "title": "Profile archives"
     },
+    "backup": {
+      "text": "Export JSON or sync settings and allowlists via GitHub or WebDAV.",
+      "title": "Backup and sync"
+    },
     "batch": {
       "text": "Select up to 100 items and download up to six files at once.",
       "title": "Batch downloads"
@@ -111,6 +115,10 @@
     "browsingHistory": {
       "text": "Enable history per account to find past posts by author or date.",
       "title": "Browsing history"
+    },
+    "circle": {
+      "text": "Export a PNG of avatars ranked by interaction count.",
+      "title": "Interaction Circle"
     },
     "cleanup": {
       "text": "Preview your layout and hide labeled ads, suggestions or sidebars.",

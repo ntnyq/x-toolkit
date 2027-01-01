@@ -1,9 +1,10 @@
 import { unzipSync } from 'fflate'
 import { expect, test, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, effectScope, h, reactive } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { MEDIA_KINDS } from '~/constants/media'
 import { useCardPreview } from '~/features/post-card/composables/useCardPreview'
+import { useCardTheme } from '~/features/post-card/composables/useCardTheme'
 import { buildFilename, createArchive } from '~/features/post-card/utils/export'
 import {
   createSettings,
@@ -284,4 +285,27 @@ test('card preview resets the range across branches and keeps export disabled be
   })
 
   await renderToString(h(component))
+})
+
+test('theme switches synchronously restore appearance without resetting dimensions', () => {
+  const scope = effectScope()
+
+  try {
+    const options = reactive(createSettings())
+    const theme = scope.run(() => useCardTheme(options))!
+
+    options.width = 1500
+    options.theme = '1'
+    expect(options.dark).toBe(true)
+    expect(options.shadow).toBe(true)
+    options.radius = 2
+    expect(theme.isAdjusted.value).toBe(true)
+    theme.restoreStyle()
+    expect(theme.isAdjusted.value).toBe(false)
+    options.theme = '5'
+    expect(options.shadow).toBe(false)
+    expect(options.width).toBe(1500)
+  } finally {
+    scope.stop()
+  }
 })

@@ -1,0 +1,22 @@
+{
+  "workspaces": {
+    ".": {
+      "entry": [
+        "entrypoints/*.{ts,vue}",
+        "entrypoints/*/{index,main}.ts",
+        "entrypoints/*/index.html",
+        "scripts/*.ts",
+        "tests/**/*.test.ts",
+        "tests/**/*.bench.ts",
+        "tests/manual/**/*.ts",
+        "assets/tailwind.css"
+      ],
+      "project": [
+        "{components,composables,constants,entrypoints,features,lib,schemas,types,utils}/**/*.{ts,vue,css}"
+      ],
+      "ignoreExportsUsedInFile": true,
+      "ignoreDependencies": ["@vue/compiler-sfc", "typescript7"]
+    }
+  },
+  "ignoreIssues": { "components/ui/*/index.ts": ["exports", "types"] }
+}

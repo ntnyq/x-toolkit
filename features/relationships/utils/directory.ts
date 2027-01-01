@@ -4,7 +4,7 @@ import {
   RELATIONSHIP_DIRECTIONS,
 } from '../constants/directory'
 import { FOLLOW_BACK_HISTORY } from '../constants/following'
-import { getFollowBackHistory } from './followingStore'
+import { getFollowBackHistory } from '../services/followingStore'
 import type { DirectoryFormat } from '../constants/directory'
 import type {
   DirectoryRow,

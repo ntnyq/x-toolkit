@@ -22,7 +22,7 @@ vi.mock('../../features/preferences', async () => ({
   ...(await import('../../features/preferences/composables/usePlayerPreferences')),
   ...(await import('../../features/preferences/composables/useReadingPreferences')),
 }))
-vi.mock('../../features/relationships/utils/sync', () => ({
+vi.mock('../../features/relationships/services/sync', () => ({
   observeRelationships: () => vi.fn(),
 }))
 vi.mock('../../entrypoints/content/browsingHistory', () => ({

@@ -141,10 +141,13 @@ test('models remain unique across saved instances and honor visibility and favor
 
   a.models = [{ id: 'x', hidden: false, favorite: false, name: 'Example' }]
   b.models = [
-    { ...a.models[0]!, favorite: true },
+    { ...a.models[0]!, favorite: true, name: '' },
     { ...a.models[0]!, hidden: true },
   ]
-  expect(getModels([a, b]).map(m => m.key)).toEqual([`${b.id}/x`, `${a.id}/x`])
+  expect(getModels([a, b])).toMatchObject([
+    { key: `${b.id}/x`, name: 'x', label: 'OpenAI / x' },
+    { key: `${a.id}/x`, name: 'Example', label: 'OpenAI / Example' },
+  ])
   b.enabled = false
   expect(getModels([a, b])).toHaveLength(1)
 })

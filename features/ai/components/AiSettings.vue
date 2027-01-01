@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
-import { browser } from '#imports'
 import LabeledField from '~/components/shared/LabeledField.vue'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -18,32 +17,51 @@ import { Label } from '~/components/ui/label'
 import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
 import { Textarea } from '~/components/ui/textarea'
-import { activeLocale } from '~/utils/language'
-import { label, languageName, runRequest } from '../client'
-import { AI_ACTIONS, AI_MESSAGES } from '../constants/messages'
-import { ASSISTANT_MODES } from '../constants/modes'
+import { label, languageName } from '../client'
+import { useAiSettingsDraft } from '../composables/useAiSettingsDraft'
 import { PRESETS } from '../constants/presets'
 import { DEFAULT_TEMPLATE, SYSTEM_PROMPT } from '../constants/prompts'
+import { getProviderIcons, PROVIDER_ICONS } from '../constants/providerIcons'
 import { REGIONS } from '../constants/regions'
 import { getShortcut } from '../utils/actions'
-import {
-  buildPrompt,
-  createProvider,
-  createSettings,
-  createUsage,
-  detectLanguage,
-  getModels,
-  getPermissions,
-  resolveLanguage,
-  resolveSettings,
-} from '../utils/model'
-import { saveAiSettings } from '../utils/storage'
 import AiSelect from './AiSelect.vue'
 import Personalization from './Personalization.vue'
 import PreferenceGroup from './PreferenceGroup.vue'
+import ProviderFields from './ProviderFields.vue'
 import ShortcutFields from './ShortcutFields.vue'
 import WritingFields from './WritingFields.vue'
-import type { AiUsage, Credentials, Provider } from '../types'
+
+/**
+ * Share one draft across connection fields, writing preferences and preview.
+ */
+const {
+  settings,
+  secrets,
+  account,
+  handle,
+  prefs,
+  addAccount,
+  removeAccount,
+  preset,
+  usage,
+  status,
+  pending,
+  choices,
+  testProvider,
+  sample,
+  samplePost,
+  isReady,
+  revealed,
+  selectedModel,
+  prompt,
+  clearConsent,
+  clearData,
+  testTemplate,
+  addProvider,
+  resetCredentials,
+  save,
+  reload,
+} = useAiSettingsDraft()
 
 /**
  * Keep the privacy panel accessible from the first-use prompt.
@@ -51,105 +69,10 @@ import type { AiUsage, Credentials, Provider } from '../types'
 const privacyRef = useTemplateRef('privacyRef')
 
 /**
- * Editable options draft, committed explicitly.
+ * Share each connection's logo across its models and selected value.
  */
-const settings = ref(createSettings())
-/**
- * Empty for configurations saved before revision tracking.
- */
-const revision = ref('')
-/**
- * Credentials are never serialized with writing preferences.
- */
-const secrets = reactive<Record<string, Credentials>>({})
-/**
- * Selected account, with the empty string targeting global defaults.
- */
-const account = ref('')
-/**
- * Pending account handle.
- */
-const handle = ref('')
-/**
- * Service template for the next connection.
- */
-const preset = ref(0)
-/**
- * Local counters contain no text.
- */
-const usage = ref(createUsage())
-/**
- * Latest action feedback.
- */
-const status = ref('')
-/**
- * Optional generated model choices.
- */
-const choices = reactive<Record<string, string[]>>({})
-/**
- * Sample for previewing and testing the selected prompt.
- */
-const sample = ref('Hello!')
-/**
- * Test custom post and language placeholders without retrieving any live data.
- */
-const samplePost = ref('')
-
-/**
- * Pending model probe, aborted on navigation.
- */
-const pending = shallowRef<AbortController>()
-/**
- * Wait for credentials before allowing changes.
- */
-const isReady = ref(false)
-/**
- * Per-connection reveal state, never persisted.
- */
-const revealed = reactive<Record<string, boolean>>({})
-
-/**
- * Active account preferences.
- */
-const prefs = computed(
-  () =>
-    settings.value.accounts.find(a => a.account === account.value)?.preferences
-    ?? settings.value.defaults,
-)
-
-/**
- * Show the selected model or the first available model for automatic selection.
- */
-const selectedModel = computed(() => {
-  const models = getModels(settings.value.providers)
-
-  return prefs.value.model
-    ? models.find(m => m.key === prefs.value.model)
-    : models[0]
-})
-
-/**
- * Build the same prompt used in the editor.
- */
-const prompt = computed(() =>
-  buildPrompt(prefs.value, {
-    input: sample.value,
-    targetLanguage: resolveLanguage(prefs.value, [
-      { id: '', language: '', text: samplePost.value },
-    ]).target,
-    post: prefs.value.context === 'input' ? '' : samplePost.value,
-    postLanguage:
-      prefs.value.context === 'input' ? '' : detectLanguage(samplePost.value),
-    conversation: [],
-    quotedPost: '',
-    profile:
-      settings.value.profiles.find(p => p.name === prefs.value.profile)?.text
-      || '',
-    instruction: '',
-    task: ASSISTANT_MODES.rewrite,
-    previous: '',
-    locale: activeLocale.value,
-  }),
+const iconByProviderId = computed(() =>
+  getProviderIcons(settings.value.providers),
 )
 
 /**
@@ -158,21 +81,13 @@ const prompt = computed(() =>
 const isPrivacyRequested = new URLSearchParams(location.search).has('privacy')
 
 /**
- * Supported API dialects.
- */
-const PROTOCOLS = ['OpenAI', 'Anthropic', 'Gemini', 'Azure OpenAI']
-/**
- * Credential locations.
- */
-const STORAGE_MODES = ['session', 'local', 'none']
-/**
  * Expression rules with selectable levels.
  */
 const TEXT_RULES = ['emoji', 'slang', 'abbreviations'] as const
 /**
  * Language variants may also be entered as free text.
  */
-const regionOptions = Object.values(REGIONS).flat()
+const REGION_OPTIONS = Object.values(REGIONS).flat()
 /**
  * Optional wording controls, independent of the overall style.
  */
@@ -189,358 +104,13 @@ const FLAGS = [
   'lowercase',
 ] as const
 
-/**
- * Forget credentials, consent and local model history for removed connections.
- * @param provider - Configuration being removed.
- */
-async function clearConsent(provider: Provider) {
-  await browser.storage.local.remove(`aiConsent:${provider.id}`)
-  status.value = label('cleared')
-}
-
-/**
- * Clear language history and local counters without changing any API keys.
- */
-async function clearData() {
-  if (
-    !(await browser.runtime
-      .sendMessage({ type: AI_MESSAGES.clearHistory })
-      .catch(() => false))
-  ) {
-    status.value = i18n.t('settings.saveFailed')
-
-    return
-  }
-
-  usage.value = createUsage()
-  status.value = label('cleared')
-}
-
-/**
- * Refresh counters after testing or generating replies in another tab.
- * @param changes - Changed local storage entries.
- * @param area - Storage area reported by the browser.
- */
-function handleUsage(
-  changes: Record<string, { newValue?: unknown }>,
-  area: string,
-) {
-  const { aiUsage } = changes
-
-  if (area === 'local' && aiUsage) {
-    usage.value = {
-      ...createUsage(),
-      ...(aiUsage.newValue as AiUsage),
-    }
-  }
-}
-
-/**
- * Preview the account template with its selected model.
- */
-function testTemplate() {
-  const model = selectedModel.value
-
-  if (!model) {
-    status.value = label('model')
-
-    return
-  }
-
-  testProvider(model.provider, model.id)
-}
-
-/**
- * Initialize a new connection with a distinct credential slot.
- */
-function addProvider() {
-  const provider = createProvider(preset.value)
-
-  settings.value.providers.push(provider)
-  secrets[provider.id] = { key: '', headers: '', params: '', url: provider.url }
-}
-
-/**
- * Avoid reusing credentials after changing the service destination.
- * @param provider - Connection being edited.
- */
-function resetCredentials(provider: Provider) {
-  delete choices[provider.id]
-  secrets[provider.id] = { key: '', headers: '', params: '', url: provider.url }
-}
-
-/**
- * Request host access directly from a save gesture, then reconcile both stores.
- * @param provider - Optional connection to authorize for a test.
- */
-async function save(provider?: Provider) {
-  status.value = ''
-
-  try {
-    const all = [
-      settings.value.defaults,
-      ...settings.value.accounts.map(a => a.preferences),
-    ]
-    const available = getModels(settings.value.providers)
-
-    if (
-      all.some(item =>
-        item.vocabulary.some(
-          row =>
-            !row.term.trim()
-            || (row.rule !== 'preserve' && !row.translation.trim()),
-        ),
-      )
-    ) {
-      status.value = label('incomplete')
-
-      return false
-    }
-
-    if (
-      settings.value.profiles.some(
-        (p, i, profiles) =>
-          !p.name.trim()
-          || profiles.findIndex(other => other.name === p.name) !== i,
-      )
-    ) {
-      status.value = label('profileError')
-
-      return false
-    }
-
-    for (const item of all) {
-      if (item.model && !available.some(m => m.key === item.model)) {
-        item.model = ''
-      }
-
-      if (
-        item.profile
-        && !settings.value.profiles.some(p => p.name === item.profile)
-      ) {
-        item.profile = ''
-      }
-    }
-
-    const active = provider
-      ? [provider]
-      : settings.value.providers.filter(p => p.enabled)
-    const permissions = active.map(getPermissions)
-
-    for (const p of settings.value.providers) {
-      const secret = secrets[p.id]!
-
-      for (const raw of [secret.headers, secret.params]) {
-        if (raw.trim() && !/^\s*\{/.test(raw)) {
-          throw new Error('params')
-        }
-
-        JSON.parse(raw || '{}')
-      }
-
-      if (
-        !Number.isFinite(p.timeout)
-        || p.timeout < 1
-        || (p.temperature !== '' && !Number.isFinite(Number(p.temperature)))
-        || (p.tokens !== ''
-          && (!Number.isInteger(Number(p.tokens)) || Number(p.tokens) < 1))
-        || new Set(p.models.map(m => m.id)).size !== p.models.length
-        || p.timeout > 600
-        || p.models.some(m => !m.id.trim())
-      ) {
-        throw new Error('params')
-      }
-    }
-
-    if (
-      permissions.length
-      && !(await browser.permissions.request({
-        ...permissions[0],
-        origins: [...new Set(permissions.flatMap(p => p.origins))],
-      }))
-    ) {
-      throw new Error('permission')
-    }
-
-    const result = await saveAiSettings(
-      structuredClone(toRaw(settings.value)),
-      structuredClone(toRaw(secrets)),
-      revision.value,
-    )
-
-    if (!result) {
-      status.value = label('settingsChanged')
-
-      return false
-    }
-
-    revision.value = result.revision
-
-    for (const provider of settings.value.providers) {
-      if (provider.storage === 'none') {
-        secrets[provider.id]!.key = ''
-      }
-    }
-
-    status.value = label(
-      result.hasPendingSessionCleanup ? 'savedCleanupPending' : 'saved',
-    )
-
-    return true
-  } catch (error) {
-    status.value =
-      error instanceof SyntaxError
-        ? label('params')
-        : error instanceof Error
-            && ['address', 'permission', 'params'].includes(error.message)
-          ? label(error.message)
-          : i18n.t('settings.saveFailed')
-
-    return false
-  }
-}
-
-/**
- * Probe a saved endpoint without using any live X text.
- * @param provider - Selected connection.
- * @param model - Model to test, omitted to enumerate models.
- * @param probe - Check reachability independently of model listing support.
- */
-async function testProvider(provider: Provider, model?: string, probe = false) {
-  if (!(await save(provider))) {
-    return
-  }
-
-  const controller = new AbortController()
-
-  pending.value = controller
-  status.value = '…'
-
-  try {
-    const request = {
-      model: model || '',
-      provider: provider.id,
-      destination: provider.url,
-      prompt: model ? prompt.value : '',
-      count: model ? prefs.value.count : 1,
-    }
-
-    if (probe) {
-      await runRequest(
-        { ...request, action: AI_ACTIONS.probe },
-        controller.signal,
-      )
-      status.value = label('connected')
-    } else if (model) {
-      const result = await runRequest<{ text: string }[]>(
-        { ...request, action: AI_ACTIONS.test },
-        controller.signal,
-      )
-
-      status.value =
-        result.map(item => item.text).join('\n\n') || label('empty')
-    } else {
-      const result = await runRequest<string[]>(
-        { ...request, action: AI_ACTIONS.models },
-        controller.signal,
-      )
-
-      choices[provider.id] = result
-      status.value = String(result.length)
-    }
-  } catch (error) {
-    status.value = label(error instanceof Error ? error.message : 'network')
-  } finally {
-    pending.value = undefined
-  }
-}
-
-/**
- * Clone current defaults for a new account without sharing subsequent edits.
- */
-function addAccount() {
-  const value = handle.value.trim().replace(/^@/, '').toLowerCase()
-
-  if (!/^\w{1,15}$/.test(value)) {
-    return
-  }
-
-  if (!settings.value.accounts.some(a => a.account === value)) {
-    settings.value.accounts.push({
-      account: value,
-      preferences: structuredClone(toRaw(settings.value.defaults)),
-    })
-  }
-
-  account.value = value
-  handle.value = ''
-}
-
-/**
- * Remove the selected account override and return to global defaults.
- */
-function removeAccount() {
-  settings.value.accounts = settings.value.accounts.filter(
-    a => a.account !== account.value,
-  )
-  account.value = ''
-}
-
-/**
- * Reload all fields together so canceled secret edits cannot leak into a later save.
- */
-async function reload() {
-  isReady.value = false
-  account.value = ''
-  status.value = ''
-
-  for (const key of Object.keys(secrets)) {
-    delete secrets[key]
-    delete revealed[key]
-    delete choices[key]
-  }
-
-  const { aiSettings, aiUsage, aiRevision } = await browser.storage.local.get([
-    'aiSettings',
-    'aiUsage',
-    'aiRevision',
-  ])
-
-  revision.value = typeof aiRevision === 'string' ? aiRevision : ''
-  settings.value = resolveSettings(aiSettings as typeof settings.value)
-
-  usage.value = { ...createUsage(), ...(aiUsage as typeof usage.value) }
-
-  for (const p of settings.value.providers) {
-    const key = `aiSecret:${p.id}`
-    const area =
-      p.storage === 'local' ? browser.storage.local : browser.storage.session
-
-    secrets[p.id] = ((await area.get(key))[
-      key
-    ] as (typeof secrets)[string]) ?? {
-      key: '',
-      headers: '',
-      params: '',
-      url: p.url,
-    }
-  }
-
-  isReady.value = true
-}
-
 onMounted(async () => {
-  browser.storage.onChanged.addListener(handleUsage)
   await reload()
 
   if (isPrivacyRequested) {
     await nextTick()
     privacyRef.value?.scrollIntoView()
   }
-})
-onUnmounted(() => {
-  browser.storage.onChanged.removeListener(handleUsage)
-  pending.value?.abort()
 })
 </script>
 
@@ -572,11 +142,17 @@ onUnmounted(() => {
         <span
           class="text-[13px] text-highlight-foreground"
           role="status"
-          >{{
+        >
+          <component
+            v-if="selectedModel"
+            :is="iconByProviderId.get(selectedModel.provider.id)"
+            aria-hidden="true"
+            class="mr-2 inline-block size-4 align-text-bottom"
+          />{{
             selectedModel?.label
             || label(settings.providers.length ? 'model' : 'noModel')
-          }}</span
-        >
+          }}
+        </span>
       </div>
       <p
         v-if="!selectedModel"
@@ -591,6 +167,7 @@ onUnmounted(() => {
           :options="
             PRESETS.map(([name], value) => ({
               value,
+              icon: PROVIDER_ICONS[name],
               label: name === 'Custom' ? label('custom') : name,
             }))
           "
@@ -598,246 +175,20 @@ onUnmounted(() => {
         />
         <Button @click="addProvider">{{ label('addProvider') }}</Button>
       </div>
-      <CollapsibleSection
-        v-for="(p, i) in settings.providers"
-        :key="p.id"
-        default-open
-      >
-        <template #title
-          >{{ p.name }} · {{ p.models.length }} · {{ p.url }}</template
-        >
-        <div class="row">
-          <Label><Checkbox v-model="p.enabled" /> {{ label('enabled') }}</Label
-          ><Button
-            @click="settings.providers.splice(i, 1)"
-            variant="outline"
-            >{{ label('remove') }}</Button
-          >
-        </div>
-        <div class="ai-fields">
-          <LabeledField
-            v-slot="{ id }"
-            :label="label('name')"
-            ><Input
-              v-model="p.name"
-              :id
-          /></LabeledField>
-          <Label
-            >API<AiSelect
-              v-model="p.protocol"
-              :options="PROTOCOLS.map(value => ({ value, label: value }))"
-              label="API"
-          /></Label>
-        </div>
-        <LabeledField
-          v-slot="{ id }"
-          :label="label('apiBaseUrl')"
-          ><Input
-            @input="resetCredentials(p)"
-            v-model.trim="p.url"
-            :id
-        /></LabeledField>
-        <LabeledField
-          v-slot="{ id }"
-          :label="label('apiKey')"
-        >
-          <AiSelect
-            v-model="p.storage"
-            :options="
-              STORAGE_MODES.map(value => ({ value, label: label(value) }))
-            "
-            :label="label('apiKey')"
-            :id="p.storage === 'none' ? id : undefined"
-          />
-          <Input
-            v-model="secrets[p.id]!.key"
-            v-if="p.storage !== 'none'"
-            :type="revealed[p.id] ? 'text' : 'password'"
-            :id
-            autocomplete="new-password"
-          />
-        </LabeledField>
-        <Label v-if="p.storage !== 'none'"
-          ><Checkbox v-model="revealed[p.id]" /> {{ label('showKey') }}</Label
-        >
-        <CollapsibleSection>
-          <template #title>{{ label('advanced') }}</template>
-          <div class="ai-fields">
-            <LabeledField
-              v-slot="{ id }"
-              :label="label('temperature')"
-              ><Input
-                v-model="p.temperature"
-                :id
-                inputmode="decimal"
-            /></LabeledField>
-            <LabeledField
-              v-slot="{ id }"
-              :label="label('maxTokens')"
-              ><Input
-                v-model="p.tokens"
-                :id
-                inputmode="numeric"
-            /></LabeledField>
-            <LabeledField
-              v-slot="{ id }"
-              :label="label('timeout')"
-              ><Input
-                v-model.number="p.timeout"
-                :id
-                type="number"
-                min="1"
-                max="600"
-            /></LabeledField>
-            <Label
-              >{{ label('backup')
-              }}<AiSelect
-                v-model="p.backup"
-                :label="label('backup')"
-                :options="[
-                  { value: '', label: '—' },
-                  ...p.models
-                    .filter(m => m.id)
-                    .map(m => ({
-                      value: m.id,
-                      label: m.name || m.id,
-                      disabled: m.hidden,
-                    })),
-                ]"
-            /></Label>
-            <small>{{ label('omit') }}</small>
-            <Label><Checkbox v-model="p.stream" /> {{ label('stream') }}</Label>
-            <Label><Checkbox v-model="p.retry" /> {{ label('retry') }}</Label>
-          </div>
-          <LabeledField
-            v-slot="{ id }"
-            :label="label('path')"
-            ><Input
-              v-model="p.path"
-              :id
-          /></LabeledField>
-          <LabeledField
-            v-slot="{ id }"
-            :label="label('headers')"
-            ><Input
-              v-model="secrets[p.id]!.headers"
-              :id
-              type="password"
-          /></LabeledField>
-          <LabeledField
-            v-slot="{ id }"
-            :label="label('params')"
-            ><Textarea
-              v-model="secrets[p.id]!.params"
-              :id
-          /></LabeledField>
-        </CollapsibleSection>
-        <div class="row">
-          <Button
-            @click="testProvider(p, undefined, true)"
-            :disabled="!!pending"
-            variant="outline"
-            >{{ label('save') }} · {{ label('connectOnly') }}</Button
-          >
-          <Button
-            @click="testProvider(p)"
-            :disabled="!!pending"
-            variant="outline"
-            >{{ label('save') }} · {{ label('connect') }}</Button
-          >
-          <Button
-            @click="
-              p.models.push({
-                id: '',
-                name: '',
-                favorite: false,
-                hidden: false,
-              })
-            "
-            variant="secondary"
-            >+ {{ label('addModel') }}</Button
-          >
-        </div>
-        <AiSelect
-          @update:model-value="
-            $event
-            && p.models.push({
-              id: $event,
-              name: '',
-              favorite: false,
-              hidden: false,
-            })
-          "
-          v-if="choices[p.id]?.length"
-          :placeholder="label('add')"
-          :label="label('add')"
-          :options="
-            (choices[p.id] || []).map(value => ({
-              value,
-              label: value,
-              disabled: p.models.some(m => m.id === value),
-            }))
-          "
-          model-value=""
-        />
-        <div
-          v-for="(m, j) in p.models"
-          :key="j"
-          class="my-3 grid gap-2 rounded-md bg-muted/40 p-2"
-        >
-          <div class="ai-fields">
-            <Input
-              v-model.trim="m.id"
-              :placeholder="label('modelId')"
-            /><Input
-              v-model="m.name"
-              :placeholder="label('name')"
-            />
-          </div>
-          <div class="row">
-            <Label
-              ><Checkbox v-model="m.favorite" /> {{ label('favorite') }}</Label
-            >
-            <Label><Checkbox v-model="m.hidden" /> {{ label('hidden') }}</Label>
-            <Button
-              @click="p.models.splice(j - 1, 0, ...p.models.splice(j, 1))"
-              :disabled="!j"
-              size="sm"
-              variant="outline"
-              >↑</Button
-            >
-            <Button
-              @click="p.models.splice(j + 1, 0, ...p.models.splice(j, 1))"
-              :disabled="j === p.models.length - 1"
-              variant="outline"
-              size="sm"
-              >↓</Button
-            >
-            <Button
-              @click="prefs.model = `${p.id}/${m.id}`"
-              :disabled="!p.enabled || !m.id || m.hidden"
-              :variant="
-                prefs.model === `${p.id}/${m.id}` ? 'default' : 'outline'
-              "
-              size="sm"
-              >{{ label('defaults') }}</Button
-            >
-            <Button
-              @click="testProvider(p, m.id)"
-              :disabled="!m.id || !!pending"
-              size="sm"
-              variant="outline"
-              >{{ label('save') }} · {{ label('test') }}</Button
-            >
-            <Button
-              @click="p.models.splice(j, 1)"
-              size="sm"
-              variant="ghost"
-              >{{ label('remove') }}</Button
-            >
-          </div>
-        </div>
-      </CollapsibleSection>
+      <ProviderFields
+        @remove="settings.providers.splice(index, 1)"
+        @reset-credentials="resetCredentials"
+        @test="testProvider"
+        v-model="settings.providers[index]!"
+        v-model:credentials="secrets[provider.id]!"
+        v-model:revealed="revealed[provider.id]"
+        v-model:default-model="prefs.model"
+        v-for="(provider, index) in settings.providers"
+        :key="provider.id"
+        :icon="iconByProviderId.get(provider.id)"
+        :choices="choices[provider.id]"
+        :is-testing="!!pending"
+      />
     </div>
     <div>
       <h3 class="mt-2.5 mb-1.5 text-base font-semibold">
@@ -929,14 +280,16 @@ onUnmounted(() => {
               <ComboboxList>
                 <ComboboxViewport class="p-1">
                   <ComboboxItem
-                    v-if="prefs.region && !regionOptions.includes(prefs.region)"
+                    v-if="
+                      prefs.region && !REGION_OPTIONS.includes(prefs.region)
+                    "
                     :key="prefs.region"
                     :value="prefs.region"
                     class="break-all"
                     >{{ prefs.region }}</ComboboxItem
                   >
                   <ComboboxItem
-                    v-for="code in regionOptions"
+                    v-for="code in REGION_OPTIONS"
                     :key="code"
                     :value="code"
                     >{{ code }}</ComboboxItem
@@ -957,6 +310,7 @@ onUnmounted(() => {
               <AiSelect
                 v-model="prefs.regions[code]"
                 :label="languageName(code)"
+                :placeholder="label('selectRegion')"
                 :options="[
                   { value: '', label: label('preserve') },
                   ...variants.map(value => ({
@@ -977,6 +331,7 @@ onUnmounted(() => {
               :label="label('length')"
               ><Input
                 v-model="prefs.length"
+                :placeholder="label('lengthHint')"
                 :id
             /></LabeledField>
             <Label
@@ -1014,14 +369,18 @@ onUnmounted(() => {
           :label="label('instruction')"
           ><Textarea
             v-model="prefs.instruction"
+            :placeholder="label('instructionHint')"
             :id
+            class="placeholder-shown:field-sizing-content"
         /></LabeledField>
         <LabeledField
           v-slot="{ id }"
           :label="label('glossary')"
           ><Textarea
             v-model="prefs.glossary"
+            :placeholder="label('glossaryHint')"
             :id
+            class="placeholder-shown:field-sizing-content"
         /></LabeledField>
         <fieldset>
           <legend>{{ label('profile') }}</legend>
@@ -1032,7 +391,12 @@ onUnmounted(() => {
             <Input
               v-model="p.name"
               :placeholder="label('name')"
-            /><Textarea v-model="p.text" /><Button
+            /><Textarea
+              v-model="p.text"
+              :aria-label="label('profile')"
+              :placeholder="label('profileHint')"
+              class="placeholder-shown:field-sizing-content"
+            /><Button
               @click="settings.profiles.splice(i, 1)"
               variant="ghost"
               >{{ label('remove') }}</Button
@@ -1193,7 +557,7 @@ fieldset,
 legend {
   padding: 0 6px;
 }
-.row :deep([data-slot='button']) {
+.ai-options :deep(.row [data-slot='button']) {
   max-width: 100%;
   height: auto;
   white-space: normal;
@@ -1203,7 +567,7 @@ legend,
   font-weight: 600;
   cursor: pointer;
 }
-.row {
+.ai-options :deep(.row) {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;

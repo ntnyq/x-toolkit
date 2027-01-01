@@ -60,7 +60,7 @@ export function isXGifPreview(url: string, poster: string): boolean {
 
 /**
  * Normalizes up to 32 media versions and deduplicates them by MP4 URL.
- * Later duplicates replace metadata; results are sorted by pixels and then bitrate.
+ * Keeps the highest valid bitrate per URL and sorts by pixel count, then bitrate.
  *
  * @param value - Untrusted array of media versions.
  * @returns Valid MP4 versions, or an empty array when none can be used.
@@ -80,6 +80,13 @@ export function normalizeVariants(value: unknown): VideoVariant[] {
     }
 
     const { url, bitrate } = result.output
+    const previous = variantByUrl.get(url)
+
+    if (previous) {
+      previous.bitrate = Math.max(previous.bitrate, bitrate)
+      continue
+    }
+
     const size = new URL(url).pathname.match(/\/(\d{2,5})x(\d{2,5})\//)
 
     variantByUrl.set(url, {

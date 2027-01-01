@@ -22,7 +22,7 @@ import { NOTE_MESSAGES } from '../constants'
 import { filterNotes, NoteTargetSchema, parseGroups } from '../utils/model'
 import { readNotes } from '../utils/storage'
 import NoteEditor from './NoteEditor.vue'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { Note, NoteTarget, parseNoteSource } from '../utils/model'
 
 /**

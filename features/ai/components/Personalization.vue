@@ -97,6 +97,7 @@ function addLanguage(code: string) {
     />
     <Input
       v-model="prefs.favorites"
+      :placeholder="label('favoritesHint')"
       :aria-label="label('favorites')"
     />
   </CollapsibleSection>

@@ -1,14 +1,19 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
 import { readDownloadPreferences } from '~/features/preferences/utils/downloadPreferences'
 import { ARCHIVE_MEDIA_ACTIONS } from '~/schemas/archive/mediaActions'
 import { ArchiveRequestSchema } from '~/schemas/archive/messages'
 import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
-import { ArchiveProfileSchema } from '~/schemas/archive/model'
 import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
-import { resolveSavedFileInfo } from '~/utils/download/savedFile'
 import { isXUrl } from '~/utils/video/identity'
+import {
+  createArchiveLifecycle,
+  isApiArchive,
+  isArchiveTaskActive,
+  isOfficialSource,
+} from './archiveLifecycle'
+import { createArchivePagination } from './archivePagination'
+import { readTabProfile } from './archiveProfile'
 import {
   commitMediaChanges,
   finishDownloads,
@@ -20,32 +25,24 @@ import {
   readArchivePage,
   readTask,
   readWaitingMedia,
-  removeTask,
   saveTask,
   setMediaStatus,
   setPageMediaSelection,
 } from './archiveRepository'
 import { createArchiveScheduler } from './archiveScheduler'
 import {
-  cleanSources,
   pruneSessionSources,
   readPreviews,
   readSources,
-  releaseSessionSources,
   storeSessionSources,
 } from './session'
-import { advanceCheckpoint, fetchApiPage } from './sources/officialApi'
 import { extractProfileHandleFromUrl } from './sources/pageCapture'
 import { createTask } from './task'
 import type {
   ArchiveRequest,
   ArchiveResponse,
 } from '~/schemas/archive/messages'
-import type {
-  ArchiveMediaRecord,
-  ArchiveSource,
-  ArchiveTask,
-} from '~/schemas/archive/model'
+import type { ArchiveTask } from '~/schemas/archive/model'
 import type { ArchiveDatabase } from '../types'
 
 /**
@@ -57,34 +54,13 @@ type Sender = {
   frameId?: number
   tab?: { id?: number; url?: string }
 }
-/**
- * Identifies sources that collect posts through the official API.
- *
- * @param source - Collection method selected for the archive.
- */
-const isOfficialSource = (source: ArchiveSource) =>
-  source === 'timeline' || source === 'search'
-/**
- * Checks whether a task needs API pagination and authorization.
- *
- * @param task - Archive task whose source determines the collection method.
- */
-const isApi = (task: ArchiveTask) => isOfficialSource(task.source)
+
 /**
  * Session key linking an archive tab to its originating profile tab.
  *
  * @param id - Browser tab ID of the archive page.
  */
 const getPageKey = (id: number) => `archivePage:${id}`
-/**
- * Blocks deletion during collection, active downloads or outstanding submissions.
- *
- * @param task - Archive task being checked for outstanding work.
- */
-const isTaskActive = (task: ArchiveTask) =>
-  task.scan === 'scanning'
-  || task.download === 'downloading'
-  || task.counts.queued > 0
 
 /**
  * Chromium can retain the injection URL after a same-document navigation.
@@ -153,153 +129,6 @@ export function isArchiveCommandAllowed(
 }
 
 /**
- * Reads the top frame's profile and checks it against the tab URL when available.
- *
- * @param tabId - Browser tab expected to display the profile.
- * @returns The validated profile, or undefined for an unavailable or mismatched tab.
- */
-async function profileAt(tabId?: number) {
-  if (tabId === undefined) {
-    return
-  }
-
-  const tab = await browser.tabs.get(tabId).catch(() => undefined)
-  const route = extractProfileHandleFromUrl(tab?.url)
-
-  if (!tab || (tab.url && !route)) {
-    return
-  }
-
-  const raw: unknown = await browser.tabs
-    .sendMessage(tabId, { type: ARCHIVE_MESSAGES.getProfile }, { frameId: 0 })
-    .catch(() => undefined)
-  const parsed = v.safeParse(ArchiveProfileSchema, raw)
-
-  if (
-    parsed.success
-    && (!route || parsed.output.author.toLowerCase() === route)
-  ) {
-    return parsed.output
-  }
-}
-
-/**
- * Binds the current scan run to a profile tab after verifying its account.
- *
- * @param task - Archive task whose account must match the displayed profile.
- * @param tabId - Profile tab to associate with the scan.
- * @throws A closed error if the profile is missing, mismatched or declines the binding.
- */
-async function bind(task: ArchiveTask, tabId?: number) {
-  const profile = await profileAt(tabId)
-
-  if (
-    tabId === undefined
-    || !profile
-    || task.profile.userId !== profile.userId
-  ) {
-    throw new Error('closed')
-  }
-
-  task.profile = profile
-  task.tabId = tabId
-  const bound: unknown = await browser.tabs.sendMessage(
-    tabId,
-    {
-      type: ARCHIVE_MESSAGES.bindProfile,
-      profile,
-      id: task.id,
-      run: task.run,
-      text: task.options.text,
-    },
-    { frameId: 0 },
-  )
-
-  if (bound !== true) {
-    throw new Error('closed')
-  }
-}
-
-/**
- * Requeues a status group or verifies files against browser download records.
- *
- * @param db - Archive connection for persisting each batch.
- * @param task - Owner of the records and byte totals.
- * @param status - Media state to process.
- * @param check - When true, flag missing or unverifiable files for review.
- */
-async function resetItems(
-  db: ArchiveDatabase,
-  task: ArchiveTask,
-  status: ArchiveMediaRecord['status'],
-  check = false,
-) {
-  const rows = await db.getAllFromIndex('media', 'status', [task.id, status])
-
-  for (let offset = 0; offset < rows.length; offset += 50) {
-    const items = rows.slice(offset, offset + 50).map(parseMediaRecord)
-
-    for (const item of items) {
-      if (check) {
-        const id = item.file?.nativeId
-        const bytes = item.file?.bytes ?? 0
-        const result =
-          id === undefined
-            ? undefined
-            : (await browser.downloads.search({ id }).catch(() => []))[0]
-
-        if (
-          result
-          && result.byExtensionId === browser.runtime.id
-          && result.filename
-          && item.file
-        ) {
-          const { savedPath } = resolveSavedFileInfo(
-            item.file.path,
-            result.filename,
-          )
-
-          if (savedPath === item.file.path) {
-            if (result.exists) {
-              continue
-            }
-
-            item.error = 'missing'
-          } else {
-            item.error = 'unverified'
-          }
-
-          // A later archive may already have replaced this file's receipt.
-          const indexed = await db.get('files', item.key)
-
-          if (
-            indexed
-            && indexed.nativeId === id
-            && indexed.path === item.file.path
-          ) {
-            await db.delete('files', item.key)
-          }
-
-          delete item.file
-        } else {
-          item.error = 'unverified'
-        }
-
-        if (item.status === 'saved') {
-          task.bytes = Math.max(0, task.bytes - bytes)
-        }
-
-        setMediaStatus(task, item, 'review')
-      } else {
-        setMediaStatus(task, item, 'waiting')
-      }
-    }
-
-    await commitMediaChanges(db, task, items)
-  }
-}
-
-/**
  * Serializes archive changes and coordinates source tabs, API scans and downloads.
  *
  * @param queue - Shared download manager used by the scheduler.
@@ -314,6 +143,7 @@ export function createArchiveManager(
   let pending = Promise.resolve()
   const secrets = new Map<string, string>()
   const fetching = new Map<string, AbortController>()
+
   const scheduler = createArchiveScheduler(queue, {
     read: readSources,
     scheduleArchiveUpdate,
@@ -322,6 +152,25 @@ export function createArchiveManager(
     },
   })
   let isScheduled = false
+  const { stop, attachArchiveSource, applyTaskAction } = createArchiveLifecycle(
+    {
+      secrets,
+      fetching,
+      scheduler,
+      scheduleArchiveUpdate,
+      warn,
+    },
+  )
+  const requestPage = createArchivePagination({
+    secrets,
+    fetching,
+    serial,
+    stop,
+    store,
+    scheduleArchiveUpdate,
+    warn,
+  })
+
   const url = () => browser.runtime.getURL('/archive.html')
   const popup = () => browser.runtime.getURL('/popup.html')
 
@@ -337,7 +186,7 @@ export function createArchiveManager(
   }
 
   // Coalesce queue updates into one pass after a short delay in milliseconds.
-  function scheduleArchiveUpdate(delay = 20) {
+  function scheduleArchiveUpdate(delayMs = 20) {
     if (isScheduled || typeof indexedDB === 'undefined') {
       return
     }
@@ -351,22 +200,14 @@ export function createArchiveManager(
         for (const task of await listTasks(db)) {
           if (
             task.scan === 'scanning'
-            && isApi(task)
+            && isApiArchive(task)
             && !fetching.has(task.id)
           ) {
             await requestPage(db, task)
           }
         }
       }).catch(warn)
-    }, delay)
-  }
-
-  function stop(task: ArchiveTask, reason: ArchiveTask['reason']) {
-    fetching.get(task.id)?.abort()
-    secrets.delete(task.id)
-    task.run = crypto.randomUUID()
-    task.reason = reason
-    task.scan = 'paused'
+    }, delayMs)
   }
 
   async function store(
@@ -397,325 +238,6 @@ export function createArchiveManager(
       throw error
     }
 
-    scheduleArchiveUpdate()
-  }
-
-  /**
-   * Reserve a request and keep the task out of subsequent ticks until the next page is due.
-   * @param db - Archive database for the serialized budget update.
-   * @param task - Current API scan with a validated checkpoint.
-   */
-  async function requestPage(db: ArchiveDatabase, task: ArchiveTask) {
-    const { id, run, checkpoint: cp } = task
-    const access = secrets.get(id)
-
-    if (!access || cp.used >= cp.budget || cp.before <= cp.after) {
-      stop(
-        task,
-        access ? (cp.used >= cp.budget ? 'budget' : 'invalid') : 'auth',
-      )
-      await saveTask(db, task)
-
-      return
-    }
-
-    cp.upper ??= cp.before
-    // Persist the request charge before starting I/O so an interrupted fetch still counts.
-    cp.used++
-    await saveTask(db, task)
-    const controller = new AbortController()
-
-    fetching.set(id, controller)
-    // Cancel an API page request after 25 seconds.
-    const timeout = setTimeout(() => controller.abort(), 25000)
-
-    let hasNextPage = false
-
-    fetchApiPage(task, access, controller.signal)
-      .then(result =>
-        serial(async current => {
-          const live = await readTask(current, id)
-
-          // A pause or rebind can invalidate this response while the request is in flight.
-          if (live.run !== run || live.scan !== 'scanning') {
-            return
-          }
-
-          if ('reason' in result) {
-            stop(live, result.reason)
-            live.checkpoint.retryAt = result.retryAt
-            await saveTask(current, live)
-
-            return
-          }
-
-          const reason = await advanceCheckpoint(live, result.next)
-
-          if (reason === 'cursor') {
-            stop(live, reason)
-          }
-
-          await store(current, live, result.posts)
-
-          const scope = live.options.scope
-          const reached =
-            (scope.mode === 'latest' && live.checkpoint.selected >= scope.limit)
-            || (live.source === 'timeline' && live.checkpoint.position >= 3200)
-
-          if (reason === 'end' || reached) {
-            secrets.delete(id)
-            const removed = await finishScan(
-              current,
-              live,
-              reached ? 'limit' : reason,
-            )
-
-            await releaseSessionSources(removed).catch(warn)
-          } else {
-            hasNextPage = live.scan === 'scanning'
-          }
-        }),
-      )
-      .catch(() =>
-        serial(async current => {
-          const live = await readTask(current, id)
-
-          if (live.run === run && live.scan === 'scanning') {
-            stop(live, 'network')
-            await saveTask(current, live)
-          }
-        }),
-      )
-      .catch(warn)
-      .finally(() => {
-        clearTimeout(timeout)
-        // Keep this task reserved across unrelated queue ticks. Other tasks
-        // can still run during the half-second delay between API pages.
-        const release = () => {
-          fetching.delete(id)
-          scheduleArchiveUpdate()
-        }
-
-        if (hasNextPage) {
-          setTimeout(release, 500)
-        } else {
-          release()
-        }
-      })
-  }
-
-  async function attach(
-    db: ArchiveDatabase,
-    task: ArchiveTask,
-    request: Extract<
-      ArchiveRequest,
-      { type: typeof ARCHIVE_MESSAGES.create | typeof ARCHIVE_MESSAGES.action }
-    >,
-    owner: number,
-  ) {
-    if (task.source === 'local' && task.options.stream) {
-      throw new Error('invalid')
-    }
-
-    if (
-      request.type === ARCHIVE_MESSAGES.action
-      && request.action === ARCHIVE_TASK_ACTIONS.refill
-      && isApi(task)
-    ) {
-      const cp = task.checkpoint
-
-      cp.before = cp.upper ?? cp.before
-      cp.windows = 0
-      delete cp.cursor
-      cp.seen = []
-    }
-
-    if (task.reason === 'cursor') {
-      delete task.checkpoint.cursor
-      task.checkpoint.seen = []
-    }
-
-    task.run = crypto.randomUUID()
-    task.scan = 'scanning'
-    task.reason = 'running'
-
-    if (task.source === 'page') {
-      await bind(task, request.tabId ?? task.tabId)
-
-      for (const other of await listTasks(db)) {
-        if (
-          other.id !== task.id
-          && other.source === 'page'
-          && other.scan === 'scanning'
-          && other.tabId === task.tabId
-        ) {
-          stop(other, 'closed')
-          await saveTask(db, other)
-        }
-      }
-    } else if (task.source === 'local') {
-      if (
-        !request.fingerprint
-        || request.fingerprint !== task.checkpoint.fingerprint
-      ) {
-        throw new Error('invalid')
-      }
-
-      task.tabId = owner
-    } else {
-      if (!request.access || Date.now() < (task.checkpoint.retryAt ?? 0)) {
-        throw new Error('auth')
-      }
-
-      if (
-        request.type === ARCHIVE_MESSAGES.action
-        && task.checkpoint.used >= task.checkpoint.budget
-      ) {
-        task.checkpoint.budget += request.budget ?? 1
-      }
-
-      delete task.checkpoint.retryAt
-      secrets.set(task.id, request.access)
-      delete task.tabId
-    }
-
-    await saveTask(db, task)
-    scheduleArchiveUpdate()
-  }
-
-  async function action(
-    db: ArchiveDatabase,
-    task: ArchiveTask,
-    request: Extract<ArchiveRequest, { type: typeof ARCHIVE_MESSAGES.action }>,
-    owner: number,
-  ) {
-    const { action } = request
-
-    if (
-      action === ARCHIVE_TASK_ACTIONS.delete
-      || action === ARCHIVE_TASK_ACTIONS.deleteAccount
-    ) {
-      const targets =
-        action === ARCHIVE_TASK_ACTIONS.delete
-          ? [task]
-          : (await listTasks(db)).filter(
-              t => t.profile.userId === task.profile.userId,
-            )
-
-      if (targets.some(isTaskActive)) {
-        throw new Error('running')
-      }
-
-      for (const target of targets) {
-        await removeTask(db, target)
-        await cleanSources(target.id)
-      }
-
-      return
-    }
-
-    if (task.scan === 'cancelled') {
-      return
-    }
-
-    if (
-      task.source === 'local'
-      && (action === ARCHIVE_TASK_ACTIONS.start
-        || action === ARCHIVE_TASK_ACTIONS.retry)
-      && (!request.fingerprint
-        || request.fingerprint !== task.checkpoint.fingerprint)
-    ) {
-      throw new Error('invalid')
-    }
-
-    if (action === ARCHIVE_TASK_ACTIONS.cancel) {
-      stop(task, 'cancelled')
-      task.scan = 'cancelled'
-      task.download = 'cancelled'
-      await saveTask(db, task)
-      await scheduler.control(db, task, DOWNLOAD_ACTIONS.cancel)
-
-      if (task.source === 'local') {
-        for (const raw of await db.getAllFromIndex('media', 'status', [
-          task.id,
-          'queued',
-        ])) {
-          const item = parseMediaRecord(raw)
-
-          setMediaStatus(task, item, 'review')
-          await commitMediaChanges(db, task, [item])
-        }
-      }
-
-      await cleanSources(task.id)
-    } else if (
-      action === ARCHIVE_TASK_ACTIONS.finish
-      && (task.scan === 'scanning' || task.scan === 'paused')
-    ) {
-      if (task.source !== 'local') {
-        stop(task, 'user')
-      }
-
-      const removed = await finishScan(db, task, 'user')
-
-      await releaseSessionSources(removed).catch(warn)
-    } else if (
-      action === ARCHIVE_TASK_ACTIONS.pause
-      && task.scan === 'scanning'
-    ) {
-      stop(task, 'user')
-    } else if (
-      action === ARCHIVE_TASK_ACTIONS.resume
-      || action === ARCHIVE_TASK_ACTIONS.refill
-    ) {
-      if (
-        task.scan !== 'paused'
-        && (action !== ARCHIVE_TASK_ACTIONS.refill
-          || task.scan !== 'completed'
-          || (task.options.scope.mode === 'latest' && isTaskActive(task)))
-      ) {
-        throw new Error('invalid')
-      }
-
-      await attach(db, task, request, owner)
-    } else if (
-      action === ARCHIVE_TASK_ACTIONS.suspend
-      && task.download === 'downloading'
-    ) {
-      task.download = 'paused'
-      await saveTask(db, task)
-      await scheduler.control(db, task, DOWNLOAD_ACTIONS.pause)
-    } else if (
-      action === ARCHIVE_TASK_ACTIONS.start
-      || action === ARCHIVE_TASK_ACTIONS.retry
-    ) {
-      if (task.scan !== 'completed' && !task.options.stream) {
-        throw new Error('invalid')
-      }
-
-      if (action === ARCHIVE_TASK_ACTIONS.retry) {
-        delete task.retrySort
-        await resetItems(db, task, 'failed')
-        await resetItems(db, task, 'unavailable')
-      }
-
-      if (task.source === 'local') {
-        task.tabId = owner
-      }
-
-      if (task.download === 'paused') {
-        await scheduler.control(db, task, DOWNLOAD_ACTIONS.resume)
-      }
-
-      task.download = 'downloading'
-    } else if (action === ARCHIVE_TASK_ACTIONS.check && !isTaskActive(task)) {
-      await resetItems(db, task, 'saved', true)
-      await resetItems(db, task, 'skipped', true)
-    } else {
-      throw new Error('invalid')
-    }
-
-    await saveTask(db, task)
     scheduleArchiveUpdate()
   }
 
@@ -773,13 +295,13 @@ export function createArchiveManager(
         ok: true,
         tasks,
         tabId,
-        profile: await profileAt(tabId),
+        profile: await readTabProfile(tabId),
       }
     }
 
     if (request.type === ARCHIVE_MESSAGES.forget) {
       for (const task of await listTasks(db)) {
-        if (isApi(task) && task.scan === 'scanning') {
+        if (isApiArchive(task) && task.scan === 'scanning') {
           stop(task, 'auth')
           await saveTask(db, task)
         }
@@ -794,7 +316,7 @@ export function createArchiveManager(
 
     if (request.type === ARCHIVE_MESSAGES.create) {
       if (isOfficialSource(request.source)) {
-        const profile = await profileAt(request.tabId)
+        const profile = await readTabProfile(request.tabId)
 
         if (
           !profile
@@ -817,7 +339,7 @@ export function createArchiveManager(
         previous,
       )
 
-      await attach(db, task, request, owner)
+      await attachArchiveSource(db, task, request, owner)
 
       return {
         ok: true,
@@ -859,7 +381,7 @@ export function createArchiveManager(
     const task = await readTask(db, request.id)
 
     if (request.type === ARCHIVE_MESSAGES.action) {
-      await action(db, task, request, owner)
+      await applyTaskAction(db, task, request, owner)
 
       return {
         ok: true,
@@ -873,7 +395,7 @@ export function createArchiveManager(
       if (
         task.source !== 'page'
         || tabId === undefined
-        || (await profileAt(tabId))?.userId !== task.profile.userId
+        || (await readTabProfile(tabId))?.userId !== task.profile.userId
       ) {
         throw new Error('closed')
       }
@@ -985,7 +507,7 @@ export function createArchiveManager(
         task.scan !== 'scanning'
         || task.source !== 'page'
         || resolveProfileRoute(sender) !== task.profile.author.toLowerCase()
-        || (await profileAt(owner))?.userId !== task.profile.userId
+        || (await readTabProfile(owner))?.userId !== task.profile.userId
         || request.posts.some(post => post.userId !== task.profile.userId)
       ) {
         throw new Error('closed')
@@ -1146,7 +668,10 @@ export function createArchiveManager(
 
     serial(async db => {
       for (const task of await listTasks(db)) {
-        if (isApi(task) || (tabId !== undefined && task.tabId !== tabId)) {
+        if (
+          isApiArchive(task)
+          || (tabId !== undefined && task.tabId !== tabId)
+        ) {
           continue
         }
 
@@ -1161,13 +686,14 @@ export function createArchiveManager(
 
           if (
             tabId === undefined
-            && (await profileAt(task.tabId))?.userId === task.profile.userId
+            && (await readTabProfile(task.tabId))?.userId
+              === task.profile.userId
           ) {
             continue
           }
 
           stop(task, 'closed')
-        } else if (task.source === 'local' && isTaskActive(task)) {
+        } else if (task.source === 'local' && isArchiveTaskActive(task)) {
           if (
             tabId === undefined
             && task.tabId !== undefined

@@ -76,6 +76,16 @@ Use ↑ and ↓ to select, Enter to run and Esc to close. The shortcut skips tex
 
 Search by alias such as “hotkey” or combine keywords with spaces. On a profile, combine `downloads` with the current @handle to find that author’s downloads. In Chinese, try `账号kjx` or `xianliu` for account visibility.
 
+## Interaction Circle {#interaction-circle}
+
+In the toolbar popup, open **Interaction Circle** and select your signed-in X account. **Update interactions** reads replies, mentions, posts, reposts and notifications in background tabs. Notifications may be marked as read. Stop at any time to keep completed batches. Expand source coverage to review dates and stop reasons. X may return partial results. Likes are excluded.
+
+During a scan, the page shows progress for each source. The ranking and preview appear when the scan finishes or stops.
+
+The default is the last 7 local calendar days including today. Choose today, 30 days or custom dates, then filter by direction and type. The center is your account. Higher counts appear closer to it. Select a portrait or ranking entry to exclude a member. The image shows up to 200 peers by default (50–1,000). **Load avatars** requests optional image access. Missing portraits use initials or a question mark. Download a white (default), dark or transparent PNG at 1024, 2048 (default) or 4096 px. Account, dates and totals are optional.
+
+On request, background tabs read X activity and may mark notifications as read. Interaction IDs, post IDs, times, direction, type, public handles, avatar URLs and scan progress stay in local IndexedDB per account for 90 days. Clear records under source coverage. With optional access, the page fetches avatars from pbs.twimg.com without credentials or redirects. PNG files are generated locally. Each scan may open up to five X profiles in background tabs to find missing avatar URLs.
+
 ## Find a post you've viewed {#browsing-history}
 
 Browsing history is off by default. In **Settings → Browsing history**, enable it for the X account you want to use. New visits are stored in this browser, separately for each account.

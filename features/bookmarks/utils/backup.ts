@@ -7,7 +7,7 @@ import {
   TimeSchema,
 } from '~/schemas/bookmarks/model'
 import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { normalize } from './query'
 import { hasBetterText } from './repository'
 import type {

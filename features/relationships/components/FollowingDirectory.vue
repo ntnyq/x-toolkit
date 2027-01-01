@@ -24,6 +24,7 @@ import {
 } from '~/components/ui/dropdown-menu'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { ScrollArea } from '~/components/ui/scroll-area'
 import {
   Select,
   SelectContent,
@@ -31,6 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '~/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { NoteEditor } from '~/features/notes'
 import { BlobSaveCancelledError } from '~/utils/download/blobSaveErrors'
@@ -44,8 +53,6 @@ import {
   RELATIONSHIP_DIRECTIONS,
 } from '../constants/directory'
 import { FOLLOW_BACK_HISTORY } from '../constants/following'
-import { BADGES } from '../constants/renderer'
-import { UNFOLLOW_LIMIT } from '../constants/sync'
 import {
   buildDirectoryExport,
   filterDirectory,
@@ -53,14 +60,18 @@ import {
 } from '../utils/directory'
 import type { NoteTarget } from '~/features/notes'
 import type { DirectoryFormat } from '../constants/directory'
+import type { getFollowingSummary } from '../services/followingStore'
 import type { DirectorySort, DirectoryView } from '../types/directory'
 import type { FollowingSnapshot } from '../types/following'
-import type { getFollowingSummary } from '../utils/followingStore'
 
 /**
  * Current viewer data and write lock from the sync manager.
  */
 interface Props {
+  /**
+   * Maximum number of reviewed accounts per batch.
+   */
+  unfollowLimit: number
   /**
    * One committed list, including retained exceptions and earlier detections.
    */
@@ -235,7 +246,7 @@ function selectMatches(checked: boolean) {
  * Keep only the first selected accounts in the current sort order.
  */
 function selectBatch() {
-  selected.value = new Set(addIds.value.slice(0, UNFOLLOW_LIMIT))
+  selected.value = new Set(addIds.value.slice(0, props.unfollowLimit))
 }
 
 /**
@@ -296,32 +307,13 @@ watch([view, query, historyFilter, () => props.account.at], () => {
       <ToggleGroup
         v-model="view"
         :aria-label="i18n.t('relationships.filter')"
-        class="hidden @2xl:flex justify-between"
+        class="hidden @2xl:grid grid-cols-5 items-stretch"
         ><ToggleGroupItem
           v-for="key in MEMBER_VIEWS"
           :key
           :value="key"
           class="px-1.5 gap-1 shrink min-w-0 h-auto py-2 whitespace-normal"
         >
-          <svg
-            v-if="
-              key === RELATIONSHIP_DIRECTIONS.outgoing
-              || key === RELATIONSHIP_DIRECTIONS.mutual
-            "
-            :style="{ background: BADGES[key].color }"
-            class="size-4 rounded-full p-0.5 text-white"
-            aria-hidden="true"
-            viewBox="0 0 20 20"
-          >
-            <path
-              :d="BADGES[key].path"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
           {{ i18n.t(`relationships.${key}`) }}
           <span class="tabular-nums opacity-80">{{ totals[key] }}</span>
         </ToggleGroupItem>
@@ -332,7 +324,10 @@ watch([view, query, historyFilter, () => props.account.at], () => {
           :aria-label="i18n.t('relationships.filter')"
           class="@2xl:hidden"
           ><SelectValue
-        /></SelectTrigger>
+            >{{ i18n.t(`relationships.${view}`) }} ·
+            {{ totals[view] }}</SelectValue
+          ></SelectTrigger
+        >
         <SelectContent
           ><SelectItem
             v-for="key in MEMBER_VIEWS"
@@ -344,53 +339,20 @@ watch([view, query, historyFilter, () => props.account.at], () => {
         >
       </Select>
     </template>
-    <div
-      v-if="view === RELATIONSHIP_DIRECTIONS.outgoing"
-      class="grid min-w-0 gap-2"
-    >
-      <div class="flex items-center gap-2">
-        <Select v-model="historyFilter">
-          <SelectTrigger
-            :aria-label="i18n.t('followBack.title')"
-            class="h-auto min-h-8 py-1 text-xs w-fit max-w-full [&>span]:whitespace-normal"
-            ><SelectValue
-              >{{ i18n.t('followBack.title') }} ·
-              {{
-                historyFilter === 'all'
-                  ? i18n.t('relationships.all')
-                  : i18n.t(`followBack.${historyFilter}`)
-              }}</SelectValue
-            ></SelectTrigger
-          >
-          <SelectContent
-            ><SelectItem
-              v-for="key in HISTORY_FILTERS"
-              :key
-              :value="key"
-              >{{
-                key === 'all'
-                  ? i18n.t('relationships.all')
-                  : i18n.t(`followBack.${key}`)
-              }}</SelectItem
-            ></SelectContent
-          >
-        </Select>
-        <HintTooltip :text="i18n.t('followBack.hint')"
-          ><Button
-            :aria-label="i18n.t('followBack.hint')"
-            variant="ghost"
-            size="icon-xs"
-            ><Info /></Button
-        ></HintTooltip>
-      </div>
-    </div>
     <p
       v-if="isHistoryView"
       class="text-muted-foreground"
     >
       {{ i18n.t('relationships.historyHint') }}
     </p>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <Button
+        v-if="view === 'allowed'"
+        variant="outline"
+        as-child
+      >
+        <a href="#backup">{{ i18n.t('backup.title') }}</a>
+      </Button>
       <Input
         v-model="query"
         :aria-label="i18n.t('relationships.search')"
@@ -399,30 +361,383 @@ watch([view, query, historyFilter, () => props.account.at], () => {
         type="search"
       />
       <div
-        v-if="!isHistoryView"
-        class="flex min-w-0 items-center gap-1 @max-sm:flex-1"
+        v-if="view === RELATIONSHIP_DIRECTIONS.outgoing"
+        class="grid min-w-0 gap-2 @max-sm:w-full"
       >
-        <Select v-model="sort">
-          <SelectTrigger :aria-label="i18n.t('relationships.sort')"
-            ><SelectValue
-          /></SelectTrigger>
-          <SelectContent
-            ><SelectItem
-              v-for="key in DIRECTORY_SORTS"
-              :key
-              :value="key"
-              >{{ i18n.t(`relationships.${key}`) }}</SelectItem
-            ></SelectContent
-          >
-        </Select>
+        <div class="flex items-center gap-2">
+          <Select v-model="historyFilter">
+            <SelectTrigger
+              :aria-label="i18n.t('followBack.title')"
+              class="h-auto min-h-9 py-1 text-xs w-full max-w-full [&>span]:whitespace-normal"
+              ><SelectValue
+                >{{ i18n.t('followBack.title') }} ·
+                {{
+                  historyFilter === 'all'
+                    ? i18n.t('relationships.all')
+                    : i18n.t(`followBack.${historyFilter}`)
+                }}</SelectValue
+              ></SelectTrigger
+            >
+            <SelectContent
+              ><SelectItem
+                v-for="key in HISTORY_FILTERS"
+                :key
+                :value="key"
+                >{{
+                  key === 'all'
+                    ? i18n.t('relationships.all')
+                    : i18n.t(`followBack.${key}`)
+                }}</SelectItem
+              ></SelectContent
+            >
+          </Select>
+          <HintTooltip :text="i18n.t('followBack.hint')"
+            ><Button
+              :aria-label="i18n.t('followBack.hint')"
+              variant="ghost"
+              size="icon-xs"
+              ><Info /></Button
+          ></HintTooltip>
+        </div>
+      </div>
+    </div>
+    <p
+      v-if="hasExportFailed"
+      role="alert"
+      class="text-destructive"
+    >
+      {{ i18n.t('relationships.exportFailed') }}
+    </p>
+    <div
+      v-if="selected.size"
+      class="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2"
+    >
+      <span role="status">{{
+        i18n.t('relationships.selected', [String(selected.size)])
+      }}</span>
+      <Button
+        @click="emit('updateAllowed', addIds, true)"
+        v-if="addIds.length"
+        :disabled
+        size="sm"
+        >{{ i18n.t('relationships.add') }} · {{ addIds.length }}</Button
+      >
+      <Button
+        @click="emit('updateAllowed', removeIds, false)"
+        v-if="removeIds.length"
+        :disabled
+        variant="outline"
+        size="sm"
+        >{{ i18n.t('relationships.remove') }} · {{ removeIds.length }}</Button
+      >
+      <template v-if="view === RELATIONSHIP_DIRECTIONS.outgoing">
         <Button
-          @click="isReversed = !isReversed"
-          :aria-label="i18n.t('relationships.reverse')"
-          :title="i18n.t('relationships.reverse')"
-          size="icon"
+          @click="selectBatch"
+          v-if="addIds.length > unfollowLimit"
+          :disabled
+          size="sm"
           variant="outline"
-          ><ArrowDown v-if="isDescending" /><ArrowUp v-else
-        /></Button>
+          >{{ i18n.t('unfollow.first', [String(unfollowLimit)]) }}</Button
+        >
+        <Button
+          @click="emit('review', addIds)"
+          v-else
+          :disabled="disabled || !addIds.length"
+          variant="destructive"
+          size="sm"
+          >{{ i18n.t('unfollow.action') }}</Button
+        >
+      </template>
+      <Button
+        @click="selectMatches(false)"
+        size="sm"
+        variant="ghost"
+        >{{ i18n.t('common.cancel') }}</Button
+      >
+    </div>
+    <ScrollArea
+      :key="
+        [view, query, historyFilter, sort, isReversed, account.at].join(':')
+      "
+      class="min-w-0 max-h-[clamp(15rem,48dvh,36rem)] rounded-lg border [&_[data-slot=scroll-area-viewport]>div]:block!"
+    >
+      <Table class="table-fixed">
+        <TableHeader class="sticky top-0 z-10 bg-muted text-xs">
+          <TableRow>
+            <TableHead
+              v-if="!isHistoryView"
+              class="w-9 pl-3"
+            >
+              <Label class="flex items-center gap-2 text-xs">
+                <Checkbox
+                  @update:model-value="selectMatches($event === true)"
+                  :disabled="disabled || !matches.length"
+                  :model-value="selectionState"
+                />
+                <span class="sr-only">{{
+                  i18n.t('relationships.selectMatches', [
+                    String(matches.length),
+                  ])
+                }}</span>
+              </Label>
+            </TableHead>
+            <TableHead class="whitespace-normal">
+              <span v-if="isHistoryView">{{
+                i18n.t('relationships.changes')
+              }}</span>
+              <div
+                v-else
+                class="flex min-w-0 items-center gap-1 @max-sm:flex-1"
+              >
+                <Select v-model="sort">
+                  <SelectTrigger
+                    :aria-label="i18n.t('relationships.sort')"
+                    class="w-fit max-w-full h-8 px-1 border-transparent bg-transparent shadow-none text-xs"
+                    ><SelectValue>{{
+                      i18n.t(`relationships.${sort}`)
+                    }}</SelectValue></SelectTrigger
+                  >
+                  <SelectContent
+                    ><SelectItem
+                      v-for="key in DIRECTORY_SORTS"
+                      :key
+                      :value="key"
+                      >{{ i18n.t(`relationships.${key}`) }}</SelectItem
+                    ></SelectContent
+                  >
+                </Select>
+                <Button
+                  @click="isReversed = !isReversed"
+                  :aria-label="i18n.t('relationships.reverse')"
+                  :title="i18n.t('relationships.reverse')"
+                  size="icon-xs"
+                  variant="ghost"
+                  ><ArrowDown v-if="isDescending" /><ArrowUp v-else
+                /></Button>
+              </div>
+            </TableHead>
+            <TableHead
+              v-if="!isHistoryView"
+              class="w-28 text-right hidden @sm:table-cell"
+              >{{ i18n.t('relationships.followers') }}</TableHead
+            >
+            <TableHead
+              :class="{ '@sm:w-48': isHistoryView }"
+              class="w-24 pr-4 text-right whitespace-normal"
+              >{{
+                i18n.t(
+                  isHistoryView
+                    ? 'relationships.detectedAt'
+                    : 'relationships.actions',
+                )
+              }}</TableHead
+            >
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow
+            v-for="(item, index) in matches.slice(0, limit)"
+            :key="item.event ? `${index}:${item.id}` : item.id"
+            :data-state="selected.has(item.id) ? 'selected' : undefined"
+          >
+            <TableCell
+              v-if="!isHistoryView"
+              class="pl-3"
+              ><Checkbox
+                @update:model-value="toggleSelected(item.id)"
+                v-if="!isHistoryView"
+                :disabled
+                :aria-label="item.handle ? `@${item.handle}` : item.id"
+                :model-value="selected.has(item.id)" /></TableCell
+            ><TableCell class="whitespace-normal"
+              ><div class="flex min-w-0 items-center gap-2">
+                <span
+                  v-if="!isHistoryView"
+                  class="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground"
+                  aria-hidden="true"
+                >
+                  {{ item.handle[0]?.toUpperCase() }}
+                  <img
+                    @error="($event.target as HTMLImageElement).hidden = true"
+                    v-if="item.avatar"
+                    :key="item.avatar"
+                    :src="item.avatar"
+                    alt=""
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    class="absolute inset-0 size-full object-cover"
+                  />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <a
+                    v-if="item.handle"
+                    :href="`https://x.com/${item.handle}`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex min-w-0 items-center gap-1 font-medium hover:underline"
+                  >
+                    <span :class="item.name ? 'truncate' : 'wrap-anywhere'">{{
+                      item.name || `@${item.handle}`
+                    }}</span>
+                    <BadgeCheck
+                      v-if="item.verified"
+                      :aria-label="i18n.t('relationships.verified')"
+                      class="size-4 shrink-0 text-sky-500"
+                      role="img"
+                    />
+                  </a>
+                  <span v-else>{{ item.id }}</span>
+                  <div
+                    class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"
+                  >
+                    <span
+                      v-if="item.name"
+                      class="break-all"
+                      >@{{ item.handle }}</span
+                    >
+                    <Badge
+                      v-if="item.followBackHistory && historyFilter === 'all'"
+                      :variant="
+                        item.followBackHistory
+                        === FOLLOW_BACK_HISTORY.formerlyMutual
+                          ? 'secondary'
+                          : 'outline'
+                      "
+                      class="max-w-full whitespace-normal"
+                      >{{
+                        i18n.t(`followBack.${item.followBackHistory}`)
+                      }}</Badge
+                    >
+                    <span v-else-if="item.event">{{
+                      i18n.t(`relationships.${item.event}`)
+                    }}</span>
+                    <span v-else-if="item.status && item.status !== view">{{
+                      i18n.t(`relationships.${item.status}`)
+                    }}</span>
+                    <span v-else-if="!item.status">{{
+                      i18n.t('relationships.removed')
+                    }}</span>
+                  </div>
+                  <span
+                    v-if="item.followers !== undefined"
+                    class="block text-xs text-muted-foreground @sm:hidden"
+                    >{{
+                      i18n.t('relationships.total', [
+                        item.followers.toLocaleString(activeLocale),
+                      ])
+                    }}</span
+                  >
+                </div>
+              </div></TableCell
+            >
+            <TableCell
+              v-if="!isHistoryView"
+              class="hidden text-right @sm:table-cell"
+              ><span
+                v-if="item.followers === undefined"
+                class="text-muted-foreground"
+                >—</span
+              >
+              <span
+                v-else
+                :title="
+                  i18n.t('relationships.total', [
+                    item.followers.toLocaleString(activeLocale),
+                  ])
+                "
+                class="text-right text-xs tabular-nums text-muted-foreground"
+                >{{ item.followers.toLocaleString(activeLocale)
+                }}<span class="sr-only">
+                  {{ i18n.t('relationships.followers') }}</span
+                ></span
+              ></TableCell
+            >
+            <TableCell class="pr-3 whitespace-normal"
+              ><div class="flex justify-end items-center gap-1">
+                <IconButton
+                  @click="
+                    noteTarget = {
+                      viewerId: account.viewerId,
+                      handle: account.handle,
+                      userId: item.id,
+                      author: item.handle,
+                    }
+                  "
+                  v-if="!isHistoryView && item.handle"
+                  :label="i18n.t('notes.open', [item.handle])"
+                  icon="note"
+                />
+                <time
+                  v-if="isHistoryView"
+                  :datetime="item.date"
+                  class="max-sm:basis-full text-xs text-muted-foreground"
+                  >{{ new Date(item.date).toLocaleString(activeLocale) }}</time
+                >
+                <HintTooltip
+                  v-else
+                  :text="
+                    i18n.t(
+                      item.allowed
+                        ? 'relationships.remove'
+                        : 'relationships.add',
+                    )
+                  "
+                >
+                  <Button
+                    @click="emit('updateAllowed', [item.id], !item.allowed)"
+                    :aria-label="
+                      i18n.t(
+                        item.allowed
+                          ? 'relationships.remove'
+                          : 'relationships.add',
+                      )
+                    "
+                    :disabled
+                    size="icon-sm"
+                    variant="ghost"
+                    ><ShieldCheck v-if="item.allowed" /><ShieldPlus
+                      v-else /></Button
+                ></HintTooltip></div></TableCell
+          ></TableRow> </TableBody
+      ></Table>
+      <p
+        v-if="!matches.length"
+        class="py-5 text-center text-muted-foreground"
+      >
+        {{
+          i18n.t(
+            isHistoryView && !query
+              ? 'relationships.noChanges'
+              : 'relationships.noMatches',
+          )
+        }}
+      </p>
+      <Button
+        @click="limit += 50"
+        v-if="matches.length > limit"
+        class="w-full"
+        variant="ghost"
+        >{{ i18n.t('relationships.more') }}</Button
+      >
+    </ScrollArea>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="grid text-xs text-muted-foreground">
+        <span>{{
+          i18n.t('relationships.matchCount', [
+            String(Math.min(limit, matches.length)),
+            String(matches.length),
+          ])
+        }}</span>
+        <span
+          v-if="view === RELATIONSHIP_DIRECTIONS.outgoing"
+          :class="
+            addIds.length > unfollowLimit
+              ? 'text-destructive'
+              : 'text-muted-foreground'
+          "
+          class="text-xs"
+          >{{ i18n.t('unfollow.limit', [String(unfollowLimit)]) }}</span
+        >
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger as-child
@@ -447,237 +762,6 @@ watch([view, query, historyFilter, () => props.account.at], () => {
         >
       </DropdownMenu>
     </div>
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2"
-    >
-      <span v-if="isHistoryView"
-        >{{ i18n.t('relationships.changes') }} · {{ matches.length }}</span
-      >
-      <Label
-        v-else
-        class="flex items-center gap-2 text-xs"
-      >
-        <Checkbox
-          @update:model-value="selectMatches($event === true)"
-          :disabled="disabled || !matches.length"
-          :model-value="selectionState"
-        />
-        {{ i18n.t('relationships.selectMatches', [String(matches.length)]) }}
-      </Label>
-      <span
-        v-if="view === RELATIONSHIP_DIRECTIONS.outgoing"
-        :class="
-          addIds.length > UNFOLLOW_LIMIT
-            ? 'text-destructive'
-            : 'text-muted-foreground'
-        "
-        class="text-xs"
-        >{{ i18n.t('unfollow.limit', [String(UNFOLLOW_LIMIT)]) }}</span
-      >
-    </div>
-    <p
-      v-if="hasExportFailed"
-      role="alert"
-      class="text-destructive"
-    >
-      {{ i18n.t('relationships.exportFailed') }}
-    </p>
-    <div
-      v-if="selected.size"
-      class="flex flex-wrap items-center gap-2"
-    >
-      <span role="status">{{
-        i18n.t('relationships.selected', [String(selected.size)])
-      }}</span>
-      <Button
-        @click="emit('updateAllowed', addIds, true)"
-        v-if="addIds.length"
-        :disabled
-        size="sm"
-        >{{ i18n.t('relationships.add') }} · {{ addIds.length }}</Button
-      >
-      <Button
-        @click="emit('updateAllowed', removeIds, false)"
-        v-if="removeIds.length"
-        :disabled
-        variant="outline"
-        size="sm"
-        >{{ i18n.t('relationships.remove') }} · {{ removeIds.length }}</Button
-      >
-      <template v-if="view === RELATIONSHIP_DIRECTIONS.outgoing">
-        <Button
-          @click="selectBatch"
-          v-if="addIds.length > UNFOLLOW_LIMIT"
-          :disabled
-          size="sm"
-          variant="outline"
-          >{{ i18n.t('unfollow.first', [String(UNFOLLOW_LIMIT)]) }}</Button
-        >
-        <Button
-          @click="emit('review', addIds)"
-          v-else
-          :disabled="disabled || !addIds.length"
-          variant="destructive"
-          size="sm"
-          >{{ i18n.t('unfollow.action') }}</Button
-        >
-      </template>
-      <Button
-        @click="selectMatches(false)"
-        size="sm"
-        variant="ghost"
-        >{{ i18n.t('common.cancel') }}</Button
-      >
-    </div>
-    <ul
-      v-if="matches.length"
-      class="min-w-0 divide-y"
-    >
-      <li
-        v-for="(item, index) in matches.slice(0, limit)"
-        :key="item.event ? `${index}:${item.id}` : item.id"
-        class="flex min-w-0 flex-wrap items-center gap-2 py-2"
-      >
-        <Checkbox
-          @update:model-value="toggleSelected(item.id)"
-          v-if="!isHistoryView"
-          :disabled
-          :aria-label="`@${item.handle}`"
-          :model-value="selected.has(item.id)"
-        />
-        <span
-          v-if="!isHistoryView"
-          class="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground"
-          aria-hidden="true"
-        >
-          {{ item.handle[0]?.toUpperCase() }}
-          <img
-            @error="($event.target as HTMLImageElement).hidden = true"
-            v-if="item.avatar"
-            :key="item.avatar"
-            :src="item.avatar"
-            alt=""
-            referrerpolicy="no-referrer"
-            loading="lazy"
-            class="absolute inset-0 size-full object-cover"
-          />
-        </span>
-        <div class="min-w-0 flex-1">
-          <a
-            :href="`https://x.com/${item.handle}`"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex min-w-0 items-center gap-1 font-medium hover:underline"
-          >
-            <span :class="item.name ? 'truncate' : 'wrap-anywhere'">{{
-              item.name || `@${item.handle}`
-            }}</span>
-            <BadgeCheck
-              v-if="item.verified"
-              :aria-label="i18n.t('relationships.verified')"
-              class="size-4 shrink-0 text-sky-500"
-              role="img"
-            />
-          </a>
-          <div
-            class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"
-          >
-            <span
-              v-if="item.name"
-              class="break-all"
-              >@{{ item.handle }}</span
-            >
-            <Badge
-              v-if="item.followBackHistory && historyFilter === 'all'"
-              :variant="
-                item.followBackHistory === FOLLOW_BACK_HISTORY.formerlyMutual
-                  ? 'secondary'
-                  : 'outline'
-              "
-              class="max-w-full whitespace-normal"
-              >{{ i18n.t(`followBack.${item.followBackHistory}`) }}</Badge
-            >
-            <span v-else-if="item.event">{{
-              i18n.t(`relationships.${item.event}`)
-            }}</span>
-            <span v-else-if="item.status && item.status !== view">{{
-              i18n.t(`relationships.${item.status}`)
-            }}</span>
-            <span v-else-if="!item.status">{{
-              i18n.t('relationships.removed')
-            }}</span>
-          </div>
-        </div>
-        <span
-          v-if="item.followers !== undefined"
-          :title="
-            i18n.t('relationships.total', [
-              item.followers.toLocaleString(activeLocale),
-            ])
-          "
-          class="text-right text-xs tabular-nums text-muted-foreground"
-          >{{ item.followers.toLocaleString(activeLocale)
-          }}<span class="sr-only">
-            {{ i18n.t('relationships.followers') }}</span
-          ></span
-        >
-        <IconButton
-          @click="
-            noteTarget = {
-              viewerId: account.viewerId,
-              handle: account.handle,
-              userId: item.id,
-              author: item.handle,
-            }
-          "
-          v-if="!isHistoryView"
-          :label="i18n.t('notes.open', [item.handle])"
-          icon="note"
-        />
-        <time
-          v-if="isHistoryView"
-          :datetime="item.date"
-          class="max-sm:basis-full text-xs text-muted-foreground"
-          >{{ new Date(item.date).toLocaleString(activeLocale) }}</time
-        >
-        <HintTooltip
-          v-else
-          :text="
-            i18n.t(item.allowed ? 'relationships.remove' : 'relationships.add')
-          "
-        >
-          <Button
-            @click="emit('updateAllowed', [item.id], !item.allowed)"
-            :aria-label="
-              i18n.t(
-                item.allowed ? 'relationships.remove' : 'relationships.add',
-              )
-            "
-            :disabled
-            size="icon-sm"
-            variant="ghost"
-            ><ShieldCheck v-if="item.allowed" /><ShieldPlus v-else /></Button
-        ></HintTooltip>
-      </li>
-    </ul>
-    <p
-      v-else
-      class="py-5 text-center text-muted-foreground"
-    >
-      {{
-        i18n.t(
-          isHistoryView && !query
-            ? 'relationships.noChanges'
-            : 'relationships.noMatches',
-        )
-      }}
-    </p>
-    <Button
-      @click="limit += 50"
-      v-if="matches.length > limit"
-      variant="outline"
-      >{{ i18n.t('relationships.more') }}</Button
-    >
     <NoteEditor
       @close="noteTarget = undefined"
       v-if="noteTarget"

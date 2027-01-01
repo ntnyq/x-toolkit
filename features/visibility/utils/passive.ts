@@ -1,7 +1,7 @@
 import { LOCAL_WINDOW_MS, MAX_LOCAL_CHECKS } from '../constants/checks'
 import { findLocalTarget, getInitialTarget } from './local'
 import { createCheckObserver } from './observe'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { ReplySort } from '../constants/automatic'
 import type { Check } from './checks'
 

@@ -38,7 +38,11 @@ const payload = {
  * @returns The simulated page APIs, captured messages, replay listeners, and XHR class.
  * @throws When the entrypoint cannot be loaded or imports an unexpected module.
  */
-function createHarness(response: Response, readyState = 'complete') {
+function createHarness(
+  response: Response,
+  readyState = 'complete',
+  href = 'https://x.com/home',
+) {
   const messages: unknown[] = []
   const activations = new Map<string, (event: unknown) => void>()
   const listeners: Array<(event: unknown) => void> = []
@@ -126,7 +130,7 @@ function createHarness(response: Response, readyState = 'complete') {
     document: Object.assign(new EventTarget(), { readyState }),
     window,
     XMLHttpRequest: MockXhr,
-    location: new URL('https://x.com/home'),
+    location: new URL(href),
   })
   expect.assert(capture.world === 'MAIN')
   capture.main()
@@ -358,6 +362,39 @@ test('ignores unrelated requests, direct messages and cross-origin replay messag
     data: { channel: constants.MEDIA_CAPTURE_CHANNEL, type: 'ready' },
   })
   expect(harness.messages.length).toBe(1)
+})
+
+test('reports failed native Following requests only on the dedicated sync page', async () => {
+  const url = 'https://x.com/i/api/graphql/hash/Following'
+  const response = new Response(null, { status: 503 })
+  const ordinary = createHarness(response)
+
+  await ordinary.window.fetch(url)
+  expect(ordinary.messages).toHaveLength(1)
+  const harness = createHarness(
+    response,
+    'complete',
+    'https://x.com/owner/following#xtk-following',
+  )
+
+  await harness.window.fetch(url.replace('Following', 'Followers'))
+  expect(harness.messages).toHaveLength(1)
+  await harness.window.fetch(url)
+  const xhr = new harness.MockXhr()
+
+  xhr.autoComplete = false
+  xhr.open('GET', url)
+  xhr.send()
+  xhr.dispatchEvent(new Event('error'))
+  xhr.dispatchEvent(new Event('loadend'))
+  xhr.dispatchEvent(new Event('timeout'))
+  expect(harness.messages.slice(1)).toEqual(
+    Array.from({ length: 2 }, () => ({
+      channel: constants.MEDIA_CAPTURE_CHANNEL,
+      type: 'following-sync',
+      evidence: { kind: 'network' },
+    })),
+  )
 })
 
 for (const termination of ['abort', 'error', 'timeout']) {
@@ -1002,6 +1039,39 @@ test('two main-world hooks share one publisher and isolate subscriptions from le
   await vi.waitFor(() => expect(reports()).toEqual([first, second, second]))
 })
 
+test('reports interrupted profile and unfollow requests without treating a lost response as a rejection', () => {
+  const { MockXhr, messages } = createHarness(
+    Response.json({}),
+    'complete',
+    'https://x.com/owner#xtk-unfollow-test',
+  )
+  const xhr = new MockXhr()
+
+  xhr.status = 503
+  xhr.open('POST', 'https://x.com/i/api/1.1/friendships/destroy.json')
+  xhr.send()
+  xhr.autoComplete = false
+
+  for (const operation of ['UserByScreenName', 'UserByRestId', 'TweetDetail']) {
+    xhr.open('GET', `https://x.com/i/api/graphql/id/${operation}`)
+    xhr.send()
+    xhr.dispatchEvent(
+      new Event(operation === 'UserByRestId' ? 'timeout' : 'error'),
+    )
+    xhr.dispatchEvent(new Event('loadend'))
+  }
+
+  const interruption = expect.objectContaining({
+    evidence: { kind: 'network' },
+  })
+
+  expect(
+    messages.filter(
+      item => isRecord(item) && item['type'] === 'unfollow-evidence',
+    ),
+  ).toEqual([interruption, interruption, interruption])
+})
+
 test('reports HTTP rate limits only to dedicated unfollow documents', () => {
   const { MockXhr, messages } = createHarness(Response.json({}))
   const xhr = new MockXhr()
@@ -1094,3 +1164,55 @@ test.each([
     })
   },
 )
+
+test('publishes only normalized actions and rate limits on the marked circle route', async () => {
+  const marker = `#xtk-circle-replies/${crypto.randomUUID()}`
+  const tweet = {
+    rest_id: '11',
+    legacy: {
+      user_id_str: '1',
+      created_at: '2026-01-02',
+      in_reply_to_user_id_str: '2',
+      full_text: 'omitted',
+    },
+  }
+  const result = {
+    rest_id: '1',
+    profile_user_replies_timeline: {
+      timeline: {
+        instructions: [{ entries: [{ tweet_results: { result: tweet } }] }],
+      },
+    },
+  }
+  const url = 'https://api.x.com/graphql/id/UserRepliesTimeline'
+  const h = createHarness(
+    Response.json({ data: { user: { result } } }),
+    'complete',
+    `https://x.com/owner/with_replies${marker}`,
+  )
+
+  Object.assign(h.window, {
+    __INITIAL_STATE__: {
+      session: { user_id: '1' },
+      entities: { users: { entities: { 1: { screen_name: 'owner' } } } },
+    },
+  })
+  await h.window.fetch(url)
+  await vi.waitFor(() =>
+    expect(h.messages).toContainEqual(
+      expect.objectContaining({
+        marker,
+        page: expect.objectContaining({
+          events: [expect.objectContaining({ kind: 'reply', peerId: '2' })],
+        }),
+      }),
+    ),
+  )
+  expect(JSON.stringify(h.messages)).not.toContain('omitted')
+  const xhr = new h.MockXhr()
+
+  xhr.status = 429
+  xhr.open('GET', url)
+  xhr.send()
+  expect(h.messages).toContainEqual({ marker, error: 'rateLimit' })
+})

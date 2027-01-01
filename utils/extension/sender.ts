@@ -1,6 +1,18 @@
 import { isXUrl } from '../video/identity'
 
 /**
+ * Allow only the normal settings entry and the AI privacy shortcut across hash navigation.
+ * @param url - Browser-supplied sender URL.
+ * @param optionsUrl - Canonical settings page for this extension.
+ * @returns Whether the URL belongs to an authorized settings entry.
+ */
+export function isOptionsUrl(url: string | undefined, optionsUrl: string) {
+  const page = url?.split('#')[0]
+
+  return page === optionsUrl || page === `${optionsUrl}?privacy=1`
+}
+
+/**
  * Accepts messages only from this extension's popup or an X/Twitter content script.
  *
  * @param sender - Browser-supplied identity and page information for the message sender.

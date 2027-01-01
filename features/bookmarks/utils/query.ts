@@ -223,3 +223,14 @@ export function planGroups(
     existing: rows.length - skipped - changed.length,
   }
 }
+
+/**
+ * @param items - Selected filters or group IDs.
+ * @param value - Entry to add or remove.
+ * @returns A new selection independent of the original snapshot.
+ */
+export function toggleValue(items: string[], value: string) {
+  return items.includes(value)
+    ? items.filter(i => i !== value)
+    : [...items, value]
+}

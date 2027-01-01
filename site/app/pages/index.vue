@@ -150,6 +150,12 @@ const tools = [
     link: 'guide/bookmarks',
   },
   {
+    key: 'circle',
+    accent: 'text-indigo-700 dark:text-indigo-300',
+    icon: Users,
+    link: 'guide/getting-started#interaction-circle',
+  },
+  {
     key: 'browsingHistory',
     accent: 'text-violet-700 dark:text-violet-300',
     icon: History,
@@ -166,6 +172,12 @@ const tools = [
     accent: 'text-violet-700 dark:text-violet-300',
     icon: NotebookPen,
     link: 'guide/notes',
+  },
+  {
+    key: 'backup',
+    accent: 'text-teal-700 dark:text-teal-300',
+    icon: Download,
+    link: 'guide/backup',
   },
   {
     key: 'relationships',

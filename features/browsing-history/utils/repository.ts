@@ -9,10 +9,10 @@ import type {
   BrowsingHistoryPreferences,
   LinkedTask,
   Observation,
-  Viewer,
   Visit,
   VisitRange,
 } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { HistoryDatabase } from '../types'
 
 export { queryVisits } from './query'

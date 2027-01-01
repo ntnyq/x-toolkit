@@ -1755,3 +1755,27 @@ test('rejects unauthorized command edits, unknown fields and private usage recor
 
   expect(browser.storage.local.set).not.toHaveBeenCalled()
 })
+
+test('leaves content messages, notifications and unknown prefixed requests unclaimed', async () => {
+  const { send } = await createBackground()
+  const sender = { id: 'test', url: popupUrl }
+
+  for (const type of [
+    'circle-poll',
+    'circle-unknown',
+    'visits-viewer',
+    'visits-changed',
+    'visits-unknown',
+    'archive-unknown',
+    'get-profile',
+  ]) {
+    expect(await send({ type }, sender)).toBeUndefined()
+  }
+
+  expect(await send({ type: 'circle-progress', ownerId: '1' }, sender)).toEqual(
+    { ok: true },
+  )
+  expect(
+    await send({ type: 'circle-progress', ownerId: 'bad' }, sender),
+  ).toMatchObject({ error: 'invalidMessage' })
+})

@@ -120,6 +120,7 @@ ai:
   copy: Copy
   count: Candidates
   custom: Custom
+  customStyleHint: For example, write casually as if chatting with a friend.
   defaults: Set as default
   differences: Meaning changes
   disclosure: Your provider receives your input, selected context and writing preferences when you generate a reply. Fees may apply. Review and post manually.
@@ -130,7 +131,8 @@ ai:
   failed: Edit failed. Copy the text manually.
   fallback: Fallback language
   favorite: Favorite
-  favorites: Favorite languages in order (codes)
+  favorites: Favorite languages
+  favoritesHint: Enter language codes in order, separated by commas, e.g. en,ja,zh-CN
   firstModel: First available model
   fixed: Exact translation
   forget: Reset consent
@@ -141,7 +143,8 @@ ai:
   generate: Generate
   generation: Generation
   generationSummary: '$1 · Reply options: $2'
-  glossary: Glossary · one per line, specify keep, exact or preferred translation
+  glossary: Glossary
+  glossaryHint: Enter one term per line. Specify whether to keep it, use an exact translation or prefer a translation. For example, keep API unchanged.
   headers: Request headers (JSON)
   hidden: Hidden
   humorous: Humorous
@@ -149,13 +152,15 @@ ai:
   incomplete: Complete or remove empty glossary entries.
   input: Input only
   instruction: Extra instructions
+  instructionHint: For example, answer the question first, then explain why in one sentence.
   keep: Keep input language
   key: Check the API key.
   keySummary: Press $1 to generate a reply
   keysAndTemplate: Shortcuts and template
   keysOff: Shortcuts disabled
   language: Target language
-  length: Length (default matches input)
+  length: Reply length
+  lengthHint: E.g. 50 words or less. Leave blank to match the input.
   limit: Increase the output token limit.
   lines: Keep line breaks
   literal: Faithful translation
@@ -204,6 +209,7 @@ ai:
   professional: Professional
   profile: Writing profile
   profileError: Give each profile a unique name.
+  profileHint: Describe your tone and wording. For example, use short sentences and few exclamation marks.
   providers: Providers and models
   quick: Quick replace (one candidate)
   quote: Quoted post
@@ -229,6 +235,7 @@ ai:
   savedCleanupPending: Settings saved. Save again to retry removing old session credentials.
   scope: Accounts
   search: Search or enter a language
+  selectRegion: Select region or register
   session: Browser session
   settingsChanged: AI settings changed elsewhere. Reload settings before saving.
   setupHint: Add a provider, enter the API details and select a model. Test it before enabling the assistant.
@@ -438,6 +445,51 @@ automatic:
   start: Check automatically
   suggest: Account suggestions
   timeout: No usable response before the timeout.
+backup:
+  active: Auto-sync is on
+  address: WebDAV directory URL
+  apply: Confirm import
+  approve: Save sign-in credentials and the recovery key on this device for background sync. Anyone with access to this browser profile may read them.
+  autoHelp: Off by default. Confirm a sync to save these options and the selected scope. Conflicts pause automatic sync.
+  autoScope: Confirmation enables automatic two-way sync for the checked settings and accounts on this device.
+  automatic: Automatic sync
+  changes: Sync one minute after the last setting or allowlist edit
+  choose: Choose a value for each conflict.
+  conflict: Sync paused. Connect and preview to review conflicting changes, then confirm sync.
+  create: Create encrypted file and sync
+  diff: Review changes
+  disable: Turn off and delete saved credentials
+  disabled: Automatic sync is off. Saved credentials removed.
+  done: Changes saved.
+  empty: No saved data in this selection.
+  export: Export JSON
+  failed: Sync stopped. Check the destination, credentials, recovery key and file size. Preview again before retrying.
+  generate: Generate key
+  github: Private GitHub repository
+  help: Use a dedicated private repo with a README and a fine-grained token with Contents read/write. Sync sends encrypted data to GitHub. Git history persists.
+  import: Import JSON
+  incoming: Source
+  invalid: 'Check the JSON format, version and size (512 KiB max).'
+  key: Recovery key
+  local: Local
+  merge: 'Lists merge by account ID. Review additions (+) and removals (−) on this device. Unmatched IDs are kept until the next scan.'
+  password: Password or app password
+  periodic: Check for remote updates every 15 minutes
+  preview: Connect and preview
+  protect: Keep protected
+  remove: Remove protection
+  replace: Only one automatic destination is active. Confirming automatic sync here replaces the existing plan. Manual sync keeps the current plan, which may upload imported changes.
+  repo: Repository
+  result: Result
+  saved: I saved the recovery key separately from the sync destination. Every device needs it.
+  scope: Select saved settings and accounts. JSON files are unencrypted and may reveal account relationships.
+  stale: Data changed. Preview again.
+  startup: Sync on browser startup
+  sync: Confirm sync
+  title: Backup and sync
+  token: Access token
+  username: Username
+  webdavHelp: Enter an existing HTTPS directory with Basic authentication. The server must support strong ETags and conditional writes. The encrypted file is x-toolkit.config.json.
 bookmarks:
   accountId: Account ID $1
   again: Download saved files again
@@ -800,6 +852,73 @@ checks:
   unknownViewer: Viewer unknown
   visible: Found
   wait: No usable response yet. Load the X page and read again.
+circle:
+  accountChanged: Account changed
+  all: All
+  avatars: Load avatars
+  background: Background
+  boundary: Start date reached
+  busy: Another scan is running.
+  cancelled: Cancelled
+  caption: 'Include account, dates and totals'
+  clear: Clear local records
+  confirm: Delete this account’s local interaction records?
+  custom: Custom
+  dark: Dark
+  denied: Access denied
+  detached: Tab changed
+  direction: Direction
+  download: Download PNG
+  empty: Update interactions to create your circle.
+  end: Last page
+  endDate: End date
+  error: Read failed
+  exclude: Exclude
+  exportError: PNG export failed. Try a smaller size.
+  filtered: No matches. Change filters or update this period.
+  idle: No new posts
+  incoming: Received
+  interrupted: Interrupted
+  invalid: Invalid response
+  invalidRange: Choose valid dates within the last 90 days.
+  kinds: Interactions
+  limit: Member limit
+  limitReached: Scan limit reached
+  login: 'Open X in a regular tab, sign in and refresh accounts.'
+  mention: Mentions
+  mentions: Mentions
+  missing: Placeholders
+  month: 30 days
+  notice: 'Reads replies, mentions, posts, reposts and notifications in background tabs. Notifications may be marked as read. Records stay local for 90 days. X may omit activity. Each scan may open up to five X profiles in background tabs to find missing avatar URLs.'
+  notifications: Notifications
+  outgoing: Sent
+  people: Participants
+  period: Period
+  posts: Posts
+  preview: Image preview
+  quote: Quotes
+  ranking: Ranked by interactions
+  rateLimit: Rate limited
+  refresh: Refresh accounts
+  replies: Replies
+  reply: Replies
+  repost: Reposts
+  reposts: Reposts
+  restore: Restore all
+  running: Reading
+  shown: In picture
+  size: Export size
+  sources: Source coverage · posts and earliest date
+  start: Start date
+  stop: Stop
+  timeout: Timed out
+  title: Interaction Circle
+  today: Today
+  total: Interactions
+  transparent: Transparent
+  update: Update interactions
+  week: 7 days
+  white: White
 cleanup:
   actions: Post actions
   active: Selected items are hidden immediately.
@@ -1251,6 +1370,39 @@ followBack:
   neverObserved: Never followed back during tracking
   title: Follow-back history
   unknown: Unknown
+followingSync:
+  adaptive: Adaptive scrolling
+  autoClose: Close the tab when sync ends
+  background: Background sync
+  busy: A following task is already running or paused. The new sync did not start.
+  closed: The X sync tab closed. Sync stopped and the last complete list was kept.
+  details: View details
+  elapsed: Elapsed $1 s
+  foreground: Keep the X sync tab in front.
+  help: Adaptive scrolling processes new data as it arrives and waits at the end of the loaded list. Turn it off to scroll at fixed intervals. Timeouts and connection problems pause the sync and save progress. Resume from the popup or Settings. Changes apply to the next sync.
+  idleSeconds: Timeout without new accounts
+  interrupted: Following sync paused
+  intervalMs: Scroll interval
+  keepOpen: You can close Settings. Keep the X sync tab open.
+  loadSeconds: Page load timeout
+  loading: Reading account and following count…
+  milliseconds: $1 ms
+  networkPaused: Connection interrupted. Progress saved. Select Resume sync when you’re back online.
+  pause: Pause sync
+  paused: Sync paused ($1 / $2)
+  remaining: About $1 s left
+  restored: Your progress is saved. Resume to verify the account and list and continue from the saved position.
+  resume: Resume sync
+  resumeFailed: Unable to resume. Check the signed-in account and start a new full sync. The previous list was kept.
+  rules: Sync rules
+  running: Syncing following list ($1 / $2)
+  runningBackground: Syncing in the background ($1 / $2)
+  screens: Scroll distance
+  speed: Average $1 accounts/s
+  stalled: No recent progress. Choose View sync tab to let X continue loading in the foreground.
+  timeoutPaused: Sync timed out. Select Resume sync to continue from the saved position.
+  view: View sync tab
+  viewports: $1 × screen height
 gif:
   downloadGif: Download GIF
   downloadMp4: Download MP4
@@ -1652,6 +1804,8 @@ reading:
   unmark: Mark as unread
   videos: $1 videos
 relationships:
+  accountActions: Account actions
+  actions: Actions
   activity: Activity
   add: Add to allowlist
   added: Started following
@@ -1662,6 +1816,7 @@ relationships:
   clear: Clear account data
   confirmClear: Delete this account’s synced list, allowlist, change history and unfollow history?
   counts: Show follower counts
+  detectedAt: Detected
   display: Display on X
   empty: No matching accounts on this page. Select All to see every row.
   export: Export
@@ -1681,6 +1836,7 @@ relationships:
   loaded: Counts cover only the rows currently on the page.
   loadedOnly: Loaded users only
   manage: Manage following
+  matchCount: Showing $1 of $2 matches
   more: Load more
   mutual: Mutual follows
   noChanges: No changes yet. The first sync establishes a baseline.
@@ -1700,9 +1856,11 @@ relationships:
   stoppedFollowing: Stopped following you
   summary: Following $1 · Mutual $2 · Not following you back $3 · Unknown $4
   sync: Sync full list
-  syncHint: Sign in to X. Keep Settings open and the new tab in front. Allowlisted accounts are hidden only from the non-follower list.
+  syncHint: Sign in to X. Allowlisted accounts are hidden only from the non-follower list.
+  syncSettings: Sync settings
   title: Follow relationships
   total: $1 followers
+  unfollowSettings: Batch unfollow settings
   unknown: Unknown
   verified: Verified
 replay:
@@ -1833,20 +1991,64 @@ theme:
   title: Appearance
 unfollow:
   action: Batch unfollow
-  confirm: '@$1 will unfollow $2 accounts on X, one at a time. Review the list. Stopping will not undo completed actions.'
+  allResults: All results
+  attemptTime: Attempt time
+  autoSync: Sync after completion
+  background: Running as @$1. You can close Settings and manage this batch from the extension popup.
+  cancel: Cancel batch
+  cancelling: Cancelling. Waiting for submitted requests…
+  clearChecks: Deselect all
+  clearFilters: Clear filters
+  confirm: '@$1 will unfollow $2 accounts on X, one at a time. Review the list. Stopping will not undo completed actions. Closing Settings will not stop this batch.'
+  continueOnFailure: Continue after individual failures
   failed: Failed
   first: Select first $1
+  help: Timeouts and lost connections pause remaining work. Resume rechecks unconfirmed accounts. It skips accounts you no longer follow and unfollows those still eligible. Continue after failure applies only to definite failures. Rate limits pause the batch. Switching accounts stops it. Automatic sync runs only after a completed batch with successful actions.
   history: Unfollow history
+  intervalSecondsLabel: Delay between accounts
+  invert: Invert selection
   limit: Unfollow up to $1 per batch
+  limitLabel: Accounts per batch
   limited: Rate limited
-  progress: $1 / $2 · Succeeded $3 · Failed or uncertain $4 · Skipped $5
+  loadSecondsLabel: Page load timeout
+  matches: $1 matching records · $2 eligible for retry
+  networkPaused: Connection lost. Batch paused.
+  next: Next account in $1 s
+  noMatches: No matching unfollow records
+  paused: Paused
+  people: $1 accounts
+  processing: Processing
+  progress: $1 / $2 · Succeeded $3 · Failed $4 · Skipped $5 · Unconfirmed $6 · Rate limited $7
   refresh: Sync the list again before continuing.
+  remove: Remove @$1 from the list
+  reset: Restore defaults
+  restored: Progress restored. Resume rechecks unconfirmed accounts. It skips accounts you no longer follow and unfollows those still eligible.
+  result: Result
+  resultSecondsLabel: Confirmation timeout
+  resumeHint: Progress saved. Resume rechecks unconfirmed accounts. It skips accounts you no longer follow and unfollows those still eligible.
+  retryAccount: Retry unfollowing @$1
+  retryAll: Retry all · $1
+  retryCount: Eligible for retry · $1
+  retryFailed: Retry failed accounts · $1
+  retryHint: Select all and Invert selection apply to matching eligible accounts, including hidden rows. Follow status is checked before retrying.
+  retryLimited: Retry rate-limited accounts · $1
+  retryMatches: Retry matches · $1
+  retryOnly: Show only accounts eligible for retry
+  retrySelected: Retry selected · $1
+  retrySkipped: Retry skipped accounts · $1
+  retryUnconfirmed: Retry unconfirmed accounts · $1
+  rules: Unfollow rules
+  search: Search usernames
+  seconds: $1 s
+  selectAll: Select all
   skipped: Skipped
   stop: Stop
-  stopped: Batch stopped. Check the history and sync again before continuing.
+  stopped: Batch stopped. Check Unfollow history for results and retry options.
   submit: Confirm unfollow
   success: Unfollowed
+  timeoutPaused: The batch paused after a timeout.
   unconfirmed: Unconfirmed
+  waiting: Waiting
 video:
   downloadHls: Download HLS video
   hlsShort: Source unavailable

@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 
 defineProps<{
   /**

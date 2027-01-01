@@ -90,6 +90,7 @@ export default defineConfig({
                     'websiteContent',
                     'personalCommunications',
                     'authenticationInfo',
+                    'personallyIdentifyingInfo',
                   ],
                 },
               },
@@ -110,7 +111,7 @@ export default defineConfig({
         },
       },
       optional_host_permissions: [
-        // Request only the configured AI host when the user saves a provider.
+        // Request individual AI and sync hosts when the user configures them.
         'https://*/*',
         'http://localhost/*',
         'http://127.0.0.1/*',

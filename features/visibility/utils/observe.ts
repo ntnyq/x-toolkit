@@ -4,7 +4,7 @@ import { isPostId } from '~/utils/video/identity'
 import { REPLY_SORTS } from '../constants/automatic'
 import { MAX_RESULTS } from '../constants/checks'
 import { readReplyParent } from './profile'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { ReplySort } from '../constants/automatic'
 import type { Check, ReplyIssue, ReplyPreview, Results } from './checks'
 

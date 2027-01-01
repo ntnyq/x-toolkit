@@ -1,21 +1,13 @@
 import * as v from 'valibot'
 import { MEDIA_KINDS } from '~/constants/media'
 import { DownloadStateSchema } from '~/schemas/download/status'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import {
+  AuthorSchema,
+  PostIdSchema,
+  UserIdSchema,
+} from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
-
-/**
- * The account operating X, independent of the author being viewed.
- */
-export const ViewerSchema = v.strictObject({
-  viewerId: PostIdSchema,
-  handle: AuthorSchema,
-})
-
-/**
- * Verified account identity for a single X document.
- */
-export type Viewer = v.InferOutput<typeof ViewerSchema>
+import { ViewerSchema } from '~/schemas/shared/viewer'
 
 /**
  * Explicit consent and collection scope, stored separately for each viewer.
@@ -76,7 +68,7 @@ export const PostSchema = v.strictObject({
  */
 export const ObservationSchema = v.strictObject({
   ...PostSchema.entries,
-  viewerId: PostIdSchema,
+  viewerId: UserIdSchema,
   revision: SafeIntegerSchema,
   at: SafeIntegerSchema,
   action: v.picklist(['view', 'open', 'play']),
@@ -93,7 +85,7 @@ export type Observation = v.InferOutput<typeof ObservationSchema>
  */
 export const VisitSchema = v.strictObject({
   ...PostSchema.entries,
-  viewerId: PostIdSchema,
+  viewerId: UserIdSchema,
   day: DaySchema,
   first: SafeIntegerSchema,
   last: SafeIntegerSchema,
@@ -110,7 +102,7 @@ export type Visit = v.InferOutput<typeof VisitSchema>
  * Persisted identity of a queue item, excluding URLs, paths and progress.
  */
 export const LinkSchema = v.strictObject({
-  viewerId: PostIdSchema,
+  viewerId: UserIdSchema,
   postId: PostIdSchema,
   queueId: SafeIntegerSchema,
   startedAt: SafeIntegerSchema,

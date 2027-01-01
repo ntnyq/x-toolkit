@@ -8,7 +8,7 @@ import { parseBookmarkTimeline } from './capture'
 import { getBookmarkPath, isBookmarkPath } from './routes'
 import type { ContentScriptContext } from '#imports'
 import type { Page, PollSchema } from '~/schemas/bookmarks/model'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 
 /**
  * Wait for the selected History tab before consuming a response or scrolling.

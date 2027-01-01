@@ -14,6 +14,7 @@ export const PREFERENCE_SECTIONS = [
   { icon: 'book', id: 'ai', label: 'ai.title' },
   { icon: 'palette', id: 'appearance', label: 'theme.title' },
   { icon: 'settings', id: 'shortcuts', label: 'commandPalette.shortcuts' },
+  { icon: 'download', id: 'backup', label: 'backup.title' },
   { icon: 'help', id: 'help', label: 'guide.title' },
   { icon: 'info', id: 'about', label: 'about.title' },
 ] as const

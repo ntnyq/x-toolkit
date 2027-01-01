@@ -27,7 +27,7 @@ Use Node.js LTS and the pnpm version pinned in `package.json`.
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript (`.ts`) by default for all source code, tests, and scripts, including manual tests and one-off scripts. Before using any other file extension for these purposes, explain why and obtain the user's explicit approval.
+Use TypeScript (`.ts`) by default for all source code, tests, and scripts, including manual tests and one-off scripts. Only switching to non-TypeScript programming or scripting files such as `.js`, `.mjs`, `.cjs`, or `.py` requires an explanation and explicit user approval. Vue components, HTML entry points, styles, configuration data, and documentation require no such approval.
 
 Use two-space indentation, single quotes, no semicolons, and trailing commas. Follow `eslint.config.mjs` and `.oxfmtrc.jsonc`. Use TypeScript, Vue Composition API with `<script lang="ts" setup>`, PascalCase component filenames, and `useXxx.ts` composables. Prefer `@ntnyq/utils` for general utilities. Keep translation keys and placeholders consistent across all locales.
 

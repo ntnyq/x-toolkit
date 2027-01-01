@@ -36,6 +36,7 @@
 
 - 💬 **[AI 回复助手](https://x-toolkit-docs.ntnyq.dev/zh/guide/ai)** — 用原帖语言生成回复草稿，翻译帖子或总结对话。
 - 🕘 **[浏览历史](https://x-toolkit-docs.ntnyq.dev/zh/guide/getting-started#browsing-history)** — 按 X 账号单独开启，在本机搜索看过的帖子并查看下载进度。
+- 👥 **[互动圈](https://x-toolkit-docs.ntnyq.dev/zh/guide/getting-started#interaction-circle)** — 按周期统计互动，生成同心圆头像图并导出 PNG。
 - 🖼️ **[原图下载](https://x-toolkit-docs.ntnyq.dev/zh/guide/downloads#photos-and-covers)** — 保存帖子原图、文章配图和视频封面。
 - 🎬 **[画质与格式](https://x-toolkit-docs.ntnyq.dev/zh/guide/downloads#video-quality-and-gifs)** — 比较 MP4 和 HLS 的分辨率与码率，将动图保存为 GIF 或 MP4。
 - 📺 **[直播回放](https://x-toolkit-docs.ntnyq.dev/zh/guide/troubleshooting#replay)** — 直播结束后，将支持的回放保存为 MP4。
@@ -43,7 +44,8 @@
 - 🔎 **[下载记录](https://x-toolkit-docs.ntnyq.dev/zh/guide/downloads#history-and-duplicates)** — 按作者、文件名或帖子 ID 搜索，重复下载时显示提醒。
 - 🗂️ **[主页归档](https://x-toolkit-docs.ntnyq.dev/zh/guide/archives)** — 按日期和媒体类型筛选帖子，导出索引后离线浏览。
 - 👁️ **[账号可见性](https://x-toolkit-docs.ntnyq.dev/zh/guide/visibility)** — 检查帖子能否被搜索到、回复是否可见，并对比月报。
-- 👥 **[关注关系](https://x-toolkit-docs.ntnyq.dev/zh/guide/relationships)** — 查看关注关系变化，核对后批量取关未回关用户，每次最多 10 人。
+- 👥 **[关注关系](https://x-toolkit-docs.ntnyq.dev/zh/guide/relationships)** — 查看关注关系变化，按自定义人数和间隔批量取关未回关用户。
+- 🔄 **[备份与同步](https://x-toolkit-docs.ntnyq.dev/zh/guide/backup)** — 用 JSON 备份设置和白名单，或通过 GitHub、WebDAV 同步。
 - 🔖 **[书签库](https://x-toolkit-docs.ntnyq.dev/zh/guide/bookmarks)** — 检索 X 书签并批量分组，导出 JSON 备份，单独下载媒体。
 - 📝 **[私人备注](https://x-toolkit-docs.ntnyq.dev/zh/guide/notes)** — 在时间线、个人主页和悬停资料卡中编辑账号身份、关注原因和分组。
 - 🔗 **[分享帖子链接](https://x-toolkit-docs.ntnyq.dev/zh/guide/reading#share-links)** — 复制纯净、Markdown、FXTwitter 或 VXTwitter 链接。

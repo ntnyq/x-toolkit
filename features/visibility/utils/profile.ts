@@ -1,5 +1,9 @@
 import * as v from 'valibot'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import {
+  AuthorSchema,
+  PostIdSchema,
+  UserIdSchema,
+} from '~/schemas/shared/identity'
 import { readField } from '~/utils/video/entities'
 import { isPostId } from '~/utils/video/identity'
 
@@ -43,7 +47,7 @@ export const SignalsSchema = createSignalsSchema(100)
  */
 export const SnapshotSchema = v.object({
   author: AuthorSchema,
-  userId: PostIdSchema,
+  userId: UserIdSchema,
   signals: SignalsSchema,
 })
 

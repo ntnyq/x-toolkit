@@ -8,7 +8,7 @@ import {
   ScanText,
   X,
 } from '@lucide/vue'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { i18n } from '#i18n'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
@@ -31,7 +31,7 @@ import {
 import { Slider } from '~/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 import { useCardPreview } from '../composables/useCardPreview'
-import { THEMES } from '../constants'
+import { useCardTheme } from '../composables/useCardTheme'
 import { createSettings } from '../utils/layout'
 import CardSections from './CardSections.vue'
 import type { CardSource } from '~/entrypoints/content/postCard'
@@ -80,6 +80,10 @@ const {
   isDisabled,
   exportCard,
 } = useCardPreview(props)
+/**
+ * Theme changes leave page selection and independent dimensions intact.
+ */
+const { swatches, preset, isAdjusted, restoreStyle } = useCardTheme(options)
 
 /**
  * Keep zero counts distinct from unavailable public metrics.
@@ -91,38 +95,7 @@ const hasStats = computed(() =>
  * Hide the quote control for standalone posts.
  */
 const hasQuote = computed(() => posts.value.some(post => post.quote))
-/**
- * Thumbnail colors independent of the surrounding extension theme.
- */
-const styles = computed(() =>
-  THEMES.map(({ name, colors, paper, dark }) => ({
-    name: i18n.t(`postCard.${name}`),
-    background:
-      colors.length > 1
-        ? `linear-gradient(130deg,${colors.join(',')})`
-        : colors[0]
-          || 'repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0/12px 12px',
-    paper,
-    ink: dark ? '#b9c7e3' : '#54627a',
-  })),
-)
-/**
- * Active theme before manual adjustments.
- */
-const preset = computed(() => THEMES[Number(options.theme)]!)
-/**
- * Gradient presets include shadows by default.
- */
-const hasShadow = computed(() => preset.value.colors.length > 1)
-/**
- * Only preset-owned fields affect the reset indicator.
- */
-const isAdjusted = computed(
-  () =>
-    options.radius !== preset.value.radius
-    || options.dark !== preset.value.dark
-    || options.shadow !== hasShadow.value,
-)
+
 /**
  * Describe omitted content or the active long-post strategy.
  */
@@ -218,15 +191,6 @@ function setSlider(
 }
 
 /**
- * Restore only fields owned by the current preset.
- */
-function restoreStyle() {
-  options.radius = preset.value.radius
-  options.dark = preset.value.dark
-  options.shadow = preset.value.colors.length > 1
-}
-
-/**
  * Return this draft to the single-post defaults.
  */
 function reset() {
@@ -259,14 +223,6 @@ function handleInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
     event.preventDefault()
   }
 }
-
-watch(
-  preset,
-  () => {
-    restoreStyle()
-  },
-  { flush: 'sync' },
-)
 </script>
 
 <template>
@@ -374,7 +330,7 @@ watch(
                   class="presets"
                 >
                   <RadioGroupItem
-                    v-for="(style, i) in styles"
+                    v-for="(style, i) in swatches"
                     v-slot="{ checked }"
                     :key="i"
                     :value="String(i)"

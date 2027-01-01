@@ -4,20 +4,22 @@ import { expect, test, vi } from 'vitest'
 import { ROOTS } from '~/features/relationships/constants/renderer'
 import { MAX_AGE_MS } from '~/features/relationships/constants/sync'
 import {
+  readRelationships,
+  saveRelationships,
+} from '~/features/relationships/services/storage'
+import {
   expireRelationship,
   mergeRelationship,
   parseRelationships,
   UpdateSchema,
 } from '~/features/relationships/utils/model'
+import { updateRelationshipIndex } from '~/features/relationships/utils/relationshipIndex'
 import {
   createRelationshipRenderer,
   getBadge,
   readFollowButton,
 } from '~/features/relationships/utils/renderer'
-import {
-  readRelationships,
-  saveRelationships,
-} from '~/features/relationships/utils/storage'
+import type { Relationship } from '~/features/relationships/utils/model'
 
 const storage = vi.hoisted(() => ({
   relationships: [] as unknown[],
@@ -312,4 +314,67 @@ test('indexes redesigned post avatars and portal cards without legacy test IDs',
   document.querySelector('article')?.remove()
   renderer.prune()
   expect(renderer.rootsByHandle.get('alice')?.size).toBe(1)
+})
+
+test('relationship indexes expire individual fields and schedule only surviving observations', () => {
+  const first = 1000
+  const later = first + 300
+  const index = {
+    account: '1',
+    users: new Map<string, Relationship>(),
+    byHandle: new Map<string, Relationship>(),
+    hints: new Map<string, { following: boolean; at: number }>(),
+  }
+  const old = {
+    id: '2',
+    handle: 'First',
+    at: first,
+    following: true,
+    followers: 8,
+    followersAt: later,
+  }
+  const initial = updateRelationshipIndex(
+    index,
+    [old, { ...old, id: '1', handle: 'Self' }],
+    later,
+  )
+
+  expect(initial.changed).toEqual(new Set(['first']))
+  expect(initial.expires).toBe(first + MAX_AGE_MS)
+  const partial = updateRelationshipIndex(index, [], initial.expires)
+
+  expect(index.byHandle.get('first')?.following).toBeUndefined()
+  expect(index.byHandle.get('first')?.followers).toBe(8)
+  expect(partial.expires).toBe(later + MAX_AGE_MS)
+  const expired = updateRelationshipIndex(index, [], partial.expires)
+
+  expect(expired.changed).toEqual(new Set(['first']))
+  expect(expired.expires).toBe(Infinity)
+  expect(index.users.size).toBe(0)
+})
+
+test('renaming a relationship refreshes both handles and keeps local hints out of stored observations', () => {
+  const index = {
+    account: '1',
+    users: new Map<string, Relationship>(),
+    byHandle: new Map<string, Relationship>(),
+    hints: new Map<string, { following: boolean; at: number }>(),
+  }
+  const user = { id: '2', handle: 'Before', at: 100, following: true }
+
+  updateRelationshipIndex(index, [user], 100)
+  index.hints.set('2', { following: false, at: 120 })
+  const result = updateRelationshipIndex(
+    index,
+    [{ ...user, handle: 'After', at: 110 }],
+    120,
+  )
+
+  expect(result.changed).toEqual(new Set(['before', 'after']))
+  expect(index.byHandle.has('before')).toBe(false)
+  expect(index.byHandle.get('after')?.following).toBe(false)
+  expect(index.users.get('2')?.following).toBe(true)
+  updateRelationshipIndex(index, [{ ...user, handle: 'After', at: 130 }], 130)
+  expect(index.hints.size).toBe(0)
+  expect(index.byHandle.get('after')?.following).toBe(true)
 })

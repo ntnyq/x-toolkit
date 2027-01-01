@@ -120,6 +120,7 @@ ai:
   copy: コピー
   count: 候補数
   custom: カスタム
+  customStyleHint: 例：友人と話すような気軽な口調で書く。
   defaults: 既定にする
   differences: 意味の違い
   disclosure: 生成時に入力内容、選択した文脈、表現の設定がプロバイダーに送信され、料金が発生する場合があります。返信を確認して手動で投稿してください。
@@ -130,7 +131,8 @@ ai:
   failed: 編集できません。手動でコピーしてください。
   fallback: 予備の言語
   favorite: お気に入り
-  favorites: よく使う言語コード（順番）
+  favorites: よく使う言語
+  favoritesHint: 言語コードを使いたい順にカンマで区切って入力（例：en,ja,zh-CN）
   firstModel: 最初の利用可能なモデル
   fixed: 固定訳
   forget: 同意をリセット
@@ -141,7 +143,8 @@ ai:
   generate: 生成
   generation: 生成方法
   generationSummary: $1・返信候補 $2 件
-  glossary: 用語集 · 1 行ずつ原文維持・固定訳・優先訳を指定
+  glossary: 用語集
+  glossaryHint: 1 行に 1 語ずつ、原文維持・固定訳・優先訳を指定します。例：API は原文のまま、thread は「スレッド」と訳す。
   headers: ヘッダー (JSON)
   hidden: 非表示
   humorous: ユーモラス
@@ -149,13 +152,15 @@ ai:
   incomplete: 空の用語を入力または削除してください。
   input: 入力のみ
   instruction: 追加指示
+  instructionHint: 例：先に質問に答えてから、理由を一文で説明する。
   keep: 入力言語のまま
   key: API キーを確認してください。
   keySummary: $1 で返信を生成
   keysAndTemplate: ショートカットとテンプレート
   keysOff: ショートカットは無効です
   language: 出力言語
-  length: 長さ（既定は入力に合わせる）
+  length: 返信の長さ
+  lengthHint: 例：50 文字以内。空欄の場合は入力の長さに合わせます。
   limit: 出力上限を増やしてください。
   lines: 改行を維持
   literal: 忠実な翻訳
@@ -204,6 +209,7 @@ ai:
   professional: 専門的
   profile: 表現プロフィール
   profileError: プロフィール名は重複しないようにしてください。
+  profileHint: 普段の口調や言葉遣いを入力します。例：短い文で、感嘆符は控えめにする。
   providers: プロバイダーとモデル
   quick: 即時置換（候補 1 件）
   quote: 引用投稿
@@ -229,6 +235,7 @@ ai:
   savedCleanupPending: 設定を保存しました。古いセッションの認証情報を削除できませんでした。もう一度保存すると削除を再試行します。
   scope: 対象アカウント
   search: 言語を検索または入力
+  selectRegion: 地域・敬語を選択
   session: ブラウザーセッションのみ
   settingsChanged: 別のページで AI 設定が変更されました。設定を再読み込みしてから保存してください。
   setupHint: プロバイダーを追加し、API 情報を入力してモデルを選択します。有効にする前にテストしてください。
@@ -438,6 +445,51 @@ automatic:
   start: 自動確認
   suggest: アカウント候補
   timeout: 有効なデータの受信がタイムアウトしました。
+backup:
+  active: 自動同期は有効です
+  address: WebDAV ディレクトリの URL
+  apply: 読み込みを確定
+  approve: バックグラウンド同期用に認証情報と復旧キーを端末に保存します。このプロファイルを使える人は閲覧できる場合があります。
+  autoHelp: 初期設定はオフです。同期を確定すると選択範囲と設定を保存します。競合時は自動同期を停止します。
+  autoScope: 確定すると選択した設定とアカウントをこの端末で自動的に双方向同期します。
+  automatic: 自動同期
+  changes: 設定や許可リストの最終変更から 1 分後に同期
+  choose: 競合する値を選択してください。
+  conflict: 同期を一時停止しました。接続して競合を確認し、同期を確定してください。
+  create: 暗号化ファイルを作成して同期
+  diff: 変更の確認
+  disable: オフにして保存した認証情報を削除
+  disabled: 自動同期をオフにし、保存した認証情報を削除しました。
+  done: 変更を保存しました。
+  empty: 選択範囲に保存済みデータがありません。
+  export: JSON を書き出す
+  failed: 同期を停止しました。同期先、認証情報、復旧キー、ファイルサイズを確認し、再度プレビューしてください。
+  generate: キーを生成
+  github: GitHub 非公開リポジトリ
+  help: README 付き専用リポジトリと、その Contents の読み書きに限定したトークンを使用します。同期で暗号文を GitHub に送り、Git 履歴に残します。
+  import: JSON を読み込む
+  incoming: 読み込み元
+  invalid: JSON 形式、バージョン、サイズ（最大 512 KiB）を確認してください。
+  key: 復旧キー
+  local: この端末
+  merge: 'アカウント ID ごとに統合します。この端末の追加（+）と削除（−）を確認してください。未照合の ID は次回のスキャンに備えて保持します。'
+  password: パスワードまたはアプリパスワード
+  periodic: 15 分ごとに同期先の更新を確認
+  preview: 接続して確認
+  protect: 保護を維持
+  remove: 保護を解除
+  replace: 自動同期先は 1 つです。ここで自動同期を確定すると以前の設定を置き換えます。手動同期では元の設定が残り、取り込んだ変更も元の同期先に送られる場合があります。
+  repo: リポジトリ
+  result: 結果
+  saved: 復旧キーを同期先とは別に保存しました。各端末で必要です。
+  scope: 保存済みの設定とアカウントを選択します。JSON は平文で、アカウントの関係が含まれる場合があります。
+  stale: データが変更されました。再度確認してください。
+  startup: ブラウザー起動時に同期
+  sync: 同期を確定
+  title: バックアップと同期
+  token: アクセストークン
+  username: ユーザー名
+  webdavHelp: 既存の HTTPS ディレクトリを指定してください。Basic 認証、強い ETag、条件付き書き込みが必要です。暗号化ファイルは x-toolkit.config.json です。
 bookmarks:
   accountId: アカウント ID $1
   again: 保存済みも再ダウンロード
@@ -800,6 +852,73 @@ checks:
   unknownViewer: 閲覧アカウント不明
   visible: 確認済み
   wait: 有効なデータがありません。X のページを読み込んでから再度お試しください。
+circle:
+  accountChanged: アカウント変更
+  all: すべて
+  avatars: アイコンを読み込む
+  background: 背景
+  boundary: 開始日に到達
+  busy: 他の取得処理が実行中です。
+  cancelled: キャンセル済み
+  caption: アカウント、期間、集計を表示
+  clear: 端末の記録を削除
+  confirm: このアカウントの交流履歴を端末から削除しますか？
+  custom: 指定
+  dark: ダーク
+  denied: アクセス拒否
+  detached: タブ変更
+  direction: 交流の方向
+  download: PNG を保存
+  empty: 交流履歴を更新してサークルを作成してください。
+  end: 最終ページ
+  endDate: 終了日
+  error: 取得失敗
+  exclude: 除外
+  exportError: PNG の保存に失敗しました。サイズを小さくしてください。
+  filtered: 該当する記録がありません。条件を変更するか、期間を更新してください。
+  idle: 新着なし
+  incoming: 受信
+  interrupted: 中断
+  invalid: 応答エラー
+  invalidRange: 過去90日以内の期間を選択してください。
+  kinds: 交流の種類
+  limit: 表示人数
+  limitReached: 取得上限
+  login: 通常のタブで X にログインし、アカウントを更新してください。
+  mention: メンション
+  mentions: メンション
+  missing: 代替アイコン
+  month: 30日
+  notice: バックグラウンドで返信、メンション、ポスト、リポスト、通知を読み込みます。通知が既読になることがあります。記録は端末に90日間保存されます。X から取得できる範囲に限られます。 アイコンの URL がない場合、1 回の取得につき最大 5 件の X プロフィールをバックグラウンドで開きます。
+  notifications: 通知
+  outgoing: 送信
+  people: 参加者
+  period: 期間
+  posts: ポスト
+  preview: 画像プレビュー
+  quote: 引用
+  ranking: 交流回数順
+  rateLimit: 回数制限
+  refresh: アカウントを更新
+  replies: 返信
+  reply: 返信
+  repost: リポスト
+  reposts: リポスト
+  restore: すべて戻す
+  running: 取得中
+  shown: 画像内の人数
+  size: 出力サイズ
+  sources: 取得範囲・件数と最古の日付
+  start: 開始日
+  stop: 停止
+  timeout: タイムアウト
+  title: 交流サークル
+  today: 今日
+  total: 交流回数
+  transparent: 透明
+  update: 交流履歴を更新
+  week: 7日
+  white: 白
 cleanup:
   actions: ポストの操作
   active: 選択した項目はすぐに非表示になります。
@@ -1251,6 +1370,39 @@ followBack:
   neverObserved: 記録期間中はフォローバックなし
   title: フォローバック履歴
   unknown: 不明
+followingSync:
+  adaptive: スクロールを自動調整
+  autoClose: 同期終了後にタブを閉じる
+  background: バックグラウンド同期
+  busy: フォロー関連のタスクが実行中または一時停止中のため、新しい同期を開始できませんでした。
+  closed: X の同期タブが閉じられたため同期を停止しました。前回の完全な一覧は保持されます。
+  details: 詳細を見る
+  elapsed: 経過 $1 秒
+  foreground: X の同期タブを前面に置いてください。
+  help: オンにすると新しいデータをすぐに処理し、一覧の末尾で読み込みを待ちます。オフの場合は一定の間隔でスクロールします。タイムアウトや通信の切断時は進捗を保存して一時停止します。ポップアップまたは設定で再開できます。設定は次の同期から適用されます。
+  idleSeconds: 新規アカウントがない場合のタイムアウト
+  interrupted: フォロー一覧の同期を一時停止中
+  intervalMs: スクロール間隔
+  keepOpen: 設定は閉じても構いません。X の同期タブは開いたままにしてください。
+  loadSeconds: ページ読み込みのタイムアウト
+  loading: アカウントとフォロー数を確認中…
+  milliseconds: $1 ミリ秒
+  networkPaused: 接続が切れました。進捗は保存済みです。接続が戻ったら「同期を再開」を選んでください。
+  pause: 同期を一時停止
+  paused: 同期を一時停止中（$1 / $2）
+  remaining: 残り約 $1 秒
+  restored: 進捗を保存しました。再開時にアカウントと一覧を確認し、保存した位置から読み込みます。
+  resume: 同期を再開
+  resumeFailed: 同期を再開できません。ログイン中のアカウントを確認し、全件同期をやり直してください。前回の一覧は保持されています。
+  rules: 同期のルール
+  running: フォロー一覧を同期中（$1 / $2）
+  runningBackground: バックグラウンドで同期中（$1 / $2）
+  screens: スクロール距離
+  speed: 平均 $1 人/秒
+  stalled: 進捗が更新されていません。「同期タブを表示」で X を前面にして読み込みを続けてください。
+  timeoutPaused: 同期がタイムアウトしました。「同期を再開」で保存した位置から続けられます。
+  view: 同期タブを表示
+  viewports: $1 画面分
 gif:
   downloadGif: GIF をダウンロード
   downloadMp4: MP4 をダウンロード
@@ -1652,6 +1804,8 @@ reading:
   unmark: 未読にする
   videos: 動画 $1 件
 relationships:
+  accountActions: アカウント操作
+  actions: 操作
   activity: 履歴
   add: 許可リストに追加
   added: フォロー開始
@@ -1662,6 +1816,7 @@ relationships:
   clear: このアカウントのデータを消去
   confirmClear: このアカウントの同期結果、許可リスト、変更履歴、フォロー解除履歴を削除しますか？
   counts: フォロワー数を表示
+  detectedAt: 検出日時
   display: X での表示
   empty: 該当するユーザーがいません。「すべて」で一覧に戻れます。
   export: エクスポート
@@ -1681,6 +1836,7 @@ relationships:
   loaded: 人数は現在のページにあるユーザーのみの集計です。
   loadedOnly: 読み込み済みのみ
   manage: フォロー管理
+  matchCount: $2 件中 $1 件を表示
   more: さらに表示
   mutual: 相互フォロー
   noChanges: 変更はありません。初回同期では一覧だけを保存します。
@@ -1700,9 +1856,11 @@ relationships:
   stoppedFollowing: フォローを解除されました
   summary: フォロー中 $1 件・相互フォロー $2 件・フォローバックなし $3 件・関係不明 $4 件
   sync: 全件同期
-  syncHint: X にログインし、設定を開いたまま新しいタブを前面に置いてください。許可リストはフォローバックのない一覧のみから除外されます。
+  syncHint: X にログインしてください。許可リストはフォローバックのない一覧のみから除外されます。
+  syncSettings: 同期設定
   title: フォロー関係
   total: フォロワー $1 人
+  unfollowSettings: 一括フォロー解除設定
   unknown: 関係不明
   verified: 認証済み
 replay:
@@ -1833,20 +1991,64 @@ theme:
   title: 外観
 unfollow:
   action: 一括フォロー解除
-  confirm: '@$1 で以下の $2 人のフォローを X 上で順番に解除します。対象を確認してください。停止しても完了した操作は元に戻りません。'
+  allResults: すべての結果
+  attemptTime: 操作日時
+  autoSync: 完了後に自動同期
+  background: '@$1 で処理中です。設定を閉じても拡張機能のポップアップで進捗を確認し、操作できます。'
+  cancel: 処理を中止
+  cancelling: 中止しています。送信済みのリクエストを待っています…
+  clearChecks: 全選択を解除
+  clearFilters: 絞り込みを解除
+  confirm: '@$1 で以下の $2 人のフォローを X 上で順番に解除します。対象を確認してください。停止しても完了した操作は元に戻りません。設定を閉じても処理は続きます。'
+  continueOnFailure: 個別の失敗後も続行
   failed: 失敗
   first: 先頭の $1 件のみ選択
+  help: タイムアウトや切断時は一時停止します。再開時に未確認のアカウントを再確認します。解除済みならスキップし、フォロー中で条件を満たす場合のみ解除します。失敗後の続行は明確な失敗にのみ適用します。制限時は一時停止し、アカウント変更時は停止します。正常終了時に成功があれば自動同期します。
   history: フォロー解除履歴
+  intervalSecondsLabel: 解除の間隔
+  invert: 選択を反転
   limit: 一度にフォロー解除できるのは $1 件までです
+  limitLabel: 一度に解除する人数の上限
   limited: リクエスト制限
-  progress: 処理済み $1 / $2 · 成功 $3 · 失敗または未確認 $4 · スキップ $5
+  loadSecondsLabel: ページ読み込みのタイムアウト
+  matches: 一致する履歴 $1 件 · 再試行可能 $2 件
+  networkPaused: 接続が切れたため一時停止しました。
+  next: $1 秒後に次のアカウントを処理
+  noMatches: 一致する解除履歴はありません
+  paused: 一時停止中
+  people: $1 人
+  processing: 処理中
+  progress: 処理済み $1 / $2 · 成功 $3 · 失敗 $4 · スキップ $5 · 未確認 $6 · 制限 $7
   refresh: 先に一覧を再同期してください。
+  remove: 一覧から @$1 を削除
+  reset: 初期設定に戻す
+  restored: 進捗を復元しました。再開時に未確認のアカウントを再確認します。解除済みならスキップし、フォロー中で条件を満たす場合のみ解除します。
+  result: 結果
+  resultSecondsLabel: 結果確認のタイムアウト
+  resumeHint: 進捗を保存しました。再開時に未確認のアカウントを再確認します。解除済みならスキップし、フォロー中で条件を満たす場合のみ解除します。
+  retryAccount: '@$1 のフォロー解除を再試行'
+  retryAll: すべて再試行 · $1
+  retryCount: 再試行可能 $1 件
+  retryFailed: 失敗分を再試行 · $1
+  retryHint: 全選択と選択の反転は条件に一致する再試行可能なアカウントが対象です。未表示分も含み、再試行前にフォロー状態を確認します。
+  retryLimited: 制限された項目を再試行 · $1
+  retryMatches: 一致した項目を再試行 · $1
+  retryOnly: 再試行可能なアカウントのみ表示
+  retrySelected: 選択分を再試行 · $1
+  retrySkipped: スキップ分を再試行 · $1
+  retryUnconfirmed: 未確認分を再試行 · $1
+  rules: 解除のルール
+  search: ユーザー名を検索
+  seconds: $1 秒
+  selectAll: すべて選択
   skipped: スキップ
   stop: 停止
-  stopped: 処理を停止しました。履歴を確認し、一覧を再同期してください。
+  stopped: 処理を停止しました。解除履歴で結果の確認と再試行ができます。
   submit: フォロー解除を確定
   success: 解除済み
+  timeoutPaused: タイムアウトのため一時停止しました。
   unconfirmed: 結果未確認
+  waiting: 待機中
 video:
   downloadHls: HLS 動画をダウンロード
   hlsShort: 取得元が見つかりません

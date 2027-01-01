@@ -8,15 +8,15 @@ import {
   FOLLOWING_CHANGES,
 } from '~/features/relationships/constants/following'
 import {
+  readSnapshots,
+  updateSnapshot,
+} from '~/features/relationships/services/followingStore'
+import {
   buildDirectoryExport,
   filterDirectory,
   getDirectoryRows,
 } from '~/features/relationships/utils/directory'
 import { parseFollowingPage } from '~/features/relationships/utils/following'
-import {
-  readSnapshots,
-  updateSnapshot,
-} from '~/features/relationships/utils/followingStore'
 import 'fake-indexeddb/auto'
 import type { FollowingSnapshot } from '~/features/relationships/types/following'
 

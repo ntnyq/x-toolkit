@@ -20,7 +20,7 @@ import { usePageTheme } from './usePageTheme'
 import type { ContentScriptContext } from '#imports'
 import type { PostAuthor } from '~/features/notes'
 import type { ArchiveProfile } from '~/schemas/archive/model'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { createPageMedia } from './pageMedia'
 
 /**

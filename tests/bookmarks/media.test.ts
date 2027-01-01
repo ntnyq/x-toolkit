@@ -269,7 +269,8 @@ test('caps each confirmed batch at 100 unique outputs and tracks shared posts af
       state: DOWNLOAD_STATES.complete,
     })),
   )
-  const links = await readLinks(account.viewerId)
+  expect(await readLinks(account.viewerId, waiting)).not.toBe(waiting)
+  const links = await readLinks(account.viewerId, waiting)
 
   expect(
     links.filter(link => link.state === DOWNLOAD_STATES.complete),
@@ -277,4 +278,74 @@ test('caps each confirmed batch at 100 unique outputs and tracks shared posts af
   expect(links.some(link => link.needsImagePermission)).toBe(false)
   await commit(account, [], [], new Map(), true)
   expect(await readLinks(account.viewerId)).toEqual([])
+})
+
+test('submission associates reordered replies with original posts and preserves the first matching queue record', async () => {
+  vi.stubGlobal('navigator', {
+    locks: {
+      request(_id: string, _opts: unknown, run: (lock: object) => unknown) {
+        return run({})
+      },
+    },
+  })
+  const posts = [
+    video,
+    {
+      ...video,
+      id: '11',
+      media: video.media.map(item => ({
+        ...item,
+        id: '89',
+      })),
+    },
+  ]
+  const rows = posts.map(snapshot)
+  const account = await commit(
+    createAccount({ viewerId: '12123', handle: 'tester' }),
+    rows,
+  )
+  const plan = planMedia(
+    rows,
+    new Map(posts.map(post => [post.id, post.media])),
+    [],
+    settings,
+  )
+
+  mock.sendMessage.mockResolvedValue([
+    {
+      postId: '11',
+      mediaIndex: 1,
+      result: { ok: false, error: 'duplicateDownload' },
+    },
+    { postId: '10', mediaIndex: 1, result: { ok: true, downloadId: -3 } },
+    { postId: '10', mediaIndex: 1, result: { ok: true, downloadId: 456 } },
+  ])
+  mock.getValue.mockResolvedValue([
+    {
+      id: 123,
+      queueId: -3,
+      startedAt: 22,
+      state: DOWNLOAD_STATES.complete,
+      filename: 'first.mp4',
+    },
+    {
+      id: 456,
+      queueId: -3,
+      startedAt: 33,
+      state: DOWNLOAD_STATES.complete,
+      filename: 'other.mp4',
+    },
+  ])
+  expect(
+    await submitBatch(
+      account,
+      plan,
+      plan.items.map(item => item.key),
+      'mp4',
+      false,
+    ),
+  ).toEqual({ failed: [], skipped: 1, submitted: 1 })
+  expect(await readLinks(account.viewerId)).toMatchObject([
+    { postId: '10', id: -3, startedAt: 22, filename: 'first.mp4' },
+  ])
 })

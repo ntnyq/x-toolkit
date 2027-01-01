@@ -1,19 +1,69 @@
 import * as v from 'valibot'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import { AuthorSchema, UserIdSchema } from '~/schemas/shared/identity'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { readField } from '~/utils/video/entities'
-import { UNFOLLOW_PHASES, UNFOLLOW_RESULTS } from '../constants/following'
+import {
+  UNFOLLOW_PHASES,
+  UNFOLLOW_RESULTS,
+  UNFOLLOW_SIGNALS,
+} from '../constants/following'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { extractRelationships, parseRelationships } from './model'
+import type { UnfollowOperation } from '../types/following'
 
 /**
- * Bind each settings command to a specific document, viewer and target.
+ * Search the complete history before pagination, preserving newest-first order.
+ * @param operations - All attempts for the selected viewer.
+ * @param query - Case-insensitive handle fragment with an optional leading @.
+ * @param outcomes - Accepted results, or an empty list for all results.
+ * @returns Visible matches and record counts scoped only to the handle search.
+ */
+export function filterUnfollowHistory(
+  operations: UnfollowOperation[],
+  query: string,
+  outcomes: readonly UnfollowOperation['outcome'][],
+) {
+  const handle = query.trim().replace(/^@/, '').toLowerCase()
+
+  const counts: Record<UnfollowOperation['outcome'], number> = {
+    failed: 0,
+    limited: 0,
+    skipped: 0,
+    success: 0,
+    unconfirmed: 0,
+  }
+  const matches: UnfollowOperation[] = []
+  let total = 0
+
+  for (const item of operations) {
+    if (handle && !item.handle.toLowerCase().includes(handle)) {
+      continue
+    }
+
+    // Count attempts before applying result filters or deduplicating retries.
+    total++
+    counts[item.outcome]++
+
+    if (!outcomes.length || outcomes.includes(item.outcome)) {
+      matches.push(item)
+    }
+  }
+
+  return {
+    counts,
+    matches,
+    total,
+  }
+}
+
+/**
+ * Bind each background command to a specific document, viewer and target.
  */
 export const UnfollowRequestSchema = v.strictObject({
   type: v.literal(RELATIONSHIP_MESSAGES.unfollow),
   phase: v.picklist(Object.values(UNFOLLOW_PHASES)),
   viewer: ViewerSchema,
-  id: PostIdSchema,
+  id: UserIdSchema,
   handle: AuthorSchema,
   token: v.pipe(v.string(), v.uuid()),
 })
@@ -24,18 +74,21 @@ export const UnfollowRequestSchema = v.strictObject({
 export const UnfollowEvidenceSchema = v.variant('kind', [
   v.object({
     kind: v.literal('profile'),
-    id: PostIdSchema,
+    id: UserIdSchema,
     handle: AuthorSchema,
     eligible: v.boolean(),
+    following: v.optional(v.boolean()),
+    followedBy: v.optional(v.boolean()),
   }),
   v.object({
     kind: v.literal(UNFOLLOW_RESULTS.success),
-    id: PostIdSchema,
+    id: UserIdSchema,
     handle: AuthorSchema,
     at: v.number(),
   }),
   v.object({ kind: v.literal(UNFOLLOW_RESULTS.limited) }),
   v.object({ kind: v.literal(UNFOLLOW_RESULTS.failed) }),
+  v.object({ kind: v.literal(UNFOLLOW_SIGNALS.network) }),
 ])
 
 /**
@@ -74,6 +127,8 @@ export function getUnfollowEvidence(
       kind: 'profile',
       id: item.id,
       handle: item.handle,
+      following: item.following,
+      followedBy: item.followedBy,
       eligible: item.following === true && item.followedBy === false,
     }
   }

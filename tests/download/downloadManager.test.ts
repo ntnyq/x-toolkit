@@ -1,6 +1,8 @@
 import { createDeferred } from '@ntnyq/utils'
 import { expect, test, vi } from 'vitest'
 import { MEDIA_KINDS } from '~/constants/media'
+import { partitionHistory } from '~/entrypoints/background/downloads/history'
+import { createDownloadMatcher } from '~/entrypoints/background/downloads/matching'
 import { createTask } from '~/features/archive/utils/task'
 import {
   DOWNLOAD_ACTIONS,
@@ -1722,4 +1724,93 @@ test('keeps GIF sources and unavailable title preferences on the regular templat
     'regular-123.mp4',
     'regular-456.mp4',
   ])
+})
+
+test('deduplicates a full batch against prior records and earlier admissions in order', async () => {
+  const { manager } = setup({ concurrency: 1 })
+  const requests = Array.from({ length: 50 }, (_, index) => ({
+    ...request,
+    postId: String(index + 1),
+    mediaId: `13_${index + 1}`,
+  }))
+
+  await manager.enqueueBatch(requests.slice(0, 25))
+  const results = await manager.enqueueBatch([...requests, ...requests])
+
+  expect(results).toHaveLength(100)
+  expect(results.slice(50)).toEqual(results.slice(0, 50))
+  expect(
+    new Set(results.map(({ result }) => result.ok && result.downloadId)).size,
+  ).toBe(50)
+  expect(await manager.clearHistory()).toBe(0)
+})
+
+test('indexed matching preserves admission order across media and post keys and new reservations', () => {
+  const shared = { ...request, mediaId: '12345' }
+  const records: DownloadRecord[] = [
+    {
+      id: 1,
+      filename: 'a.mp4',
+      request: { ...shared, postId: '999' },
+      state: 'complete',
+    },
+    { id: 2, filename: 'b.mp4', request: shared, state: 'in_progress' },
+    {
+      id: 3,
+      filename: 'c.mp4',
+      request: { ...shared, postId: '999' },
+      state: 'in_progress',
+    },
+  ]
+  const matcher = createDownloadMatcher(records, 2)
+  const next: DownloadRecord = {
+    id: 4,
+    queueId: -4,
+    filename: 'd.mp4',
+    request: shared,
+  }
+
+  records.push(next)
+  matcher.indexRecord(next, records.length - 1)
+  const options = {
+    request: shared,
+    preferences: normalizePreferences({}),
+    filename: 'a.mp4',
+  }
+
+  expect(matcher.findMatches(options)).toEqual(
+    createDownloadMatcher(records, 1).findMatches(options),
+  )
+  expect(matcher.findMatches(options).map(record => record.id)).toEqual([
+    1, 2, 4,
+  ])
+  expect(matcher.usedIds?.has(-4)).toBe(true)
+})
+
+test('history removal by queue ID preserves active and unacknowledged archive records', () => {
+  const base: DownloadRecord = {
+    id: 1,
+    queueId: -1,
+    filename: 'test.mp4',
+    request,
+    state: 'complete',
+  }
+  const active = {
+    ...base,
+    id: 2,
+    queueId: -2,
+    state: DOWNLOAD_STATES.inProgress,
+  }
+  const receipt = {
+    ...base,
+    id: 3,
+    queueId: -3,
+    archiveRefs: [crypto.randomUUID()],
+  }
+  const other = { ...base, id: 4, queueId: -4 }
+
+  expect(partitionHistory([active, base, receipt, other], [-1, 2, 3])).toEqual({
+    retained: [active, receipt, other],
+    removed: [base],
+  })
 })

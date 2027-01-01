@@ -7,7 +7,10 @@ import {
   updatePostBar,
 } from '~/entrypoints/background/preferences'
 import { createProvider, createSettings } from '~/features/ai/utils/model'
-import { saveAiSettings } from '~/features/ai/utils/storage'
+import {
+  readProviderCredentials,
+  saveAiSettings,
+} from '~/features/ai/utils/storage'
 import { normalizePostBarPreferences } from '~/schemas/preference/postBar'
 
 const { local, session } = vi.hoisted(() => {
@@ -205,4 +208,34 @@ test('a failed local commit restores previous session values across providers', 
   ).rejects.toThrow('write')
   expect(session.values).toEqual({ [other]: secret })
   expect(local.values[key]).toEqual(secret)
+})
+
+test('loads credentials once per selected area and ignores stale copies in the other area', async () => {
+  const temporary = { ...createProvider(), storage: 'session' }
+  const missing = { ...createProvider(), storage: 'none' }
+  const temporaryKey = `aiSecret:${temporary.id}`
+
+  local.values[temporaryKey] = secret
+  session.values[temporaryKey] = { ...secret, key: 'temporary' }
+  const readLocal = vi.spyOn(local, 'get')
+  const readSession = vi.spyOn(session, 'get')
+  const credentials = await readProviderCredentials([
+    provider,
+    temporary,
+    missing,
+  ])
+
+  expect(credentials[provider.id]).toEqual(secret)
+  expect(credentials[temporary.id]?.key).toBe('temporary')
+  expect(credentials[missing.id]).toEqual({
+    url: missing.url,
+    key: '',
+    headers: '',
+    params: '',
+  })
+  expect(readLocal).toHaveBeenCalledExactlyOnceWith([key])
+  expect(readSession).toHaveBeenCalledExactlyOnceWith([
+    temporaryKey,
+    `aiSecret:${missing.id}`,
+  ])
 })

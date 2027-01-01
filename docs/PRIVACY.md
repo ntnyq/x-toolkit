@@ -2,9 +2,15 @@
 
 X Toolkit / X 工具箱
 
-Last updated / 最后更新：2026-12-30
+Last updated / 最后更新：2027-01-01
 
 ## English
+
+### Backup and sync
+
+GitHub sync sends the token to api.github.com. The private repository stores encrypted settings, allowlist IDs and edit records including removals. Git retains older versions. The browser keeps an encrypted merge baseline. Only enabling automatic sync saves the token and recovery key in the local extension database. Anyone with access to this browser profile may read them. Turn off automatic sync to delete saved credentials. WebDAV sends the username and password only to the selected HTTPS server. It stores the same encrypted data and may retain versions. With automatic sync enabled, the extension saves the directory, username, password and recovery key in the local browser profile.
+
+Export JSON creates a plaintext file that can reveal account relationships. To restore, import the file, check the categories and account IDs, review the changes and confirm. Imported preferences replace matching fields. Lists are combined, including IDs awaiting a future scan. This never follows or unfollows anyone.
 
 ### Command palette
 
@@ -80,7 +86,11 @@ When any option is on, the extension reads existing X responses and caches accou
 
 Manual sync stores IDs, handles, names, avatar URLs, verification flags, follower counts, relationships, follow-back history, sync times, allowlist entries and up to 1,000 recent changes per account in local IndexedDB. Clear account data removes these records. Private windows do not support sync. Displaying avatars requests images from X. Exported files are managed separately.
 
+During sync, local IndexedDB also stores partial list pages, pagination cursors, the account, sync settings and progress for manual recovery. Completion, cancellation, failed validation or clearing the corresponding account removes these temporary records.
+
 Confirmed batches use X’s own unfollow controls. Local IndexedDB keeps the last 1,000 attempts per account, including target ID, handle, time, attempt ID and result. Clearing account data also deletes these records.
+
+Local IndexedDB stores the signed-in account, list sync time, target IDs and handles, settings and progress for an unfinished batch. Finishing or cancelling the batch or clearing account data deletes this checkpoint.
 
 ### Reader mode
 
@@ -103,6 +113,10 @@ Filtering is off by default. Current timeline comparisons use tab memory. Browse
 ### Read marks and playback positions
 
 Both options are off by default and independent of browsing history. When enabled, they use local IndexedDB per X account. On first use, read marks include recent visits from active browsing history. Read marks store account and post IDs and read times for 7, 30 (default) or 90 days, up to 50,000 posts. Playback records store account, post and media identifiers, position, duration and update time for 90 days, up to 2,000 videos. Clear them in Browsing and reading or Video player settings. Startup and daily cleanup remove expired records even when tracking is off.
+
+### Interaction Circle
+
+On request, background tabs read X activity and may mark notifications as read. Interaction IDs, post IDs, times, direction, type, public handles, avatar URLs and scan progress stay in local IndexedDB per account for 90 days. Clear records under source coverage. With optional access, the page fetches avatars from pbs.twimg.com without credentials or redirects. PNG files are generated locally. Each scan may open up to five X profiles in background tabs to find missing avatar URLs.
 
 ### Optional X browsing history
 
@@ -153,6 +167,12 @@ Direct download requests accept HTTPS MP4 URLs on video.twimg.com. HLS tasks res
 This policy may be updated when the extension's behavior changes. The revision date appears above. For questions about privacy or data handling, contact the developer through the Support section of this extension's Chrome Web Store listing. Do not post passwords, authentication tokens, or private post contents in public support messages.
 
 ## 简体中文
+
+### 备份与同步
+
+GitHub 同步向 api.github.com 发送令牌，私有仓库保存加密的偏好、白名单 ID 和包含移出操作的变更记录。Git 历史保留旧版本。本机保留加密的合并基线。仅在启用自动同步后，扩展才会将令牌和恢复密钥保存到本机扩展数据库。可访问此浏览器配置的人可能读取凭据。关闭自动同步会删除已保存的凭据。 WebDAV 仅向指定的 HTTPS 服务器发送用户名和密码。服务器保存同样的加密数据，可能保留历史版本。启用 WebDAV 自动同步后，扩展会在本机浏览器配置中保存目录地址、用户名、密码和恢复密钥。
+
+导出的 JSON 为明文，可能暴露账号关联。导入文件后勾选范围，核对账号和差异，再确认导入。同名偏好采用文件中的值，白名单取并集，未匹配的 ID 会保留到后续扫描。导入不会发起关注或取关。
 
 ### 命令面板
 
@@ -232,7 +252,11 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 
 手动同步会按账号在本地 IndexedDB 保存用户 ID、用户名、昵称、头像网址、认证标记、粉丝数、关注状态、回关历史、同步时间、白名单和最近 1,000 条变化记录。选择「清除此账号的数据」可删除这些记录。隐私窗口不提供同步功能。显示头像时会向 X 请求图片。已导出的文件需单独管理。
 
+同步期间，扩展还会在本地 IndexedDB 暂存已读取的名单分页、分页游标、账号、同步设置和进度，供中断后手动继续。同步完成、取消、校验失败或清除对应账号数据时会删除这些临时数据。
+
 确认后，扩展通过 X 原生按钮取关。本地 IndexedDB 按账号保留最近 1,000 条取关记录，包括目标用户 ID、用户名、时间、操作 ID 和结果。清除账号数据时一并删除。
+
+未完成批次的登录账号、名单同步时间、目标 ID 和用户名、执行设置及进度会保存在本地 IndexedDB。批次结束、取消或清除账号数据时删除这份进度。
 
 ### 评论区关键词过滤
 
@@ -251,6 +275,10 @@ HLS 视频、图片和 GIF 的队列记录包含媒体和帖子标识、格式�
 ### 已读记录和播放进度
 
 两项功能默认关闭，独立于浏览历史。启用后按 X 账号在本机 IndexedDB 中存储。首次使用时会导入正在记录的浏览历史中保留期内的已读帖子。已读记录包含账号 ID、帖子 ID 和阅读时间，最多 50,000 条，保留 7、30（默认）或 90 天。播放进度包含账号、帖子和媒体标识、播放位置、时长和更新时间，最多 2,000 条，保留 90 天。可分别在「浏览与阅读」和「视频播放器」中清除。关闭功能后仍会在启动和每日清理时删除过期记录。
+
+### 互动圈
+
+按需打开后台标签页读取 X 互动，通知可能标为已读。账号和帖子 ID、互动时间、方向、类型、公开用户名、头像地址与采集进度按账号保存在本机 IndexedDB，保留 90 天。可在来源覆盖中清除记录。获得可选权限后，页面从 pbs.twimg.com 加载头像，请求不携带凭据、不跟随重定向。PNG 在本机生成。 每次采集最多在后台打开 5 个 X 个人资料页，补充缺失的头像地址。
 
 ### 可选的 X 浏览历史
 
@@ -301,6 +329,12 @@ HLS 视频和直播回放任务在扩展的源私有文件系统中使用临时�
 当扩展行为发生变化时，本政策可能更新，修订日期见文首。如有隐私或数据处理问题，请通过本扩展 Chrome Web Store 页面中的支持入口联系开发者。请勿在公开支持信息中发布密码、认证令牌或私人帖子内容。
 
 ## 繁體中文
+
+### 備份與同步
+
+GitHub 同步向 api.github.com 傳送權杖，私人儲存庫保存加密的偏好、白名單 ID 和包含移除操作的變更記錄。Git 歷史保留舊版本。本機保留加密的合併基準。僅啟用自動同步後，擴充功能才會將權杖與復原金鑰儲存到本機擴充功能資料庫。可存取此瀏覽器設定檔的人可能讀取憑證。關閉自動同步會刪除已儲存的憑證。 WebDAV 僅向指定的 HTTPS 伺服器傳送使用者名稱與密碼。伺服器儲存相同的加密資料，可能保留歷史版本。啟用 WebDAV 自動同步後，擴充功能會在本機瀏覽器設定檔儲存目錄網址、使用者名稱、密碼與復原金鑰。
+
+匯出的 JSON 為明文，可能揭露帳號關聯。匯入後勾選範圍，核對帳號與差異後確認。同名偏好採用檔案中的值。白名單取聯集，保留未符合的 ID 供後續掃描。匯入不會追蹤或取消追蹤。
 
 ### 命令面板
 
@@ -380,7 +414,11 @@ HLS 影片、圖片和 GIF 的佇列記錄包含媒體和貼文識別碼、格�
 
 手動同步會依帳號在本機 IndexedDB 儲存使用者 ID、使用者名稱、暱稱、頭像網址、認證標記、跟隨者人數、追蹤狀態、回追歷史、同步時間、白名單與最近 1,000 筆變更記錄。選擇「清除此帳號的資料」可刪除這些記錄。私密視窗無法同步。顯示頭像時會向 X 請求圖片。匯出的檔案需另行管理。
 
+同步期間，擴充功能也會在本機 IndexedDB 暫存已讀取的名單分頁、分頁游標、帳號、同步設定和進度，供中斷後手動繼續。同步完成、取消、驗證失敗或清除對應帳號資料時會刪除這些暫存資料。
+
 確認後，擴充功能透過 X 原生按鈕取消追蹤。本機 IndexedDB 依帳號保留最近 1,000 筆取消追蹤記錄，包含使用者 ID、使用者名稱、時間、操作 ID 及結果。清除帳號資料時一併刪除。
+
+未完成批次的登入帳號、名單同步時間、目標 ID 和使用者名稱、執行設定及進度會儲存在本機 IndexedDB。批次結束、取消或清除帳號資料時會刪除這份進度。
 
 ### 廣告隱藏統計
 
@@ -395,6 +433,10 @@ HLS 影片、圖片和 GIF 的佇列記錄包含媒體和貼文識別碼、格�
 ### 已讀記錄和播放進度
 
 兩項功能預設關閉，獨立於瀏覽紀錄。啟用後按 X 帳號在本機 IndexedDB 中儲存。首次使用時會匯入正在記錄的瀏覽紀錄中保留期內的已讀貼文。已讀記錄包含帳號 ID、貼文 ID 和閱讀時間，最多 50,000 條，保留 7、30（預設）或 90 天。播放進度包含帳號、貼文和媒體識別碼、播放位置、時長和更新時間，最多 2,000 條，保留 90 天。可分別在「瀏覽與閱讀」和「影片播放器」中清除。關閉功能後仍會在啟動和每日清理時刪除過期記錄。
+
+### 互動圈
+
+依要求開啟背景分頁讀取 X 互動，通知可能標為已讀。帳號和貼文 ID、互動時間、方向、類型、公開使用者名稱、頭像網址及擷取進度依帳號保存在本機 IndexedDB，保留 90 天。可在來源範圍清除紀錄。取得選用權限後，頁面從 pbs.twimg.com 載入頭像，請求不含憑證、不跟隨重新導向。PNG 在本機產生。 每次擷取最多在背景開啟 5 個 X 個人檔案頁面，補上缺少的頭像網址。
 
 ### 可選的 X 瀏覽紀錄
 
@@ -445,6 +487,12 @@ HLS 影片和直播回放任務在擴充功能的源私有檔案系統中使用�
 當擴充功能行為發生變化時，本政策可能更新，修訂日期見文首。如有隱私或資料處理問題，請通過本擴充功能 Chrome Web Store 頁面中的支援入口聯絡開發者。請勿在公開支援資訊中發布密碼、認證令牌或私人貼文內容。
 
 ## 日本語
+
+### バックアップと同期
+
+GitHub 同期ではトークンを api.github.com に送り、設定、許可リスト ID、削除を含む変更記録を暗号化して非公開リポジトリに保存します。Git 履歴に旧版が残り、端末には暗号化した統合用の基準データが残ります。自動同期を有効にした場合のみ、トークンと復旧キーを端末の拡張機能データベースに保存します。プロファイルを使える人は閲覧できる場合があります。自動同期をオフにすると認証情報を削除します。 WebDAV は指定した HTTPS サーバーにのみユーザー名とパスワードを送ります。同じ暗号化データが保存され、旧版が残る場合があります。WebDAV の自動同期を有効にすると、ディレクトリ URL、ユーザー名、パスワード、復旧キーが端末のブラウザープロファイルに保存されます。
+
+JSON は平文でアカウントの関係が分かる場合があります。読み込み後に対象と ID、差分を確認して確定します。同じ設定はファイルの値で更新し、リストは統合します。未照合 ID は次回以降のスキャン用に保持し、フォロー状態は変更しません。
 
 ### コマンドパレット
 
@@ -532,11 +580,19 @@ X が読み込んだ詳細データの返信関係、公開ユーザー名、表
 
 手動同期では ID、ユーザー名、表示名、アイコン URL、認証状態、フォロワー数、フォロー状態、フォローバック履歴、同期時刻、許可リスト、最新 1,000 件の変更履歴をアカウント別に端末の IndexedDB に保存します。「このアカウントのデータを消去」で削除できます。プライベートウィンドウでは同期できません。アイコン表示時は X に画像を要求します。出力ファイルは別途管理してください。
 
+手動で再開できるよう、同期中は取得済みの一覧ページ、ページ送りのカーソル、アカウント、同期設定と進捗も端末の IndexedDB に一時保存します。同期の完了、中止、検証失敗、対象アカウントのデータ消去時に削除します。
+
 確認後、X のボタンでフォローを解除します。端末の IndexedDB にアカウントごとに最新 1,000 件の解除履歴（対象 ID、ユーザー名、時刻、操作 ID、結果）を保存し、アカウントデータの消去時に削除します。
+
+未完了の処理について、ログイン中のアカウント、同期時刻、対象の ID とユーザー名、実行設定、進捗を端末の IndexedDB に保存します。処理の終了、中止、アカウントデータの消去時にこの進捗を削除します。
 
 ### 既読と再生位置
 
 どちらも閲覧履歴とは独立し初期設定はオフです。アカウント別に IndexedDB に保存します。初回に記録中の履歴から期間内の既読を取り込みます。既読はアカウント・ポスト ID と時刻を最大 50,000 件、7・30（標準）・90 日間、再生位置はアカウント・ポスト・メディア識別子、位置、長さと更新時刻を最大 2,000 件、90 日間保存します。「閲覧と既読」と「動画プレーヤー」で個別に削除できます。無効化後も起動時と毎日期限切れを削除します。
+
+### 交流サークル
+
+操作時にバックグラウンドで X の交流を取得し、通知が既読になる場合があります。アカウントとポストの ID、日時、方向、種類、公開ユーザー名、画像 URL、進捗は端末の IndexedDB にアカウント別に90日間保存します。取得範囲から削除できます。任意の許可で pbs.twimg.com から認証情報を送信せず、リダイレクトを追跡せずに画像を取得し、端末で PNG を生成します。 アイコンの URL がない場合、1 回の取得につき最大 5 件の X プロフィールをバックグラウンドで開きます。
 
 ### 任意の X 閲覧履歴
 
@@ -608,6 +664,12 @@ HLS と配信の一時ファイルは拡張機能のオリジン専用ファイ�
 
 <!-- #region privacy-ko -->
 
+### 백업 및 동기화
+
+GitHub 동기화는 토큰을 api.github.com에 보내고 설정, 허용 목록 ID 및 삭제를 포함한 변경 기록을 암호화해 비공개 저장소에 저장합니다. Git 기록에 이전 버전이 남고 기기에는 암호화된 병합 기준이 저장됩니다. 자동 동기화를 켠 경우에만 기기의 확장 프로그램 데이터베이스에 토큰과 복구 키를 저장합니다. 프로필에 접근할 수 있는 사람이 읽을 수 있습니다. 끄면 저장된 인증 정보가 삭제됩니다. WebDAV는 지정한 HTTPS 서버에만 사용자 이름과 비밀번호를 전송합니다. 서버는 같은 암호화 데이터를 저장하며 이전 버전을 보관할 수 있습니다. WebDAV 자동 동기화를 켜면 디렉터리 주소, 사용자 이름, 비밀번호와 복구 키가 로컬 브라우저 프로필에 저장됩니다.
+
+JSON 파일은 평문으로 계정 관계를 노출할 수 있습니다. 가져온 후 범위와 ID, 차이를 확인하고 적용하세요. 같은 설정에는 파일 값을 적용하고 목록은 합칩니다. 일치하지 않는 ID는 다음 스캔을 위해 보관하며 팔로우 상태는 바꾸지 않습니다.
+
 ### 게시물 링크 공유
 
 링크는 기기에서 만들고 선택한 형식만 클립보드에 씁니다. 복사할 때 FXTwitter 또는 VXTwitter에 연결하지 않습니다. 외부 링크를 열거나 자동 미리보기를 지원하는 앱에 붙여 넣으면 해당 서비스에 게시물 주소가 전송될 수 있습니다.
@@ -676,7 +738,15 @@ X가 로드한 상세 데이터의 답글 관계, 공개 사용자 이름, 표�
 
 수동 동기화 시 ID, 사용자 아이디, 이름, 프로필 사진 URL, 인증 상태, 팔로워 수, 팔로우 상태, 맞팔로우 기록, 동기화 시각, 허용 목록과 최근 변경 1,000건을 계정별로 로컬 IndexedDB에 저장합니다. 계정 데이터 지우기로 삭제할 수 있습니다. 비공개 창에서는 동기화할 수 없습니다. 프로필 사진은 X에서 불러옵니다. 내보낸 파일은 별도로 관리하세요.
 
+수동으로 재개할 수 있도록 동기화 중에는 읽은 목록 페이지, 페이지 커서, 계정, 동기화 설정 및 진행 상황도 로컬 IndexedDB에 임시 저장합니다. 동기화 완료, 취소, 검증 실패 또는 해당 계정 데이터 삭제 시 임시 기록이 삭제됩니다.
+
 확인 후 X 버튼으로 언팔로우합니다. 계정별 최근 1,000건의 언팔로우 기록(대상 ID, 사용자 이름, 시각, 작업 ID, 결과)을 로컬 IndexedDB에 보관하며 계정 데이터를 지우면 함께 삭제합니다.
+
+미완료 작업의 로그인 계정, 목록 동기화 시간, 대상 ID와 사용자 이름, 실행 설정 및 진행 상황을 로컬 IndexedDB에 저장합니다. 작업이 끝나거나 취소되거나 계정 데이터를 지우면 이 진행 정보가 삭제됩니다.
+
+### 교류 서클
+
+요청 시 백그라운드 탭에서 X 교류를 읽으며 알림은 읽음 처리될 수 있습니다. 계정과 게시물 ID, 시간, 방향, 유형, 공개 사용자 이름, 사진 URL, 진행 상황을 기기의 IndexedDB에 계정별로 90일간 저장합니다. 출처 정보에서 삭제할 수 있습니다. 선택 권한을 허용하면 인증 정보 없이 리디렉션을 따르지 않고 pbs.twimg.com에서 사진을 가져와 기기에서 PNG를 만듭니다. 프로필 사진 URL이 누락된 경우 수집할 때마다 백그라운드에서 X 프로필을 최대 5개까지 엽니다.
 
 ### 선택적 X 방문 기록
 

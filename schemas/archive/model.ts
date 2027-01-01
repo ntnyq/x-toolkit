@@ -10,14 +10,10 @@ import {
   AuthorSchema,
   BroadcastIdSchema,
   PostIdSchema,
+  UserIdSchema,
 } from '~/schemas/shared/identity'
 import { MediaIndexSchema } from '~/schemas/shared/media'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
-
-/**
- * Decimal account ID kept as text to preserve all digits.
- */
-export const UserIdSchema = PostIdSchema
 
 /**
  * The stable account ID identifies the archive owner across screen name changes.

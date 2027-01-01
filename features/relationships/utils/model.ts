@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import { AuthorSchema, UserIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import { isRecord } from '~/utils/isRecord'
 import { readAuthor, readField } from '~/utils/video/entities'
@@ -21,7 +21,7 @@ const TimestampSchema = v.pipe(
  * Missing fields are unknown and must never imply a negative relationship.
  */
 export const RelationshipSchema = v.object({
-  id: PostIdSchema,
+  id: UserIdSchema,
   handle: AuthorSchema,
   at: TimestampSchema,
   following: v.optional(v.boolean()),
@@ -69,7 +69,7 @@ export const RelationshipsSchema = v.pipe(
  * Associate a page batch with the account verified by the content script.
  */
 export const UpdateSchema = v.object({
-  viewerId: PostIdSchema,
+  viewerId: UserIdSchema,
   items: RelationshipsSchema,
 })
 
@@ -282,4 +282,23 @@ export function mergeRelationship(
   }
 
   return result
+}
+
+/**
+ * Schedule expiry only for fields still present after pruning.
+ * @param item - Current relationship snapshot.
+ * @returns Earliest field deadline in epoch milliseconds, or Infinity without observations.
+ */
+export function getRelationshipExpiry(item: Relationship) {
+  let earliest = Infinity
+
+  for (const field of FIELDS) {
+    if (item[field] !== undefined) {
+      const key = `${field}At` as const
+
+      earliest = Math.min(earliest, item[key] ?? item.at)
+    }
+  }
+
+  return earliest + MAX_AGE_MS
 }

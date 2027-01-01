@@ -1,3 +1,5 @@
+import type { ReadingMode } from './constants/modes'
+import type { readContext as readPostContext } from './utils/editor'
 import type { observeEditors } from './utils/editor'
 import type {
   createPreferences,
@@ -75,3 +77,42 @@ export type EditorController = ReturnType<typeof observeEditors>
  * Usage counters shared by the background service and settings page.
  */
 export type AiUsage = ReturnType<typeof createUsage>
+
+/**
+ * A mounted instance owns exactly one public composer.
+ */
+export interface AssistantProps {
+  /**
+   * X's editable surface, excluding attachments and controls.
+   */
+  editor: HTMLElement
+  /**
+   * Active X account handle.
+   */
+  handle: string
+  /**
+   * Saved non-secret configuration.
+   */
+  settings: Settings
+  /**
+   * Task requested by the post bar before any generation.
+   * @default ASSISTANT_MODES.translate for read-only posts
+   */
+  initialMode?: ReadingMode
+  /**
+   * Menu actions cannot write into the underlying post.
+   */
+  readOnly?: boolean
+  /**
+   * Persist only explicit default changes without remounting open composers.
+   */
+  persistDefaults: (value: Settings, revision: string) => Promise<boolean>
+  /**
+   * Refresh original post information when opening the panel.
+   */
+  readContext: () => ReturnType<typeof readPostContext>
+  /**
+   * Remove a read-only panel when dismissed.
+   */
+  onClose?: () => void
+}

@@ -1117,3 +1117,48 @@ test('an already saved file cannot consume session capacity ahead of new sources
   expect(task.counts).toMatchObject({ skipped: 1, waiting: 1 })
   db.close()
 })
+
+test('archive pagination preserves forward order near the end for media, filters and post covers', async () => {
+  const db = await openArchiveDatabase(crypto.randomUUID())
+
+  try {
+    const task = create()
+
+    await ingestArchivePosts(
+      db,
+      task,
+      Array.from({ length: 125 }, (_, i) => post(i + 1)),
+      async () => {},
+    )
+    const base = { type: 'archive-page' as const, id: task.id, offset: 60 }
+    const expected = Array.from({ length: 50 }, (_, i) => String(65 - i))
+
+    for (const filter of [
+      {},
+      { status: 'waiting' as const },
+      { format: MEDIA_KINDS.video },
+      { status: 'waiting' as const, format: MEDIA_KINDS.video },
+      { posts: true, previews: true },
+    ]) {
+      const page = await readArchivePage(db, { ...base, ...filter })
+
+      expect(page.total).toBe(125)
+      expect(page.items.map(item => item.postId)).toEqual(expected)
+      expect(page.posts.map(item => item.id)).toEqual(expected)
+    }
+
+    const tail = await readArchivePage(db, { ...base, offset: 122 })
+
+    expect(tail.items.map(item => item.postId)).toEqual(['3', '2', '1'])
+
+    for (const offset of [125, 130]) {
+      expect(await readArchivePage(db, { ...base, offset })).toEqual({
+        items: [],
+        posts: [],
+        total: 125,
+      })
+    }
+  } finally {
+    db.close()
+  }
+})

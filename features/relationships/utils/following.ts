@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import { AuthorSchema, UserIdSchema } from '~/schemas/shared/identity'
 import { readAuthor, readField } from '~/utils/video/entities'
 import { RELATIONSHIP_DIRECTIONS } from '../constants/directory'
 
@@ -13,7 +13,7 @@ export const TotalSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
  * Only explicit confirmation in both directions qualifies a non-follower.
  */
 const MemberSchema = v.object({
-  id: PostIdSchema,
+  id: UserIdSchema,
   handle: AuthorSchema,
   name: v.fallback(v.optional(v.pipe(v.string(), v.maxLength(256))), undefined),
   avatar: v.fallback(
@@ -41,9 +41,13 @@ const MemberSchema = v.object({
 export type Member = v.InferOutput<typeof MemberSchema>
 
 /**
- * Opaque pagination tokens stay in memory for the current run only.
+ * Bound native continuation values before saving them in a local checkpoint.
  */
-const CursorSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(4096))
+export const CursorSchema = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(4096),
+)
 
 /**
  * Validate normalized evidence at both page and extension boundaries.
@@ -51,19 +55,28 @@ const CursorSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(4096))
 export const EvidenceSchema = v.variant('kind', [
   v.object({
     kind: v.literal('profile'),
-    id: PostIdSchema,
+    id: UserIdSchema,
     total: TotalSchema,
   }),
   v.object({
     kind: v.literal('page'),
-    id: PostIdSchema,
+    id: UserIdSchema,
     cursor: v.optional(CursorSchema),
     next: v.optional(CursorSchema),
     end: v.boolean(),
     members: v.pipe(v.array(MemberSchema), v.maxLength(200)),
   }),
   v.object({ kind: v.literal('failed') }),
+  v.object({ kind: v.literal('network') }),
 ])
+
+/**
+ * Pages supplied by the native Following timeline.
+ */
+export type FollowingPage = Extract<
+  v.InferOutput<typeof EvidenceSchema>,
+  { kind: 'page' }
+>
 
 /**
  * Read only the root profile, excluding nested suggestions and post authors.
@@ -216,7 +229,7 @@ export function parseFollowingPage(
 }
 
 /**
- * Keep partial data transient until the cursor chain and exact total agree.
+ * Revalidate the entire cursor chain, including any saved prefix, before replacing the list.
  * @param viewerId - Verified profile owner.
  * @param total - Following count from that profile.
  * @returns A single-use accumulator for native list responses.

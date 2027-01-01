@@ -36,6 +36,7 @@ After installing or updating, **reload any open X pages**.
 
 - 💬 **[AI reply assistant](https://x-toolkit-docs.ntnyq.dev/guide/ai)** — Draft replies in the post’s language, translate posts and summarize conversations.
 - 🕘 **[Browsing history](https://x-toolkit-docs.ntnyq.dev/guide/getting-started#browsing-history)** — Opt in per X account to search viewed posts locally and track downloads.
+- 👥 **[Interaction Circle](https://x-toolkit-docs.ntnyq.dev/guide/getting-started#interaction-circle)** — Choose a date range and export avatars ranked by interaction count as a PNG.
 - 🖼️ **[Original images](https://x-toolkit-docs.ntnyq.dev/guide/downloads#photos-and-covers)** — Save photos, article illustrations and video covers.
 - 🎬 **[Video quality](https://x-toolkit-docs.ntnyq.dev/guide/downloads#video-quality-and-gifs)** — Compare MP4 and HLS by resolution and bitrate. Save animations as GIF or MP4.
 - 📺 **[Live replays](https://x-toolkit-docs.ntnyq.dev/guide/troubleshooting#replay)** — Save supported broadcasts as MP4 after they end.
@@ -43,7 +44,8 @@ After installing or updating, **reload any open X pages**.
 - 🔎 **[Download history](https://x-toolkit-docs.ntnyq.dev/guide/downloads#history-and-duplicates)** — Search by author, filename or post ID and get a reminder before saving a duplicate.
 - 🗂️ **[Profile archives](https://x-toolkit-docs.ntnyq.dev/guide/archives)** — Filter posts by date and media type, then browse the exported index offline.
 - 👁️ **[Account visibility](https://x-toolkit-docs.ntnyq.dev/guide/visibility)** — Check whether posts appear in search and replies are visible. Compare monthly reports.
-- 👥 **[Follow relationships](https://x-toolkit-docs.ntnyq.dev/guide/relationships)** — Track follow changes and review up to 10 non-followers at a time before unfollowing.
+- 👥 **[Follow relationships](https://x-toolkit-docs.ntnyq.dev/guide/relationships)** — Track follow changes and review non-followers before unfollowing in configurable batches.
+- 🔄 **[Backup and sync](https://x-toolkit-docs.ntnyq.dev/guide/backup)** — Export JSON or sync settings and allowlists via GitHub or WebDAV.
 - 🔖 **[Bookmark library](https://x-toolkit-docs.ntnyq.dev/guide/bookmarks)** — Search and group X bookmarks, export JSON backups and save media separately.
 - 📝 **[Private notes](https://x-toolkit-docs.ntnyq.dev/guide/notes)** — Edit account labels, follow reasons and groups on timelines, profiles and hover cards.
 - 🔗 **[Post links](https://x-toolkit-docs.ntnyq.dev/guide/reading#share-links)** — Copy clean post links or share them in Markdown, FXTwitter or VXTwitter format.

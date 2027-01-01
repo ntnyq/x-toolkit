@@ -1,7 +1,11 @@
 import * as v from 'valibot'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import {
+  AuthorSchema,
+  PostIdSchema,
+  UserIdSchema,
+} from '~/schemas/shared/identity'
 import { readAuthor, readField } from '~/utils/video/entities'
 
 /**
@@ -9,7 +13,7 @@ import { readAuthor, readField } from '~/utils/video/entities'
  */
 const PostAuthorSchema = v.strictObject({
   postId: PostIdSchema,
-  userId: PostIdSchema,
+  userId: UserIdSchema,
   author: AuthorSchema,
 })
 

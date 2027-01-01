@@ -125,7 +125,29 @@ test('deduplicates, excludes HLS and sorts MP4s by pixels then bitrate', () => {
   expect(variants[0]?.width).toBe(1280)
 })
 
-test('keeps latest duplicate metadata and stable ordering for equal qualities', () => {
+test.each([
+  [2_000_000, undefined],
+  [undefined, 2_000_000],
+  [2_000_000, 1_000_000],
+  [2_000_000, Infinity],
+])(
+  'keeps the highest valid bitrate and size estimate for duplicate MP4s reporting %s then %s',
+  (first, second) => {
+    const variants = normalizeVariants([
+      { url: URL_HD, bitrate: first },
+      { url: URL_HD, bitrate: second },
+    ])
+
+    const [variant] = variants
+
+    expect(variants).toHaveLength(1)
+    expect.assert(variant)
+    expect(variant.bitrate).toBe(2_000_000)
+    expect(estimateVariantBytes(variant, 10_000)).toBe(2_500_000)
+  },
+)
+
+test('preserves first-seen order when a higher duplicate bitrate creates a tie', () => {
   const otherHd = URL_HD.replace('high.mp4', 'other.mp4')
   const input = [
     { url: URL_HD, bitrate: 1 },

@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import {
+  UNFOLLOW_OUTCOMES,
   UNFOLLOW_PHASES,
   UNFOLLOW_RESULTS,
   UNFOLLOW_SIGNALS,
@@ -10,7 +11,7 @@ import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { UNFOLLOW_FRAGMENT } from '../constants/sync'
 import { UnfollowEvidenceSchema } from './unfollow'
 import type { ContentScriptContext } from '#imports'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { UnfollowResult } from '../constants/following'
 import type { UnfollowRequestSchema } from './unfollow'
 
@@ -33,11 +34,21 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     type: v.literal(RELATIONSHIP_MESSAGES.unfollowEvidence),
     evidence: UnfollowEvidenceSchema,
   })
-  const profiles = new Map<string, string>()
+  // Takeover is permanent even if the tab later returns to the background.
+  let detached = !document.hidden
+
+  ctx.addEventListener(document, 'visibilitychange', () => {
+    detached ||= !document.hidden
+  })
+
+  const profiles = new Map<
+    string,
+    Extract<v.InferOutput<typeof UnfollowEvidenceSchema>, { kind: 'profile' }>
+  >()
   let reviewedButton: HTMLButtonElement | undefined
   let hasOpened = false
   let committedAt = 0
-  let result: UnfollowResult | undefined
+  let result: UnfollowResult | typeof UNFOLLOW_SIGNALS.network | undefined
   let target = ''
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
@@ -54,7 +65,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     const item = parsed.output.evidence
 
     if (item.kind === 'profile') {
-      profiles.set(item.id, item.eligible ? item.handle : '')
+      profiles.set(item.id, item)
     } else if (item.kind === UNFOLLOW_RESULTS.success) {
       if (
         committedAt
@@ -64,7 +75,7 @@ export function observeUnfollow(ctx: ContentScriptContext) {
       ) {
         result = UNFOLLOW_RESULTS.success
       }
-    } else {
+    } else if (!result) {
       result = item.kind
     }
   })
@@ -77,12 +88,37 @@ export function observeUnfollow(ctx: ContentScriptContext) {
     const current =
       location.href === `https://x.com/${handle}${UNFOLLOW_FRAGMENT}${token}`
 
+    // Keep reading a submitted result without clicking or authorizing cleanup.
+    detached ||= !document.hidden
+
+    if (detached && phase !== UNFOLLOW_PHASES.result) {
+      return UNFOLLOW_SIGNALS.detached
+    }
+
     if (phase === UNFOLLOW_PHASES.check) {
       return current
     }
 
     if (!current || id === request.viewer.viewerId) {
       return UNFOLLOW_RESULTS.failed
+    }
+
+    if (
+      viewer
+      && (viewer.viewerId !== request.viewer.viewerId
+        || viewer.handle !== request.viewer.handle)
+    ) {
+      return UNFOLLOW_SIGNALS.viewerChanged
+    }
+
+    if (
+      result === UNFOLLOW_SIGNALS.network
+      || (!result && globalThis.navigator?.onLine === false)
+    ) {
+      // Only an explicit pre-click refusal can release the durable reservation.
+      return phase === UNFOLLOW_PHASES.commit && !committedAt
+        ? UNFOLLOW_SIGNALS.offlineBeforeSubmit
+        : UNFOLLOW_SIGNALS.network
     }
 
     if (result) {
@@ -95,13 +131,25 @@ export function observeUnfollow(ctx: ContentScriptContext) {
         : UNFOLLOW_SIGNALS.wait
     }
 
-    if (
-      viewer.viewerId !== request.viewer.viewerId
-      || viewer.handle !== request.viewer.handle
-      || profiles.get(id) !== handle
-      || committedAt
-    ) {
+    const profile = profiles.get(id)
+
+    if (!profile || profile.handle !== handle || committedAt) {
       return UNFOLLOW_RESULTS.failed
+    }
+
+    // Never infer an unfollow from a missing button or incomplete relationship data.
+    if (profile.following === false || profile.followedBy === true) {
+      return UNFOLLOW_OUTCOMES.skipped
+    }
+
+    if (
+      !profile.eligible
+      || profile.following !== true
+      || profile.followedBy !== false
+    ) {
+      return phase === UNFOLLOW_PHASES.prepare
+        ? UNFOLLOW_SIGNALS.wait
+        : UNFOLLOW_RESULTS.failed
     }
 
     const confirm = document.querySelectorAll<HTMLButtonElement>(

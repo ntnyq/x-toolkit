@@ -7,6 +7,7 @@ import type { ShareLinks } from '~/features/sharing'
 import type { MediaPost } from '~/types/video'
 import type { ConfigSchema, previewBackup } from './utils/backup'
 import type { CommandChangeSchema } from './utils/changes'
+import type { getCommandPalette } from './utils/commands'
 import type { getCommandScope } from './utils/frequency'
 
 /**
@@ -153,3 +154,8 @@ export type CommandConfig = v.InferOutput<typeof ConfigSchema>
  * Snapshot shared by the import review and the guarded storage write.
  */
 export type CommandBackupPreview = ReturnType<typeof previewBackup>
+
+/**
+ * Full search snapshot shared by rendering and command validation.
+ */
+export type PaletteResult = ReturnType<typeof getCommandPalette>

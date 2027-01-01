@@ -18,6 +18,8 @@ import { BOOKMARK_LIBRARY_PATH } from '~/features/bookmarks/constants'
 import { observeBookmarks } from '~/features/bookmarks/utils/bridge'
 import { findGraphqlViewer } from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
+import { observeCircle } from '~/features/interaction-circle/utils/pageBridge'
+import { findCircleSource } from '~/features/interaction-circle/utils/route'
 import { NOTE_MESSAGES } from '~/features/notes/constants'
 import { NoteFrameRequestSchema } from '~/features/notes/utils/frame'
 import {
@@ -25,8 +27,10 @@ import {
   useReadingPreferences,
 } from '~/features/preferences'
 import { RELATIONSHIP_MESSAGES } from '~/features/relationships/constants/messages'
+import { ScrollPreferencesSchema } from '~/features/relationships/schemas/syncPreferences'
+import { observeRelationships } from '~/features/relationships/services/sync'
+import { ContinuationSchema } from '~/features/relationships/utils/continuation'
 import { observeFollowing } from '~/features/relationships/utils/followingBridge'
-import { observeRelationships } from '~/features/relationships/utils/sync'
 import { UnfollowRequestSchema } from '~/features/relationships/utils/unfollow'
 import { observeUnfollow } from '~/features/relationships/utils/unfollowBridge'
 import {
@@ -58,6 +62,7 @@ import { PollSchema } from '~/schemas/bookmarks/model'
 import { ContentRequestSchema } from '~/schemas/media/capture'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { stopExtensionListener } from '~/utils/extension/context'
+import { isOptionsUrl } from '~/utils/extension/sender'
 import { watchLanguage } from '~/utils/language'
 import { readField } from '~/utils/video/entities'
 import { extractPostIdFromUrl } from '~/utils/video/identity'
@@ -79,7 +84,7 @@ import { createDisposableShadowRootUi } from './shadowUi'
 import { observeShareMenu, readShareLinks } from './shareMenu'
 import type { ContentScriptContext } from '#imports'
 import type { ReadingMode } from '~/features/ai/constants/modes'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 
 /**
  * Maintains the isolated content script's download surfaces and coordinates them with page capture and the background.
@@ -97,6 +102,12 @@ export default defineContentScript({
    * @throws When the floating panel's shadow UI cannot be created.
    */
   async main(ctx) {
+    if (findCircleSource(globalThis.location?.hash)) {
+      observeCircle(ctx)
+
+      return
+    }
+
     const language = watchLanguage()
 
     ctx.onInvalidated(language.stop)
@@ -487,11 +498,18 @@ export default defineContentScript({
         return
       }
 
-      if (
-        unfollow
-        && sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
-        && v.is(UnfollowRequestSchema, message)
-      ) {
+      // Chrome workers and Firefox background pages have different sender URLs.
+      const isBackground =
+        !sender.tab
+        && (!sender.url
+          || sender.url === browser.runtime.getURL('/background.js')
+          || sender.url
+            === new URL(
+              '/_generated_background_page.html',
+              browser.runtime.getURL('/background.js'),
+            ).href)
+
+      if (unfollow && isBackground && v.is(UnfollowRequestSchema, message)) {
         respond(unfollow(message, viewer?.()))
 
         return
@@ -499,39 +517,52 @@ export default defineContentScript({
 
       if (
         following
-        && sender.url?.split('#')[0] === browser.runtime.getURL('/options.html')
+        && (isBackground
+          || isOptionsUrl(sender.url, browser.runtime.getURL('/options.html')))
         && v.is(
-          v.strictObject({
-            type: v.picklist([
-              RELATIONSHIP_MESSAGES.readFollowing,
-              RELATIONSHIP_MESSAGES.checkFollowing,
-            ]),
-            path: v.string(),
-          }),
+          v.variant('type', [
+            v.strictObject({
+              type: v.literal(RELATIONSHIP_MESSAGES.checkFollowing),
+              path: v.string(),
+            }),
+            v.strictObject({
+              type: v.literal(RELATIONSHIP_MESSAGES.readFollowing),
+              path: v.string(),
+              scroll: ScrollPreferencesSchema,
+              continuation: v.optional(ContinuationSchema),
+            }),
+          ]),
           message,
         )
       ) {
-        respond(
-          message.type === RELATIONSHIP_MESSAGES.checkFollowing
-            ? following.isCurrent(message.path)
-            : following.read(message.path, viewer?.()),
-        )
+        // Settings may verify a tab before switching to it. Only the worker drives pagination.
+        if (
+          !isBackground
+          && message.type === RELATIONSHIP_MESSAGES.readFollowing
+        ) {
+          return
+        }
 
-        return
+        if (message.type === RELATIONSHIP_MESSAGES.checkFollowing) {
+          respond(following.isCurrent(message.path))
+
+          return
+        }
+
+        // A queued page can resolve the response before the next scroll deadline.
+        following
+          .read(message.path, viewer, message.scroll, message.continuation)
+          .then(respond)
+          .catch(() => respond(null))
+
+        return true
       }
 
       if (
         automatic
         && (sender.url?.split('#')[0]
           === browser.runtime.getURL('/visibility.html')
-          || (!sender.tab
-            && (!sender.url
-              || sender.url === browser.runtime.getURL('/background.js')
-              || sender.url
-                === new URL(
-                  '/_generated_background_page.html',
-                  browser.runtime.getURL('/background.js'),
-                ).href)))
+          || isBackground)
         && v.is(AdvanceSchema, message)
       ) {
         const { action } = message

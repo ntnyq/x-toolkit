@@ -3,32 +3,28 @@ import { shallowRef, watch } from 'vue'
 import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { readViewer } from '~/features/browsing-history/utils/viewer'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
-import { PostIdSchema } from '~/schemas/shared/identity'
+import { UserIdSchema } from '~/schemas/shared/identity'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { stopExtensionListener } from '~/utils/extension/context'
 import { activeLocale } from '~/utils/language'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { ROOTS } from '../constants/renderer'
-import { ACTION_GRACE_MS, MAX_AGE_MS } from '../constants/sync'
-import { createRelationshipFilter } from './filter'
-import { getListKey } from './list'
-import {
-  expireRelationship,
-  extractRelationships,
-  mergeRelationship,
-  RelationshipsSchema,
-} from './model'
+import { ACTION_GRACE_MS } from '../constants/sync'
+import { createRelationshipFilter } from '../utils/filter'
+import { getListKey } from '../utils/list'
+import { extractRelationships, RelationshipsSchema } from '../utils/model'
+import { updateRelationshipIndex } from '../utils/relationshipIndex'
 import {
   createRelationshipRenderer,
   findRelationshipRoot,
   readFollowButton,
-} from './renderer'
+} from '../utils/renderer'
 import { readRelationships } from './storage'
 import type { ContentScriptContext } from '#imports'
 import type { ReadingPreferences } from '~/features/preferences'
-import type { Viewer } from '~/schemas/browsing-history/model'
-import type { Relationship } from './model'
+import type { Viewer } from '~/schemas/shared/viewer'
+import type { Relationship } from '../utils/model'
 
 /**
  * Only the existing same-window capture bridge can submit observations.
@@ -42,7 +38,7 @@ const CaptureSchema = v.variant('type', [
   v.object({
     channel: v.literal(MEDIA_CAPTURE_CHANNEL),
     type: v.literal(CAPTURE_MESSAGES.relationships),
-    viewerId: v.optional(PostIdSchema),
+    viewerId: v.optional(UserIdSchema),
     items: RelationshipsSchema,
   }),
 ])
@@ -145,102 +141,17 @@ export function observeRelationships(
    * @param items - Viewer-scoped observations, or an empty list for expiry.
    */
   function merge(items: Relationship[]) {
-    const changed = new Set<string>()
-
-    for (const item of items) {
-      if (item.id === account) {
-        continue
-      }
-
-      const old = users.get(item.id)
-      const updated = mergeRelationship(old, item)
-
-      if (old && old.handle !== updated.handle) {
-        changed.add(old.handle.toLowerCase())
-      }
-
-      users.delete(item.id)
-      users.set(item.id, updated)
-    }
-
-    // Bound tab memory during infinite scroll.
-    while (users.size > 2000) {
-      const oldest = users.values().next().value!
-
-      changed.add(oldest.handle.toLowerCase())
-      users.delete(oldest.id)
-      hints.delete(oldest.id)
-    }
-
     const now = Date.now()
-    let expires = Infinity
-    const latest = new Map<string, Relationship>()
-
-    for (const [id, item] of users) {
-      const live = expireRelationship(item, now)
-
-      if (!live) {
-        users.delete(id)
-        hints.delete(id)
-        continue
-      }
-
-      users.set(id, live)
-      const handle = live.handle.toLowerCase()
-      const hint = hints.get(id)
-
-      if (
-        hint
-        && (live.following === undefined
-          || (live.followingAt ?? live.at) >= hint.at)
-      ) {
-        hints.delete(id)
-      }
-
-      if ((latest.get(handle)?.at ?? 0) <= live.at) {
-        latest.set(
-          handle,
-          hint && hints.has(id) ? { ...live, following: hint.following } : live,
-        )
-      }
-
-      expires = Math.min(
-        expires,
-        live.followingAt ?? live.at,
-        live.followedByAt ?? live.at,
-        live.followersAt ?? live.at,
-      )
-    }
+    const { changed, expires } = updateRelationshipIndex(
+      { account, users, hints, byHandle },
+      items,
+      now,
+    )
 
     clearTimeout(expiryTimer)
 
     if (Number.isFinite(expires)) {
-      expiryTimer = setTimeout(
-        () => merge([]),
-        Math.max(1, expires + MAX_AGE_MS - now),
-      )
-    }
-
-    for (const handle of byHandle.keys()) {
-      if (!latest.has(handle)) {
-        byHandle.delete(handle)
-        changed.add(handle)
-      }
-    }
-
-    for (const [handle, item] of latest) {
-      const old = byHandle.get(handle)
-
-      byHandle.set(handle, item)
-
-      if (
-        old?.id !== item.id
-        || old.followers !== item.followers
-        || old.following !== item.following
-        || old.followedBy !== item.followedBy
-      ) {
-        changed.add(handle)
-      }
+      expiryTimer = setTimeout(() => merge([]), Math.max(1, expires - now))
     }
 
     if (changed.size) {

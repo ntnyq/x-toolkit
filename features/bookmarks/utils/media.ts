@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { browser } from '#imports'
 import { MEDIA_KINDS } from '~/constants/media'
 import {
+  ACTIVE_DOWNLOAD_STATES,
   DOWNLOAD_PHASES,
   DOWNLOAD_STATES,
   MAX_DOWNLOAD_BATCH_SIZE,
@@ -33,23 +34,46 @@ import type { MediaLink } from '../types'
 
 /**
  * Link the negative queue ID and native replacement to one stable start time.
+ * @param viewer - Account prefix for every receipt.
+ * @param current - During polling, refresh only active receipts from this snapshot.
+ * @returns Updated receipts, preserving the snapshot when no display field changed.
  */
-export async function readLinks(viewer: string) {
+export async function readLinks(viewer: string, current?: MediaLink[]) {
   const db = await openLibrary()
   const records = await downloadRecords.getValue()
+  const recordByTask = new Map<string, (typeof records)[number]>()
+
+  for (const record of records) {
+    for (const id of [record.id, record.queueId]) {
+      if (id === undefined) {
+        continue
+      }
+
+      const key = `${id}:${record.startedAt}`
+
+      if (!recordByTask.has(key)) {
+        recordByTask.set(key, record)
+      }
+    }
+  }
+
   const tx = db.transaction('links', 'readwrite')
-  const links: MediaLink[] = await tx.store.getAll(getRange(viewer))
+  const links: MediaLink[] = current
+    ? (
+        await Promise.all(
+          current
+            .filter(link => ACTIVE_DOWNLOAD_STATES.includes(link.state))
+            .map(link => tx.store.get([viewer, link.postId, link.key])),
+        )
+      ).filter(link => link !== undefined)
+    : await tx.store.getAll(getRange(viewer))
 
   for (const link of links) {
     if (link.state === DOWNLOAD_STATES.complete) {
       continue
     }
 
-    const record = records.find(
-      r =>
-        (r.id === link.id || r.queueId === link.id)
-        && r.startedAt === link.startedAt,
-    )
+    const record = recordByTask.get(`${link.id}:${link.startedAt}`)
     const state = record?.state ?? DOWNLOAD_STATES.missing
 
     if (link.state !== state) {
@@ -70,7 +94,48 @@ export async function readLinks(viewer: string) {
 
   await tx.done
 
-  return links
+  if (!current) {
+    return links
+  }
+
+  let index = 0
+  let hasChanged = false
+  const next = current.flatMap(link => {
+    if (!ACTIVE_DOWNLOAD_STATES.includes(link.state)) {
+      return link
+    }
+
+    const updated = links[index]
+
+    if (
+      !updated
+      || link.key !== updated.key
+      || link.postId !== updated.postId
+    ) {
+      hasChanged = true
+
+      return []
+    }
+
+    index++
+
+    if (
+      link.state === updated.state
+      && link.id === updated.id
+      && link.index === updated.index
+      && link.startedAt === updated.startedAt
+      && link.filename === updated.filename
+      && link.needsImagePermission === updated.needsImagePermission
+    ) {
+      return link
+    }
+
+    hasChanged = true
+
+    return updated
+  })
+
+  return hasChanged ? next : current
 }
 
 /**
@@ -173,6 +238,12 @@ export function planMedia(
 
 /**
  * Submit only the currently confirmed slice. History attribution remains account-scoped.
+ * @param account - Account revision used to prepare the preview.
+ * @param plan - Unique downloads and their source posts.
+ * @param keys - Confirmed outputs in submission order.
+ * @param gifDownloadFormat - Format selected for this batch.
+ * @param force - Allow explicit resubmission of previously saved media.
+ * @returns Failed keys and counts of skipped and submitted outputs.
  */
 export async function submitBatch(
   account: Account,
@@ -211,36 +282,61 @@ export async function submitBatch(
       }),
     )
     const records = await downloadRecords.getValue()
+    // Keep the first matching reply and record, including a queue ID replaced by a native ID.
+    const replies = new Map<string, (typeof results)[number]['result']>()
+
+    for (const { postId, mediaIndex, result } of results) {
+      const key = `${postId}:${mediaIndex}`
+
+      if (!replies.has(key)) {
+        replies.set(key, result)
+      }
+    }
+
+    const byId = new Map<number, (typeof records)[number]>()
+
+    for (const record of records) {
+      for (const id of [record.id, record.queueId]) {
+        if (id !== undefined && !byId.has(id)) {
+          byId.set(id, record)
+        }
+      }
+    }
+
+    // One transfer may belong to several posts, even across the preview's page boundary.
+    const outputsByKey = new Map<string, typeof plan.outputs>()
+
+    for (const output of plan.outputs) {
+      if (!slice.has(output.key)) {
+        continue
+      }
+
+      const group = outputsByKey.get(output.key) ?? []
+
+      group.push(output)
+      outputsByKey.set(output.key, group)
+    }
+
     const tx = db.transaction('links', 'readwrite')
     const failed: string[] = []
     let skipped = 0
 
     for (const item of batch) {
-      const reply = results.find(
-        r => r.postId === item.postId && r.mediaIndex === item.index,
-      )?.result
+      const reply = replies.get(`${item.postId}:${item.index}`)
 
       if (reply && !reply.ok && reply.error === 'duplicateDownload') {
         skipped++
         continue
       }
 
-      const record =
-        reply?.ok
-        && records.find(
-          r => r.id === reply.downloadId || r.queueId === reply.downloadId,
-        )
+      const record = reply?.ok && byId.get(reply.downloadId)
 
       if (!record || !record.startedAt) {
         failed.push(item.key)
         continue
       }
 
-      for (const { postId, index, key } of plan.outputs) {
-        if (key !== item.key) {
-          continue
-        }
-
+      for (const { postId, index, key } of outputsByKey.get(item.key) ?? []) {
         await tx.store.put(
           {
             postId,

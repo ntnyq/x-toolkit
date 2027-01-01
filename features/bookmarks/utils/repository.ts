@@ -12,7 +12,7 @@ import type {
   Run,
   StoredBookmark,
 } from '~/schemas/bookmarks/model'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { BookmarkFilters, BookmarkIndex, Link } from '../types'
 
 /**

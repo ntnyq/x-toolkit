@@ -1,0 +1,23 @@
+{
+  "forbidden": [
+    {
+      "name": "no-runtime-cycles",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true, "dependencyTypesNot": ["type-only"] }
+    },
+    {
+      "name": "no-entrypoint-imports",
+      "severity": "error",
+      "from": {
+        "path": "^(features|components|schemas|utils|composables|constants)/"
+      },
+      "to": { "path": "^entrypoints/" }
+    }
+  ],
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "tsConfig": { "fileName": "tsconfig.json" },
+    "exclude": { "path": "^(dist|site|docs|\\.wxt)/" }
+  }
+}

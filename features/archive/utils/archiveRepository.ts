@@ -457,6 +457,11 @@ export async function finishScan(
 }
 
 /**
+ * Maximum number of primary records per archive response.
+ */
+const ARCHIVE_PAGE_SIZE = 50
+
+/**
  * Reads up to 50 eligible posts or filtered media records at a zero-based offset.
  *
  * @param db - Archive connection for the page and related records.
@@ -487,23 +492,41 @@ export async function readArchivePage(
         ? IDBKeyRange.only([id, format ?? status])
         : range(id)
   const total = await index.count(key)
-  let cursor = await index.openCursor(key)
-
-  if (offset && cursor) {
-    cursor = offset >= total ? null : await cursor.advance(offset)
-  }
-
   const items: ArchiveMediaRecord[] = []
   const posts: StoredArchivePost[] = []
 
-  while (cursor && items.length + posts.length < 50) {
+  // Seek from the closer boundary. A short final page starts at the last record
+  // in reverse order, even when the offset is not aligned to the page size.
+  const count = Math.max(0, Math.min(ARCHIVE_PAGE_SIZE, total - offset))
+  const remaining = total - offset - count
+  const isReversed = remaining < offset
+  const skip = isReversed ? remaining : offset
+  let cursor = count
+    ? await index.openCursor(key, isReversed ? 'prev' : 'next')
+    : null
+
+  if (cursor && skip) {
+    cursor = await cursor.advance(skip)
+  }
+
+  while (cursor) {
     if (query.posts) {
       posts.push(v.parse(StoredArchivePostSchema, cursor.value))
     } else {
       items.push(parseMediaRecord(cursor.value))
     }
 
+    if (items.length + posts.length === count) {
+      break
+    }
+
     cursor = await cursor.continue()
+  }
+
+  // Resolve related records in the same order as the displayed page.
+  if (isReversed) {
+    items.reverse()
+    posts.reverse()
   }
 
   // Fetch one cover per post after pagination to keep text-only posts in the page.

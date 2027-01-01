@@ -1,6 +1,6 @@
 import * as v from 'valibot'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
 import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
 import { REPLY_SORT_ORDER } from '../constants/automatic'
 import { AUTO_FRAGMENT, CHECK_FRAGMENT, MAX_RESULTS } from '../constants/checks'

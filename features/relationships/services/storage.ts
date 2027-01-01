@@ -1,15 +1,15 @@
 import { createDeferred } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
-import { PostIdSchema } from '~/schemas/shared/identity'
+import { UserIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import {
   expireRelationship,
   mergeRelationship,
   RelationshipSchema,
-} from './model'
+} from '../utils/model'
 import type { Deferred } from '@ntnyq/utils'
-import type { UpdateSchema } from './model'
+import type { UpdateSchema } from '../utils/model'
 
 /**
  * Bound total storage across accounts and keep the newest entries.
@@ -21,7 +21,7 @@ const CACHE_LIMIT = 1500
  */
 const EntrySchema = v.object({
   ...RelationshipSchema.entries,
-  viewerId: PostIdSchema,
+  viewerId: UserIdSchema,
   followingAt: v.optional(SafeIntegerSchema),
   followedByAt: v.optional(SafeIntegerSchema),
   followersAt: v.optional(SafeIntegerSchema),

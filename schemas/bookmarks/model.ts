@@ -7,8 +7,8 @@ import {
   NonNegativeIntegerSchema,
   UuidSchema,
 } from '~/schemas/archive/model'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
-import { PostIdSchema } from '~/schemas/shared/identity'
+import { PostIdSchema, UserIdSchema } from '~/schemas/shared/identity'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { BOOKMARK_MESSAGES } from './messageTypes'
 import type { BookmarkScope } from './scopes'
 
@@ -67,7 +67,7 @@ export const PollSchema = v.strictObject({
     v.pipe(v.string(), v.regex(/^\/(?:home|\w{1,30}\/status\/\d{1,25})$/)),
   ]),
   scroll: v.boolean(),
-  viewerId: v.optional(PostIdSchema),
+  viewerId: v.optional(UserIdSchema),
 })
 
 /**

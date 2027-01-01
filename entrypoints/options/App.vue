@@ -17,6 +17,7 @@ import { provideOverlayTarget } from '~/composables/useOverlayTarget'
 import { useSponsorLinks } from '~/composables/useSponsorLinks'
 import { useTheme } from '~/composables/useTheme'
 import { AiSettings } from '~/features/ai'
+import { BackupSettings } from '~/features/backup'
 import { BookmarkSettings } from '~/features/bookmarks'
 import { ShortcutSettings } from '~/features/command-palette'
 import { NoteSettings, parseNoteSource } from '~/features/notes'
@@ -264,6 +265,7 @@ watchPostEffect(() => {
             v-if="section.id === 'shortcuts'"
             :key="hash"
           />
+          <BackupSettings v-if="section.id === 'backup'" />
           <ExtensionHelp v-if="section.id === 'help'" />
           <ExtensionAbout v-if="section.id === 'about'" />
         </div>

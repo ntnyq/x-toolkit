@@ -14,7 +14,7 @@ Read the [privacy policy](../privacy-policy.md) for details.
 | `alarms`                                           | Clean up expired visits, read marks, duplicate fingerprints, reader and playback positions |
 | `activeTab`                                        | Identify the current tab for the popup or keyboard shortcut                                |
 | `https://api.x.com/*` (optional)                   | Query timelines, search archives or check recent visibility when selected                  |
-| `https://pbs.twimg.com/*` (optional)               | Fetch images and video covers for local saving                                             |
+| `https://pbs.twimg.com/*` (optional)               | Fetch photos, covers and interaction circle avatars                                        |
 | `https://video.twimg.com/*` (optional)             | Fetch playlists and segments hosted on the X media CDN                                     |
 | `https://prod-fastly-p.video.pscp.tv/*` (optional) | Fetch playlists and segments hosted on the Periscope replay CDN                            |
 | `https://*.x.com/*`, `https://*.twitter.com/*`     | Detect media and add download controls on X / Twitter                                      |
@@ -44,3 +44,13 @@ X Toolkit builds links locally and writes only the selected format to the clipbo
 [Private notes](./notes.md)
 
 The extension stores both account IDs and handles, your notes, groups, revision IDs and update times in local IndexedDB until you delete the notes or uninstall the extension. Numeric IDs keep notes separate across accounts and username changes. Only the extension editor displays your notes. The extension never sends them to X, includes them in following exports or syncs them through the browser. Clearing a following list preserves notes. Anyone using this browser profile can read them.
+
+## GitHub
+
+GitHub sync sends the token to api.github.com. The private repository stores encrypted settings, allowlist IDs and edit records including removals. Git retains older versions. The browser keeps an encrypted merge baseline. Only enabling automatic sync saves the token and recovery key in the local extension database. Anyone with access to this browser profile may read them. Turn off automatic sync to delete saved credentials.
+
+## WebDAV
+
+WebDAV sends the username and password only to the selected HTTPS server. It stores the same encrypted data and may retain versions. With automatic sync enabled, the extension saves the directory, username, password and recovery key in the local browser profile.
+
+[Backup and sync](./backup.md)

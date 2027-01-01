@@ -120,6 +120,7 @@ ai:
   copy: 복사
   count: 후보 수
   custom: 사용자 지정
+  customStyleHint: 예) 친구와 이야기하듯 편안한 말투로 쓰기
   defaults: 기본값으로 설정
   differences: 의미 차이
   disclosure: 생성 시 입력 내용, 선택한 맥락과 표현 설정이 제공업체로 전송되며 요금이 발생할 수 있습니다. 답글을 확인한 후 직접 게시하세요.
@@ -130,7 +131,8 @@ ai:
   failed: 편집 실패. 직접 복사하세요.
   fallback: 대체 언어
   favorite: 즐겨찾기
-  favorites: 선호 언어 코드 순서
+  favorites: 선호 언어
+  favoritesHint: 언어 코드를 원하는 순서대로 쉼표로 구분해 입력하세요. 예) en,ja,zh-CN
   firstModel: 첫 사용 가능 모델
   fixed: 고정 번역
   forget: 전송 동의 초기화
@@ -141,7 +143,8 @@ ai:
   generate: 생성
   generation: 생성 방식
   generationSummary: $1 · 답글 후보 $2개
-  glossary: 용어집 · 줄마다 원문 유지, 고정 번역 또는 선호 번역 지정
+  glossary: 용어집
+  glossaryHint: 한 줄에 한 용어씩 원문 유지, 고정 번역 또는 선호 번역을 지정하세요. 예) API는 그대로 두고 thread는 스레드로 번역
   headers: 요청 헤더(JSON)
   hidden: 숨김
   humorous: 유머러스하게
@@ -149,13 +152,15 @@ ai:
   incomplete: 빈 용어를 채우거나 삭제하세요.
   input: 입력만
   instruction: 추가 지시
+  instructionHint: 예) 질문에 먼저 답하고 이유를 한 문장으로 설명하기
   keep: 입력 언어 유지
   key: API 키를 확인하세요.
   keySummary: $1 키로 답글 생성
   keysAndTemplate: 단축키 및 템플릿
   keysOff: 단축키 꺼짐
   language: 대상 언어
-  length: 길이(기본값은 입력과 동일)
+  length: 답글 길이
+  lengthHint: 예) 50자 이내. 비워 두면 입력 길이에 맞춥니다.
   limit: 출력 토큰 한도를 늘리세요.
   lines: 줄바꿈 유지
   literal: 원문에 충실하게
@@ -204,6 +209,7 @@ ai:
   professional: 전문적으로
   profile: 표현 프로필
   profileError: 프로필마다 고유 이름을 입력하세요.
+  profileHint: 평소 말투와 표현을 입력하세요. 예) 짧은 문장을 쓰고 느낌표는 자제하기
   providers: 제공업체 및 모델
   quick: 빠른 교체(후보 1개)
   quote: 인용 게시물
@@ -229,6 +235,7 @@ ai:
   savedCleanupPending: 설정을 저장했습니다. 이전 세션 인증 정보를 삭제하지 못했습니다. 다시 저장하면 삭제를 재시도합니다.
   scope: 적용 계정
   search: 언어 검색 또는 입력
+  selectRegion: 지역 또는 말투 선택
   session: 현재 브라우저 세션
   settingsChanged: 다른 페이지에서 AI 설정이 변경되었습니다. 설정을 다시 불러온 후 저장하세요.
   setupHint: 제공업체를 추가하고 API 정보를 입력한 후 모델을 선택하세요. 도우미를 켜기 전에 테스트하세요.
@@ -438,6 +445,51 @@ automatic:
   start: 자동 검사
   suggest: 계정 추천
   timeout: 유효한 데이터 수신 시간이 초과되었습니다.
+backup:
+  active: 자동 동기화 켜짐
+  address: WebDAV 디렉터리 주소
+  apply: 가져오기 확인
+  approve: 백그라운드 동기화를 위해 이 기기에 인증 정보와 복구 키를 저장합니다. 브라우저 프로필에 접근할 수 있는 사람이 읽을 수 있습니다.
+  autoHelp: 기본값은 꺼짐입니다. 동기화를 확인하면 옵션과 범위가 저장됩니다. 충돌 시 자동 동기화가 일시 중지됩니다.
+  autoScope: 확인하면 이 기기에서 선택한 설정과 계정의 양방향 자동 동기화를 시작합니다.
+  automatic: 자동 동기화
+  changes: 설정 또는 허용 목록을 마지막으로 변경한 후 1분 뒤 동기화
+  choose: 충돌하는 각 값을 선택하세요.
+  conflict: 동기화가 일시 중지되었습니다. 연결 후 충돌을 검토하고 동기화를 확인하세요.
+  create: 암호화 파일 생성 및 동기화
+  diff: 변경 사항 확인
+  disable: 끄고 저장된 인증 정보 삭제
+  disabled: 자동 동기화를 끄고 저장된 인증 정보를 삭제했습니다.
+  done: 변경 사항이 저장되었습니다.
+  empty: 선택한 범위에 저장된 데이터가 없습니다.
+  export: JSON 내보내기
+  failed: 동기화가 중지되었습니다. 대상, 인증 정보, 복구 키, 파일 크기를 확인하고 다시 미리 보세요.
+  generate: 키 생성
+  github: GitHub 비공개 저장소
+  help: README가 있는 전용 저장소와 해당 저장소의 Contents 읽기 및 쓰기 권한만 있는 토큰을 사용하세요. 동기화 시 암호문이 GitHub에 전송되고 Git 기록에 남습니다.
+  import: JSON 가져오기
+  incoming: 원본
+  invalid: 'JSON 형식, 버전 및 크기(최대 512 KiB)를 확인하세요.'
+  key: 복구 키
+  local: 로컬
+  merge: '계정 ID별로 병합합니다. 이 기기에 추가(+) 및 제거(−)되는 ID를 확인하세요. 일치하지 않는 ID는 다음 스캔을 위해 보관됩니다.'
+  password: 비밀번호 또는 앱 비밀번호
+  periodic: 15분마다 원격 업데이트 확인
+  preview: 연결 및 미리 보기
+  protect: 보호 유지
+  remove: 보호 해제
+  replace: 기기당 자동 동기화 대상은 하나입니다. 새 자동 동기화를 확인하면 기존 설정을 대체합니다. 수동 동기화 시 기존 설정이 유지되어 가져온 변경 사항이 원래 대상에 업로드될 수 있습니다.
+  repo: 저장소
+  result: 결과
+  saved: 복구 키를 동기화 대상과 별도로 저장했습니다. 각 기기에 이 키가 필요합니다.
+  scope: 저장된 설정과 계정을 선택하세요. JSON 파일은 암호화되지 않으며 계정 관계가 포함될 수 있습니다.
+  stale: 데이터가 변경되었습니다. 다시 미리 보세요.
+  startup: 브라우저 시작 시 동기화
+  sync: 동기화 확인
+  title: 백업 및 동기화
+  token: 액세스 토큰
+  username: 사용자 이름
+  webdavHelp: 기존 HTTPS 디렉터리를 입력하세요. 서버에서 Basic 인증, 강한 ETag 및 조건부 쓰기를 지원해야 합니다. 암호화 파일은 x-toolkit.config.json입니다.
 bookmarks:
   accountId: 계정 ID $1
   again: 저장한 항목 다시 다운로드
@@ -800,6 +852,73 @@ checks:
   unknownViewer: 확인 계정 미상
   visible: 확인됨
   wait: 유효한 응답이 없습니다. X 페이지를 불러온 후 다시 읽으세요.
+circle:
+  accountChanged: 계정 변경됨
+  all: 전체
+  avatars: 프로필 사진 불러오기
+  background: 배경
+  boundary: 시작일 도달
+  busy: 다른 수집 작업이 진행 중입니다.
+  cancelled: 취소됨
+  caption: '계정, 날짜 및 통계 포함'
+  clear: 기기 기록 삭제
+  confirm: 이 계정의 교류 기록을 기기에서 모두 삭제할까요?
+  custom: 직접 설정
+  dark: 어둡게
+  denied: 접근 거부
+  detached: 탭 변경됨
+  direction: 교류 방향
+  download: PNG 다운로드
+  empty: 교류 기록을 업데이트하여 서클을 만드세요.
+  end: 마지막 페이지
+  endDate: 종료일
+  error: 읽기 실패
+  exclude: 제외
+  exportError: PNG 저장에 실패했습니다. 더 작은 크기를 선택하세요.
+  filtered: 해당 기록이 없습니다. 필터를 변경하거나 기간을 업데이트하세요.
+  idle: 새 게시물 없음
+  incoming: 받은 활동
+  interrupted: 중단됨
+  invalid: 잘못된 응답
+  invalidRange: 최근 90일 이내의 올바른 날짜를 선택하세요.
+  kinds: 교류 유형
+  limit: 표시 인원
+  limitReached: 수집 한도 도달
+  login: 일반 탭에서 X에 로그인한 후 계정을 새로 고치세요.
+  mention: 멘션
+  mentions: 멘션
+  missing: 대체 이미지
+  month: 30일
+  notice: '백그라운드 탭에서 답글, 멘션, 게시물, 재게시 및 알림을 읽습니다. 알림은 읽음 처리될 수 있습니다. 기록은 기기에 90일간 보관되며 X에서 일부만 제공할 수 있습니다. 프로필 사진 URL이 누락된 경우 수집할 때마다 백그라운드에서 X 프로필을 최대 5개까지 엽니다.'
+  notifications: 알림
+  outgoing: 보낸 활동
+  people: 참여자
+  period: 기간
+  posts: 게시물
+  preview: 이미지 미리 보기
+  quote: 인용
+  ranking: 교류 횟수 순
+  rateLimit: 요청 제한
+  refresh: 계정 새로 고침
+  replies: 답글
+  reply: 답글
+  repost: 재게시
+  reposts: 재게시
+  restore: 모두 복원
+  running: 읽는 중
+  shown: 이미지 인원
+  size: 내보내기 크기
+  sources: 출처별 게시물 수 및 최초 날짜
+  start: 시작일
+  stop: 중지
+  timeout: 시간 초과
+  title: 교류 서클
+  today: 오늘
+  total: 교류 횟수
+  transparent: 투명
+  update: 교류 기록 업데이트
+  week: 7일
+  white: 흰색
 cleanup:
   actions: 게시물 작업
   active: 선택한 항목은 즉시 숨겨집니다.
@@ -1251,6 +1370,39 @@ followBack:
   neverObserved: 기록 기간 내내 맞팔로우 없음
   title: 맞팔로우 기록
   unknown: 알 수 없음
+followingSync:
+  adaptive: 스크롤 자동 조절
+  autoClose: 동기화 종료 후 탭 닫기
+  background: 백그라운드 동기화
+  busy: 실행 중이거나 일시 중지된 팔로우 작업이 있어 새 동기화를 시작하지 않았습니다.
+  closed: X 동기화 탭이 닫혀 동기화를 중지했습니다. 이전 전체 목록은 유지됩니다.
+  details: 자세히 보기
+  elapsed: 경과 시간 $1초
+  foreground: X 동기화 탭을 활성 상태로 유지하세요.
+  help: 자동 조절을 켜면 새 데이터를 즉시 처리하고 목록 끝에서 로딩을 기다립니다. 끄면 일정한 간격으로 스크롤합니다. 시간이 초과되거나 연결이 끊어지면 진행 상황을 저장하고 일시 중지합니다. 팝업이나 설정에서 재개하세요. 다음 동기화부터 적용됩니다.
+  idleSeconds: 새 계정이 없을 때 제한 시간
+  interrupted: 팔로잉 목록 동기화 일시 중지
+  intervalMs: 스크롤 간격
+  keepOpen: 설정은 닫아도 됩니다. X 동기화 탭은 열어 두세요.
+  loadSeconds: 페이지 로드 제한 시간
+  loading: 계정 및 팔로잉 수 확인 중…
+  milliseconds: $1밀리초
+  networkPaused: 연결이 끊어져 진행 상황을 저장했습니다. 다시 연결되면 동기화 재개를 누르세요.
+  pause: 동기화 일시 중지
+  paused: 동기화 일시 중지 ($1 / $2)
+  remaining: 약 $1초 남음
+  restored: 진행 상황을 저장했습니다. 재개하면 계정과 목록을 확인한 후 저장한 위치부터 불러옵니다.
+  resume: 동기화 재개
+  resumeFailed: 동기화를 재개할 수 없습니다. 로그인 계정을 확인하고 전체 동기화를 다시 시작하세요. 이전 목록은 유지됩니다.
+  rules: 동기화 규칙
+  running: 팔로잉 목록 동기화 중 ($1 / $2)
+  runningBackground: 백그라운드 동기화 중 ($1 / $2)
+  screens: 스크롤 거리
+  speed: 평균 초당 $1명
+  stalled: 진행 상황이 갱신되지 않았습니다. 동기화 탭 보기를 눌러 X에서 계속 불러오세요.
+  timeoutPaused: 동기화 시간이 초과되었습니다. 동기화 재개를 누르면 저장된 위치부터 이어집니다.
+  view: 동기화 탭 보기
+  viewports: 화면 높이의 $1배
 gif:
   downloadGif: GIF 다운로드
   downloadMp4: MP4 다운로드
@@ -1652,6 +1804,8 @@ reading:
   unmark: 읽지 않음으로 표시
   videos: 동영상 $1개
 relationships:
+  accountActions: 계정 작업
+  actions: 작업
   activity: 활동 기록
   add: 허용 목록에 추가
   added: 새로 팔로우함
@@ -1662,6 +1816,7 @@ relationships:
   clear: 계정 데이터 지우기
   confirmClear: 이 계정의 동기화 결과, 허용 목록, 변경 기록 및 언팔로우 기록을 삭제할까요?
   counts: 팔로워 수 표시
+  detectedAt: 감지 시간
   display: X 표시 설정
   empty: 조건에 맞는 사용자가 없습니다. 전체를 선택하면 목록이 복원됩니다.
   export: 내보내기
@@ -1681,6 +1836,7 @@ relationships:
   loaded: 현재 페이지에 있는 사용자만 집계합니다.
   loadedOnly: 불러온 계정만 집계
   manage: 팔로잉 관리
+  matchCount: 총 $2건 중 $1건 표시
   more: 더 보기
   mutual: 맞팔로우
   noChanges: 변경 기록이 없습니다. 첫 동기화에서는 기준 목록만 저장합니다.
@@ -1700,9 +1856,11 @@ relationships:
   stoppedFollowing: 상대가 팔로우 취소함
   summary: 팔로잉 $1명 · 맞팔 $2명 · 맞팔하지 않음 $3명 · 관계 미확인 $4명
   sync: 전체 동기화
-  syncHint: X에 로그인하고 설정을 열어 둔 채 새 탭을 활성 상태로 유지하세요. 허용 목록의 계정은 맞팔하지 않는 계정 목록에서만 숨겨집니다.
+  syncHint: X에 로그인하세요. 허용 목록의 계정은 맞팔하지 않는 계정 목록에서만 숨겨집니다.
+  syncSettings: 동기화 설정
   title: 팔로우 관계
   total: 팔로워 $1명
+  unfollowSettings: 일괄 언팔로우 설정
   unknown: 관계 미확인
   verified: 인증됨
 replay:
@@ -1833,20 +1991,64 @@ theme:
   title: 모양
 unfollow:
   action: 일괄 언팔로우
-  confirm: '@$1 계정으로 X에서 다음 $2명을 한 명씩 언팔로우합니다. 목록을 확인하세요. 중지해도 완료된 작업은 취소되지 않습니다.'
+  allResults: 모든 결과
+  attemptTime: 시도 시간
+  autoSync: 완료 후 자동 동기화
+  background: '@$1 계정으로 처리 중입니다. 설정을 닫아도 확장 프로그램 팝업에서 진행 상황을 확인하고 작업을 제어할 수 있습니다.'
+  cancel: 작업 취소
+  cancelling: 취소 중입니다. 이미 보낸 요청이 끝날 때까지 기다립니다…
+  clearChecks: 전체 선택 해제
+  clearFilters: 필터 지우기
+  confirm: '@$1 계정으로 X에서 다음 $2명을 한 명씩 언팔로우합니다. 목록을 확인하세요. 중지해도 완료된 작업은 취소되지 않습니다. 설정을 닫아도 작업은 계속됩니다.'
+  continueOnFailure: 개별 실패 후 계속 진행
   failed: 실패
   first: 처음 $1명만 선택
+  help: 시간 초과나 연결 끊김 시 일시 중지합니다. 재개하면 미확인 계정을 다시 확인합니다. 이미 언팔로우한 계정은 건너뛰고 아직 팔로우 중이며 조건을 충족하는 계정만 언팔로우합니다. 실패 후 계속은 실패가 확정된 경우에만 적용됩니다. 요청 제한 시 일시 중지하고 계정 변경 시 중지합니다. 정상 종료 후 성공 기록이 있으면 자동 동기화합니다.
   history: 언팔로우 기록
+  intervalSecondsLabel: 언팔로우 간격
+  invert: 선택 반전
   limit: 한 번에 최대 $1명까지 언팔로우
+  limitLabel: 한 번에 처리할 최대 인원
   limited: 요청 제한
-  progress: 처리 $1 / $2 · 성공 $3 · 실패 또는 미확인 $4 · 건너뜀 $5
+  loadSecondsLabel: 페이지 로드 제한 시간
+  matches: 일치하는 기록 $1건 · 재시도 가능 $2명
+  networkPaused: 연결이 끊겨 일시 중지했습니다.
+  next: $1초 후 다음 계정 처리
+  noMatches: 일치하는 언팔로우 기록이 없습니다
+  paused: 일시 중지됨
+  people: $1명
+  processing: 처리 중
+  progress: 처리 $1 / $2 · 성공 $3 · 실패 $4 · 건너뜀 $5 · 미확인 $6 · 제한 $7
   refresh: 먼저 전체 목록을 다시 동기화하세요.
+  remove: 목록에서 @$1 삭제
+  reset: 기본값 복원
+  restored: 진행 상황을 복원했습니다. 재개하면 미확인 계정을 다시 확인합니다. 이미 언팔로우한 계정은 건너뛰고 아직 팔로우 중이며 조건을 충족하는 계정만 언팔로우합니다.
+  result: 결과
+  resultSecondsLabel: 결과 확인 제한 시간
+  resumeHint: 진행 상황을 저장했습니다. 재개하면 미확인 계정을 다시 확인합니다. 이미 언팔로우한 계정은 건너뛰고 아직 팔로우 중이며 조건을 충족하는 계정만 언팔로우합니다.
+  retryAccount: '@$1 언팔로우 재시도'
+  retryAll: 모두 재시도 · $1
+  retryCount: 재시도 가능 $1명
+  retryFailed: 실패 항목 재시도 · $1
+  retryHint: 전체 선택과 선택 반전은 필터에 일치하는 재시도 가능 계정에만 적용됩니다. 표시되지 않은 기록도 포함하며 재시도 전에 팔로우 상태를 확인합니다.
+  retryLimited: 요청 제한 항목 재시도 · $1
+  retryMatches: 일치 항목 재시도 · $1
+  retryOnly: 재시도 가능한 계정만 표시
+  retrySelected: 선택 항목 재시도 · $1
+  retrySkipped: 건너뛴 항목 재시도 · $1
+  retryUnconfirmed: 미확인 항목 재시도 · $1
+  rules: 언팔로우 규칙
+  search: 사용자 이름 검색
+  seconds: $1초
+  selectAll: 전체 선택
   skipped: 건너뜀
   stop: 중지
-  stopped: 작업을 중지했습니다. 기록을 확인하고 목록을 다시 동기화하세요.
+  stopped: 작업을 중지했습니다. 언팔로우 기록에서 결과를 확인하고 재시도할 수 있습니다.
   submit: 언팔로우 확인
   success: 언팔로우 완료
+  timeoutPaused: 시간이 초과되어 일시 중지했습니다.
   unconfirmed: 결과 미확인
+  waiting: 대기 중
 video:
   downloadHls: HLS 동영상 다운로드
   hlsShort: 소스를 사용할 수 없음

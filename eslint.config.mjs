@@ -28,6 +28,24 @@ export default defineESLintConfig(
     },
   },
   {
+    files: ['features/**/*.{vue,ts}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              message:
+                'Import shared feature UI and composables from the public feature entry.',
+              regex:
+                '^(?:~/features/[^/]+/|(?:\\.\\./){2,}[^/]+/)(?:components|composables)/',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['site/**/*'],
     settings: {
       'better-tailwindcss': {

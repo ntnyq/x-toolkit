@@ -3,12 +3,15 @@ import { browser } from '#imports'
 import { MEDIA_CAPTURE_CHANNEL } from '~/constants/video'
 import { RELATIONSHIP_MESSAGES } from '../constants/messages'
 import { SYNC_FRAGMENT } from '../constants/sync'
+import { MAX_FOLLOWING_PAGES } from '../constants/syncPreferences'
 import { EvidenceSchema, readFollowingTotal } from './following'
 import type { ContentScriptContext } from '#imports'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
+import type { ScrollPreferences } from '../schemas/syncPreferences'
+import type { Continuation } from './continuation'
 
 /**
- * Queue native pages until the initiating settings page requests them.
+ * Queue native pages until the background manager requests them.
  * @param ctx - Current document lifetime.
  * @returns A reader only for dedicated normal-window sync documents.
  */
@@ -31,6 +34,9 @@ export function observeFollowing(ctx: ContentScriptContext) {
   })
   let hasFailed = false
   let hasStarted = false
+  let wake: (() => void) | undefined
+
+  ctx.onInvalidated(() => wake?.())
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
     if (event.source !== window || event.origin !== location.origin) {
@@ -48,18 +54,20 @@ export function observeFollowing(ctx: ContentScriptContext) {
     if (item.kind === 'profile') {
       totals.set(item.id, item.total)
     } else if (path.endsWith('/following')) {
-      // Bound queued data when the settings tab is suspended.
-      if (pages.length >= 20) {
+      // Bound queued data when the worker is suspended.
+      if (pages.length >= MAX_FOLLOWING_PAGES) {
         hasFailed = true
       } else {
         pages.push(item)
       }
+
+      wake?.()
     }
   })
 
   /**
    * Confirm the document is still the requested sync destination.
-   * @param requested - Expected pathname from settings.
+   * @param requested - Expected pathname from the sync manager.
    * @returns Whether the current tab still belongs to the run.
    */
   function isCurrent(requested: string) {
@@ -79,7 +87,22 @@ export function observeFollowing(ctx: ContentScriptContext) {
         totals.set(item.id, item.total)
       }
     },
-    read(requested: string, viewer?: Viewer) {
+    /**
+     * Read one navigation stage and drain the pages captured during a scroll.
+     * @param requested - Path authorized by the sync manager.
+     * @param getViewer - Check the signed-in account again after waiting.
+     * @param scroll - Validated timing and distance for this request.
+     * @param continuation - Verified transition to a saved cursor after checking the first page.
+     * @returns A stage response, or null when the document is no longer available.
+     */
+    async read(
+      requested: string,
+      getViewer: (() => Viewer | undefined) | undefined,
+      scroll: ScrollPreferences,
+      continuation?: Continuation,
+    ) {
+      const viewer = getViewer?.()
+
       if (!isCurrent(requested) || !viewer) {
         return null
       }
@@ -109,18 +132,76 @@ export function observeFollowing(ctx: ContentScriptContext) {
       }
 
       if (path === `${profile}/following`) {
-        const page = pages.shift()
-
-        hasStarted ||= !!page
-
-        // Scroll only on an authorized poll so closing settings stops the run.
-        if (hasStarted && !hasFailed && !document.hidden && !page) {
-          window.scrollBy(0, Math.ceil(innerHeight * 0.85))
+        if (wake) {
+          return null
         }
 
+        if (
+          continuation
+          && hasStarted
+          && !hasFailed
+          && continuation.viewer.viewerId === viewer.viewerId
+          && continuation.viewer.handle === viewer.handle
+        ) {
+          // A string payload also crosses Firefox's isolated-world boundary.
+          window.dispatchEvent(
+            new CustomEvent(RELATIONSHIP_MESSAGES.continueFollowing, {
+              detail: JSON.stringify(continuation),
+            }),
+          )
+        }
+
+        const { adaptive, intervalMs, screens } = scroll
+        // Allow one CSS pixel for fractional scroll offsets.
+        const atEnd =
+          window.scrollY + innerHeight
+          >= document.documentElement.scrollHeight - 1
+
+        // Let the worker pace hidden tabs so throttled page timers cannot block a read.
+        const deferToSettings = document.hidden
+
+        // Scroll only once per authorized read. Drain any backlog before moving on.
+        if (
+          hasStarted
+          && !hasFailed
+          && (scroll.background || !document.hidden)
+          && !pages.length
+          && (!adaptive || !atEnd)
+        ) {
+          window.scrollBy(0, Math.ceil(innerHeight * screens))
+        }
+
+        if (!deferToSettings && !hasFailed && (!adaptive || !pages.length)) {
+          // Recheck the document at the configured interval even when rendering
+          // trails the network response and the list still appears exhausted.
+          await new Promise<void>(resolve => {
+            const finish = () => {
+              wake = undefined
+              resolve()
+            }
+            const timer = setTimeout(finish, intervalMs)
+
+            wake = () => {
+              if (adaptive || ctx.isInvalid) {
+                clearTimeout(timer)
+                finish()
+              }
+            }
+          })
+        }
+
+        const current = getViewer?.()
+
+        if (ctx.isInvalid || !isCurrent(requested) || !current) {
+          return null
+        }
+
+        hasStarted ||= pages.length > 0
+
         return {
-          viewer,
-          page: hasFailed ? { kind: 'failed' } : page,
+          viewer: current,
+          deferToSettings,
+          pages: hasFailed ? [{ kind: 'failed' }] : pages.splice(0),
         }
       }
 

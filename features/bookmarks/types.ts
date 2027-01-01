@@ -33,3 +33,19 @@ export type BookmarkFilters = ReturnType<typeof createFilters>
  * Searchable bookmark fields without the full saved post.
  */
 export type BookmarkIndex = ReturnType<typeof buildIndex>
+
+/**
+ * Shared action panel mode.
+ */
+export type BookmarkDialogMode =
+  | 'backup'
+  | 'collect'
+  | 'create'
+  | 'deleteGroup'
+  | 'filter'
+  | 'join'
+  | 'leave'
+  | 'remove'
+  | 'rename'
+  | 'restore'
+  | 'save'

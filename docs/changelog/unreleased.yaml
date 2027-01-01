@@ -25,3 +25,63 @@ changes:
       - tests/download/saveBlob.test.ts
       - package.json
     commits: []
+  - id: interaction-circle
+    type: changelog.feature
+    messages:
+      en: Filter interactions by date and type, then export an interaction circle as a PNG.
+      zh_CN: 按日期和类型筛选互动记录，将互动圈导出为 PNG 图片。
+      zh_TW: 依日期和類型篩選互動紀錄，將互動圈匯出為 PNG 圖片。
+      ja: 期間と種類で交流履歴を絞り込み、交流サークルを PNG 画像として保存できます。
+      ko: 날짜와 유형별로 교류 기록을 필터링하고 교류 서클을 PNG 이미지로 저장할 수 있습니다.
+    paths:
+      - entrypoints/interaction-circle/App.vue
+      - features/interaction-circle/utils/render.ts
+    commits: []
+  - id: settings-allowlist-backup
+    type: changelog.feature
+    messages:
+      en: Back up settings and allowlists as JSON or sync them with encryption via GitHub or WebDAV.
+      zh_CN: 可用 JSON 备份和恢复设置与白名单，或通过 GitHub 或 WebDAV 加密同步。
+      zh_TW: 可用 JSON 備份和還原設定與白名單，或透過 GitHub 或 WebDAV 加密同步。
+      ja: 設定と許可リストを JSON でバックアップしたり、GitHub や WebDAV 経由で暗号化して同期したりできます。
+      ko: 설정과 허용 목록을 JSON으로 백업하거나 GitHub 또는 WebDAV를 통해 암호화하여 동기화할 수 있습니다.
+    paths:
+      - features/backup/components/BackupSettings.vue
+      - features/backup/utils/automation.ts
+    commits: []
+  - id: resumable-following-sync
+    type: changelog.improvement
+    messages:
+      en: Sync your following list in the background and resume interrupted syncs from the popup or Settings.
+      zh_CN: 关注名单可在后台同步，中断后可从弹窗或设置页继续。
+      zh_TW: 追蹤名單可在背景同步，中斷後可從彈出視窗或設定頁繼續。
+      ja: フォロー一覧をバックグラウンドで同期し、中断後はポップアップや設定画面から再開できます。
+      ko: 백그라운드에서 팔로잉 목록을 동기화하고 중단되면 팝업이나 설정에서 재개할 수 있습니다.
+    paths:
+      - entrypoints/background/following.ts
+      - entrypoints/popup/App.vue
+    commits: []
+  - id: unfollow-batch-controls
+    type: changelog.improvement
+    messages:
+      en: Adjust batch size and timing, resume bulk unfollows and retry selected accounts from filtered history.
+      zh_CN: 批量取关可调整每批人数和间隔，支持中断后继续，也可筛选取关记录并重试所选账号。
+      zh_TW: 批次取消追蹤可調整每批人數和間隔，支援中斷後繼續，也可篩選紀錄並重試所選帳號。
+      ja: 一括フォロー解除の件数と間隔を調整し、中断後に再開できます。履歴を絞り込んで選択したアカウントだけ再試行できます。
+      ko: 일괄 언팔로우 인원과 간격을 조정하고 중단 후 재개할 수 있습니다. 기록을 필터링해 선택한 계정만 다시 시도할 수 있습니다.
+    paths:
+      - entrypoints/background/unfollow.ts
+      - features/relationships/components/UnfollowHistory.vue
+    commits: []
+  - id: ai-task-history
+    type: changelog.improvement
+    messages:
+      en: Switching AI tasks restores the latest results for each task. Provider icons help identify services.
+      zh_CN: 切换 AI 任务时恢复对应任务的最近一组结果，服务商图标方便辨认服务。
+      zh_TW: 切換 AI 任務時還原該任務最近一組結果，服務商圖示方便辨識服務。
+      ja: AI タスクを切り替えると、そのタスクの直近の結果が復元されます。アイコンでプロバイダーを見分けられます。
+      ko: AI 작업을 전환하면 해당 작업의 최근 결과가 복원됩니다. 아이콘으로 서비스 제공업체를 구분할 수 있습니다.
+    paths:
+      - features/ai/constants/providerIcons.ts
+      - tests/ai/panel.test.ts
+    commits: []

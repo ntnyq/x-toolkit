@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { shallowRef } from 'vue'
+import { useBookmarkSelection } from '~/features/bookmarks/composables/useBookmarkSelection'
 import {
   buildBackup,
   parseBackup,
@@ -8,6 +10,7 @@ import {
   createPageTracker,
   parseBookmarkPage,
 } from '~/features/bookmarks/utils/capture'
+import { buildVisibleBookmarks } from '~/features/bookmarks/utils/display'
 import { createFilters, planGroups } from '~/features/bookmarks/utils/query'
 import {
   commit,
@@ -535,4 +538,41 @@ test('filtered export uses the visible text while the list still has the previou
   await expect(
     readFilteredRows(account, filters, 'current', new Map()),
   ).rejects.toThrow('changed')
+})
+
+test('visible rows keep account group order and first occurrence of each media kind', () => {
+  const other = { ...group, id: 'other' }
+  const photo = { source: '22', kind: 'photo' as const, manual: false }
+  const item = {
+    ...row,
+    groups: [other.id, group.id],
+    media: [photo, { ...photo, kind: 'video' as const }, photo],
+  }
+
+  expect(buildVisibleBookmarks([item], [group, other])).toEqual([
+    {
+      row: item,
+      groups: [group, other],
+      mediaCounts: [
+        ['photo', 2],
+        ['video', 1],
+      ],
+    },
+  ])
+})
+
+test('selecting all freezes the current result and deselecting a page keeps other pages', () => {
+  const ids = shallowRef([row.id, '99'])
+  const rows = shallowRef([row])
+  const selection = useBookmarkSelection({ ids, rows })
+
+  selection.selectAll()
+  ids.value.push('100')
+  expect(selection.pageChecked.value).toBe(true)
+  selection.select(rows.value, false)
+  expect([...selection.selected.value]).toEqual(['99'])
+  rows.value = [{ ...row, id: '99' }]
+  expect(selection.pageChecked.value).toBe(true)
+  selection.clearSelection()
+  expect(selection.pageChecked.value).toBe(false)
 })

@@ -4,7 +4,7 @@ import { getSource } from '~/features/browsing-history/utils/viewer'
 import { ReaderSettingsSchema } from '~/features/reader/utils/settings'
 import { ACTIVITY_ACTIONS } from '~/schemas/browsing-history/activity'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
-import { PostIdSchema } from '~/schemas/shared/identity'
+import { PostIdSchema, UserIdSchema } from '~/schemas/shared/identity'
 import { SafeIntegerSchema } from '~/schemas/shared/number'
 import {
   DEFAULT_KEYWORD_FILTER,
@@ -69,7 +69,7 @@ export const ReaderPositionSchema = v.object({
  */
 export const ActivitySchema = v.strictObject({
   type: v.literal(HISTORY_MESSAGES.activity),
-  viewerId: PostIdSchema,
+  viewerId: UserIdSchema,
   operation: v.variant('action', [
     v.strictObject({
       action: v.picklist([

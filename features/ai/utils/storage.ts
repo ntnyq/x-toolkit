@@ -3,6 +3,42 @@ import { AI_SETTINGS_LOCK } from '../constants/editor'
 import type { Credentials, Settings } from '../types'
 
 /**
+ * Batch credential reads by storage area without loading unrelated extension data.
+ * @param providers - Connections restored from the saved settings.
+ * @returns Credentials by connection ID with empty fields for new connections.
+ */
+export async function readProviderCredentials(
+  providers: Settings['providers'],
+) {
+  const localKeys: string[] = []
+  const sessionKeys: string[] = []
+
+  for (const provider of providers) {
+    const keys = provider.storage === 'local' ? localKeys : sessionKeys
+
+    keys.push(`aiSecret:${provider.id}`)
+  }
+
+  const [local, session]: [Record<string, unknown>, Record<string, unknown>] =
+    await Promise.all([
+      localKeys.length ? browser.storage.local.get(localKeys) : {},
+      sessionKeys.length ? browser.storage.session.get(sessionKeys) : {},
+    ])
+
+  return Object.fromEntries(
+    providers.map(provider => {
+      const area = provider.storage === 'local' ? local : session
+      const stored = area[`aiSecret:${provider.id}`] as Credentials | undefined
+
+      return [
+        provider.id,
+        stored ?? { key: '', headers: '', params: '', url: provider.url },
+      ] as const
+    }),
+  )
+}
+
+/**
  * Persist a single reviewed draft. Local credentials and the storage selector
  * change in one write, after session storage accepts any incoming credentials.
  * @param settings - Detached snapshot of the edited provider configuration.

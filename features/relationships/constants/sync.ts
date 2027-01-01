@@ -20,11 +20,6 @@ export const ACTION_GRACE_MS = 30_000
 export const SYNC_FRAGMENT = '#xtk-following'
 
 /**
- * Never split an oversized selection into implicit additional batches.
- */
-export const UNFOLLOW_LIMIT = 10
-
-/**
  * Only these profile documents need fresh relationship evidence.
  */
 export const UNFOLLOW_FRAGMENT = '#xtk-unfollow-'

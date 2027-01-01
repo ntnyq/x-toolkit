@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { computed, onUnmounted, ref, shallowRef } from 'vue'
+import { Ellipsis, X } from '@lucide/vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
@@ -11,29 +12,94 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '~/components/ui/alert-dialog'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
-import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '~/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import {
+  detachViewer,
+  notifyListChanges,
+} from '~/features/backup/utils/automation'
 import { PREFERENCE_HASHES } from '~/features/preferences/constants/sections'
 import { activeLocale } from '~/utils/language'
-import { UNFOLLOW_OUTCOMES, UNFOLLOW_RESULTS } from '../constants/following'
-import { FOLLOWING_WRITE_LOCK, UNFOLLOW_LIMIT } from '../constants/sync'
+import { useFollowingJob } from '../composables/useFollowingJob'
+import { useRelationshipPreferences } from '../composables/useRelationshipPreferences'
+import { SYNC_STATES } from '../constants/job'
+import { RELATIONSHIP_MESSAGES } from '../constants/messages'
+import { FOLLOWING_WRITE_LOCK } from '../constants/sync'
+import { DEFAULT_SYNC_PREFERENCES } from '../constants/syncPreferences'
+import { DEFAULT_UNFOLLOW_PREFERENCES } from '../constants/unfollow'
+import { getNextUnfollowIndex } from '../schemas/batch'
+import { SyncPreferencesSchema } from '../schemas/syncPreferences'
+import { UnfollowPreferencesSchema } from '../schemas/unfollow'
 import {
   getFollowingSummary,
   readSnapshots,
   updateSnapshot,
-} from '../utils/followingStore'
-import { runFollowing } from '../utils/runFollowing'
-import { canUnfollow, runUnfollow } from '../utils/runUnfollow'
+} from '../services/followingStore'
+import { canUnfollow } from '../services/runUnfollow'
 import FollowingDirectory from './FollowingDirectory.vue'
+import FollowingProgress from './FollowingProgress.vue'
+import OperationSettings from './OperationSettings.vue'
+import UnfollowHistory from './UnfollowHistory.vue'
+import UnfollowProgress from './UnfollowProgress.vue'
 import type {
   FollowingSnapshot,
   UnfollowOperation,
   UnfollowTarget,
 } from '../types/following'
+import type { Member } from '../utils/following'
+
+/**
+ * Use the same saved settings for selection, review and execution.
+ */
+const { preferences, isReady, isSaving, hasError, save } =
+  useRelationshipPreferences({
+    key: 'local:unfollowPreferences',
+    defaults: DEFAULT_UNFOLLOW_PREFERENCES,
+    schema: UnfollowPreferencesSchema,
+  })
+
+/**
+ * Manual and post-batch scans share one saved sync policy.
+ */
+const {
+  preferences: syncPreferences,
+  isReady: isSyncReady,
+  isSaving: isSyncSaving,
+  hasError: hasSyncError,
+  save: saveSync,
+} = useRelationshipPreferences({
+  key: 'local:followingSyncPreferences',
+  defaults: DEFAULT_SYNC_PREFERENCES,
+  schema: SyncPreferencesSchema,
+})
+
+/**
+ * Settings observes the same session as the popup.
+ */
+const {
+  job,
+  run,
+  stop,
+  pauseSync,
+  resumeSync,
+  batch,
+  report,
+  batchProgress,
+  controlBatch,
+} = useFollowingJob()
+
+/**
+ * Keep the destructive confirmation separate from the account menu.
+ */
+const isClearDialogOpen = ref(false)
 
 /**
  * Saved lists are replaced as a unit after each database transaction.
@@ -44,14 +110,6 @@ const accounts = shallowRef<FollowingSnapshot[]>([])
  */
 const selected = ref('')
 /**
- * Single cancellable sync owned by this settings section.
- */
-const run = shallowRef<AbortController>()
-/**
- * Current native list progress, blank while identifying the account.
- */
-const progress = ref('')
-/**
  * Prevent overlapping writes from this page.
  */
 const isBusy = ref(false)
@@ -59,36 +117,22 @@ const isBusy = ref(false)
  * Translate the current error at render time when the language changes.
  */
 const syncError = ref<
-  'settings.saveFailed' | 'relationships.failed' | 'unfollow.refresh'
+  | 'followingSync.busy'
+  | 'followingSync.closed'
+  | 'followingSync.resumeFailed'
+  | 'settings.saveFailed'
+  | 'relationships.failed'
+  | 'unfollow.refresh'
 >()
 
 /**
  * Selection frozen before opening the destructive confirmation.
  */
-const reviewTargets = shallowRef<UnfollowTarget[]>([])
+const selection = shallowRef<Member[]>([])
 /**
- * Cancel future writes while waiting for any submitted result.
+ * Dismiss a summary without changing another open page.
  */
-const batch = shallowRef<AbortController>()
-/**
- * Pause only between native submissions.
- */
-const isPaused = ref(false)
-/**
- * Retain the last batch summary while the same account is selected.
- */
-const report = ref({
-  viewerId: '',
-  total: 0,
-  success: 0,
-  failed: 0,
-  skipped: 0,
-  stopped: false,
-})
-/**
- * Incremental display for large local histories.
- */
-const historyLimit = ref(20)
+const dismissedId = ref('')
 
 /**
  * Prevent a second operation from this settings page during a run.
@@ -105,6 +149,60 @@ const account = computed(() =>
  * Keep the synced counts independent of allowlist edits and search terms.
  */
 const summary = computed(() => getFollowingSummary(account.value))
+
+/**
+ * Wait for both policies before starting a retry without a second dialog.
+ */
+const retryDisabled = computed(
+  () =>
+    isDisabled.value
+    || !isReady.value
+    || isSaving.value
+    || !isSyncReady.value
+    || isSyncSaving.value
+    || hasError.value
+    || hasSyncError.value,
+)
+
+/**
+ * Rehydrate display fields from the local list after reopening settings.
+ */
+const reviewTargets = computed(() => {
+  const current = batch.value
+
+  if (!current) {
+    return selection.value
+  }
+
+  const members = new Map(
+    accounts.value
+      .find(item => item.viewerId === current.viewer.viewerId)
+      ?.members.map(item => [item.id, item]),
+  )
+
+  return current.targets.map(target => {
+    const member = members.get(target.id)
+
+    return {
+      ...target,
+      name: member?.name,
+      avatar: member?.avatar,
+    }
+  })
+})
+/**
+ * There is no active profile during an interval or pause.
+ */
+const activeIndex = computed(() => {
+  const current = batch.value
+
+  return !current
+    || current.countdown
+    || current.isPaused
+    || current.isCancelling
+    ? -1
+    : getNextUnfollowIndex(current)
+})
 
 /**
  * Avoid opening persistent storage in private windows.
@@ -125,7 +223,38 @@ const tab = ref(
 /**
  * Stable tab values also identify the localized labels.
  */
-const RELATIONSHIP_TABS = ['list', 'display', 'activity'] as const
+const RELATIONSHIP_TABS = [
+  'list',
+  'display',
+  'syncSettings',
+  'unfollowSettings',
+  'activity',
+] as const
+
+/**
+ * Prefer persisted outcomes over transient execution state.
+ * @param index - Position in the reviewed list.
+ * @returns Localized card status.
+ */
+function getTargetStatus(index: number) {
+  const outcome = batch.value?.outcomes[index]
+
+  if (outcome && index !== activeIndex.value) {
+    return i18n.t(`unfollow.${outcome}`)
+  }
+
+  return i18n.t(
+    index === activeIndex.value ? 'unfollow.processing' : 'unfollow.waiting',
+  )
+}
+
+/**
+ * Exclude one profile from this confirmation only.
+ * @param id - Reviewed target ID.
+ */
+function removeTarget(id: string) {
+  selection.value = selection.value.filter(item => item.id !== id)
+}
 
 /**
  * Reload the committed view after a write or on first open.
@@ -138,10 +267,11 @@ async function refresh(change?: () => Promise<void>, id = selected.value) {
 
   try {
     if (change) {
-      await navigator.locks.request(FOLLOWING_WRITE_LOCK, change)
+      await change()
     }
 
     accounts.value = await readSnapshots()
+    id = batch.value?.viewer.viewerId ?? id
     selected.value = accounts.value.some(item => item.viewerId === id)
       ? id
       : (accounts.value[0]?.viewerId ?? '')
@@ -153,40 +283,52 @@ async function refresh(change?: () => Promise<void>, id = selected.value) {
 }
 
 /**
- * Only a completed, uncancelled run replaces the previous list.
- * @param expectedId - Restrict post-batch sync to the reviewed account.
+ * Activate only the current sync document and only on an explicit button press.
  */
-async function start(expectedId?: string) {
-  const controller = new AbortController()
+async function viewSyncTab() {
+  const stage = run.value?.stage
 
-  run.value = controller
-  progress.value = ''
-  syncError.value = undefined
+  if (!stage) {
+    return
+  }
 
-  try {
-    const result = await runFollowing(controller.signal, (count, total) => {
-      progress.value = `${count} / ${total}`
+  const current = await browser.tabs
+    .sendMessage(stage.tabId, {
+      type: RELATIONSHIP_MESSAGES.checkFollowing,
+      path: stage.path,
     })
+    .catch(() => false)
 
-    if (controller.signal.aborted) {
-      return
-    }
+  if (
+    current === true
+    && stage.tabId === run.value?.stage?.tabId
+    && stage.path === run.value?.stage.path
+  ) {
+    await browser.tabs
+      .update(stage.tabId, { active: true })
+      .catch(() => undefined)
+  }
+}
 
-    if (expectedId && expectedId !== result.viewerId) {
-      throw new Error('Viewer changed')
-    }
+/**
+ * Start a scan independently of the lifetime of this page.
+ */
+async function start() {
+  syncError.value = undefined
+  const accepted = await browser.runtime
+    .sendMessage({
+      type: RELATIONSHIP_MESSAGES.startSync,
+      preferences: { ...syncPreferences.value },
+    })
+    .catch(() => false)
 
-    run.value = undefined
-    await refresh(
-      () => updateSnapshot(result.viewerId, result),
-      result.viewerId,
-    )
-  } catch {
-    if (!controller.signal.aborted) {
-      syncError.value = 'relationships.failed'
-    }
-  } finally {
-    run.value = undefined
+  if (accepted?.ok !== true) {
+    syncError.value =
+      accepted?.error === 'busy'
+        ? 'followingSync.busy'
+        : accepted?.error === 'storage'
+          ? 'settings.saveFailed'
+          : 'relationships.failed'
   }
 }
 
@@ -196,7 +338,13 @@ async function start(expectedId?: string) {
 function clearAccount() {
   const id = selected.value
 
-  refresh(() => updateSnapshot(id, null))
+  refresh(async () => {
+    // Revoke the sync scope before taking the following lock, in the same order as a restore.
+    await detachViewer(id)
+    await navigator.locks.request(FOLLOWING_WRITE_LOCK, () =>
+      updateSnapshot(id, null),
+    )
+  })
 }
 
 /**
@@ -207,12 +355,17 @@ function clearAccount() {
 function updateAllowed(ids: string[], allow: boolean) {
   const viewerId = selected.value
 
-  refresh(() => updateSnapshot(viewerId, { ids, allow }))
+  refresh(async () => {
+    await navigator.locks.request(FOLLOWING_WRITE_LOCK, () =>
+      updateSnapshot(viewerId, { ids, allow }),
+    )
+    await notifyListChanges([viewerId])
+  })
 }
 
 /**
  * Resolve IDs against the active snapshot in the exact selection order.
- * @param ids - Checked rows or a single failed attempt.
+ * @param ids - Checked rows in the following list.
  */
 function review(ids: string[]) {
   const current = account.value
@@ -221,13 +374,15 @@ function review(ids: string[]) {
     !current
     || isDisabled.value
     || !ids.length
-    || ids.length > UNFOLLOW_LIMIT
+    || !isReady.value
+    || isSaving.value
+    || ids.length > preferences.value.limit
   ) {
     return
   }
 
   const members = new Map(summary.value.visible.map(item => [item.id, item]))
-  const targets: UnfollowTarget[] = []
+  const targets: Member[] = []
 
   for (const id of ids) {
     const member = members.get(id)
@@ -238,74 +393,105 @@ function review(ids: string[]) {
       return
     }
 
-    targets.push({ id, handle: member.handle })
+    targets.push(member)
   }
 
-  reviewTargets.value = targets
+  selection.value = targets
 }
 
 /**
- * Track each durable result and refresh only after a fully successful batch.
+ * Keep checked history rows independent of the following list selection.
+ * @param items - Latest eligible attempts in history order.
+ * @param scope - Explicit multi-batch selection, or one displayed batch if omitted.
  */
-async function confirmUnfollow() {
-  const current = account.value
-  const targets = reviewTargets.value
-
-  if (!current || isDisabled.value || !targets.length) {
-    return
-  }
-
-  reviewTargets.value = []
-  const controller = new AbortController()
-
-  batch.value = controller
-  isPaused.value = false
-  syncError.value = undefined
-  report.value = {
-    viewerId: current.viewerId,
-    total: targets.length,
-    success: 0,
-    failed: 0,
-    skipped: 0,
-    stopped: false,
-  }
-  const counts = report.value
-
-  try {
-    await runUnfollow(
-      current,
-      targets,
-      controller.signal,
-      () => isPaused.value,
-      (entry: UnfollowOperation) => {
-        if (entry.outcome === UNFOLLOW_RESULTS.success) {
-          counts.success++
-        } else if (entry.outcome === UNFOLLOW_OUTCOMES.skipped) {
-          counts.skipped++
-        } else {
-          counts.failed++
-        }
-      },
+function retryUnfollow(items: UnfollowOperation[], scope?: 'all' | 'selected') {
+  if (!retryDisabled.value && items.length) {
+    return startUnfollow(
+      items,
+      items.map(item => item.token),
+      scope,
     )
-  } catch {
-    counts.stopped = true
-  } finally {
-    counts.stopped ||=
-      controller.signal.aborted
-      || counts.success + counts.skipped !== targets.length
-    await refresh()
-    batch.value = undefined
-
-    if (!counts.stopped && counts.success && !controller.signal.aborted) {
-      await start(current.viewerId)
-    }
   }
 }
 
-onUnmounted(() => {
-  batch.value?.abort()
+/**
+ * Send the reviewed selection or a history retry through the same background checks.
+ * @param targets - Accounts explicitly requested by the user.
+ * @param retryTokens - Attempt IDs in target order for a history retry.
+ * @param scope - Whether to queue all eligible accounts or only checked attempts.
+ */
+async function startUnfollow(
+  targets: UnfollowTarget[],
+  retryTokens?: string[],
+  scope?: 'all' | 'selected',
+) {
+  const current = account.value
 
-  return run.value?.abort()
+  if (
+    !current
+    || isDisabled.value
+    || !targets.length
+    || (!scope && targets.length > preferences.value.limit)
+  ) {
+    return
+  }
+
+  isBusy.value = true
+  syncError.value = undefined
+  const accepted = await browser.runtime
+    .sendMessage({
+      type: RELATIONSHIP_MESSAGES.startBatch,
+      ...(retryTokens ? { retryTokens } : {}),
+      ...(scope === 'all' ? { retryAll: true } : {}),
+      ...(scope === 'selected' ? { retrySelected: true } : {}),
+      viewer: { viewerId: current.viewerId, handle: current.handle },
+      at: current.at,
+      targets: targets.map(({ id, handle }) => ({
+        id,
+        handle,
+      })),
+      preferences: { ...preferences.value },
+      syncPreferences: { ...syncPreferences.value },
+    })
+    .catch(() => false)
+
+  isBusy.value = false
+  selection.value = []
+
+  if (!accepted) {
+    syncError.value = 'unfollow.refresh'
+  }
+}
+
+watch(report, (current, previous) => {
+  if (!current) {
+    return
+  }
+
+  if (!current.isFinished && current.id !== previous?.id) {
+    selection.value = []
+    selected.value = current.viewer.viewerId
+  } else if (current.isFinished && previous && !previous.isFinished) {
+    refresh(undefined, current.viewer.viewerId)
+  }
+})
+
+watch(job, (current, previous) => {
+  if (
+    current?.state === SYNC_STATES.completed
+    && previous?.state === SYNC_STATES.running
+  ) {
+    refresh(undefined, current.viewer?.viewerId)
+  } else if (current?.state === SYNC_STATES.closed) {
+    syncError.value = 'followingSync.closed'
+  } else if (current?.state === SYNC_STATES.failed) {
+    syncError.value =
+      current.elapsedMs === undefined
+        ? 'relationships.failed'
+        : 'followingSync.resumeFailed'
+  } else if (current?.state === SYNC_STATES.running) {
+    syncError.value = undefined
+  }
 })
 
 if (!isPrivate) {
@@ -321,13 +507,13 @@ if (!isPrivate) {
     <TabsList
       v-if="!isPrivate"
       :aria-label="i18n.t('relationships.title')"
-      class="border-b gap-3 sm:gap-6"
+      class="h-auto min-h-12 border-b gap-x-3 gap-y-0 max-sm:grid max-sm:grid-cols-6 sm:gap-x-5"
     >
       <TabsTrigger
         v-for="key in RELATIONSHIP_TABS"
         :key
         :value="key"
-        class="text-sm whitespace-normal"
+        class="min-h-11 py-2 text-sm whitespace-normal max-sm:text-xs max-sm:col-span-2 max-sm:nth-[n+4]:col-span-3"
         >{{ i18n.t(`relationships.${key}`) }}</TabsTrigger
       >
     </TabsList>
@@ -349,19 +535,15 @@ if (!isPrivate) {
       >
     </div>
     <div
-      v-if="account && report.viewerId === account.viewerId"
+      v-if="
+        report?.isFinished
+        && dismissedId !== report.id
+        && report.viewer.viewerId === account?.viewerId
+      "
       class="grid gap-2 rounded-lg bg-muted p-3 text-sm wrap-anywhere"
     >
       <p role="status">
-        {{
-          i18n.t('unfollow.progress', [
-            String(report.success + report.failed + report.skipped),
-            String(report.total),
-            String(report.success),
-            String(report.failed),
-            String(report.skipped),
-          ])
-        }}
+        {{ batchProgress }}
       </p>
       <p
         v-if="report.stopped"
@@ -369,42 +551,53 @@ if (!isPrivate) {
       >
         {{ i18n.t('unfollow.stopped') }}
       </p>
-      <div
-        v-if="batch"
-        class="flex flex-wrap gap-2"
-      >
-        <Button
-          @click="isPaused = !isPaused"
-          size="sm"
-          variant="outline"
-          >{{ i18n.t(isPaused ? 'common.resume' : 'common.pause') }}</Button
-        >
-        <Button
-          @click="batch.abort()"
-          size="sm"
-          variant="destructive"
-          >{{ i18n.t('unfollow.stop') }}</Button
-        >
-      </div>
       <Button
-        @click="report.viewerId = ''"
-        v-else
+        @click="dismissedId = report.id"
         variant="ghost"
         size="sm"
         class="justify-self-end"
         >{{ i18n.t('common.dismiss') }}</Button
       >
     </div>
+    <p
+      v-if="hasError || hasSyncError"
+      role="alert"
+      class="text-sm text-destructive"
+    >
+      {{ i18n.t('settings.saveFailed') }}
+    </p>
+    <TabsContent
+      v-if="!isPrivate"
+      value="syncSettings"
+    >
+      <OperationSettings
+        @save="saveSync"
+        @reset="saveSync(DEFAULT_SYNC_PREFERENCES)"
+        :preferences="syncPreferences"
+        :disabled="!isSyncReady || isSyncSaving || !!run"
+      />
+    </TabsContent>
+    <TabsContent
+      v-if="!isPrivate"
+      value="unfollowSettings"
+    >
+      <OperationSettings
+        @save="save"
+        @reset="save(DEFAULT_UNFOLLOW_PREFERENCES)"
+        :preferences
+        :disabled="!isReady || isSaving"
+      />
+    </TabsContent>
     <TabsContent value="display"><slot /></TabsContent>
     <Card
       v-if="!isPrivate"
-      v-show="tab !== 'display' || run || batch"
-      class="min-w-0 gap-3 p-3 sm:p-4 text-sm shadow-none"
+      v-show="['list', 'activity'].includes(tab) || run || batch"
+      class="min-w-0 gap-3 p-0 border-0 bg-transparent text-sm shadow-none"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div
           v-if="account"
-          class="flex flex-wrap items-center gap-1 sm:gap-2 max-sm:flex-col max-sm:items-start"
+          class="flex flex-wrap min-w-0 items-center gap-1 sm:gap-2 max-sm:flex-col max-sm:items-start"
         >
           <Button
             @click="selected = item.viewerId"
@@ -429,66 +622,138 @@ if (!isPrivate) {
         >
           {{ i18n.t('relationships.manage') }}
         </h3>
-        <Button
-          @click="run.abort()"
-          v-if="run"
-          variant="outline"
-          >{{ i18n.t('relationships.stop') }}</Button
-        >
-        <HintTooltip
-          v-else
-          :text="account ? i18n.t('relationships.syncHint') : undefined"
-          ><Button
-            @click="start()"
-            :disabled="isDisabled"
-            >{{ i18n.t('relationships.sync') }}</Button
-          ></HintTooltip
-        >
+        <div class="flex items-center gap-2">
+          <HintTooltip
+            v-if="!run"
+            :text="account ? i18n.t('relationships.syncHint') : undefined"
+            ><Button
+              @click="start()"
+              :disabled="isDisabled || !isSyncReady || isSyncSaving"
+              >{{ i18n.t('relationships.sync') }}</Button
+            ></HintTooltip
+          >
+          <DropdownMenu v-if="account">
+            <DropdownMenuTrigger as-child
+              ><Button
+                :disabled="isDisabled"
+                :aria-label="i18n.t('relationships.accountActions')"
+                size="icon"
+                variant="outline"
+                ><Ellipsis /></Button
+            ></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                @select="isClearDialogOpen = true"
+                class="text-destructive focus:text-destructive"
+                >{{ i18n.t('relationships.clear') }}</DropdownMenuItem
+              >
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
-      <p
+      <FollowingProgress
+        @pause="pauseSync"
+        @resume="resumeSync"
+        @view="viewSyncTab"
+        @stop="stop"
         v-if="run"
-        class="text-muted-foreground"
-        role="status"
-      >
-        {{ progress }}
-      </p>
+        :job="run"
+      />
       <p
-        v-if="!account || run"
+        v-if="!account && !run"
         class="text-muted-foreground"
       >
         {{ i18n.t('relationships.syncHint') }}
       </p>
       <template v-if="account">
         <AlertDialog
-          @update:open="!$event && (reviewTargets = [])"
+          @update:open="!$event && !batch && (selection = [])"
           :open="!!reviewTargets.length"
         >
-          <AlertDialogContent class="max-h-[90dvh] overflow-y-auto">
-            <AlertDialogTitle>{{ i18n.t('unfollow.action') }}</AlertDialogTitle>
+          <AlertDialogContent
+            class="flex flex-col max-h-[90dvh] p-4 sm:p-6 sm:max-w-2xl"
+          >
+            <AlertDialogTitle
+              >{{ i18n.t('unfollow.action') }} ·
+              {{ reviewTargets.length }}</AlertDialogTitle
+            >
             <AlertDialogDescription>{{
-              i18n.t('unfollow.confirm', [
-                account.handle,
-                String(reviewTargets.length),
-              ])
+              batch
+                ? i18n.t('unfollow.background', [batch.viewer.handle])
+                : i18n.t('unfollow.confirm', [
+                    account.handle,
+                    String(reviewTargets.length),
+                  ])
             }}</AlertDialogDescription>
-            <ul>
+            <ul class="grid min-h-0 gap-2 overflow-y-auto sm:grid-cols-2">
               <li
-                v-for="target in reviewTargets"
+                v-for="(target, index) in reviewTargets"
                 :key="target.id"
-                class="break-all"
+                :class="{
+                  'bg-muted': batch && index === activeIndex,
+                }"
+                class="flex min-w-0 items-center gap-3 rounded-lg border p-3 text-sm"
               >
-                @{{ target.handle }}
+                <span
+                  class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-muted font-semibold text-muted-foreground"
+                  aria-hidden="true"
+                >
+                  {{ target.handle[0]?.toUpperCase() }}
+                  <img
+                    @error="($event.target as HTMLImageElement).hidden = true"
+                    v-if="target.avatar"
+                    :src="target.avatar"
+                    alt=""
+                    referrerpolicy="no-referrer"
+                    loading="lazy"
+                    class="absolute inset-0 size-full object-cover"
+                  />
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p
+                    v-if="target.name"
+                    :title="target.name"
+                    class="truncate font-semibold"
+                  >
+                    {{ target.name }}
+                  </p>
+                  <p class="wrap-anywhere text-muted-foreground">
+                    @{{ target.handle }}
+                  </p>
+                  <p
+                    v-if="batch"
+                    class="text-xs"
+                  >
+                    {{ getTargetStatus(index) }}
+                  </p>
+                </div>
+                <Button
+                  @click="removeTarget(target.id)"
+                  v-if="!batch"
+                  :aria-label="i18n.t('unfollow.remove', [target.handle])"
+                  variant="ghost"
+                  size="icon-sm"
+                  class="shrink-0 text-muted-foreground"
+                  ><X class="size-4"
+                /></Button>
               </li>
             </ul>
-            <AlertDialogFooter
+            <UnfollowProgress
+              @control="controlBatch"
+              v-if="batch"
+              :batch
+              :summary="batchProgress"
+            />
+            <AlertDialogFooter v-else
               ><AlertDialogCancel>{{
                 i18n.t('common.cancel')
               }}</AlertDialogCancel>
               <Button
-                @click="confirmUnfollow"
+                @click="startUnfollow(selection)"
                 :disabled="isDisabled"
                 variant="destructive"
-                >{{ i18n.t('unfollow.submit') }}</Button
+                >{{ i18n.t('unfollow.submit') }} ·
+                {{ reviewTargets.length }}</Button
               ></AlertDialogFooter
             >
           </AlertDialogContent>
@@ -498,46 +763,17 @@ if (!isPrivate) {
           class="grid gap-3 data-[state=inactive]:hidden"
           force-mount
         >
-          <CollapsibleSection v-if="account.operations?.length">
-            <template #title>
-              {{ i18n.t('unfollow.history') }} · {{ account.operations.length }}
-            </template>
-            <ul class="divide-y">
-              <li
-                v-for="item in account.operations.slice(0, historyLimit)"
-                :key="item.token"
-                class="flex flex-wrap items-center gap-2 py-2"
-              >
-                <time class="text-xs text-muted-foreground">{{
-                  new Date(item.at).toLocaleString(activeLocale)
-                }}</time>
-                <span class="break-all">@{{ item.handle }}</span>
-                <span>{{ i18n.t(`unfollow.${item.outcome}`) }}</span>
-                <Button
-                  @click="review([item.id])"
-                  v-if="
-                    (item.outcome === UNFOLLOW_RESULTS.failed
-                      || item.outcome === UNFOLLOW_RESULTS.limited)
-                    && canUnfollow(account, account, item)
-                  "
-                  :disabled="isDisabled"
-                  size="xs"
-                  variant="outline"
-                  >{{ i18n.t('common.retry') }}</Button
-                >
-              </li>
-            </ul>
-            <Button
-              @click="historyLimit += 20"
-              v-if="account.operations.length > historyLimit"
-              variant="outline"
-              size="sm"
-              >{{ i18n.t('relationships.more') }}</Button
-            >
-          </CollapsibleSection>
+          <UnfollowHistory
+            @retry="retryUnfollow"
+            :key="account.viewerId"
+            :account
+            :limit="preferences.limit"
+            :disabled="retryDisabled"
+          />
           <FollowingDirectory
             :key="account.viewerId"
             :account
+            :unfollow-limit="preferences.limit"
             :summary
             :disabled="isDisabled"
             history
@@ -553,20 +789,12 @@ if (!isPrivate) {
             @update-allowed="updateAllowed"
             :key="account.viewerId"
             :account
+            :unfollow-limit="preferences.limit"
             :summary
             :disabled="isDisabled"
           />
         </TabsContent>
-        <AlertDialog
-          ><AlertDialogTrigger as-child
-            ><Button
-              :disabled="isDisabled"
-              class="justify-self-start self-start text-destructive"
-              variant="ghost"
-              size="sm"
-              >{{ i18n.t('relationships.clear') }}</Button
-            >
-          </AlertDialogTrigger>
+        <AlertDialog v-model:open="isClearDialogOpen">
           <AlertDialogContent class="max-h-[90dvh] overflow-y-auto">
             <AlertDialogTitle
               >{{ i18n.t('relationships.clear') }} · @{{

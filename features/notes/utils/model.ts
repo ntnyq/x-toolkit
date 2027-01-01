@@ -1,6 +1,6 @@
 import * as v from 'valibot'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
-import { AuthorSchema, PostIdSchema } from '~/schemas/shared/identity'
+import { AuthorSchema, UserIdSchema } from '~/schemas/shared/identity'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { NOTE_LIMITS } from '../constants'
 
 /**
@@ -8,7 +8,7 @@ import { NOTE_LIMITS } from '../constants'
  */
 export const NoteTargetSchema = v.strictObject({
   ...ViewerSchema.entries,
-  userId: PostIdSchema,
+  userId: UserIdSchema,
   author: AuthorSchema,
 })
 

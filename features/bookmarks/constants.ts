@@ -49,3 +49,13 @@ export const KINDS = [
   MEDIA_KINDS.animatedGif,
   MEDIA_KINDS.replay,
 ] as const
+
+/**
+ * Shared batch controls.
+ */
+export const BATCH_ACTIONS = ['join', 'leave', 'save'] as const
+
+/**
+ * The detail drawer also permits local removal.
+ */
+export const DETAIL_ACTIONS = [...BATCH_ACTIONS, 'remove'] as const

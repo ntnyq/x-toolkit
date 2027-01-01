@@ -1,4 +1,4 @@
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type {
   FOLLOW_BACK_HISTORY,
   FOLLOWING_CHANGES,
@@ -43,7 +43,7 @@ export interface FollowingSnapshot extends Viewer {
 }
 
 /**
- * A pending entry remains unconfirmed if the settings page closes mid-request.
+ * A pending entry remains unconfirmed if the worker stops mid-request.
  */
 export interface UnfollowOperation extends Pick<Member, 'handle' | 'id'> {
   /**

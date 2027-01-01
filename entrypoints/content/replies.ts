@@ -12,7 +12,7 @@ import { readBody } from './duplicates'
 import type { ContentScriptContext } from '#imports'
 import type { TimelineIdentity } from '~/features/browsing'
 import type { ReadingPreferences } from '~/features/preferences'
-import type { Viewer } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { createPageMedia } from './pageMedia'
 
 /**

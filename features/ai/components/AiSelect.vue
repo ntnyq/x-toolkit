@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select'
+import type { Component } from 'vue'
 
 /**
  * One choice in a preference list or an add-only picker.
@@ -16,9 +17,17 @@ interface Choice {
    */
   value: T
   /**
-   * Localized text for the trigger and menu.
+   * Full label for the selected value and assistive technology.
    */
   label: string
+  /**
+   * Shorter menu text when the group heading already supplies context.
+   */
+  menuLabel?: string
+  /**
+   * Decorative icon shared by the menu and the selected value.
+   */
+  icon?: Component
   /**
    * Heading shown before the first item of a group.
    */
@@ -42,7 +51,7 @@ const props = defineProps<{
    */
   options: Choice[]
   /**
-   * Prompt for pickers that append a value and reset after selection.
+   * Prompt shown when no option matches the current value.
    */
   placeholder?: string
 }>()
@@ -60,6 +69,11 @@ const model = defineModel<T>()
 const selection = computed(
   () => props.options.findIndex(item => item.value === model.value) + 1,
 )
+
+/**
+ * A missing choice leaves the trigger free to show its placeholder.
+ */
+const selected = computed(() => props.options[selection.value - 1])
 
 /**
  * Resolve the selected key against the currently visible choices.
@@ -84,9 +98,16 @@ function selectOption(key: unknown) {
       :aria-label="label"
     >
       <!-- Read the live label even when the automatic model changes without a value change. -->
-      <SelectValue>{{
-        options[selection - 1]?.label ?? placeholder ?? model
-      }}</SelectValue>
+      <SelectValue
+        :class="{ 'text-muted-foreground': !selected && placeholder }"
+      >
+        <component
+          v-if="selected?.icon"
+          :is="selected.icon"
+          aria-hidden="true"
+          class="mr-2 inline-block size-4 align-text-bottom"
+        />{{ selected?.label ?? placeholder ?? model }}
+      </SelectValue>
     </SelectTrigger>
     <SelectContent>
       <template
@@ -101,10 +122,23 @@ function selectOption(key: unknown) {
         </div>
         <SelectItem
           :value="index + 1"
+          :text-value="item.menuLabel"
           :disabled="item.disabled"
           class="break-all"
-          >{{ item.label }}</SelectItem
         >
+          <component
+            v-if="item.icon"
+            :is="item.icon"
+            aria-hidden="true"
+            class="mr-2 inline-block size-4 align-text-bottom"
+          />
+          <!-- Reka derives the accessible name from the item text, including the provider. -->
+          <template v-if="item.menuLabel">
+            <span aria-hidden="true">{{ item.menuLabel }}</span>
+            <span class="sr-only">{{ item.label }}</span>
+          </template>
+          <template v-else>{{ item.label }}</template>
+        </SelectItem>
       </template>
     </SelectContent>
   </Select>

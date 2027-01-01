@@ -1,5 +1,3 @@
-/* eslint-disable unicorn/no-this-outside-of-class -- Preserve native fetch/XHR receivers. */
-import { isNull, safeParse } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { defineContentScript } from '#imports'
 import {
@@ -18,30 +16,12 @@ import {
   extractProfileAndPosts,
   extractProfileHandleFromUrl,
 } from '~/features/archive/utils/sources/pageCapture'
-import { BOOKMARK_FRAGMENT } from '~/features/bookmarks/constants'
-import { parseBookmarkPage } from '~/features/bookmarks/utils/capture'
-import { isBookmarkPath } from '~/features/bookmarks/utils/routes'
-import {
-  findGraphqlViewer,
-  findResponseViewer,
-  findViewer,
-} from '~/features/browsing-history/utils/viewer'
 import { readTimelineIdentity } from '~/features/browsing/utils/duplicates'
+import { findCircleSource } from '~/features/interaction-circle/utils/route'
 import { readPostAuthor } from '~/features/notes/utils/authors'
 import { readReaderPost } from '~/features/reader/utils/posts'
-import { UNFOLLOW_RESULTS } from '~/features/relationships/constants/following'
 import { RELATIONSHIP_MESSAGES } from '~/features/relationships/constants/messages'
-import {
-  RELATIONSHIP_PATH,
-  SYNC_FRAGMENT,
-  UNFOLLOW_FRAGMENT,
-} from '~/features/relationships/constants/sync'
-import {
-  parseFollowingPage,
-  readFollowingTotal,
-} from '~/features/relationships/utils/following'
 import { parseRelationships } from '~/features/relationships/utils/model'
-import { getUnfollowEvidence } from '~/features/relationships/utils/unfollow'
 import { REPLY_SORTS } from '~/features/visibility/constants/automatic'
 import {
   AUTO_FRAGMENT,
@@ -52,36 +32,30 @@ import { getCheck } from '~/features/visibility/utils/checks'
 import { enableBackgroundFrames } from '~/features/visibility/utils/frames'
 import { getInitialTarget } from '~/features/visibility/utils/local'
 import { createPassiveObserver } from '~/features/visibility/utils/passive'
-import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
-import {
-  createBroadcastCapture,
-  extractBroadcastMediaKey,
-} from '~/utils/replay/broadcast'
-import { extractPostIdFromUrl, isXUrl } from '~/utils/video/identity'
+import { createBroadcastCapture } from '~/utils/replay/broadcast'
+import { extractPostIdFromUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
+import { createCaptureJobs } from './content/captureJobs'
+import { observeCaptureTransport } from './content/captureTransport'
+import { createCaptureViewer } from './content/captureViewer'
 import { observeEmbeddedPosts } from './content/embeddedPosts'
 import type { TimelineIdentity } from '~/features/browsing/utils/duplicates'
 import type { PostAuthor } from '~/features/notes/utils/authors'
 import type { ReaderPost } from '~/features/reader/utils/posts'
-import type { Viewer } from '~/schemas/browsing-history/model'
 import type { MediaPost } from '~/types/video'
 
 /**
- * Bookkeeping associated with a successfully opened page XMLHttpRequest.
+ * Expire unmatched reply expansions even when the request failed.
  */
-interface XhrRequestState {
-  /**
-   * URL associated with one successful open call.
-   */
-  url: string
-  /**
-   * Releases the response observers installed by send.
-   */
-  cleanup?: () => void
-}
+const REPLY_EXPANSION_TIMEOUT_MS = 30_000
+
+/**
+ * Bound diagnostic subscriptions to the current document.
+ */
+const MAX_AD_CLIENTS = 16
 
 /**
  * Installs capture in the page's main world so it can observe responses returned to X.
@@ -95,14 +69,24 @@ export default defineContentScript({
    * Native fetch promises and XHR receivers are preserved while capture remains best-effort.
    */
   main() {
-    const automatic = location.hash === AUTO_FRAGMENT
+    const circle = findCircleSource(location.hash)
+    const viewer = createCaptureViewer(!!circle)
+    const {
+      resumeFollowing,
+      observeUnfollowRequests,
+      reportHttpError,
+      reportFollowingInterruption,
+      publishJobResponse,
+    } = createCaptureJobs(viewer, circle)
+    const marker = location.hash
+    const isAutomatic = location.hash === AUTO_FRAGMENT || !!circle
 
     if (
-      automatic
+      isAutomatic
       && document.hidden
       && typeof window.requestAnimationFrame === 'function'
     ) {
-      enableBackgroundFrames()
+      enableBackgroundFrames(circle ? marker : undefined)
     }
 
     const target = getCheck(location.href)
@@ -118,14 +102,13 @@ export default defineContentScript({
         location.origin,
       )
     })
-    const xhrRequests = new WeakMap<XMLHttpRequest, XhrRequestState>()
-    let initialViewer: Viewer | undefined
+
     const adClients = claimAdPublisher()
-    let readerEnabled = false
-    let duplicatesEnabled = false
-    let repliesEnabled = false
-    let relationshipsEnabled = true
-    let responseViewer: Viewer | undefined
+    let isReaderEnabled = false
+    let isDuplicatesEnabled = false
+    let isRepliesEnabled = false
+    let isRelationshipsEnabled = true
+
     // Request sequence breaks ties when multiple viewer requests start in one millisecond.
     let requestSequence = 0
     // Keep only the thread and request boundary of a manual or automatic expansion.
@@ -155,7 +138,7 @@ export default defineContentScript({
 
       if (
         (!event.isTrusted
-          && (!automatic || !document.hidden || event.type !== 'click'))
+          && (!isAutomatic || !document.hidden || event.type !== 'click'))
         || !(event.target instanceof Element)
       ) {
         return
@@ -179,11 +162,6 @@ export default defineContentScript({
     // cursor chain in the main world, just like subsequent TweetDetail pages.
     const href = location.href
 
-    // Only this dedicated navigation can publish native bookmark responses.
-    const bookmarkSource =
-      location.hash?.startsWith(BOOKMARK_FRAGMENT)
-      && isBookmarkPath(location.pathname)
-
     if (getInitialTarget(href)?.kind === 'thread') {
       const mode = new URL(href).searchParams.get('sort_replies')
       const controller = new AbortController()
@@ -191,7 +169,7 @@ export default defineContentScript({
       observeEmbeddedPosts({
         signal: controller.signal,
         onProfile(payload) {
-          initialViewer ??= findGraphqlViewer(payload)
+          viewer.observeProfile(payload)
 
           if (
             mode
@@ -208,9 +186,7 @@ export default defineContentScript({
               : REPLY_SORTS.relevance,
             payload,
             0,
-            responseViewer
-              ?? initialViewer
-              ?? findViewer(Reflect.get(window, '__INITIAL_STATE__')),
+            viewer.resolveViewer(),
           )
 
           if (check) {
@@ -226,100 +202,6 @@ export default defineContentScript({
           }
         },
       })
-    }
-
-    let viewerSequence = 0
-    let switchedAt = 0
-    let viewerRequested = false
-
-    /**
-     * Replays the latest account response when capture ran before the isolated
-     * listener, or reads the initial state if X has not fetched a viewer.
-     */
-    function publishViewer() {
-      const state: unknown = Reflect.get(window, '__INITIAL_STATE__')
-      const viewer =
-        responseViewer ?? (state == null ? initialViewer : findViewer(state))
-
-      if (viewer) {
-        window.postMessage(
-          {
-            channel: MEDIA_CAPTURE_CHANNEL,
-            type: CAPTURE_MESSAGES.viewer,
-            viewer,
-          },
-          location.origin,
-        )
-      }
-    }
-
-    // X can discard the initial directory before the isolated UI mounts.
-    // Keep only the public identity and stop observing as soon as it is available.
-    if (document.readyState === 'loading') {
-      const observer = new MutationObserver(() => {
-        initialViewer ??= findViewer(Reflect.get(window, '__INITIAL_STATE__'))
-
-        if (initialViewer || responseViewer) {
-          observer.disconnect()
-
-          if (viewerRequested && !responseViewer) {
-            publishViewer()
-          }
-        }
-      })
-
-      observer.observe(document, { childList: true, subtree: true })
-      document.addEventListener(
-        'DOMContentLoaded',
-        () => observer.disconnect(),
-        { once: true },
-      )
-    }
-
-    /**
-     * Checks that a request targets an X/Twitter API endpoint outside direct messages.
-     *
-     * @param input - Absolute or page-relative request URL.
-     * @returns Whether the response is eligible for public media extraction.
-     */
-    function isCaptureUrl(input: string) {
-      try {
-        const url = new URL(input, location.href)
-        const path = decodeURIComponent(url.pathname)
-
-        return (
-          isXUrl(url.href)
-          && (/^\/(?:i\/api|1\.1|2)\//.test(path)
-            || (url.hostname === 'api.x.com'
-              && (path === '/1.1/search/typeahead.json'
-                || RELATIONSHIP_PATH.test(path)
-                || /^\/graphql\/[^/]+\/(?:BroadcastQuery|TweetDetail|HomeTimeline|HomeLatestTimeline|ListLatestTweetsTimeline|ListTimeline|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks|TweetResultByRestId|tweetMediaViewerQuery|UserByScreenName|UserOriginalsTimeline|UserRepliesTimeline|Viewer)$/.test(
-                  path,
-                ))))
-          && !/direct[_-]?messages|\/dm(?:\/|$)|\/graphql\/[^/]+\/dm/i.test(
-            path,
-          )
-        )
-      } catch {
-        return false
-      }
-    }
-
-    /**
-     * Allows playback status responses that omit their JSON content type.
-     *
-     * @param input - URL of an eligible X API request.
-     * @param contentType - Content-Type header supplied by the response.
-     * @returns Whether the response can be parsed as JSON.
-     */
-    function shouldParseJson(input: string, contentType: string | null) {
-      if (!isNull(contentType)) {
-        return contentType.includes('json')
-      }
-
-      const url = new URL(input, location.href)
-
-      return Boolean(extractBroadcastMediaKey(url.pathname))
     }
 
     /**
@@ -343,104 +225,31 @@ export default defineContentScript({
       flags?: ReturnType<typeof readRequestFlags>,
     ) {
       const path = new URL(url, location.href).pathname
-      const viewer = findResponseViewer(path, payload)
 
-      if (viewer) {
-        if (sequence < viewerSequence) {
-          return
-        }
-
-        viewerSequence = sequence
-        const previous = (responseViewer ?? initialViewer)?.viewerId
-
-        if (previous && previous !== viewer.viewerId) {
-          switchedAt = sequence
-        }
-
-        responseViewer = viewer
-
-        if (viewerRequested) {
-          publishViewer()
-        }
-
+      if (
+        viewer.acceptViewer(path, payload, sequence)
+        || publishJobResponse(url, path, payload, sequence, at, viewerId)
+      ) {
         return
-      }
-
-      if (
-        location.hash?.startsWith(UNFOLLOW_FRAGMENT)
-        && sequence >= switchedAt
-      ) {
-        const evidence = getUnfollowEvidence(path, payload, at)
-
-        if (evidence) {
-          window.postMessage(
-            {
-              channel: MEDIA_CAPTURE_CHANNEL,
-              type: RELATIONSHIP_MESSAGES.unfollowEvidence,
-              evidence,
-            },
-            location.origin,
-          )
-        }
-      }
-
-      if (
-        bookmarkSource
-        && location.href === href
-        && path.endsWith('/Bookmarks')
-        && sequence >= switchedAt
-      ) {
-        window.postMessage(
-          {
-            channel: MEDIA_CAPTURE_CHANNEL,
-            type: BOOKMARK_MESSAGES.bookmarkPage,
-            viewerId,
-            page: parseBookmarkPage(new URL(url, location.href), payload),
-          },
-          location.origin,
-        )
-      }
-
-      if (location.hash === SYNC_FRAGMENT && sequence >= switchedAt) {
-        const evidence = path.endsWith('/Following')
-          ? parseFollowingPage(new URL(url, location.href), payload)
-          : /\/(?:UserByScreenName|UserByRestId)$/.test(path)
-            ? readFollowingTotal(payload)
-            : undefined
-
-        if (evidence) {
-          window.postMessage(
-            {
-              channel: MEDIA_CAPTURE_CHANNEL,
-              type: RELATIONSHIP_MESSAGES.followingSync,
-              evidence,
-            },
-            location.origin,
-          )
-        }
       }
 
       // Reuse existing responses only. Never issue a search or change the active sort.
       if (
-        sequence >= switchedAt
+        sequence >= viewer.switchedAt
         && /\/(?:TweetDetail|SearchTimeline|search\/typeahead\.json)$/.test(
           path,
         )
       ) {
-        const account =
-          responseViewer
-          ?? initialViewer
-          ?? findViewer(Reflect.get(window, '__INITIAL_STATE__'))
+        const account = viewer.resolveViewer()
         const check = observeCheck(
           location.href,
           new URL(url, location.href),
           payload,
           sequence,
           account,
-          // Expire unmatched clicks after 30 seconds, including failed requests.
           expansion
             && expansion.target === extractPostIdFromUrl(location.href)
-            && Date.now() - expansion.time < 30_000
+            && Date.now() - expansion.time < REPLY_EXPANSION_TIMEOUT_MS
             ? expansion.sequence
             : undefined,
         )
@@ -458,7 +267,7 @@ export default defineContentScript({
       }
 
       const items =
-        relationshipsEnabled && sequence >= switchedAt
+        isRelationshipsEnabled && sequence >= viewer.switchedAt
           ? parseRelationships(path, payload, at)
           : []
 
@@ -519,7 +328,7 @@ export default defineContentScript({
         )
       const detail = path.endsWith('/TweetDetail')
       const captureIdentities =
-        timeline && (detail ? repliesEnabled : duplicatesEnabled)
+        timeline && (detail ? isRepliesEnabled : isDuplicatesEnabled)
       const publicPosts =
         timeline
         || /\/(?:TweetResultByRestId|UserTweets|UserTweetsAndReplies|SearchTimeline|Bookmarks)$/.test(
@@ -535,7 +344,7 @@ export default defineContentScript({
                 authors.push(author)
               }
 
-              if (readerEnabled) {
+              if (isReaderEnabled) {
                 const post = readReaderPost(tweet)
 
                 if (post) {
@@ -629,259 +438,17 @@ export default defineContentScript({
       }
     }
 
-    const originalFetch = window.fetch
-
-    /**
-     * Stop the batch on rate limits or rejected native writes.
-     * @param url - Observed API request.
-     * @param status - HTTP response code.
-     */
-    function reportUnfollowError(url: string, status: number) {
-      if (
-        bookmarkSource
-        && location.href === href
-        && status >= 400
-        && new URL(url, location.href).pathname.endsWith('/Bookmarks')
-      ) {
-        window.postMessage(
-          {
-            channel: MEDIA_CAPTURE_CHANNEL,
-            type: BOOKMARK_MESSAGES.bookmarkPage,
-          },
-          location.origin,
-        )
-      }
-
-      if (
-        location.hash?.startsWith(UNFOLLOW_FRAGMENT)
-        && status >= 400
-        && (status === 429
-          || new URL(url, location.href).pathname.endsWith(
-            '/friendships/destroy.json',
-          ))
-      ) {
-        window.postMessage(
-          {
-            channel: MEDIA_CAPTURE_CHANNEL,
-            type: RELATIONSHIP_MESSAGES.unfollowEvidence,
-            evidence: {
-              kind:
-                status === 429
-                  ? UNFOLLOW_RESULTS.limited
-                  : UNFOLLOW_RESULTS.failed,
-            },
-          },
-          location.origin,
-        )
-      }
-    }
-
-    /**
-     * Observes eligible JSON responses without replacing the native fetch promise.
-     *
-     * @param args - Request input and options forwarded unchanged to native fetch.
-     * @returns The original fetch promise, including its native rejection behavior.
-     * @throws When the native fetch invocation throws synchronously.
-     */
-    window.fetch = function (...args) {
-      const promise = Reflect.apply(originalFetch, this, args)
-      const input = args[0]
-      const url = input instanceof Request ? input.url : String(input)
-
-      if (isCaptureUrl(url)) {
-        const sequence = ++requestSequence
-        const at = Date.now()
-        const viewerId = (responseViewer ?? initialViewer)?.viewerId
-        const route = extractProfileHandleFromUrl(location.href)
-
-        const flags = requestFlags(url, args[1]?.body)
-
-        promise
-          .then(async response => {
-            const responseUrl = response.url || url
-
-            reportUnfollowError(url, response.status)
-
-            if (
-              !response.ok
-              || !isCaptureUrl(responseUrl)
-              || !shouldParseJson(
-                responseUrl,
-                response.headers.get('content-type'),
-              )
-            ) {
-              return
-            }
-
-            publishCapturedMedia(
-              responseUrl,
-              await response.clone().json(),
-              sequence,
-              at,
-              viewerId,
-              route,
-              flags,
-            )
-          })
-          .catch(() => {
-            // Best-effort capture must never alter the page's requests.
-          })
-      }
-
-      return promise
-    }
-
-    const originalOpen = XMLHttpRequest.prototype.open
-    const originalSend = XMLHttpRequest.prototype.send
-
-    /**
-     * Records the request URL while preserving the native XHR receiver and arguments.
-     *
-     * @param method - HTTP method passed to the native open operation.
-     * @param url - Request URL retained for response eligibility checks.
-     * @param rest - Remaining native open arguments forwarded without modification.
-     * @throws When the native open operation rejects its arguments or current state.
-     */
-    XMLHttpRequest.prototype.open = function (
-      method,
-      url,
-      ...rest: [
-        async?: boolean,
-        username?: string | null,
-        password?: string | null,
-      ]
-    ) {
-      const previous = xhrRequests.get(this)
-      const request: XhrRequestState = { url: String(url) }
-
-      // Native open can synchronously dispatch readystatechange, whose handler
-      // may call send before open returns.
-      xhrRequests.set(this, request)
-
-      try {
-        const result = Reflect.apply(originalOpen, this, [method, url, ...rest])
-
-        previous?.cleanup?.()
-
-        return result
-      } catch (error) {
-        request.cleanup?.()
-
-        if (xhrRequests.get(this) === request) {
-          if (previous) {
-            xhrRequests.set(this, previous)
-          } else {
-            xhrRequests.delete(this)
-          }
-        }
-
-        throw error
-      }
-    }
-    /**
-     * Observes an eligible XHR response after load without changing native sending.
-     *
-     * @param args - Native send arguments, including the optional request body.
-     * @throws When the native send operation fails for the current request state.
-     */
-    XMLHttpRequest.prototype.send = function (...args) {
-      const request = xhrRequests.get(this)
-
-      if (!request || !isCaptureUrl(request.url) || request.cleanup) {
-        // A second send may throw while the original request is still pending.
-        // Preserve that request's observer and the native exception.
-        return Reflect.apply(originalSend, this, args)
-      }
-
-      /**
-       * Releases observers after completion, failure, reopening, or a failed send.
-       */
-      const url = request.url
-      const sequence = ++requestSequence
-      const at = Date.now()
-      const viewerId = (responseViewer ?? initialViewer)?.viewerId
-      const flags = requestFlags(url, args[0])
-      const route = extractProfileHandleFromUrl(location.href)
-      const cleanup = () => {
-        this.removeEventListener('load', onLoad)
-        this.removeEventListener('loadend', cleanup)
-
-        if (request.cleanup === cleanup) {
-          request.cleanup = undefined
-        }
-      }
-
-      /**
-       * Publishes only the response belonging to this observed request.
-       */
-      function onLoad(this: XMLHttpRequest) {
-        cleanup()
-
-        if (xhrRequests.get(this) !== request) {
-          return
-        }
-
-        try {
-          const responseUrl = this.responseURL || url
-
-          reportUnfollowError(url, this.status)
-
-          if (
-            this.status < 200
-            || this.status >= 300
-            || !isCaptureUrl(responseUrl)
-          ) {
-            return
-          }
-
-          if (this.responseType === 'json') {
-            publishCapturedMedia(
-              responseUrl,
-              this.response,
-              sequence,
-              at,
-              viewerId,
-              route,
-              flags,
-            )
-          } else if (
-            (!this.responseType || this.responseType === 'text')
-            && shouldParseJson(
-              responseUrl,
-              this.getResponseHeader('content-type'),
-            )
-          ) {
-            const result = safeParse(this.responseText)
-
-            if (result.success) {
-              publishCapturedMedia(
-                responseUrl,
-                result.value,
-                sequence,
-                at,
-                viewerId,
-                route,
-                flags,
-              )
-            }
-          }
-        } catch {
-          // Non-JSON and unsupported responses are intentionally ignored.
-        }
-      }
-
-      request.cleanup = cleanup
-      this.addEventListener('load', onLoad, { once: true })
-      this.addEventListener('loadend', cleanup, { once: true })
-
-      try {
-        return Reflect.apply(originalSend, this, args)
-      } catch (error) {
-        cleanup()
-
-        throw error
-      }
-    }
+    observeCaptureTransport({
+      circle,
+      resumeFollowing,
+      observeUnfollowRequests,
+      nextSequence: () => ++requestSequence,
+      getViewerId: () => viewer.viewerId,
+      requestFlags,
+      reportFollowingInterruption,
+      reportHttpError,
+      publishCapturedMedia,
+    })
 
     let lastCaptureReplyMs = 0
 
@@ -896,7 +463,7 @@ export default defineContentScript({
         // Deduplicate readiness messages and limit delivery to 16 clients per page.
         if (!enabled) {
           adClients.delete(client)
-        } else if (adClients.size < 16) {
+        } else if (adClients.size < MAX_AD_CLIENTS) {
           adClients.add(client)
         }
 
@@ -913,7 +480,7 @@ export default defineContentScript({
           event.data,
         )
       ) {
-        relationshipsEnabled = event.data.enabled
+        isRelationshipsEnabled = event.data.enabled
 
         return
       }
@@ -930,9 +497,9 @@ export default defineContentScript({
           event.data,
         )
       ) {
-        readerEnabled = event.data.enabled
-        duplicatesEnabled = event.data.duplicates
-        repliesEnabled = event.data.replies
+        isReaderEnabled = event.data.enabled
+        isDuplicatesEnabled = event.data.duplicates
+        isRepliesEnabled = event.data.replies
 
         return
       }
@@ -947,8 +514,7 @@ export default defineContentScript({
           event.data,
         )
       ) {
-        viewerRequested = true
-        publishViewer()
+        viewer.requestViewer()
 
         return
       }

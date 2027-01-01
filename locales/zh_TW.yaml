@@ -120,6 +120,7 @@ ai:
   copy: 複製
   count: 候選數量
   custom: 自訂
+  customStyleHint: 例如，用輕鬆的語氣，像和朋友聊天一樣。
   defaults: 設為預設值
   differences: 含義差異
   disclosure: 產生回覆時，服務商會收到輸入內容、所選上下文和表達偏好，可能產生費用。請核對回覆後手動發佈。
@@ -130,7 +131,8 @@ ai:
   failed: 寫入失敗，請手動複製。
   fallback: 備用語言
   favorite: 收藏
-  favorites: 依序填入常用語言代碼
+  favorites: 常用語言
+  favoritesHint: 依序輸入語言代碼，以逗號分隔，如 en,ja,zh-TW
   firstModel: 首個可用模型
   fixed: 固定翻譯
   forget: 重設傳送確認
@@ -141,7 +143,8 @@ ai:
   generate: 產生
   generation: 產生方式
   generationSummary: $1，產生 $2 則候選回覆
-  glossary: 術語表 · 每行一條，註明保留原文、固定翻譯或優先譯法
+  glossary: 術語表
+  glossaryHint: 每行一條，註明保留原文、固定翻譯或優先譯法。例如，API 保留原文，thread 譯為「串文」。
   headers: 請求標頭（JSON）
   hidden: 隱藏
   humorous: 幽默風趣
@@ -149,13 +152,15 @@ ai:
   incomplete: 請補齊或刪除空白術語。
   input: 僅輸入內容
   instruction: 補充要求
+  instructionHint: 例如，先回答問題，再用一句話說明原因。
   keep: 保留輸入語言
   key: 請檢查 API Key。
   keySummary: 使用 $1 產生回覆
   keysAndTemplate: 快速鍵與範本
   keysOff: 快速鍵已停用
   language: 目標語言
-  length: 長度（預設跟隨輸入）
+  length: 回覆長度
+  lengthHint: 如 50 字以內，留空則與輸入長度一致
   limit: 請提高輸出 Token 上限。
   lines: 保留換行
   literal: 忠實翻譯
@@ -204,6 +209,7 @@ ai:
   professional: 專業嚴謹
   profile: 表達檔案
   profileError: 請為每份檔案填寫不同名稱。
+  profileHint: 描述常用的語氣和措辭，例如，使用短句，少用驚嘆號。
   providers: 服務商與模型
   quick: 快速取代（單一候選）
   quote: 引用貼文
@@ -229,6 +235,7 @@ ai:
   savedCleanupPending: 設定已儲存。舊的工作階段憑證清除失敗，再次儲存可重試清除。
   scope: 適用帳號
   search: 搜尋或輸入語言
+  selectRegion: 選擇地區或語體
   session: 僅目前瀏覽器工作階段
   settingsChanged: 其他頁面已變更 AI 設定，請重新載入設定後再儲存。
   setupHint: 新增服務商後，填寫 API 資訊並選擇模型。建議先測試，再啟用助手。
@@ -438,6 +445,51 @@ automatic:
   start: 一鍵自動檢查
   suggest: 帳號搜尋建議
   timeout: 等待有效頁面資料逾時。
+backup:
+  active: 自動同步已開啟
+  address: WebDAV 目錄網址
+  apply: 確認匯入
+  approve: 允許在本機儲存登入憑證與復原金鑰供背景同步。可存取此瀏覽器設定檔的人可能讀取這些憑證。
+  autoHelp: 預設關閉。確認同步後儲存選項與所選範圍。發生衝突時暫停自動同步。
+  autoScope: 確認後，本機會自動雙向同步勾選的設定與帳號。
+  automatic: 自動同步
+  changes: 設定或白名單變更 1 分鐘後同步
+  choose: 請逐項選取衝突欄位的值。
+  conflict: 同步已暫停。請連線並預覽，處理衝突後確認同步。
+  create: 建立加密檔並同步
+  diff: 檢查變更
+  disable: 關閉並刪除已儲存的憑證
+  disabled: 已關閉自動同步並刪除本機儲存的憑證。
+  done: 變更已儲存。
+  empty: 所選範圍內沒有已儲存的資料。
+  export: 匯出 JSON
+  failed: 同步已停止。請檢查目標網址、登入憑證、復原金鑰與檔案大小，重新預覽後再試。
+  generate: 產生金鑰
+  github: GitHub 私人儲存庫
+  help: 使用含 README 的專用私人儲存庫及僅授予該庫 Contents 讀寫權限的細微權杖。同步將密文傳至 GitHub，Git 歷史會保留舊版本。
+  import: 匯入 JSON
+  incoming: 來源
+  invalid: 請檢查 JSON 格式、版本及大小（上限 512 KiB）。
+  key: 復原金鑰
+  local: 本機
+  merge: '白名單按帳號 ID 合併。請檢查本機新增（+）及移除（−）的 ID。未符合的 ID 會保留至後續掃描。'
+  password: 密碼或應用程式專用密碼
+  periodic: 每 15 分鐘檢查遠端更新
+  preview: 連線並預覽
+  protect: 保留保護
+  remove: 移出白名單
+  replace: 每台裝置只啟用一個自動同步目標。確認啟用新目標會取代原計畫。手動同步會保留原計畫，匯入的變更可能上傳到原目標。
+  repo: 儲存庫
+  result: 結果
+  saved: 我已在同步目標以外儲存復原金鑰。每台裝置都需要此金鑰。
+  scope: 選取已儲存的設定與帳號。JSON 檔案為明文，可能包含帳號關聯資訊。
+  stale: 資料已變更，請重新預覽。
+  startup: 瀏覽器啟動時同步
+  sync: 確認同步
+  title: 備份與同步
+  token: 存取權杖
+  username: 使用者名稱
+  webdavHelp: 請輸入現有的 HTTPS 目錄網址。伺服器須支援 Basic 驗證、強 ETag 與條件寫入。加密檔名為 x-toolkit.config.json。
 bookmarks:
   accountId: 帳號 ID $1
   again: 重新下載已儲存項目
@@ -800,6 +852,73 @@ checks:
   unknownViewer: 檢視帳號未知
   visible: 已找到
   wait: 尚未收到有效資料。請載入 X 頁面後重新讀取。
+circle:
+  accountChanged: 帳號已切換
+  all: 全部
+  avatars: 載入頭像
+  background: 背景
+  boundary: 到達開始日期
+  busy: 已有擷取工作正在執行。
+  cancelled: 已取消
+  caption: 附加帳號、日期和統計資訊
+  clear: 清除本機紀錄
+  confirm: 清除這個帳號在本機的所有互動紀錄？
+  custom: 自訂
+  dark: 深色
+  denied: 存取遭拒
+  detached: 分頁已變更
+  direction: 互動方向
+  download: 下載 PNG
+  empty: 更新互動紀錄後即可產生互動圈。
+  end: 到達末頁
+  endDate: 結束日期
+  error: 讀取失敗
+  exclude: 排除
+  exportError: PNG 匯出失敗，請嘗試較小尺寸。
+  filtered: 沒有符合的紀錄，請調整篩選條件或更新所選期間。
+  idle: 沒有新貼文
+  incoming: 我收到的
+  interrupted: 已中斷
+  invalid: 回應異常
+  invalidRange: 請選擇最近 90 天內的有效日期範圍。
+  kinds: 互動類型
+  limit: 顯示人數
+  limitReached: 達到擷取上限
+  login: 請在一般分頁登入 X，然後重新整理帳號清單。
+  mention: 提及
+  mentions: 提及
+  missing: 替代頭像
+  month: 30 天
+  notice: 背景分頁會讀取回覆、提及、貼文、轉發和通知，通知可能標為已讀。紀錄在本機保留 90 天，X 可能只傳回部分互動。 每次擷取最多在背景開啟 5 個 X 個人檔案頁面，補上缺少的頭像網址。
+  notifications: 通知
+  outgoing: 我送出的
+  people: 參與人數
+  period: 時間範圍
+  posts: 貼文
+  preview: 圖片預覽
+  quote: 引用
+  ranking: 依互動次數排名
+  rateLimit: 已限流
+  refresh: 重新整理帳號
+  replies: 回覆
+  reply: 回覆
+  repost: 轉發
+  reposts: 轉發
+  restore: 全部還原
+  running: 正在讀取
+  shown: 圖中人數
+  size: 匯出尺寸
+  sources: 來源範圍 · 貼文數與最早日期
+  start: 開始日期
+  stop: 停止
+  timeout: 逾時
+  title: 互動圈
+  today: 今天
+  total: 互動次數
+  transparent: 透明
+  update: 更新互動紀錄
+  week: 7 天
+  white: 白色
 cleanup:
   actions: 貼文操作
   active: 選取的內容會立即隱藏。
@@ -1251,6 +1370,39 @@ followBack:
   neverObserved: 記錄期間一直未回追
   title: 回追歷史
   unknown: 未知
+followingSync:
+  adaptive: 自動調整捲動
+  autoClose: 同步結束後關閉分頁
+  background: 背景同步
+  busy: 已有關注任務正在執行或已暫停，本次同步未啟動。
+  closed: X 同步分頁已關閉，同步已停止，已保留上次完整名單。
+  details: 查看詳情
+  elapsed: 已用 $1 秒
+  foreground: 請讓 X 同步分頁保持在前景。
+  help: 開啟後收到新資料就繼續處理，到達清單底部時等待載入。關閉後以固定間隔捲動。逾時或網路中斷時會暫停並保留進度，可在彈出視窗或設定頁繼續。設定從下次同步起生效。
+  idleSeconds: 無新增帳號逾時
+  interrupted: 追蹤名單同步已暫停
+  intervalMs: 捲動間隔
+  keepOpen: 可關閉設定頁，請保持 X 同步分頁開啟。
+  loadSeconds: 頁面載入逾時
+  loading: 正在讀取帳號和追蹤人數…
+  milliseconds: $1 毫秒
+  networkPaused: 網路連線中斷，已保留進度。請在網路恢復後按「繼續同步」。
+  pause: 暫停同步
+  paused: 同步已暫停（$1 / $2）
+  remaining: 預計剩餘 $1 秒
+  restored: 已保留進度。繼續時會核對帳號和名單，再從儲存的位置讀取。
+  resume: 繼續同步
+  resumeFailed: 無法繼續同步。請檢查登入帳號並重新完整同步。已保留上次完整名單。
+  rules: 同步規則
+  running: 正在同步追蹤名單（$1 / $2）
+  runningBackground: 正在背景同步追蹤名單（$1 / $2）
+  screens: 每次捲動距離
+  speed: 平均每秒 $1 人
+  stalled: 同步進度暫未更新。按「查看同步頁面」讓 X 在前景繼續載入。
+  timeoutPaused: 同步逾時，已保留進度。按「繼續同步」從儲存的位置繼續。
+  view: 查看同步頁面
+  viewports: $1 個畫面
 gif:
   downloadGif: 下載 GIF
   downloadMp4: 下載 MP4
@@ -1652,6 +1804,8 @@ reading:
   unmark: 標記為未讀
   videos: $1 部影片
 relationships:
+  accountActions: 帳號操作
+  actions: 操作
   activity: 活動紀錄
   add: 加入白名單
   added: 新增追蹤
@@ -1662,6 +1816,7 @@ relationships:
   clear: 清除此帳號的資料
   confirmClear: 刪除此帳號的同步結果、白名單、變更記錄及取消追蹤記錄？
   counts: 顯示跟隨者人數
+  detectedAt: 偵測時間
   display: X 顯示設定
   empty: 目前頁面沒有符合條件的使用者，選擇「全部」可還原清單。
   export: 匯出
@@ -1681,6 +1836,7 @@ relationships:
   loaded: 人數僅統計目前頁面中的使用者。
   loadedOnly: 僅統計已載入的使用者
   manage: 追蹤名單管理
+  matchCount: 已顯示 $1 / $2 筆
   more: 載入更多
   mutual: 互相追蹤
   noChanges: 尚無變更記錄。首次同步只儲存目前名單。
@@ -1700,9 +1856,11 @@ relationships:
   stoppedFollowing: 對方取消回追
   summary: 已追蹤 $1 人 · 互相追蹤 $2 人 · 未回追 $3 人 · 關係未知 $4 人
   sync: 完整同步
-  syncHint: 請登入 X 並保留設定頁，讓新分頁保持在前景。白名單僅從未回追名單中排除。
+  syncHint: 請登入 X。白名單僅從未回追名單中排除。
+  syncSettings: 同步設定
   title: 追蹤關係
   total: $1 位跟隨者
+  unfollowSettings: 批次取消追蹤設定
   unknown: 關係未知
   verified: 已認證
 replay:
@@ -1833,20 +1991,64 @@ theme:
   title: 外觀
 unfollow:
   action: 批次取消追蹤
-  confirm: 將使用 @$1 在 X 上逐一取消追蹤以下 $2 人。請核對名單，停止操作不會復原已完成的變更。
+  allResults: 全部結果
+  attemptTime: 操作時間
+  autoSync: 完成後自動同步
+  background: 正在使用 @$1 取消追蹤。可關閉設定頁，在擴充功能彈出視窗查看進度或控制任務。
+  cancel: 取消任務
+  cancelling: 正在取消，等待已提交的請求結束…
+  clearChecks: 取消全選
+  clearFilters: 清除篩選
+  confirm: 將使用 @$1 在 X 上逐一取消追蹤以下 $2 人。請核對名單，停止操作不會復原已完成的變更。關閉設定頁後仍會繼續取消追蹤。
+  continueOnFailure: 單一帳號失敗後繼續
   failed: 失敗
   first: 只選前 $1 人
+  help: 送出前逾時或斷線時會暫停，繼續時重新核對目前帳號。繼續時會重新核對未確認的帳號。已取消追蹤的會略過，仍在追蹤且符合條件的會繼續取消追蹤。失敗後繼續僅適用於明確失敗。遇到流量限制時暫停，切換登入帳號時停止。正常完成且有成功記錄時才會自動同步。
   history: 取消追蹤記錄
+  intervalSecondsLabel: 取消追蹤間隔
+  invert: 反向選取
   limit: 每批最多取消追蹤 $1 人
+  limitLabel: 每批人數上限
   limited: 請求受限
-  progress: 已處理 $1 / $2 · 成功 $3 · 失敗或未確認 $4 · 略過 $5
+  loadSecondsLabel: 頁面載入逾時
+  matches: 符合 $1 筆記錄 · 可重試 $2 人
+  networkPaused: 網路中斷，已暫停取消追蹤。
+  next: $1 秒後處理下一個帳號
+  noMatches: 沒有符合條件的取消追蹤記錄
+  paused: 已暫停
+  people: $1 人
+  processing: 處理中
+  progress: 已處理 $1 / $2 · 成功 $3 · 失敗 $4 · 略過 $5 · 未確認 $6 · 受限 $7
   refresh: 請先重新完整同步名單。
+  remove: 從名單移除 @$1
+  reset: 還原預設值
+  restored: 已還原進度。繼續時會重新核對未確認的帳號。已取消追蹤的會略過，仍在追蹤且符合條件的會繼續取消追蹤。
+  result: 取消追蹤結果
+  resultSecondsLabel: 結果確認逾時
+  resumeHint: 已保留進度。繼續時會重新核對未確認的帳號。已取消追蹤的會略過，仍在追蹤且符合條件的會繼續取消追蹤。
+  retryAccount: 重試取消追蹤 @$1
+  retryAll: 全部重試 · $1
+  retryCount: 可重試 $1 人
+  retryFailed: 重試失敗項目 · $1
+  retryHint: 全選和反向選取僅適用於符合篩選條件且可重試的帳號，包含未展開的記錄。重試前會確認追蹤狀態。
+  retryLimited: 重試受限項目 · $1
+  retryMatches: 重試符合項目 · $1
+  retryOnly: 只顯示可重試帳號
+  retrySelected: 重試所選 · $1
+  retrySkipped: 重試已略過項目 · $1
+  retryUnconfirmed: 重試未確認項目 · $1
+  rules: 取消追蹤規則
+  search: 搜尋使用者名稱
+  seconds: $1 秒
+  selectAll: 全選
   skipped: 已略過
   stop: 停止
-  stopped: 批次取消追蹤已停止。請查看記錄並重新同步名單。
+  stopped: 批次取消追蹤已停止。可在「取消追蹤記錄」查看結果並重試。
   submit: 確認取消追蹤
   success: 已取消追蹤
+  timeoutPaused: 取消追蹤逾時，已暫停。
   unconfirmed: 結果未確認
+  waiting: 等待中
 video:
   downloadHls: 下載 HLS 影片
   hlsShort: 來源無法使用

@@ -7,11 +7,9 @@ import { formatDay } from '~/features/browsing-history/utils/filters'
 import { getSource, readViewer } from '~/features/browsing-history/utils/viewer'
 import { isVisible } from '~/features/browsing-history/utils/visibility'
 import { HISTORY_MESSAGES } from '~/schemas/browsing-history/messageTypes'
-import {
-  BrowsingHistoryPreferencesSchema,
-  ViewerSchema,
-} from '~/schemas/browsing-history/model'
+import { BrowsingHistoryPreferencesSchema } from '~/schemas/browsing-history/model'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { extractPostIdFromUrl, normalizeMediaId } from '~/utils/video/identity'
 import { isQuotedContent, resolveArticlePostId } from './articleMedia'
 import { listenForHistoryMessages } from './historyMessages'
@@ -20,8 +18,8 @@ import type { ContentScriptContext } from '#imports'
 import type {
   BrowsingHistoryPreferences,
   Observation,
-  Viewer,
 } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { MediaPost } from '~/types/video'
 import type { createPageMedia } from './pageMedia'
 

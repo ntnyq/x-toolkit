@@ -78,6 +78,25 @@ export const UNFOLLOW_OUTCOMES = {
 } as const
 
 /**
+ * Bounded local history per viewer, independent of the size of the current list.
+ */
+export const HISTORY_LIMIT = 1000
+
+/**
+ * History actions use the same eligible outcomes in settings and the worker.
+ * Each action retries only its own outcome after a fresh relationship check.
+ */
+export const UNFOLLOW_RETRY_GROUPS = [
+  { label: 'unfollow.retryFailed', outcome: UNFOLLOW_RESULTS.failed },
+  {
+    label: 'unfollow.retryUnconfirmed',
+    outcome: UNFOLLOW_OUTCOMES.unconfirmed,
+  },
+  { label: 'unfollow.retryLimited', outcome: UNFOLLOW_RESULTS.limited },
+  { label: 'unfollow.retrySkipped', outcome: UNFOLLOW_OUTCOMES.skipped },
+] as const
+
+/**
  * Steps recognized by the unfollow bridge.
  */
 export const UNFOLLOW_PHASES = {
@@ -104,11 +123,38 @@ export const UNFOLLOW_PHASES = {
  */
 export const UNFOLLOW_SIGNALS = {
   /**
+   * The user took control of the temporary profile.
+   */
+  detached: 'detached',
+  /**
+   * Connectivity was lost while loading the profile or awaiting confirmation.
+   */
+  network: 'network',
+  /**
+   * The bridge explicitly refused the commit before clicking the native button.
+   */
+  offlineBeforeSubmit: 'offlineBeforeSubmit',
+  /**
    * The native confirmation can now be submitted.
    */
   ready: 'ready',
+  /**
+   * A profile or confirmation deadline elapsed.
+   */
+  timeout: 'timeout',
+  /**
+   * A different signed-in viewer invalidates the entire review.
+   */
+  viewerChanged: 'viewerChanged',
   /**
    * The page has not supplied enough evidence yet.
    */
   wait: 'wait',
 } as const
+
+/**
+ * Transient interruptions require explicit continuation of the remaining queue.
+ */
+export type UnfollowPauseReason =
+  | typeof UNFOLLOW_SIGNALS.network
+  | typeof UNFOLLOW_SIGNALS.timeout

@@ -136,6 +136,7 @@ export function getModels(providers: Provider[]) {
         .map(m => ({
           provider: p,
           id: m.id,
+          name: m.name || m.id,
           key: `${p.id}/${m.id}`,
           label: `${p.name} / ${m.name || m.id}`,
           favorite: m.favorite,

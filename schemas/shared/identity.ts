@@ -23,3 +23,8 @@ export const BroadcastIdSchema = v.pipe(
  * Screen name without the leading @, including legacy names up to 30 characters.
  */
 export const AuthorSchema = v.pipe(v.string(), v.regex(/^\w{1,30}$/))
+
+/**
+ * Decimal account ID preserved without numeric rounding.
+ */
+export const UserIdSchema = PostIdSchema

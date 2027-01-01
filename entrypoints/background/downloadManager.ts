@@ -2,54 +2,43 @@ import { differenceBy, isArray, isUndefined, noop } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { MEDIA_KINDS } from '~/constants/media'
 import {
-  ACTIVE_DOWNLOAD_STATES,
   DOWNLOAD_ACTIONS,
   DOWNLOAD_PHASES,
   DOWNLOAD_STATES,
   MAX_OUTSTANDING_DOWNLOADS,
-  MAX_TERMINAL_RECORDS,
 } from '~/features/downloads/constants'
-import { DEFAULT_FILENAME_TEMPLATE } from '~/features/preferences/constants/filename'
 import { buildFilename } from '~/features/preferences/utils/filename'
 import { createVideoTitleResolver } from '~/features/video-title/utils/filename'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import { StoredDownloadRecordSchema } from '~/schemas/download/record'
 import { FILE_JOB_ACTIONS } from '~/schemas/fileJob/actions'
 import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
-import {
-  BlobSaveCancelledError,
-  BlobSaveError,
-} from '~/utils/download/blobSaveErrors'
-import { resolveSavedFileInfo } from '~/utils/download/savedFile'
 import { normalizeMediaId } from '~/utils/video/identity'
 import { logger } from '../../utils/logger'
+import { createDownloadControl } from './downloads/control'
+import {
+  getExpiredDownloads,
+  isOutstanding,
+  partitionHistory,
+} from './downloads/history'
+import { transferImage } from './downloads/imageTransfer'
+import { createDownloadMatcher } from './downloads/matching'
+import { createQueueDispatcher } from './downloads/queue'
+import { reconcileDownloads } from './downloads/reconciliation'
+import { canRetryGif, createTaskPageHandlers } from './downloads/taskPages'
 import { getFileKey } from './fileHistory'
 import type {
   DownloadAction,
   DownloadRecord,
   DownloadRequest,
-  DownloadState,
   DownloadStatus,
   EnqueueResult,
-  HlsDownloadRequest,
   ImageDownloadRequest,
 } from '~/features/downloads/types'
 import type { DownloadPreferences } from '~/features/preferences/types'
 import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
 import type { TaskUpdate } from '~/schemas/download/task'
-import type { VideoTitlePreferences } from '~/schemas/preference/videoTitle'
-import type { fileTasks } from './fileTasks'
-
-interface TaskOwner {
-  /**
-   * Queue record managed by the task page.
-   */
-  id: number
-  /**
-   * Browser tab that owns the task.
-   */
-  tabId: number
-}
+import type { DownloadManagerPorts } from './downloads/types'
 
 interface EnqueueOptions {
   /**
@@ -86,168 +75,6 @@ interface QueueAdmissionOptions extends EnqueueOptions {
 }
 
 /**
- * Subset of the browser download record used to reconcile an owned task.
- */
-interface NativeDownload {
-  /**
-   * Browser download identifier returned by the native downloads API.
-   */
-  id: number
-  /**
-   * Native transfer state before paused and cancelled states are derived.
-   */
-  state:
-    | typeof DOWNLOAD_STATES.inProgress
-    | typeof DOWNLOAD_STATES.complete
-    | typeof DOWNLOAD_STATES.interrupted
-  /**
-   * Number of bytes received by the browser so far.
-   */
-  bytesReceived: number
-  /**
-   * Expected byte count from the browser; negative values mean unknown.
-   */
-  totalBytes: number
-  /**
-   * Native filename, which may include a full path or a user-selected name.
-   */
-  filename?: string
-  /**
-   * Whether an otherwise active native transfer is paused.
-   */
-  paused?: boolean
-  /**
-   * Native interruption code, including USER_CANCELED for user cancellation.
-   */
-  error?: string
-}
-
-/**
- * Persistence and browser operations supplied by the background entry point.
- */
-interface DownloadManagerPorts {
-  /**
-   * Session sources, authorization and execution for photos, covers and converted GIFs.
-   */
-  files?: typeof fileTasks
-  openHls?: (
-    request: HlsDownloadRequest,
-    options: { id: number; sourceTabId: number; broadcastId?: string },
-  ) => Promise<number>
-  ownsHlsTab?: (owner: TaskOwner) => Promise<boolean>
-  cancelHls?: (id: number) => Promise<void>
-  /**
-   * Reads persisted records for downloads owned by this extension.
-   *
-   * @returns The unvalidated stored value for normalization by the manager.
-   * @throws When reading storage fails.
-   */
-  readRecords: () => Promise<unknown>
-  /**
-   * Replaces the persisted set of extension-owned download records.
-   *
-   * @param records - Complete snapshot of records to persist.
-   * @returns A promise resolving when storage has accepted the snapshot.
-   * @throws When writing storage fails.
-   */
-  writeRecords: (records: DownloadRecord[]) => Promise<void>
-  /**
-   * Reads the download settings used when a new transfer starts.
-   *
-   * @returns Preferences normalized by the storage adapter.
-   * @throws When reading preferences fails.
-   */
-  readPreferences: () => Promise<DownloadPreferences>
-  /**
-   * Optional local policy for ordinary MP4 submissions.
-   */
-  readVideoTitlePreferences?: () => Promise<VideoTitlePreferences>
-  /**
-   * Starts a native browser download using the supplied save options.
-   *
-   * @param options - Validated media URL, filename, conflict policy, and save-dialog setting.
-   * @param options.url - Validated HTTPS MP4 URL hosted on video.twimg.com.
-   * @param options.filename - Safe MP4 basename requested for the download.
-   * @param options.conflictAction - Policy that keeps existing files by choosing a unique name.
-   * @param options.saveAs - Whether the browser should prompt for a save location.
-   * @returns The browser identifier of the accepted download.
-   * @throws When the browser rejects the download or the save dialog is cancelled.
-   */
-  download: (options: {
-    /**
-     * Validated HTTPS MP4 URL on video.twimg.com to download.
-     */
-    url: string
-    /**
-     * Safe MP4 basename requested for the new download.
-     */
-    filename: string
-    /**
-     * Requests a unique filename instead of overwriting an existing file.
-     */
-    conflictAction: 'uniquify'
-    /**
-     * Whether the browser should prompt for a save location.
-     */
-    saveAs: boolean
-  }) => Promise<number>
-  /**
-   * Looks up a native browser download by its identifier.
-   *
-   * @param id - Browser download identifier to search for.
-   * @param url - Original URL of the extension-owned transfer.
-   * @returns Matching native records, or an empty array if ownership cannot be verified.
-   * @throws When the browser search fails.
-   */
-  search: (id: number, url: string) => Promise<NativeDownload[]>
-  /**
-   * Requests cancellation of a native browser download.
-   *
-   * @param id - Browser download identifier to cancel.
-   * @returns A promise resolving when the cancellation request is accepted.
-   * @throws When the browser rejects the cancellation.
-   */
-  cancel: (id: number) => Promise<void>
-  /**
-   * Pauses a native transfer after ownership has been checked.
-   *
-   * @param id - Native download ID to pause.
-   */
-  pause: (id: number) => Promise<void>
-  /**
-   * Resumes a paused native transfer after a concurrency slot is available.
-   *
-   * @param id - Native download ID to resume.
-   */
-  resume: (id: number) => Promise<void>
-}
-
-/**
- * Maps a native record to the UI state, including missing, paused, and cancelled cases.
- *
- * @param item - Native record, or undefined if the browser no longer retains it.
- * @returns The normalized download state used by the extension UI.
- */
-function resolveDownloadState(item?: NativeDownload): DownloadState {
-  if (!item) {
-    return DOWNLOAD_STATES.missing
-  }
-
-  if (item.paused && item.state !== DOWNLOAD_STATES.complete) {
-    return DOWNLOAD_STATES.paused
-  }
-
-  if (
-    item.state === DOWNLOAD_STATES.interrupted
-    && item.error === 'USER_CANCELED'
-  ) {
-    return DOWNLOAD_STATES.cancelled
-  }
-
-  return item.state
-}
-
-/**
  * Logger for native transfer management and queue reconciliation.
  */
 const log = logger.withTag('downloads')
@@ -266,6 +93,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   let pendingOperations = Promise.resolve()
   const imageControllers = new Map<number, AbortController>()
   const files = ports.files
+  const controlRecord = createDownloadControl(ports, imageControllers)
 
   /**
    * Serializes state changes, including events raised during native API calls.
@@ -437,81 +265,36 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @returns Completion of native-state reconciliation.
    */
   async function reconcile(id?: number) {
-    const owned = await loadDownloadRecords()
+    const downloadRecords = await loadDownloadRecords()
 
-    for (const record of owned) {
-      if (
-        record.id < 0
-        || record.request.type !== DOWNLOAD_MESSAGES.downloadVideo
-        || (isUndefined(id) ? !isOutstanding(record) : record.id !== id)
-      ) {
-        continue
-      }
-
-      const [item] = await ports.search(record.id, record.request.url)
-
-      if (!item) {
-        if (isOutstanding(record)) {
-          record.state = DOWNLOAD_STATES.missing
-          needsPersist = true
-        }
-
-        continue
-      }
-
-      const state = resolveDownloadState(item)
-
-      const next =
-        record.state === DOWNLOAD_STATES.queued
-        && state === DOWNLOAD_STATES.paused
-          ? DOWNLOAD_STATES.queued
-          : state
-      const error = state === DOWNLOAD_STATES.paused ? undefined : item.error
-      const { filename, savedPath } = resolveSavedFileInfo(
-        record.filename,
-        item.filename,
-      )
-
-      // Byte counters are live progress. Store them with the next durable change.
-      if (
-        record.state !== next
-        || record.error !== error
-        || record.displayFilename !== filename
-        || (state === DOWNLOAD_STATES.complete
-          && record.savedPath !== savedPath)
-      ) {
+    await reconcileDownloads(
+      downloadRecords,
+      ports,
+      () => {
         needsPersist = true
-      }
-
-      record.state = next
-      record.bytesReceived = item.bytesReceived
-      record.totalBytes = item.totalBytes
-      record.error = error
-      record.displayFilename = filename
-      record.savedPath =
-        state === DOWNLOAD_STATES.complete ? savedPath : undefined
-    }
-  }
-
-  /**
-   * Identifies transfers that must remain available for queue management.
-   *
-   * @param record - Tracked download or queue entry.
-   * @returns Whether it is queued, transferring, or paused.
-   */
-  function isOutstanding(record: DownloadRecord) {
-    return (
-      record.state !== undefined
-      && ACTIVE_DOWNLOAD_STATES.includes(record.state)
+      },
+      id,
     )
   }
 
-  function allocateQueueId(owned: DownloadRecord[]) {
+  /**
+   * Reserve monotonically decreasing IDs even when a worker restarts at the same time.
+   * @param downloadRecords - Current download history.
+   * @param usedIds - Existing native and queue IDs indexed once for a batch.
+   * @returns A negative ID distinct from all earlier assignments.
+   */
+  function allocateQueueId(
+    downloadRecords: DownloadRecord[],
+    usedIds?: Set<number>,
+  ) {
     // A queue ID still accepts actions after its task receives a native ID.
     while (
-      owned.some(
-        record => record.id === nextQueueId || record.queueId === nextQueueId,
-      )
+      usedIds
+        ? usedIds.has(nextQueueId)
+        : downloadRecords.some(
+            record =>
+              record.id === nextQueueId || record.queueId === nextQueueId,
+          )
     ) {
       nextQueueId--
     }
@@ -525,18 +308,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    * @returns Whether the record set changed.
    */
   function pruneHistory() {
-    const owned = records ?? []
-    const terminal = owned.filter(
-      record => !isOutstanding(record) && !record.archiveRefs?.length,
-    )
+    const downloadRecords = records ?? []
+    const removed = getExpiredDownloads(downloadRecords)
 
-    if (terminal.length <= MAX_TERMINAL_RECORDS) {
+    if (!removed.length) {
       return false
     }
 
-    const removed = terminal.slice(0, -MAX_TERMINAL_RECORDS)
-
-    records = differenceBy(owned, removed, record => record)
+    records = differenceBy(downloadRecords, removed, record => record)
     removeImageSources(removed)
 
     return true
@@ -572,51 +351,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       return
     }
 
-    let update: TaskUpdate
-    let size: DownloadRecord['imageSize']
-
-    try {
-      const result = await files.downloadImage(request, {
-        filenameTemplate: record.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE,
-        saveAs: record.saveAs ?? false,
-        directory: record.directory,
-        signal: controller.signal,
-        onSaving() {
-          if (!controller.signal.aborted) {
-            record.progress = { phase: DOWNLOAD_PHASES.saving }
-          }
-        },
-        onProgress(received, total) {
-          if (!controller.signal.aborted) {
-            record.bytesReceived = received
-            record.totalBytes = total
-          }
-        },
-      })
-
-      size = result.size
-      update = {
-        state: DOWNLOAD_STATES.complete,
-        filename: result.filename,
-        savedId: result.savedId,
-        savedPath: result.savedPath,
-        bytes: result.bytes,
-      }
-    } catch (error) {
-      update =
-        error instanceof BlobSaveCancelledError || controller.signal.aborted
-          ? { state: DOWNLOAD_STATES.cancelled }
-          : {
-              state: DOWNLOAD_STATES.interrupted,
-              error:
-                error instanceof BlobSaveError
-                  ? 'imageSaveFailed'
-                  : error instanceof Error
-                      && error.message === 'imagePermissionDenied'
-                    ? error.message
-                    : 'imageFailed',
-            }
-    }
+    const { update, size } = await transferImage(
+      files,
+      record,
+      request,
+      controller.signal,
+    )
 
     await runSerially(async () => {
       if (imageControllers.get(record.id) !== controller) {
@@ -629,6 +369,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     })
   }
 
+  /**
+   * Keep the controller registered until the matching transfer settles or is cancelled.
+   * @param record - Queued image with a source in session storage.
+   */
   async function startImage(record: DownloadRecord) {
     if (!files) {
       throw new Error('actionFailed')
@@ -653,160 +397,14 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     )
   }
 
-  /**
-   * Fills available transfer slots from the persisted FIFO queue.
-   * A persisted handoff marker prevents automatic duplication after worker termination.
-   *
-   * @param concurrency - Limit already read during admission, when available.
-   * @returns Completion of currently eligible native starts.
-   */
-  async function startQueuedDownloads(concurrency?: number) {
-    const owned = await loadDownloadRecords()
-    const queued = owned.filter(
-      record => record.state === DOWNLOAD_STATES.queued,
-    )
-
-    if (queued.length && isUndefined(concurrency)) {
-      try {
-        concurrency = (await ports.readPreferences()).concurrency
-      } catch (error) {
-        log.warn('Could not read the download queue limit', error)
-      }
-    }
-
-    let inProgressCount = owned.filter(
-      record => record.state === DOWNLOAD_STATES.inProgress,
-    ).length
-
-    for (const record of queued) {
-      if (isUndefined(concurrency) || inProgressCount >= concurrency) {
-        break
-      }
-
-      if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
-        if (record.request.kind === MEDIA_KINDS.animatedGif) {
-          if (
-            !record.claimed
-            || owned.some(
-              item =>
-                item.request.type === FILE_JOB_MESSAGES.fileTask
-                && item.request.kind === MEDIA_KINDS.animatedGif
-                && item.state === DOWNLOAD_STATES.inProgress,
-            )
-          ) {
-            continue
-          }
-        } else if (!isUndefined(record.taskTabId)) {
-          continue
-        }
-      }
-
-      if (
-        record.request.type === DOWNLOAD_MESSAGES.downloadHls
-        && owned.some(
-          item =>
-            item.request.type === DOWNLOAD_MESSAGES.downloadHls
-            && item.state === DOWNLOAD_STATES.inProgress,
-        )
-      ) {
-        continue
-      }
-
-      record.starting = true
-
-      try {
-        await persist()
-      } catch (error) {
-        record.starting = false
-        log.warn('Could not persist download handoff', error)
-        break
-      }
-
-      try {
-        if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
-          if (record.request.kind === MEDIA_KINDS.animatedGif) {
-            if (
-              !(await files?.sendGifTaskAction(
-                record.id,
-                FILE_JOB_ACTIONS.start,
-                record.gifPageId,
-              ))
-            ) {
-              throw new Error('sourceUnavailable')
-            }
-          } else {
-            await startImage(record)
-          }
-        } else if (record.request.type === DOWNLOAD_MESSAGES.downloadHls) {
-          if (!ports.openHls || isUndefined(record.sourceTabId)) {
-            throw new Error(
-              record.archiveRefs?.length
-                ? 'sourceUnavailable'
-                : 'invalidRequest',
-            )
-          }
-
-          record.taskTabId = await ports.openHls(record.request, {
-            id: record.id,
-            sourceTabId: record.sourceTabId,
-            broadcastId: record.broadcastId,
-          })
-        } else if (record.id >= 0) {
-          await ports.resume(record.id)
-        } else {
-          const nativeId = await ports.download({
-            url: record.request.url,
-            filename: record.filename,
-            conflictAction: 'uniquify',
-            saveAs: record.saveAs ?? false,
-          })
-          const previous = owned.find(item => item.id === nativeId)
-
-          if (previous) {
-            // Firefox can assign a previous session's native ID to a new transfer.
-            previous.id = previous.queueId ?? allocateQueueId(owned)
-
-            if (isOutstanding(previous)) {
-              previous.state = DOWNLOAD_STATES.missing
-            }
-          }
-
-          record.id = nativeId
-        }
-
-        record.state = DOWNLOAD_STATES.inProgress
-        record.error = undefined
-        inProgressCount++
-      } catch (error) {
-        record.state =
-          record.id >= 0
-            ? DOWNLOAD_STATES.paused
-            : error instanceof Error && error.message === 'USER_CANCELED'
-              ? DOWNLOAD_STATES.cancelled
-              : DOWNLOAD_STATES.interrupted
-        record.error = error instanceof Error ? error.message : 'downloadFailed'
-      }
-
-      record.starting = false
-
-      try {
-        await persist()
-      } catch (error) {
-        // The native side effect already happened: retain ownership in memory
-        // and stop starting further tasks until persistence can succeed again.
-        log.warn('Could not persist download state', error)
-        break
-      }
-    }
-
-    if (pruneHistory()) {
-      try {
-        await persist()
-      } catch (error) {
-        log.warn('Could not persist download history cleanup', error)
-      }
-    }
-  }
+  const startQueuedDownloads = createQueueDispatcher({
+    ports,
+    loadDownloadRecords,
+    persist,
+    startImage,
+    allocateQueueId,
+    pruneHistory,
+  })
 
   /**
    * Admits requests after active deduplication and completed-download checks.
@@ -829,7 +427,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
     await reconcile()
     pruneHistory()
-    const owned = await loadDownloadRecords()
+    const downloadRecords = await loadDownloadRecords()
     const preferences = {
       ...(await ports.readPreferences()),
       ...archive?.settings,
@@ -867,8 +465,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
       }
     }
 
+    const { findMatches, indexRecord, usedIds } = createDownloadMatcher(
+      downloadRecords,
+      requests.length,
+    )
     const added = new Set<DownloadRecord>()
-    let outstandingCount = owned.filter(isOutstanding).length
+    let outstandingCount = downloadRecords.filter(isOutstanding).length
     const images = new Map<number, ImageDownloadRequest>()
     const gifs = new Map<number, DownloadRequest>()
     const entries: {
@@ -938,82 +540,16 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
                 ? 'jpg'
                 : 'mp4',
           })
-      const matching = owned.filter(record => {
-        const previous = record.request
-
-        if (record.broadcastId !== broadcastId) {
-          return false
-        }
-
-        // Archive receipts describe one output, even when another task is
-        // already downloading the same media into a different destination.
-        if (
-          directory
-          && (record.directory !== directory
-            || record.archiveKey !== archiveKey
-            || record.filenameTemplate !== preferences.filenameTemplate
-            || record.saveAs !== preferences.saveAs
-            || record.filename !== filename)
-        ) {
-          return false
-        }
-
-        if (directory || record.directory) {
-          if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
-            return (
-              previous.type === DOWNLOAD_MESSAGES.downloadHls
-              && previous.mediaId === request.mediaId
-              && previous.quality === request.quality
-              && previous.rendition?.width === request.rendition?.width
-              && previous.rendition?.height === request.rendition?.height
-              && previous.rendition?.bitrate === request.rendition?.bitrate
-            )
-          }
-
-          if (
-            !key
-            && request.type === DOWNLOAD_MESSAGES.downloadVideo
-            && (previous.type !== DOWNLOAD_MESSAGES.downloadVideo
-              || previous.url !== request.url)
-          ) {
-            return false
-          }
-        }
-
-        if (key) {
-          return (
-            previous.type === FILE_JOB_MESSAGES.fileTask
-            && previous.kind === request.kind
-            && record.fileKey === key
-          )
-        }
-
-        if (
-          previous.type === FILE_JOB_MESSAGES.fileTask
-          || request.type === DOWNLOAD_MESSAGES.downloadImage
-        ) {
-          return false
-        }
-
-        const mediaId = normalizeMediaId(request.mediaId)
-        const previousId = normalizeMediaId(previous.mediaId)
-
-        if (mediaId && previousId) {
-          // Active progress belongs to its own post. A completed file can
-          // also be recognized when another author shares the same video.
-          return (
-            previousId === mediaId
-            && (previous.postId === request.postId
-              || record.state === DOWNLOAD_STATES.complete)
-          )
-        }
-
-        return (
-          previous.postId === request.postId
-          && previous.mediaIndex === request.mediaIndex
-        )
+      const matchingRecords = findMatches({
+        request,
+        key,
+        directory,
+        archiveKey,
+        broadcastId,
+        preferences,
+        filename,
       })
-      const matchingRecord = matching.find(isOutstanding)
+      const matchingRecord = matchingRecords.find(isOutstanding)
 
       if (matchingRecord) {
         if (item?.submission) {
@@ -1031,7 +567,9 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
       if (
         !force
-        && (matching.some(record => record.state === DOWNLOAD_STATES.complete)
+        && (matchingRecords.some(
+          record => record.state === DOWNLOAD_STATES.complete,
+        )
           || (!directory
             && key
             && (await files?.hasLegacyDownload(request, key).catch(error => {
@@ -1049,7 +587,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         continue
       }
 
-      const id = allocateQueueId(owned)
+      const id = allocateQueueId(downloadRecords, usedIds)
       let identity: DownloadRecord['request']
 
       if (request.type === DOWNLOAD_MESSAGES.downloadImage || gif) {
@@ -1101,7 +639,11 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
         totalBytes: -1,
       }
 
-      owned.push(record)
+      if (requests.length > 1) {
+        indexRecord(record, downloadRecords.length)
+      }
+
+      downloadRecords.push(record)
       added.add(record)
       outstandingCount++
 
@@ -1111,7 +653,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     try {
       await persist()
     } catch (error) {
-      records = owned.filter(record => !added.has(record))
+      records = downloadRecords.filter(record => !added.has(record))
 
       throw error
     }
@@ -1158,7 +700,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
           return
         }
 
-        const waiting = owned.find(
+        const waiting = downloadRecords.find(
           item =>
             item.request.type === FILE_JOB_MESSAGES.fileTask
             && item.request.kind !== MEDIA_KINDS.animatedGif
@@ -1359,76 +901,6 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     })
   }
 
-  /**
-   * Change one task inside the serialization lock. Dispatch only after every
-   * target of an archive operation has been updated.
-   */
-  async function controlRecord(
-    record: DownloadRecord,
-    action: Exclude<DownloadAction, typeof DOWNLOAD_ACTIONS.retry>,
-    archive = false,
-  ) {
-    if (!isOutstanding(record)) {
-      return 'finishedDownload'
-    }
-
-    const { id, request } = record
-
-    if (action !== DOWNLOAD_ACTIONS.cancel) {
-      // A running conversion, image save or HLS job cannot be suspended.
-      if (
-        (request.type === FILE_JOB_MESSAGES.fileTask && !archive)
-        || (request.type !== DOWNLOAD_MESSAGES.downloadVideo
-          && record.state === DOWNLOAD_STATES.inProgress)
-      ) {
-        return 'pauseUnavailable'
-      }
-
-      if (action === DOWNLOAD_ACTIONS.resume) {
-        if (record.state !== DOWNLOAD_STATES.paused) {
-          return 'resumeUnavailable'
-        }
-
-        record.state = DOWNLOAD_STATES.queued
-      } else if (record.state !== DOWNLOAD_STATES.paused) {
-        if (id >= 0 && record.state === DOWNLOAD_STATES.inProgress) {
-          await ports.pause(id)
-        }
-
-        record.state = DOWNLOAD_STATES.paused
-      }
-
-      return
-    }
-
-    if (request.type === FILE_JOB_MESSAGES.fileTask) {
-      if (request.kind === MEDIA_KINDS.animatedGif) {
-        await files?.sendGifTaskAction(
-          id,
-          FILE_JOB_ACTIONS.cancel,
-          record.gifPageId,
-        )
-      } else {
-        imageControllers.get(id)?.abort()
-        imageControllers.delete(id)
-        delete record.taskTabId
-      }
-    } else if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
-      if (!isUndefined(record.taskTabId)) {
-        await ports.cancelHls?.(id)
-        delete record.taskTabId
-      }
-    } else if (id >= 0) {
-      await ports.cancel(id)
-    }
-
-    record.state = DOWNLOAD_STATES.cancelled
-    delete record.progress
-    delete record.claimed
-    record.error =
-      request.type === FILE_JOB_MESSAGES.fileTask ? undefined : 'USER_CANCELED'
-  }
-
   function controlArchive(
     submissions: Set<string>,
     action: Exclude<DownloadAction, typeof DOWNLOAD_ACTIONS.retry>,
@@ -1478,8 +950,10 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   ): Promise<EnqueueResult | { ok: true }> {
     return runSerially(async () => {
       await reconcile()
-      const owned = await loadDownloadRecords()
-      const record = owned.find(item => item.id === id || item.queueId === id)
+      const downloadRecords = await loadDownloadRecords()
+      const record = downloadRecords.find(
+        item => item.id === id || item.queueId === id,
+      )
 
       if (!record) {
         return {
@@ -1532,7 +1006,7 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
 
         if (
           isUndefined(record.taskTabId)
-          || !canRetryGif(record, owned)
+          || !canRetryGif(record, downloadRecords)
           || !(await files?.sendGifTaskAction(
             id,
             FILE_JOB_ACTIONS.retry,
@@ -1590,28 +1064,18 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   function clearHistory(ids?: number[], includeLegacy = false) {
     return runSerially(async () => {
       await reconcile()
-      const owned = await loadDownloadRecords()
-      const selected = ids ? new Set(ids) : undefined
-      const retained = owned.filter(
-        record =>
-          isOutstanding(record)
-          || !!record.archiveRefs?.length
-          || (selected
-            && !selected.has(record.id)
-            && (isUndefined(record.queueId) || !selected.has(record.queueId))),
-      )
+      const downloadRecords = await loadDownloadRecords()
+      const { retained, removed } = partitionHistory(downloadRecords, ids)
 
       records = retained
 
       try {
         await persist()
       } catch (error) {
-        records = owned
+        records = downloadRecords
 
         throw error
       }
-
-      const removed = owned.filter(record => !retained.includes(record))
 
       removeImageSources(removed)
       await files?.clearLegacyDownloads(
@@ -1631,9 +1095,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
    */
   function refresh(id?: number) {
     return runSerially(async () => {
-      const owned = await loadDownloadRecords()
+      const downloadRecords = await loadDownloadRecords()
 
-      if (!isUndefined(id) && !owned.some(record => record.id === id)) {
+      if (
+        !isUndefined(id)
+        && !downloadRecords.some(record => record.id === id)
+      ) {
         return
       }
 
@@ -1647,248 +1114,20 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     })
   }
 
-  /**
-   * The task tab can claim its source once, even after a background restart.
-   *
-   * @param owner - Identity of the task and its assigned tab.
-   * @param owner.id - Queue ID of the active HLS download.
-   * @param owner.tabId - Tab requesting the source.
-   */
-  function claimHls({ id, tabId }: TaskOwner) {
-    return runSerially(async () => {
-      const record = (await loadDownloadRecords()).find(item => item.id === id)
-
-      if (
-        !record
-        || record.request.type !== DOWNLOAD_MESSAGES.downloadHls
-        || record.taskTabId !== tabId
-        || record.state !== DOWNLOAD_STATES.inProgress
-        || isUndefined(record.sourceTabId)
-        || record.claimed
-      ) {
-        return
-      }
-
-      record.claimed = true
-      await persist()
-
-      return {
-        request: record.request,
-        sourceTabId: record.sourceTabId,
-        directory: record.directory,
-        broadcastId: record.broadcastId,
-        filenameTemplate: record.filenameTemplate,
-        saveAs: record.saveAs,
-      }
-    })
-  }
-
-  function handleImageAccessGranted(tabId: number) {
-    return runSerially(async () => {
-      if (!(await files?.hasImagePermission())) {
-        return false
-      }
-
-      const owned = await loadDownloadRecords()
-
-      for (const item of owned) {
-        if (
-          item.taskTabId === tabId
-          && item.request.type === FILE_JOB_MESSAGES.fileTask
-          && item.request.kind !== MEDIA_KINDS.animatedGif
-          && (item.state === DOWNLOAD_STATES.queued
-            || item.state === DOWNLOAD_STATES.paused)
-        ) {
-          delete item.taskTabId
-          delete item.progress
-        }
-      }
-
-      await persist()
-      await startQueuedDownloads()
-
-      return true
-    })
-  }
-
-  function canRetryGif(record: DownloadRecord, owned: DownloadRecord[]) {
-    return (
-      owned.filter(isOutstanding).length < MAX_OUTSTANDING_DOWNLOADS
-      && !owned.some(
-        item =>
-          item.fileKey
-          && item.fileKey === record.fileKey
-          && isOutstanding(item),
-      )
-    )
-  }
+  const taskPages = createTaskPageHandlers({
+    runSerially,
+    loadDownloadRecords,
+    persist,
+    startQueuedDownloads,
+    ownsTaskTab,
+    detachTaskTab,
+    finishTask,
+    files,
+  })
 
   /**
-   * A reload replaces all claims in this tab before any new starts. An old
-   * save may already have reached the browser, so require an explicit retry.
+   * Commit a terminal task and free its slot before scheduling more downloads.
    */
-  function bindGifPage(tabId: number, pageId: string, release = false) {
-    return runSerially(async () => {
-      let changed = false
-
-      for (const record of await loadDownloadRecords()) {
-        if (
-          record.taskTabId !== tabId
-          || record.request.type !== FILE_JOB_MESSAGES.fileTask
-          || record.request.kind !== MEDIA_KINDS.animatedGif
-          || (release
-            ? record.gifPageId !== pageId
-            : record.gifPageId === pageId)
-        ) {
-          continue
-        }
-
-        changed = true
-        record.gifPageId = release ? undefined : pageId
-        delete record.claimed
-
-        if (record.state === DOWNLOAD_STATES.inProgress) {
-          record.state = DOWNLOAD_STATES.interrupted
-          record.error = 'downloadFailed'
-          delete record.progress
-        }
-      }
-
-      if (changed) {
-        await persist()
-        await startQueuedDownloads()
-      }
-
-      return changed
-    })
-  }
-
-  function markGifReady({
-    id,
-    tabId,
-    pageId,
-    retry,
-  }: TaskOwner & { pageId: string; retry: boolean }) {
-    return runSerially(async () => {
-      const owned = await loadDownloadRecords()
-      const record = owned.find(
-        item => item.id === id && item.taskTabId === tabId,
-      )
-
-      if (
-        !record
-        || record.gifPageId !== pageId
-        || record.request.type !== FILE_JOB_MESSAGES.fileTask
-        || record.request.kind !== MEDIA_KINDS.animatedGif
-      ) {
-        return false
-      }
-
-      if (
-        retry
-        && !isOutstanding(record)
-        && record.state !== DOWNLOAD_STATES.complete
-      ) {
-        if (!canRetryGif(record, owned)) {
-          return false
-        }
-
-        record.state = DOWNLOAD_STATES.queued
-        delete record.error
-      }
-
-      if (
-        record.state !== DOWNLOAD_STATES.queued
-        && record.state !== DOWNLOAD_STATES.paused
-      ) {
-        return false
-      }
-
-      record.claimed = true
-      await persist()
-      await startQueuedDownloads()
-
-      return isOutstanding(record)
-    })
-  }
-
-  /**
-   * Free queue slots after a task page closes or navigates away. A batch
-   * shares a single permission or GIF page, so one ownership check suffices.
-   *
-   * @param tabId - Tab reported by the browser.
-   * @param checkNavigation - Keep the tasks if their original page is still open.
-   * @returns Completion of the queue update.
-   */
-  function releaseTab(tabId: number, checkNavigation = false) {
-    return runSerially(async () => {
-      const tasks = (await loadDownloadRecords()).filter(
-        record => record.taskTabId === tabId,
-      )
-      const [first] = tasks
-
-      if (!first || (checkNavigation && (await ownsTaskTab(first, tabId)))) {
-        return
-      }
-
-      for (const record of tasks) {
-        detachTaskTab(record)
-      }
-
-      await persist()
-      await startQueuedDownloads()
-    })
-  }
-
-  function updateTask({
-    id,
-    tabId,
-    update,
-    format = 'hls',
-    pageId,
-  }: TaskOwner & { update: TaskUpdate } & (
-      | { format: 'gif'; pageId: string }
-      | { format?: 'hls'; pageId?: never }
-    )) {
-    return runSerially(async () => {
-      const record = (await loadDownloadRecords()).find(
-        item => item.id === id && item.taskTabId === tabId,
-      )
-
-      if (
-        !record
-        || !record.claimed
-        || record.state !== DOWNLOAD_STATES.inProgress
-      ) {
-        return false
-      }
-
-      if (
-        format === 'hls'
-          ? record.request.type !== DOWNLOAD_MESSAGES.downloadHls
-          : record.gifPageId !== pageId
-            || record.request.type !== FILE_JOB_MESSAGES.fileTask
-            || record.request.kind !== MEDIA_KINDS.animatedGif
-      ) {
-        return false
-      }
-
-      if (update.state === DOWNLOAD_STATES.inProgress) {
-        record.progress = update.progress
-
-        return true
-      }
-
-      if (format === 'hls') {
-        delete record.taskTabId
-      }
-
-      await finishTask(record, update)
-
-      return true
-    })
-  }
-
   async function finishTask(
     record: DownloadRecord,
     update: Exclude<TaskUpdate, { state: typeof DOWNLOAD_STATES.inProgress }>,
@@ -1966,12 +1205,12 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
   // Hold terminal records until the separate archive transaction acknowledges each submission.
   function getArchiveSnapshot() {
     return runSerially(async () => {
-      const owned = await loadDownloadRecords()
+      const downloadRecords = await loadDownloadRecords()
 
       return {
-        outstanding: owned.filter(isOutstanding).length,
+        outstanding: downloadRecords.filter(isOutstanding).length,
         records: structuredClone(
-          owned.filter(record => record.archiveRefs?.length),
+          downloadRecords.filter(record => record.archiveRefs?.length),
         ),
       }
     })
@@ -2019,13 +1258,8 @@ export function createDownloadManager(ports: DownloadManagerPorts) {
     enqueueArchive,
     controlArchive,
     findRetrySource,
-    claimHls,
-    updateTask,
-    bindGifPage,
-    markGifReady,
-    handleImageAccessGranted,
+    ...taskPages,
     retryFile,
-    releaseTab,
     enqueueDownload,
     list,
     performAction,

@@ -12,7 +12,8 @@ import { stopExtensionListener } from '~/utils/extension/context'
 import { extractPostIdFromUrl, normalizeMediaId } from '~/utils/video/identity'
 import { resolveArticlePostId } from './articleMedia'
 import type { ContentScriptContext } from '#imports'
-import type { Viewer, VisitRange } from '~/schemas/browsing-history/model'
+import type { VisitRange } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 import type { MediaPost } from '~/types/video'
 
 /**

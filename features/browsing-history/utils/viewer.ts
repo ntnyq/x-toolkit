@@ -1,8 +1,9 @@
 import * as v from 'valibot'
-import { ViewerSchema } from '~/schemas/browsing-history/model'
+import { ViewerSchema } from '~/schemas/shared/viewer'
 import { readAuthor, readField } from '~/utils/video/entities'
 import { extractPostIdFromUrl, isPostId, isXUrl } from '~/utils/video/identity'
-import type { Viewer, Visit } from '~/schemas/browsing-history/model'
+import type { Visit } from '~/schemas/browsing-history/model'
+import type { Viewer } from '~/schemas/shared/viewer'
 
 /**
  * Keeps only the public ID and handle, rejecting rounded numeric IDs and
