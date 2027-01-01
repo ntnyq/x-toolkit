@@ -240,8 +240,8 @@ importers:
         specifier: ^3.7.3
         version: 3.7.3
       tinysaver:
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.5.2
+        version: 0.5.2
       tw-animate-css:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5688,8 +5688,8 @@ packages:
     resolution: {integrity: sha512-jBrmx4lYmaC9k/mgPbylxs7kBUxHtD8256up+HjLaDFfXScKJQyil+SWXSvhAtT7XHo+yTVlpB81PGmHP8oLSQ==}
     engines: {node: ^20.0.0 || >=22.0.0}
 
-  tinysaver@0.5.1:
-    resolution: {integrity: sha512-fLCu4WCWOH0OBDeLTZ9PQQYUvpI1PLI4/3gFsu7A/tCSMC63YogWcDr7f7nR7V8dK24eKdEpCodz/3PYRX62oA==}
+  tinysaver@0.5.2:
+    resolution: {integrity: sha512-xSENxmTUU4qief3HIumgj8O2AoF5nAedXHF480X8bwg6YVavIFYu1iZDdYuLsVEdSYh54AdfdTvIa8A5xBOhmg==}
 
   to-regex-range@5.0.1:
     resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
@@ -12075,7 +12075,7 @@ snapshots:
 
   tinypool@2.2.0: {}
 
-  tinysaver@0.5.1: {}
+  tinysaver@0.5.2: {}
 
   to-regex-range@5.0.1:
     dependencies:

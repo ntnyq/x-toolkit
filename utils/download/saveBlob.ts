@@ -1,11 +1,15 @@
-import { createDeferred } from '@ntnyq/utils'
+import {
+  createWebExtensionSaver,
+  WEB_EXTENSION_SAVE_ERROR_CODE,
+  WebExtensionSaveError,
+} from 'tinysaver/webext'
 import { browser } from '#imports'
-import { DOWNLOAD_STATES } from '~/features/downloads/constants'
 import { BlobSaveCancelledError, BlobSaveError } from './blobSaveErrors'
 import { resolveSavedFileInfo } from './savedFile'
+import type { ObjectUrlAdapter } from 'tinysaver/webext'
 
 /**
- * Browser settings for saving a Blob or an existing Blob URL.
+ * Native save settings shared by extension pages and background tasks.
  */
 export interface BlobSaveOptions {
   /**
@@ -13,153 +17,74 @@ export interface BlobSaveOptions {
    */
   filename: string
   /**
-   * Whether to ask the user where to save the file.
+   * Whether to prompt for a destination. Omit to follow browser preferences.
    */
-  saveAs: boolean
+  saveAs?: boolean
   /**
-   * Cancels the native download.
+   * Cancels the native download when supplied by a task.
    */
-  signal: AbortSignal
+  signal?: AbortSignal
+  /**
+   * Creates and releases URLs for workers without native object URL support.
+   */
+  objectURL?: ObjectUrlAdapter
 }
 
 /**
- * Saves a Blob through the browser and holds its Blob URL until the download settles.
- *
+ * Waits for native completion and retains only verified destination metadata.
  * @param file - Encoded file to save.
- * @param options - Suggested filename, save prompt, and cancellation signal.
- * @returns The native ID, source URL and confirmed file details. The URL is revoked before the promise settles.
- * @throws The original abort reason if the signal cancels the save.
- * @throws {BlobSaveCancelledError} When the user cancels via the browser.
- * @throws {BlobSaveError} When the browser cannot start or complete the download.
+ * @param options - Destination, cancellation and URL ownership settings.
+ * @returns Native ID, confirmed basename and optional archive-relative path.
+ * @throws The original abort reason, BlobSaveCancelledError or BlobSaveError.
  */
 export async function saveBlob(file: Blob, options: BlobSaveOptions) {
-  const url = URL.createObjectURL(file)
+  const { signal, filename, objectURL, saveAs } = options
+
+  signal?.throwIfAborted()
 
   try {
-    return await saveBlobUrl(url, options)
-  } finally {
-    URL.revokeObjectURL(url)
+    const saver = createWebExtensionSaver({
+      downloads: browser.downloads,
+      objectURL,
+    })
+    const result = await saver.saveBlob(file, filename, { signal, saveAs })
+
+    return {
+      ...resolveSavedFileInfo(filename, result.path),
+      id: result.downloadId,
+    }
+  } catch (error) {
+    if (signal?.aborted && error === signal.reason) {
+      throw error
+    }
+
+    if (
+      error instanceof WebExtensionSaveError
+      && (error.code === WEB_EXTENSION_SAVE_ERROR_CODE.userCanceled
+        || (error.code === WEB_EXTENSION_SAVE_ERROR_CODE.downloadFailed
+          && /^(?:user cancell?ed|download cancell?ed)$/i.test(
+            error.reason ?? '',
+          )))
+    ) {
+      throw new BlobSaveCancelledError(undefined, { cause: error })
+    }
+
+    throw new BlobSaveError('downloadFailed', { cause: error })
   }
 }
 
 /**
- * Saves a file from a caller-owned Blob URL and waits for the native download to finish.
- *
- * @param url - Local Blob URL to keep valid until this promise settles, then release.
- * @param options - Suggested filename, save prompt, and cancellation signal.
- * @returns The native ID, supplied URL and confirmed file details.
- * @throws The original abort reason if the signal cancels the save.
- * @throws {BlobSaveCancelledError} When the browser reports user cancellation.
- * @throws {BlobSaveError} When the browser cannot start, track, or finish the download.
+ * Saves a standalone export with browser defaults. Dismissing the dialog
+ * leaves the view unchanged and requires no error notification.
+ * @param file - Generated export data.
+ * @param filename - Suggested filename including its extension.
  */
-export async function saveBlobUrl(url: string, options: BlobSaveOptions) {
-  const { filename, saveAs, signal } = options
-
-  signal.throwIfAborted()
-
-  let downloadId: number
-
+export async function saveExport(file: Blob, filename: string) {
   try {
-    downloadId = await browser.downloads.download({
-      url,
-      filename,
-      saveAs,
-      conflictAction: 'uniquify',
-    })
+    await saveBlob(file, { filename })
   } catch (error) {
-    if (error instanceof Error && /USER_CANCELED|cancel/i.test(error.message)) {
-      throw new BlobSaveCancelledError()
+    if (!(error instanceof BlobSaveCancelledError)) {
+      throw error
     }
-
-    throw new BlobSaveError()
-  }
-
-  const { promise, resolve, reject } = createDeferred<string | undefined>()
-
-  /**
-   * Settles the save when the browser reports a terminal download state.
-   *
-   * @param state - Download state from an event or a status lookup.
-   * @param error - Browser interruption code, if available.
-   * @param actual - Final native path if supplied by the completed lookup.
-   */
-  function check(state?: string, error?: string, actual?: string) {
-    if (state === DOWNLOAD_STATES.complete) {
-      resolve(actual)
-    } else if (state === DOWNLOAD_STATES.interrupted) {
-      reject(
-        error === 'USER_CANCELED'
-          ? new BlobSaveCancelledError()
-          : new BlobSaveError(),
-      )
-    }
-  }
-
-  const onChanged: Parameters<
-    typeof browser.downloads.onChanged.addListener
-  >[0] = delta => {
-    if (delta.id === downloadId) {
-      check(delta.state?.current, delta.error?.current)
-    }
-  }
-  const onErased: Parameters<
-    typeof browser.downloads.onErased.addListener
-  >[0] = erasedId => {
-    if (erasedId === downloadId) {
-      reject(new BlobSaveError())
-    }
-  }
-
-  const readState = () =>
-    browser.downloads
-      .search({ id: downloadId })
-      .then(([item]) => {
-        if (item) {
-          check(item.state, item.error, item.filename)
-        } else {
-          reject(new BlobSaveError())
-        }
-      })
-      .catch(() => reject(new BlobSaveError()))
-
-  const cancel = () => {
-    // The download may have completed before the browser received the cancellation.
-    browser.downloads
-      .cancel(downloadId)
-      .then(() => reject(signal.reason))
-      .catch(readState)
-  }
-
-  try {
-    browser.downloads.onChanged.addListener(onChanged)
-    browser.downloads.onErased.addListener(onErased)
-    signal.addEventListener('abort', cancel, { once: true })
-
-    if (signal.aborted) {
-      cancel()
-    }
-
-    // A small file can finish before the browser returns its native ID.
-    readState()
-    // Completion events often omit the final filename. A lost receipt must
-    // not trigger a second save of a file the browser already completed.
-    const actual =
-      (await promise)
-      ?? (await browser.downloads
-        .search({ id: downloadId })
-        .then(([item]) =>
-          item?.state === DOWNLOAD_STATES.complete ? item.filename : undefined,
-        )
-        .catch(() => undefined))
-
-    return {
-      ...resolveSavedFileInfo(filename, actual),
-      id: downloadId,
-      url,
-    }
-  } finally {
-    signal.removeEventListener('abort', cancel)
-    browser.downloads.onChanged.removeListener(onChanged)
-    browser.downloads.onErased.removeListener(onErased)
   }
 }

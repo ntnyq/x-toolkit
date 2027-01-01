@@ -11,6 +11,7 @@ import JsonFilePicker from '~/components/shared/JsonFilePicker.vue'
 import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
+import { saveExport } from '~/utils/download/saveBlob'
 import {
   COMMAND_BACKUP_FORMAT,
   MAX_COMMAND_BACKUP_BYTES,
@@ -69,14 +70,11 @@ async function exportFile() {
 
   try {
     const data = encodeBackup(await readConfig())
-    const link = document.createElement('a')
 
-    link.download = `${COMMAND_BACKUP_FORMAT}.json`
-    link.href = URL.createObjectURL(
+    await saveExport(
       new Blob([data], { type: 'application/json' }),
+      `${COMMAND_BACKUP_FORMAT}.json`,
     )
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   } catch {
     backupError.value = i18n.t('errors.actionFailed')
   } finally {

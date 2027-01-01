@@ -12,3 +12,16 @@ changes:
       - features/post-card/components/CardDialog.vue
       - tests/manual/post-card-preview.ts
     commits: []
+  - id: firefox-download-cancellation
+    type: changelog.fix
+    messages:
+      en: Fixed an issue where cancelling a download in Firefox could show a save error.
+      zh_CN: 修复在 Firefox 中取消下载时可能误报保存失败的问题。
+      zh_TW: 修正在 Firefox 中取消下載時可能誤報儲存失敗的問題。
+      ja: Firefox でダウンロードをキャンセルすると、保存に失敗したと表示されることがある問題を修正しました。
+      ko: Firefox에서 다운로드를 취소하면 저장 실패로 표시될 수 있는 문제를 수정했습니다.
+    paths:
+      - utils/download/saveBlob.ts
+      - tests/download/saveBlob.test.ts
+      - package.json
+    commits: []
