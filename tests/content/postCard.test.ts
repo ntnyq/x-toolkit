@@ -1,6 +1,9 @@
 import { unzipSync } from 'fflate'
 import { expect, test, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { MEDIA_KINDS } from '~/constants/media'
+import { useCardPreview } from '~/features/post-card/composables/useCardPreview'
 import { buildFilename, createArchive } from '~/features/post-card/utils/export'
 import {
   createSettings,
@@ -247,4 +250,38 @@ test('stores each PNG in reading order without using native transform streams', 
   expect(files['post-card-02.png']).toEqual(
     new Uint8Array([137, 80, 78, 71, 1]),
   )
+})
+
+test('card preview resets the range across branches and keeps export disabled before encoding', async () => {
+  const current = createPost('selected')
+  const first = { ...createPost('first'), id: '1' }
+  const last = { ...createPost('last'), id: '2' }
+  const source = {
+    current,
+    paths: [
+      [first, current],
+      [first, current, last],
+    ],
+  }
+  const component = defineComponent({
+    setup() {
+      const preview = useCardPreview({ source })
+
+      expect(preview.posts.value).toEqual([current])
+      preview.scope.value = 'thread'
+      expect(preview.zoom.value).toBe('width')
+      preview.first.value = '1'
+      expect(preview.posts.value).toEqual([current])
+      preview.branch.value = '1'
+      expect(preview.posts.value).toEqual([first, current, last])
+      expect(preview.position.value).toBe(1)
+      expect(preview.isDisabled.value).toBe(true)
+      preview.scope.value = 'single'
+      expect(preview.zoom.value).toBe('fit')
+
+      return () => h('div')
+    },
+  })
+
+  await renderToString(h(component))
 })

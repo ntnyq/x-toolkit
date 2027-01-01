@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { Primitive } from 'reka-ui'
 import { cn } from '~/lib/utils'
-import { itemVariants } from '.'
+import { itemVariants } from './variants'
 import type { PrimitiveProps } from 'reka-ui'
 import type { HTMLAttributes } from 'vue'
-import type { ItemVariants } from '.'
+import type { ItemVariants } from './variants'
 
 const props = withDefaults(
   defineProps<

@@ -35,6 +35,7 @@ import { PREFERENCE_SUBPATHS } from '~/features/preferences/constants/sections'
 import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { useFrequency } from '../composables/useFrequency'
 import { usePaletteDownloads } from '../composables/usePaletteDownloads'
+import { usePaletteKeyboard } from '../composables/usePaletteKeyboard'
 import { usePinnedCommands } from '../composables/usePinnedCommands'
 import { openPage } from '../utils/actions'
 import {
@@ -45,7 +46,6 @@ import {
 } from '../utils/commands'
 import { getMatchLabel } from '../utils/discovery'
 import { getCommandScope } from '../utils/frequency'
-import { guardComposition } from '../utils/shortcut'
 import { getCommandTitle } from '../utils/title'
 import { getBindingKey, getCommandKey } from '../utils/toggles'
 import CommandActions from './CommandActions.vue'
@@ -125,6 +125,21 @@ const {
   requestError,
 } = usePaletteDownloads(props.getContext)
 
+const {
+  editingId,
+  isRunning,
+  handleKeydown,
+  handleInput,
+  handleCompositionEnd,
+  handleCompositionStart,
+} = usePaletteKeyboard({
+  finishEdit,
+  openActions,
+  editShortcut,
+  pinRow,
+  execute,
+})
+
 /**
  * Connect the filter to its results without sharing IDs with other overlays.
  */
@@ -149,10 +164,6 @@ const searchRef = useTemplateRef('searchRef')
  */
 const announcement = shallowRef('')
 
-/**
- * Suspend result navigation while editing the selected command.
- */
-const editingId = shallowRef('')
 /**
  * Capture the current label before storage or page changes reorder the list.
  */
@@ -179,10 +190,6 @@ const isBrowsing = shallowRef(false)
  */
 const highlightedId = shallowRef('')
 
-/**
- * Suppress duplicate submissions until the background acknowledges navigation.
- */
-const isRunning = shallowRef(false)
 /**
  * Retain the query for retries after a failed action.
  */
@@ -242,11 +249,6 @@ const unavailableGroups = computed(() => {
 
   return [...groups]
 })
-
-/**
- * Track the IME session across browsers that clear isComposing on the final key.
- */
-let isComposing = false
 
 /**
  * Announce successful actions that do not open a view or provide their own status.
@@ -411,87 +413,6 @@ async function finishEdit() {
     commandRef.value?.highlightItem(id)
   } else {
     commandRef.value?.highlightFirstItem()
-  }
-}
-
-/**
- * Shift+Enter changes the pin without executing the command.
- * Reka normally converts Enter to an untrusted click. Execute the highlighted
- * row with the original keyboard event so post actions keep their trust checks.
- * @param event - Key pressed inside the palette.
- */
-function handleKeydown(event: KeyboardEvent) {
-  guardComposition(event, isComposing)
-
-  if (editingId.value) {
-    if (event.key === 'Escape' && !event.isComposing && !isComposing) {
-      event.preventDefault()
-      event.stopPropagation()
-      finishEdit()
-    }
-
-    return
-  }
-
-  if (
-    !['Enter', 'F2', 'F10', 'ContextMenu'].includes(event.key)
-    || (event.key === 'F10' && !event.shiftKey)
-    || event.isComposing
-    || isComposing
-    || event.altKey
-    || (event.key !== 'Enter' && (event.ctrlKey || event.metaKey))
-    || !(event.target instanceof HTMLInputElement)
-  ) {
-    return
-  }
-
-  const row = event.target
-    .closest('[data-slot="command"]')
-    ?.querySelector<HTMLElement>('[data-command-id][data-highlighted]')
-  const { commandId: id } = row?.dataset ?? {}
-
-  if (id) {
-    event.preventDefault()
-    event.stopPropagation()
-
-    if (!event.repeat && event.isTrusted && !isRunning.value) {
-      if (event.key === 'F10' || event.key === 'ContextMenu') {
-        openActions(id)
-      } else if (event.key === 'F2') {
-        editShortcut(id)
-      } else if (event.ctrlKey || event.metaKey) {
-        if (!event.shiftKey && canKeepOpen(id)) {
-          execute(id, event, false, true)
-        }
-      } else if (event.shiftKey) {
-        pinRow(id)
-      } else {
-        execute(id, event)
-      }
-    }
-  }
-}
-
-/**
- * Intercept preedit input before the listbox filters incomplete text.
- * @param event - Input from the search field inside the shadow dialog.
- */
-function handleInput(event: Event) {
-  if (isComposing) {
-    event.stopPropagation()
-  }
-}
-
-/**
- * Reka reads the composition event target on the next tick, when the shadow
- * boundary has cleared it. Dispatch the committed value synchronously instead.
- * @param event - Final composition event from the search field.
- */
-function handleCompositionEnd(event: CompositionEvent) {
-  isComposing = false
-
-  if (event.target instanceof HTMLInputElement) {
-    event.target.dispatchEvent(new Event('input', { bubbles: true }))
   }
 }
 
@@ -856,7 +777,7 @@ defineExpose({
     open
   >
     <DialogContent
-      @compositionstart.capture.stop="isComposing = true"
+      @compositionstart.capture.stop="handleCompositionStart"
       @compositionend.capture.stop="handleCompositionEnd"
       @input.capture="handleInput"
       @escape-key-down="editingId && $event.preventDefault()"

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import { cn } from '~/lib/utils'
-import { inputGroupAddonVariants } from '.'
+import { inputGroupAddonVariants } from './variants'
 import type { HTMLAttributes } from 'vue'
-import type { InputGroupVariants } from '.'
+import type { InputGroupVariants } from './variants'
 
 const props = withDefaults(
   defineProps<{
