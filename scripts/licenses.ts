@@ -4,12 +4,13 @@ import { dirname, join } from 'node:path'
 import type { ResolvedPublicFile } from 'wxt'
 
 /**
- * Builds extension notices from the installed media and text packages.
+ * Builds extension notices from the installed runtime dependencies.
  *
  * @returns Public assets with source links matching the installed media-remux version.
  */
 export function buildLicenseAssets(): ResolvedPublicFile[] {
   const require = createRequire(import.meta.url)
+  const hashesDir = dirname(require.resolve('@noble/hashes/sha2.js'))
   const textDir = dirname(require.resolve('twitter-text/package.json'))
   const gifkitDir = dirname(require.resolve('@ntnyq/gifkit/package.json'))
   const remuxManifest = require.resolve('media-remux/package.json')
@@ -25,6 +26,10 @@ export function buildLicenseAssets(): ResolvedPublicFile[] {
   ].map(file => readFileSync(join(remuxDir, file), 'utf8').trimEnd())
 
   return [
+    {
+      relativeDest: 'licenses/noble-hashes.txt',
+      absoluteSrc: join(hashesDir, 'LICENSE'),
+    },
     {
       relativeDest: 'licenses/twitter-text.txt',
       absoluteSrc: join(textDir, 'LICENSE'),

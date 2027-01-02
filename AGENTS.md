@@ -15,7 +15,7 @@ X Toolkit is a WXT extension for saving videos, GIFs, and live replays from X/Tw
 
 ## Build, Test, and Development Commands
 
-Use Node.js LTS and the pnpm version pinned in `package.json`.
+Use Node.js LTS and the pnpm version pinned in `package.json`. Follow the [dependency version rules](.agents/rules/dependencies.md) when adding or updating dependencies in any workspace.
 
 - `pnpm install`: install dependencies and prepare WXT types.
 - `pnpm dev` / `pnpm dev:firefox`: start browser development sessions.
