@@ -1216,3 +1216,114 @@ test('publishes only normalized actions and rate limits on the marked circle rou
   xhr.send()
   expect(h.messages).toContainEqual({ marker, error: 'rateLimit' })
 })
+
+test.each(['replies', 'mentions'])(
+  'shares the streamed viewer and first %s page with subsequent requests',
+  source => {
+    const callbacks: MutationCallback[] = []
+
+    class Script {
+      src = ''
+      textContent = ''
+    }
+
+    vi.stubGlobal('HTMLScriptElement', Script)
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        constructor(callback: MutationCallback) {
+          callbacks.push(callback)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const marker = `#xtk-circle-${source}/${crypto.randomUUID()}`
+    const path =
+      source === 'mentions' ? 'notifications/mentions' : 'owner/with_replies'
+    const { messages, MockXhr } = createHarness(
+      Response.json({}),
+      'loading',
+      `https://x.com/${path}${marker}`,
+    )
+    const script = new Script()
+    const viewer = { rest_id: '11', core: { screen_name: 'owner' } }
+    const result = {
+      rest_id: '11',
+      profile_user_replies_timeline: { timeline: { instructions: [] } },
+    }
+
+    function notification(cursorType: string) {
+      const content = {
+        __typename: 'TimelineTimelineCursor',
+        cursor_type: cursorType,
+        value: 'private-cursor',
+      }
+      const instructions = [
+        { __typename: 'TimelineAddEntries', entries: [{ content }] },
+      ]
+      const result = { notification_timeline: { timeline: { instructions } } }
+
+      return {
+        viewer_v2: { user_results: { result } },
+      }
+    }
+
+    script.textContent = JSON.stringify(
+      [
+        {
+          user_result_by_screen_name: {
+            result: { rest_id: '12', core: { screen_name: 'other' } },
+          },
+        },
+        { viewer: { user_results: { result: viewer } } },
+        source === 'mentions'
+          ? notification('Bottom')
+          : { user_result_by_screen_name: { result } },
+      ].map(data => ({
+        kind: 1,
+        result: { kind: 0, value: { data } },
+      })),
+    )
+
+    for (const callback of callbacks) {
+      Reflect.apply(callback, undefined, [
+        [{ type: 'childList', target: document, addedNodes: [script] }],
+      ])
+    }
+
+    expect(messages.filter(m => isRecord(m) && m['marker'] === marker)).toEqual(
+      [
+        {
+          marker,
+          viewer: { viewerId: '11', handle: 'owner' },
+          page: expect.objectContaining({
+            posts: [],
+            terminal: false,
+            advanced: source === 'mentions',
+          }),
+        },
+      ],
+    )
+
+    const xhr = new MockXhr()
+
+    xhr.responseType = 'text'
+    xhr.responseText = JSON.stringify({ data: notification('Top') })
+    xhr.open('GET', 'https://api.x.com/graphql/id/NotificationsTimeline')
+    xhr.send()
+    const pages = messages.filter(m => isRecord(m) && m['marker'] === marker)
+
+    expect(pages.slice(1)).toMatchObject(
+      source === 'mentions'
+        ? [
+            {
+              marker,
+              page: { advanced: false, terminal: true, posts: [] },
+            },
+          ]
+        : [],
+    )
+    expect(JSON.stringify(pages)).not.toContain('private-cursor')
+  },
+)

@@ -159,3 +159,30 @@ changes:
       - entrypoints/popup/SupportLink.vue
       - features/downloads/components/DownloadHistory.vue
     commits: []
+  - id: circle-background-tab-reuse
+    type: changelog.improvement
+    messages:
+      en: Interaction Circle reuses one background tab. If you switch to it, the extension leaves it open and uses a new tab for any remaining tasks.
+      zh_CN: 互动圈采集复用一个后台标签页。切换到该页后，扩展会保留该页，仅在有剩余任务时另开标签页继续采集。
+      zh_TW: 互動圈擷取時會重複使用同一個背景分頁。切換到該分頁後，擴充功能會保留該頁，僅在有剩餘工作時另開分頁繼續擷取。
+      ja: 交流サークルでは 1 つのバックグラウンドタブを再利用します。そのタブに切り替えると、表示中のページを開いたまま、残りの作業がある場合のみ別のタブで続けます。
+      ko: 교류 서클은 백그라운드 탭 하나를 재사용합니다. 해당 탭으로 전환하면 현재 페이지를 그대로 두고 남은 작업이 있을 때만 새 탭에서 계속합니다.
+    paths:
+      - features/interaction-circle/utils/tabLifecycle.ts
+      - features/interaction-circle/utils/pageBridge.ts
+      - features/interaction-circle/utils/manager.ts
+    commits: []
+  - id: circle-collection-reliability
+    type: changelog.fix
+    messages:
+      en: Fixed cases where Interaction Circle missed the signed-in X account, stopped reading replies too early or timed out after the last page of mentions.
+      zh_CN: 修复互动圈有时无法识别已登录的 X 账号、提前停止读取回复或读完提及后仍等待超时的问题。
+      zh_TW: 修正互動圈有時無法辨識已登入的 X 帳號、提早停止讀取回覆，或讀完提及後仍等到逾時的問題。
+      ja: 交流サークルでログイン中の X アカウントを認識できない場合や、返信の取得が途中で止まる問題、メンションの最終ページを読み込んだ後にタイムアウトする問題を修正しました。
+      ko: 교류 서클에서 로그인한 X 계정을 인식하지 못하거나 답글 수집이 도중에 중단되거나 멘션의 마지막 페이지를 읽은 뒤에도 기다리다 시간이 초과되는 문제를 수정했습니다.
+    paths:
+      - entrypoints/content/embeddedPosts.ts
+      - entrypoints/content/captureJobs.ts
+      - features/interaction-circle/utils/tabNavigation.ts
+      - features/interaction-circle/utils/capture.ts
+    commits: []

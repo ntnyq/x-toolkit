@@ -478,36 +478,48 @@ test('a settings retry asks the page for a missing viewer and checks the live na
   expect(respond).toHaveBeenCalledWith(null)
 })
 
-test('records a streamed viewer only while the live profile navigation confirms it', async () => {
-  let embeddedViewer: ReturnType<typeof findGraphqlViewer>
-  const { article, records, scan, sendViewer, other } = createHistoryPage(
-    false,
-    () => embeddedViewer,
-  )
-  const visited = { rest_id: '92', core: { screen_name: 'other' } }
-  const reader = { rest_id: '91', core: { screen_name: 'reader' } }
+test.each(['legacy', 'batch'])(
+  'records a streamed %s viewer only while the live profile navigation confirms it',
+  async format => {
+    let embeddedViewer: ReturnType<typeof findGraphqlViewer>
+    const { article, records, scan, sendViewer, other } = createHistoryPage(
+      false,
+      () => embeddedViewer,
+    )
+    const visited = { rest_id: '92', core: { screen_name: 'other' } }
+    const reader = { rest_id: '91', core: { screen_name: 'reader' } }
 
-  for (const data of [
-    { user_result_by_screen_name: { result: visited } },
-    { viewer: { user_result: { result: reader } } },
-  ]) {
-    const value = JSON.stringify(JSON.stringify({ data }))
+    for (const data of [
+      { user_result_by_screen_name: { result: visited } },
+      {
+        viewer: {
+          [format === 'batch' ? 'user_results' : 'user_result']: {
+            result: reader,
+          },
+        },
+      },
+    ]) {
+      const script =
+        format === 'batch'
+          ? JSON.stringify([{ kind: 1, result: { kind: 0, value: { data } } }])
+          : `result:$R[1]={kind:0,value:${JSON.stringify(JSON.stringify({ data }))}}`
 
-    extractEmbeddedPosts(`result:$R[1]={kind:0,value:${value}}`, payload => {
-      embeddedViewer ??= findGraphqlViewer(payload)
-    })
+      extractEmbeddedPosts(script, payload => {
+        embeddedViewer ??= findGraphqlViewer(payload)
+      })
+      scan()
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(records()).toHaveLength('viewer' in data ? 1 : 0)
+    }
+
+    expect(records()[0]).toMatchObject({ viewerId: '91', postId: '101' })
+    sendViewer(other)
+    article.id = '102'
     scan()
     await vi.advanceTimersByTimeAsync(1500)
-    expect(records()).toHaveLength('viewer' in data ? 1 : 0)
-  }
-
-  expect(records()[0]).toMatchObject({ viewerId: '91', postId: '101' })
-  sendViewer(other)
-  article.id = '102'
-  scan()
-  await vi.advanceTimersByTimeAsync(1500)
-  expect(records()).toHaveLength(1)
-})
+    expect(records()).toHaveLength(1)
+  },
+)
 
 test('updates the palette on sign-out and account switches even with history disabled', async () => {
   const { listeners, nav, reader, other, scan } = createHistoryPage()

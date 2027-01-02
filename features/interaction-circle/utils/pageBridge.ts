@@ -6,7 +6,17 @@ import { CIRCLE_MESSAGES } from '~/schemas/interaction-circle/messageTypes'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { ViewerSchema } from '~/schemas/shared/viewer'
 import { isRecord } from '~/utils/isRecord'
+import { findCircleSource, getCircleUrl } from './route'
 import type { ContentScriptContext } from '#imports'
+
+/**
+ * Only these commands can reach a marked document in the isolated world.
+ */
+const CircleDocumentCommandSchema = v.picklist([
+  CIRCLE_MESSAGES.poll,
+  CIRCLE_MESSAGES.release,
+  CIRCLE_MESSAGES.navigate,
+])
 
 /**
  * Buffer only validated pages until the background polls this exact document.
@@ -17,9 +27,9 @@ export function observeCircle(ctx: ContentScriptContext) {
   const queue: v.InferOutput<typeof CircleCaptureSignalSchema>[] = []
   let ownerId: string | undefined
   let hasChanged = false
-  // Only a live scan can claim this isolated document. A new document at the
-  // same URL starts unclaimed, even if every persistent release write failed.
-  let claimed = false
+  // Only the first live claimant can own this document. Keep that identity
+  // in the isolated world through worker restarts and never rebind it.
+  let claimingWorkerId: string | undefined
   // Keep the nonce in the isolated world. Neither the route nor a page message
   // can transfer the authorization to a new document.
   const documentId = crypto.randomUUID()
@@ -27,8 +37,20 @@ export function observeCircle(ctx: ContentScriptContext) {
     | PerformanceNavigationTiming
     | undefined
   const initialUrl = location.href
+  let released = false
   // The user may have activated the tab before this script began observing it.
   let detached = !document.hidden
+
+  // A back/forward cache restore retains the isolated world and its original
+  // UUID even when the background missed the navigation away and back.
+  ctx.addEventListener(window, 'pagehide', () => {
+    detached = true
+  })
+  ctx.addEventListener(window, 'pageshow', event => {
+    if (event.persisted) {
+      detached = true
+    }
+  })
 
   // History navigation can reuse the isolated world and its document ID.
   // Revoke the claim even if the original address is restored before polling.
@@ -47,7 +69,9 @@ export function observeCircle(ctx: ContentScriptContext) {
 
   ctx.addEventListener(window, 'message', (event: MessageEvent<unknown>) => {
     if (
-      event.source !== window
+      detached
+      || released
+      || event.source !== window
       || event.origin !== location.origin
       || location.hash !== marker
     ) {
@@ -102,7 +126,7 @@ export function observeCircle(ctx: ContentScriptContext) {
     if (
       sender.id !== browser.runtime.id
       || !isRecord(message)
-      || message['type'] !== CIRCLE_MESSAGES.poll
+      || !v.is(CircleDocumentCommandSchema, message['type'])
       || message['marker'] !== marker
       || location.hash !== marker
     ) {
@@ -111,6 +135,69 @@ export function observeCircle(ctx: ContentScriptContext) {
 
     if (detached || !document.hidden || message['url'] !== location.href) {
       reply({ marker, error: 'detached' })
+
+      return
+    }
+
+    // Keep the visibility and history vetoes active between visits. Only the
+    // original worker can replace this document, once, with another scan route.
+    if (released) {
+      const next = message['nextUrl']
+      const runId = marker.split('/')[1]
+      // Rebuild the full address from validated fields. This also rejects
+      // credentials, alternate origins and query parameters.
+      const target = v.is(v.pipe(v.string(), v.url()), next)
+        ? new URL(next)
+        : undefined
+      const source = findCircleSource(target?.hash)
+      const handle = target?.pathname.split('/')[1]
+
+      if (
+        message['type'] !== CIRCLE_MESSAGES.navigate
+        || message['workerId'] !== claimingWorkerId
+        || message['documentId'] !== documentId
+        || !runId
+        || !source
+        || !handle
+        || !v.is(ViewerSchema.entries.handle, handle)
+        || next !== getCircleUrl(source, handle, runId)
+        || target?.pathname === location.pathname
+      ) {
+        reply({ marker, error: 'detached' })
+
+        return
+      }
+
+      detached = true
+      location.replace(next)
+      reply(true)
+
+      return
+    }
+
+    if (message['type'] === CIRCLE_MESSAGES.navigate) {
+      reply(false)
+
+      return
+    }
+
+    // A release cannot claim a document, trigger a scroll or affect a new
+    // document that happens to share the tab ID and marked URL.
+    if (message['type'] === CIRCLE_MESSAGES.release) {
+      if (
+        !claimingWorkerId
+        || message['workerId'] !== claimingWorkerId
+        || message['documentId'] !== documentId
+      ) {
+        reply({ marker, error: 'detached' })
+
+        return
+      }
+
+      released = true
+      queue.length = 0
+      window.postMessage({ circleRelease: marker }, location.origin)
+      reply(true)
 
       return
     }
@@ -131,21 +218,31 @@ export function observeCircle(ctx: ContentScriptContext) {
     }
 
     if (
-      message['claim'] === true
+      !claimingWorkerId
+      && typeof message['workerId'] === 'string'
+      && v.is(v.pipe(v.string(), v.uuid()), message['workerId'])
+      && message['confirm'] !== true
+      && message['claim'] === true
       && message['documentId'] === documentId
       && (!navigation || navigation.type === 'navigate')
     ) {
-      claimed = true
+      claimingWorkerId = message['workerId']
     }
 
-    if (!claimed) {
+    if (!claimingWorkerId || message['workerId'] !== claimingWorkerId) {
       reply({ marker, error: 'detached' })
 
       return
     }
 
     if (message['verify'] === true) {
-      reply(documentId)
+      // Older receivers return only a document ID. Require an explicit
+      // worker-bound confirmation before the background releases the document.
+      reply(
+        message['confirm'] === true
+          ? { documentId, workerId: claimingWorkerId }
+          : documentId,
+      )
 
       return
     }

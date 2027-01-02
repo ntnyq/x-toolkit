@@ -23,6 +23,7 @@ import {
 } from '~/features/relationships/utils/following'
 import { getUnfollowEvidence } from '~/features/relationships/utils/unfollow'
 import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
+import { observeEmbeddedPosts } from './embeddedPosts'
 import type { findCircleSource } from '~/features/interaction-circle/utils/route'
 import type { createCaptureViewer } from './captureViewer'
 
@@ -45,6 +46,49 @@ export function createCaptureJobs(
   const bookmarkSource =
     location.hash?.startsWith(BOOKMARK_FRAGMENT)
     && isBookmarkPath(location.pathname)
+
+  // The first page can arrive in the document stream without a fetch.
+  // Share cursor tracking with later responses and consume one matching page.
+  if (circle) {
+    const controller = new AbortController()
+
+    observeEmbeddedPosts({
+      signal: controller.signal,
+      onProfile(payload) {
+        if (
+          controller.signal.aborted
+          || location.href !== href
+          || viewer.switchedAt
+        ) {
+          return
+        }
+
+        viewer.observeProfile(payload)
+        const identity = viewer.resolveViewer()
+
+        if (!identity) {
+          return
+        }
+
+        const profile =
+          circle === 'profile' ? parseCircleProfile(payload) : undefined
+        const page =
+          circle === 'profile'
+            ? undefined
+            : parseCirclePage(payload, identity.viewerId, circle, circleCursors)
+
+        if (page || profile) {
+          controller.abort()
+          window.postMessage(
+            page
+              ? { marker, viewer: identity, page }
+              : { marker, viewer: identity, profile },
+            location.origin,
+          )
+        }
+      },
+    })
+  }
 
   /**
    * Only circle responses are exclusive. Other sources also feed ordinary media capture.

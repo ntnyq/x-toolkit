@@ -199,3 +199,30 @@ test('shares only public text posts with reader and reply filters', () => {
   expect(extractEmbeddedPosts(script, undefined, visit)).toEqual([])
   expect(visit).toHaveBeenCalledExactlyOnceWith(tweet)
 })
+
+test('reads the signed-in viewer and public timeline from X JSON batches without accepting unrelated records', () => {
+  const viewer = {
+    viewer: {
+      user_results: {
+        result: { rest_id: '1', core: { screen_name: 'owner' } },
+      },
+    },
+  }
+  const timeline = { user_result_by_screen_name: { result: post } }
+  const record = (data: unknown) => ({
+    kind: 1,
+    result: { kind: 0, value: { data } },
+  })
+  const accept = vi.fn()
+  const batch = JSON.stringify([
+    record(viewer),
+    record(timeline),
+    record({ unrelated: true }),
+    { kind: 1, result: { kind: 2, value: { data: viewer } } },
+  ])
+
+  expect(extractEmbeddedPosts(batch.slice(0, -1), accept)).toEqual([])
+  expect(accept).not.toHaveBeenCalled()
+  expect(extractEmbeddedPosts(batch, accept)).toMatchObject([{ id: '123' }])
+  expect(accept.mock.calls).toEqual([[{ data: viewer }], [{ data: timeline }]])
+})

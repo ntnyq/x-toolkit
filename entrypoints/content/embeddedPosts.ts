@@ -1,6 +1,7 @@
 import { isString, safeParse } from '@ntnyq/utils'
 import { BOOKMARK_FRAGMENT } from '~/features/bookmarks/constants'
 import { isBookmarkPath } from '~/features/bookmarks/utils/routes'
+import { findCircleSource } from '~/features/interaction-circle/utils/route'
 import { isRecord } from '~/utils/isRecord'
 import { extractMediaPosts } from '~/utils/video/posts'
 import type { MediaPost } from '~/types/video'
@@ -27,7 +28,7 @@ const RE_EMBEDDED_RESULT =
   /result:\$R\[\d+\]=\{kind:0,value:("(?:[^"\\]|\\.)*")/g
 
 /**
- * Decode only the serialized JSON strings in X's result records.
+ * Decode X's JSON result batches and legacy serialized result strings.
  * Never execute page scripts or traverse unrelated parts of the page state.
  *
  * @param script - Text of an inline script containing streamed results.
@@ -50,6 +51,49 @@ export function extractEmbeddedPosts(
 
   const posts: MediaPost[] = []
 
+  function accept(data: unknown) {
+    if (!isRecord(data)) {
+      return
+    }
+
+    onProfile?.({ data })
+
+    if (includeMedia) {
+      posts.push(
+        ...extractMediaPosts(
+          PUBLIC_RESULT_KEYS.map(key => data[key]),
+          onTweet,
+        ),
+      )
+    }
+  }
+
+  // X also streams JSON arrays. Only successful result records carry
+  // public GraphQL data. A partial script is retried on the next mutation.
+  if (script.trimStart().startsWith('[')) {
+    const batch = safeParse(script)
+
+    if (batch.success && Array.isArray(batch.value)) {
+      for (const item of batch.value) {
+        const result = isRecord(item) && item['kind'] === 1 && item['result']
+        const value =
+          isRecord(result) && result['kind'] === 0 && result['value']
+        const data = isRecord(value) && value['data']
+
+        if (
+          isRecord(data)
+          && ('viewer' in data
+            || 'viewer_v2' in data
+            || PUBLIC_RESULT_KEYS.some(key => key in data))
+        ) {
+          accept(data)
+        }
+      }
+
+      return posts
+    }
+  }
+
   for (const [, literal] of script.matchAll(RE_EMBEDDED_RESULT)) {
     if (!literal || (!onProfile && !onTweet && !RE_MEDIA_FIELD.test(literal))) {
       continue
@@ -67,20 +111,7 @@ export function extractEmbeddedPosts(
         ? response.value['data']
         : undefined
 
-    if (isRecord(data)) {
-      onProfile?.({ data })
-
-      if (!includeMedia) {
-        continue
-      }
-
-      posts.push(
-        ...extractMediaPosts(
-          PUBLIC_RESULT_KEYS.map(key => data[key]),
-          onTweet,
-        ),
-      )
-    }
+    accept(data)
   }
 
   return posts
@@ -120,11 +151,16 @@ export function observeEmbeddedPosts({
       path,
     )
 
+  const circle = findCircleSource(location.hash)
+  const isCirclePage =
+    (circle === 'mentions' && path === '/notifications/mentions')
+    || (circle === 'reposts' && /^\/\w{1,30}\/reposts$/.test(path))
+
   const isBookmarkPage =
     isBookmarkPath(path) && location.hash?.startsWith(BOOKMARK_FRAGMENT)
 
   if (
-    (!isProfilePage && !isPostPage && !isBookmarkPage)
+    (!isProfilePage && !isPostPage && !isBookmarkPage && !isCirclePage)
     || /^\/messages(?:\/|$)/i.test(path)
   ) {
     return

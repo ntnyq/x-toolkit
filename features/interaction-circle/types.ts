@@ -1,6 +1,7 @@
 import type { CircleCapturePage } from '~/schemas/interaction-circle/model'
-import type { createCircleTabOwnership } from './utils/manager'
-import type { readCircle } from './utils/repository'
+import type { readCircle, recoverCircleRuns } from './utils/repository'
+import type { openCircleTab } from './utils/tabLifecycle'
+import type { createCircleTabOwnership } from './utils/tabOwnership'
 
 /**
  * Worker-scoped evidence of activation and navigation across cleanup attempts.
@@ -34,4 +35,23 @@ export type CirclePicture = {
   background: 'dark' | 'transparent' | 'white'
   profiles: CircleProfile[]
   caption?: [string, string]
+}
+
+/**
+ * Identity and navigation history bound to one temporary tab.
+ */
+export type CircleDocumentBinding = NonNullable<
+  Awaited<ReturnType<typeof openCircleTab>>
+>['binding']
+
+/**
+ * Pending portrait or timeline checkpoint with an assigned browser tab.
+ */
+export type CleanupTab = Awaited<
+  ReturnType<typeof recoverCircleRuns>
+>[number] & {
+  /**
+   * Browser ID used to narrow the lookup before comparing checkpoint keys.
+   */
+  tabId: number
 }

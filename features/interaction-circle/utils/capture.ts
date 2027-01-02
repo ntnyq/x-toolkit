@@ -57,6 +57,57 @@ export function parseCircleProfile(payload: unknown) {
 }
 
 /**
+ * X can end a mentions timeline with a single cursor and unread-state
+ * instructions instead of an explicit bottom termination.
+ * @param instructions - Instructions from the current notification timeline.
+ * @returns Whether the batch contains just one pagination cursor and metadata.
+ */
+function isMentionsCursorOnlyPage(instructions: unknown[]) {
+  let hasCursor = false
+
+  for (const instruction of instructions) {
+    const type = readField(instruction, '__typename')
+
+    if (
+      type === 'TimelineClearEntriesUnreadState'
+      || type === 'TimelineMarkEntriesUnreadGreaterThanSortIndex'
+    ) {
+      continue
+    }
+
+    const entries = readField(instruction, 'entries')
+
+    if (
+      hasCursor
+      || type !== 'TimelineAddEntries'
+      || !Array.isArray(entries)
+      || entries.length !== 1
+    ) {
+      return false
+    }
+
+    const content = readField(entries[0], 'content')
+    const direction =
+      readField(content, 'cursor_type') ?? readField(content, 'cursorType')
+    const value = readField(content, 'value')
+
+    if (
+      readField(content, '__typename') !== 'TimelineTimelineCursor'
+      || !/^(?:top|bottom)$/i.test(String(direction))
+      || typeof value !== 'string'
+      || !value.length
+      || value.length > 4096
+    ) {
+      return false
+    }
+
+    hasCursor = true
+  }
+
+  return hasCursor
+}
+
+/**
  * Extract action posts without descending into their embedded originals.
  * @param payload - Response from a matching timeline operation.
  * @param ownerId - Verified signed-in user.
@@ -101,6 +152,7 @@ export function parseCirclePage(
     return
   }
 
+  const isMentionsContinuation = source === 'mentions' && cursors.size > 0
   const page: CircleCapturePage = {
     posts: [],
     events: [],
@@ -335,6 +387,16 @@ export function parseCirclePage(
   }
 
   visit(instructions, 0)
+
+  // A new bottom cursor can lead to more results even without visible posts.
+  if (
+    isMentionsContinuation
+    && !page.advanced
+    && isMentionsCursorOnlyPage(instructions)
+  ) {
+    page.terminal = true
+  }
+
   const peers = new Set([ownerId, ...page.events.map(event => event.peerId)])
 
   page.profiles = [...profiles.values()].filter(profile =>

@@ -897,7 +897,7 @@ circle:
   mentions: Mentions
   missing: Placeholders
   month: 30 days
-  notice: 'Reads replies, mentions, posts, reposts and notifications in background tabs. Notifications may be marked as read. Records stay local for 90 days. X may omit activity. Each scan may open up to five X profiles in background tabs to find missing avatar URLs.'
+  notice: Reads replies, mentions, posts, reposts and notifications in one background tab, then checks up to five profiles for missing avatars. Switching to the tab stops reuse. Further collection uses a new tab. Close tabs manually. Notifications may be marked as read. Records stay local for 90 days. X may omit activity.
   notifications: Notifications
   outgoing: Sent
   people: Participants

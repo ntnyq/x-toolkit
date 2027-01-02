@@ -1,4 +1,5 @@
 import { hash } from 'node:crypto'
+import * as fc from 'fast-check'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createCircleManager } from '~/entrypoints/background/interactionCircle'
 import * as database from '~/features/interaction-circle/utils/database'
@@ -17,6 +18,8 @@ import {
   recoverCircleRuns,
   saveAvatarTab,
 } from '~/features/interaction-circle/utils/repository'
+import { releaseCircleTab } from '~/features/interaction-circle/utils/tabLifecycle'
+import { circleWorkerId } from '~/features/interaction-circle/utils/tabOwnership'
 import { RETENTION_MS } from '~/features/interaction-circle/utils/transactions'
 import 'fake-indexeddb/auto'
 import type { ContentScriptContext } from '#imports'
@@ -39,7 +42,14 @@ const session = vi.hoisted(() => ({
   set: vi.fn(),
   remove: vi.fn(),
 }))
+const releaseDocument = vi.hoisted(() => vi.fn())
+const releaseMessage = vi.hoisted(() => vi.fn())
 const tabs = vi.hoisted(() => ({
+  onHighlighted: { addListener: vi.fn(), removeListener: vi.fn() },
+  onDetached: { addListener: vi.fn(), removeListener: vi.fn() },
+  onCreated: { addListener: vi.fn(), removeListener: vi.fn() },
+  onRemoved: { addListener: vi.fn(), removeListener: vi.fn() },
+  onReplaced: { addListener: vi.fn(), removeListener: vi.fn() },
   onUpdated: { addListener: vi.fn(), removeListener: vi.fn() },
   document: vi.fn(),
   onActivated: { addListener: vi.fn(), removeListener: vi.fn() },
@@ -59,6 +69,12 @@ vi.mock('#imports', () => ({
         message: Record<string, unknown>,
         options: unknown,
       ) {
+        if (message['type'] === 'circle-release') {
+          releaseMessage(id, message, options)
+
+          return releaseDocument(id)
+        }
+
         if (message['identify'] || message['confirm']) {
           return tabs.document(id, message, options)
         }
@@ -135,9 +151,23 @@ async function runScan() {
 
 let url = ''
 
+function verificationAttempts() {
+  return tabs.sendMessage.mock.calls
+    .filter(([, message]) => message['verify'])
+    .map(([id]) => id)
+}
+
+function replyFromOwnedDocument(_: number, message: Record<string, unknown>) {
+  const documentId = '11111111-1111-4111-8111-111111111111'
+
+  return message['confirm']
+    ? { documentId, workerId: message['workerId'] }
+    : documentId
+}
+
 beforeEach(async () => {
   vi.resetAllMocks()
-  tabs.document.mockResolvedValue('11111111-1111-4111-8111-111111111111')
+  tabs.document.mockImplementation(replyFromOwnedDocument)
 
   for (const area of [session, local]) {
     const values = new Map<string, unknown>()
@@ -173,10 +203,14 @@ beforeEach(async () => {
     url,
     active: false,
   }))
-  tabs.remove.mockResolvedValue(undefined)
+  releaseDocument.mockResolvedValue(undefined)
 })
 afterEach(() => {
   vi.useRealTimers()
+
+  if (tabs.remove.mock.calls.length) {
+    throw new Error('Circle cleanup must never close a browser tab')
+  }
 })
 
 test('requires two old pages or two duplicate batches without cursor progress', () => {
@@ -208,7 +242,7 @@ test('requires two old pages or two duplicate batches without cursor progress', 
   expect(run.status).toBe('boundary')
 })
 
-test('polls past the second page, stops on rate limit and closes only temporary tabs', async () => {
+test('polls past the second page, stops on rate limit and releases only verified documents', async () => {
   let n = 0
 
   tabs.get.mockResolvedValue({ active: false })
@@ -236,7 +270,7 @@ test('polls past the second page, stops on rate limit and closes only temporary 
     new AbortController().signal,
   )
 
-  await advanceUntil(() => tabs.remove.mock.calls.length === 2)
+  await advanceUntil(() => releaseDocument.mock.calls.length === 2)
   await done
   expect(tabs.create).toHaveBeenCalledTimes(2)
   expect(tabs.create.mock.calls[0]?.[0]).toMatchObject({ active: false })
@@ -298,8 +332,8 @@ test('preserves a tab visible at script startup after the user hides it', async 
     async (_, message) =>
       new Promise(resolve => poll(message, { id: 'xtk' }, resolve)),
   )
-  expect(await manager.closeCircleTab(5, url)).toBe(true)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(await releaseCircleTab(5, url)).toBe(true)
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test.each(['ready', 'unavailable', 'taken'])(
@@ -330,7 +364,7 @@ test.each(['ready', 'unavailable', 'taken'])(
     await advanceUntil(() => finished, 50)
     expect(await clear).toEqual({ ok: true })
     expect(tabs.sendMessage.mock.calls.length).toBeGreaterThan(1)
-    expect(tabs.remove).toHaveBeenCalledTimes(state === 'ready' ? 1 : 0)
+    expect(releaseDocument).toHaveBeenCalledTimes(state === 'ready' ? 1 : 0)
     expect(await readCircle(query)).toMatchObject({ participants: 0, runs: [] })
     expect(await recoverCircleRuns()).toEqual([])
   },
@@ -363,7 +397,7 @@ test('retries a loading about:blank timeline until the target document can verif
     expect.objectContaining({ verify: true, url }),
     { frameId: 0 },
   )
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   expect(await recoverCircleRuns()).toEqual([])
 })
 
@@ -384,7 +418,7 @@ test.each(['get', 'query', 'recheck', 'remove'])(
       tabs.get.mockRejectedValue(new Error('Lookup failed'))
       tabs.query.mockReturnValue(delayed.promise)
     } else if (phase === 'remove') {
-      tabs.remove.mockReturnValue(delayed.promise)
+      releaseDocument.mockReturnValue(delayed.promise)
     } else {
       tabs.get.mockReturnValue(delayed.promise)
 
@@ -409,7 +443,7 @@ test.each(['get', 'query', 'recheck', 'remove'])(
     expect(await recoverCircleRuns()).toEqual([])
     delayed.resolve(phase === 'query' ? [tab] : tab)
     await vi.advanceTimersByTimeAsync(5000)
-    expect(tabs.remove).toHaveBeenCalledTimes(phase === 'remove' ? 1 : 0)
+    expect(releaseDocument).toHaveBeenCalledTimes(phase === 'remove' ? 1 : 0)
   },
 )
 
@@ -434,7 +468,7 @@ test('only retries pending portrait tabs belonging to the cleared account', asyn
 
     await advanceUntil(() => finished)
     expect(await clear).toEqual({ ok: true })
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await recoverCircleRuns()).toMatchObject([
       { tabId: 6, avatarOwnerId: '2' },
     ])
@@ -460,17 +494,17 @@ test('retries slow timeline verification on restart without replacing the source
 
   await runScan()
   await vi.advanceTimersByTimeAsync(2000)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   const request = { type: 'circle-query', ...query }
 
   tabs.sendMessage.mockRejectedValueOnce(new Error('Receiver unavailable'))
   await createCircleManager()(request, sender)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   tabs.sendMessage.mockImplementation(async (_, message) => message.marker)
   expect(await createCircleManager()(request, sender)).toMatchObject({
     runs: [{ status: 'rateLimit' }],
   })
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   expect(await recoverCircleRuns()).toEqual([])
 })
 
@@ -498,7 +532,7 @@ test('rechecks ownership before retrying interrupted timeline cleanup even with 
     runs: [{ status: 'interrupted' }],
   })
   expect(tabs.sendMessage).toHaveBeenCalledTimes(2)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await recoverCircleRuns()).toEqual([])
 })
 
@@ -533,7 +567,7 @@ test.each(['circle-cancel', 'circle-clear'])(
     expect(await stopped).toEqual({ ok: true })
     delayed.resolve({ marker: new URL(url).hash, viewer, page: page('11') })
     await vi.advanceTimersByTimeAsync(0)
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await readCircle(query)).toMatchObject({
       participants: 0,
       runs: type === 'circle-clear' ? [] : [{ status: 'cancelled' }],
@@ -565,7 +599,7 @@ test('preserves a timeline tab activated then hidden while a cancelled poll was 
     await handle({ type: 'circle-cancel', runId: started.runId }, sender),
   ).toEqual({ ok: true })
   delayed.resolve({ marker: new URL(url).hash, error: 'detached' })
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(tabs.sendMessage).toHaveBeenLastCalledWith(
     5,
     expect.objectContaining({ verify: true, url }),
@@ -647,7 +681,7 @@ test.each(['accountChanged', 'detached'])(
       participants: 0,
       runs: [{ status }],
     })
-    expect(tabs.remove).toHaveBeenCalledTimes(status === 'detached' ? 0 : 1)
+    expect(releaseDocument).toHaveBeenCalledTimes(status === 'detached' ? 0 : 1)
   },
 )
 
@@ -688,7 +722,7 @@ test.each([
     tabs.sendMessage.mockImplementation(async (_, { marker, verify }) => {
       if (verify) {
         if (failCleanup && marker.includes('profile/')) {
-          tabs.remove.mockRejectedValueOnce(new Error('Busy tab'))
+          releaseDocument.mockRejectedValueOnce(new Error('Busy tab'))
         }
 
         return marker
@@ -732,7 +766,7 @@ test.each([
         /^https:\/\/x\.com\/peer#xtk-circle-profile\//,
       ),
     })
-    expect(tabs.remove).toHaveBeenCalledTimes(6)
+    expect(releaseDocument).toHaveBeenCalledTimes(6)
     expect(await recoverCircleRuns()).toMatchObject(
       failCleanup ? [{ tabId: 5, url }] : [],
     )
@@ -756,7 +790,7 @@ test.each(['owned', 'active', 'detached', 'navigated'])(
     expect(
       await handle({ type: 'circle-query', ...query }, sender),
     ).toMatchObject({ ok: true, runs: [] })
-    expect(tabs.remove).toHaveBeenCalledTimes(state === 'owned' ? 1 : 0)
+    expect(releaseDocument).toHaveBeenCalledTimes(state === 'owned' ? 1 : 0)
     expect(await recoverCircleRuns()).toEqual([])
   },
 )
@@ -811,7 +845,7 @@ test('polls live counters without reading IndexedDB and loads the full ranking a
   })
   const cancel = handle({ type: 'circle-cancel', runId: started.runId }, sender)
 
-  await advanceUntil(() => tabs.remove.mock.calls.length > 0)
+  await advanceUntil(() => releaseDocument.mock.calls.length > 0)
   await cancel
   expect(await handle(request, sender)).toMatchObject({
     participants: 1,
@@ -905,11 +939,11 @@ test.each(['before verification', 'after verification'])(
     tabs.get.mockRejectedValueOnce(new Error('Temporary failure'))
     tabs.query.mockResolvedValue([{ id: 5, active: false, url }])
     await createCircleManager()(request, sender)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(await recoverCircleRuns()).toMatchObject([tab])
 
     await createCircleManager()(request, sender)
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await recoverCircleRuns()).toEqual([])
   },
 )
@@ -932,7 +966,7 @@ test.each([
     await createCircleManager()(request, sender)
     await createCircleManager()(request, sender)
 
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(tabs.sendMessage).not.toHaveBeenCalled()
     expect(await recoverCircleRuns()).toEqual([])
   },
@@ -973,12 +1007,12 @@ test.each([2, 10])(
       expect(await request).toMatchObject({ ok: true })
     }
 
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
     expect(await recoverCircleRuns()).toHaveLength(count)
   },
 )
 
-test('verifies and closes an owned tab on startup without AbortSignal.any', async () => {
+test('verifies and releases an owned document on startup without AbortSignal.any', async () => {
   url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
   await saveAvatarTab('1', { tabId: 33, url })
   tabs.sendMessage.mockImplementation(async (_, message) => message.marker)
@@ -992,7 +1026,7 @@ test('verifies and closes an owned tab on startup without AbortSignal.any', asyn
       expect.objectContaining({ verify: true, url }),
       { frameId: 0 },
     )
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(33)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(33)
     expect(await recoverCircleRuns()).toEqual([])
   } finally {
     Object.defineProperty(AbortSignal, 'any', descriptor)
@@ -1040,7 +1074,7 @@ test('recovers an interrupted timeline on the next startup after a status batch 
   expect(await createCircleManager()(command, sender)).toMatchObject({
     runs: [{ status: 'interrupted' }],
   })
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
 })
 
 test.each(['avatar', 'query'])(
@@ -1116,7 +1150,7 @@ test('reaches a later tab across worker restarts when stalled tabs cannot save r
       await restartCircleManager()
     }
 
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
     expect(await recoverCircleRuns()).toHaveLength(6)
     expect(session.set).toHaveBeenCalledWith({
       circleCleanupNextTab: {
@@ -1161,13 +1195,13 @@ test.each(['shrinks', 'changes order'])(
 
     try {
       await restartCircleManager()
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(17)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(17)
       expect(tabs.get).not.toHaveBeenCalledWith(10)
       expect(await recoverCircleRuns()).toHaveLength(7)
       tabs.get.mockClear()
       await restartCircleManager()
       expect(tabs.get).toHaveBeenNthCalledWith(1, 10)
-      expect(tabs.remove.mock.calls).toEqual([[17], [10]])
+      expect(releaseDocument.mock.calls).toEqual([[17], [10]])
       expect(await recoverCircleRuns()).toHaveLength(6)
     } finally {
       spy.mockRestore()
@@ -1212,7 +1246,7 @@ test.each([false, true])(
 
       await restartCircleManager()
       expect(tabs.get.mock.calls.flat()).toEqual([16, 15, 14, 13, 12, 11])
-      expect(tabs.remove).not.toHaveBeenCalled()
+      expect(releaseDocument).not.toHaveBeenCalled()
       expect(session.set).toHaveBeenCalledExactlyOnceWith({
         circleCleanupNextTab: {
           key: `${skipped.tabId}:${hash('sha256', checkpoint)}`,
@@ -1223,11 +1257,11 @@ test.each([false, true])(
       tabs.get.mockClear()
       await restartCircleManager()
       expect(tabs.get).toHaveBeenNthCalledWith(1, skipped.tabId)
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
 
       await restartCircleManager()
       await restartCircleManager()
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
       expect(await recoverCircleRuns()).toHaveLength(7)
     } finally {
       spy.mockRestore()
@@ -1270,12 +1304,12 @@ test.each(['duplicate marker', 'missing marker'])(
 
       await restartCircleManager()
       expect(tabs.get).not.toHaveBeenCalledWith(10)
-      expect(tabs.remove).not.toHaveBeenCalled()
+      expect(releaseDocument).not.toHaveBeenCalled()
       await restartCircleManager()
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
       await restartCircleManager()
       await restartCircleManager()
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
       expect(await repository.readAvatarTabs('2')).toHaveLength(6)
       expect(await repository.readAvatarTabs('1')).toHaveLength(
         scenario === 'duplicate marker' ? 1 : 0,
@@ -1346,13 +1380,13 @@ for (const writes of [
 
       for (
         let attempt = 0;
-        attempt < 8 && !tabs.remove.mock.calls.length;
+        attempt < 8 && !releaseDocument.mock.calls.length;
         attempt++
       ) {
         await restartCircleManager()
       }
 
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
     },
   )
 }
@@ -1417,13 +1451,13 @@ for (const scenario of [
 
       for (
         let attempt = 0;
-        attempt < 8 && !tabs.remove.mock.calls.length;
+        attempt < 8 && !releaseDocument.mock.calls.length;
         attempt++
       ) {
         await restartCircleManager()
       }
 
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
     },
   )
 }
@@ -1493,7 +1527,7 @@ test.each(
     let firstStartup = true
     let removed = false
 
-    tabs.remove.mockImplementation(async () => {
+    releaseDocument.mockImplementation(async () => {
       removed = true
     })
     tabs.get.mockImplementation(async id => {
@@ -1534,7 +1568,7 @@ test.each(
     expect((await recoverCircleRuns()).map(run => run.tabId)).not.toContain(10)
     firstStartup = false
     await restartCircleManager()
-    expect(tabs.remove).toHaveBeenCalledTimes(phase === 'removed' ? 1 : 0)
+    expect(releaseDocument).toHaveBeenCalledTimes(phase === 'removed' ? 1 : 0)
     expect((await recoverCircleRuns()).map(r => r.tabId)).not.toContain(10)
   },
 )
@@ -1582,7 +1616,7 @@ test.each(['success', 'failure'])(
       runs: [{ status: 'interrupted', cleanupPending: false }],
     })
     expect((await recoverCircleRuns()).map(run => run.tabId)).not.toContain(10)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -1664,11 +1698,11 @@ test.each([
         await original(run)
       })
 
-    for (let i = 0; i < 6 && !tabs.remove.mock.calls.length; i++) {
+    for (let i = 0; i < 6 && !releaseDocument.mock.calls.length; i++) {
       await restartCircleManager()
     }
 
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
   },
 )
 
@@ -1736,11 +1770,11 @@ test.each([
     expect(next.revision).toBeGreaterThan(first.revision)
     expect(next.key).toMatch(/^10:/)
 
-    for (let i = 0; i < 6 && !tabs.remove.mock.calls.length; i++) {
+    for (let i = 0; i < 6 && !releaseDocument.mock.calls.length; i++) {
       await restartCircleManager()
     }
 
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
   },
 )
 
@@ -1828,7 +1862,7 @@ test('still removes a retired avatar when the release store cannot be written', 
   tabs.get.mockResolvedValue({ active: true })
   await restartCircleManager()
   expect(await recoverCircleRuns()).toEqual([])
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test.each([0, 1, 3])(
@@ -2023,7 +2057,7 @@ for (const failure of [
         expect(avatars.some(tab => tab.tabId === 10)).toBe(pending && !timeline)
         expect((await local.get(key))[key]).toBe(pending ? true : undefined)
         expect(tabs.sendMessage).toHaveBeenCalledOnce()
-        expect(tabs.remove).not.toHaveBeenCalled()
+        expect(releaseDocument).not.toHaveBeenCalled()
 
         if (phase !== 'same') {
           mount(true)
@@ -2042,7 +2076,7 @@ for (const failure of [
           await restartCircleManager()
         }
 
-        expect(tabs.remove).not.toHaveBeenCalledWith(10)
+        expect(releaseDocument).not.toHaveBeenCalledWith(10)
       } finally {
         vi.unstubAllGlobals()
       }
@@ -2070,10 +2104,12 @@ test.each(['reject', 'timeout', 'released'])(
     }
 
     await restartCircleManager()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     await restartCircleManager()
 
-    expect(tabs.remove.mock.calls).toEqual(phase === 'released' ? [] : [[10]])
+    expect(releaseDocument.mock.calls).toEqual(
+      phase === 'released' ? [] : [[10]],
+    )
 
     expect(await recoverCircleRuns()).toEqual([])
   },
@@ -2100,7 +2136,7 @@ test.each([1901, 2010])(
     tabs.get.mockResolvedValue({ active: false })
     tabs.sendMessage.mockImplementation(async (_, message) => message.marker)
     await restartCircleManager()
-    expect(tabs.remove).toHaveBeenCalledTimes(4)
+    expect(releaseDocument).toHaveBeenCalledTimes(4)
     expect(session.set).toHaveBeenLastCalledWith({
       circleCleanupNextTab: { key: null, revision: expect.any(Number) },
     })
@@ -2155,10 +2191,10 @@ test.each([0, 120])(
       tabs.get.mockClear()
       await restartCircleManager()
       expect(tabs.get).toHaveBeenNthCalledWith(1, 10)
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
       await restartCircleManager()
       await restartCircleManager()
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
       expect(await recoverCircleRuns()).toHaveLength(6)
     } finally {
       spy.mockRestore()
@@ -2235,7 +2271,7 @@ test.each([
           revision: expect.any(Number),
         },
       })
-      expect(tabs.remove).not.toHaveBeenCalled()
+      expect(releaseDocument).not.toHaveBeenCalled()
     } finally {
       lastWrite.resolve()
       defer.mockRestore()
@@ -2339,7 +2375,7 @@ test.each(['lookup', 'save'])(
       await vi.advanceTimersByTimeAsync(30000)
       expect(session.set).toHaveBeenCalledOnce()
       expect(session.remove).not.toHaveBeenCalled()
-      expect(tabs.remove).not.toHaveBeenCalled()
+      expect(releaseDocument).not.toHaveBeenCalled()
     } finally {
       delayed.resolve(new ArrayBuffer(32))
       defer.mockRestore()
@@ -2347,7 +2383,7 @@ test.each(['lookup', 'save'])(
   },
 )
 
-test('keeps the startup deadline when reading the fallback queue position stalls', async () => {
+test('bounds the cursor wait separately from verification when reading the fallback queue position stalls', async () => {
   for (let tabId = 10; tabId < 17; tabId++) {
     await saveAvatarTab('1', {
       tabId,
@@ -2370,7 +2406,7 @@ test('keeps the startup deadline when reading the fallback queue position stalls
   })
 
   await advanceUntil(() => session.get.mock.calls.length > 0, 0)
-  await vi.advanceTimersByTimeAsync(2000)
+  await vi.advanceTimersByTimeAsync(2100)
   await advanceUntil(() => finished, 0)
   expect(await request).toMatchObject({ ok: true })
   expect(tabs.get).toHaveBeenCalled()
@@ -2381,7 +2417,7 @@ test('keeps the startup deadline when reading the fallback queue position stalls
   })
   await vi.advanceTimersByTimeAsync(2000)
   expect(tabs.get).toHaveBeenCalledTimes(attempts)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await recoverCircleRuns()).toHaveLength(7)
 })
 
@@ -2444,7 +2480,7 @@ test('continues startup cleanup after all three workers fail to save retry count
       ok: true,
     })
     expect(spy).toHaveBeenCalledTimes(3)
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
     expect(await recoverCircleRuns()).toHaveLength(3)
   } finally {
     spy.mockRestore()
@@ -2452,7 +2488,7 @@ test('continues startup cleanup after all three workers fail to save retry count
 
   tabs.sendMessage.mockImplementation(async (_, message) => message.marker)
   await createCircleManager()(request, sender)
-  expect(tabs.remove.mock.calls.flat().sort()).toEqual([10, 11, 12, 13])
+  expect(releaseDocument.mock.calls.flat().sort()).toEqual([10, 11, 12, 13])
   expect(await recoverCircleRuns()).toEqual([])
 })
 
@@ -2485,7 +2521,7 @@ test('bounds startup cleanup across accounts and retains unfinished tabs for rec
 
   await vi.advanceTimersByTimeAsync(12000)
   expect(tabs.get).toHaveBeenCalledTimes(attempts)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test('skips the fallback query when the tab lookup rejects after cleanup times out', async () => {
@@ -2493,7 +2529,7 @@ test('skips the fallback query when the tab lookup rejects after cleanup times o
 
   tabs.get.mockReturnValue(delayed.promise)
   tabs.query.mockResolvedValue([])
-  const close = manager.closeCircleTab(
+  const close = releaseCircleTab(
     555,
     `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`,
   )
@@ -2503,7 +2539,7 @@ test('skips the fallback query when the tab lookup rejects after cleanup times o
   delayed.reject(new Error('Late failure'))
   await vi.advanceTimersByTimeAsync(0)
   expect(tabs.query).not.toHaveBeenCalled()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test('skips fallback queries when both cleanup attempts reject after account deletion', async () => {
@@ -2534,7 +2570,7 @@ test('skips fallback queries when both cleanup attempts reject after account del
   delayed.reject(new Error('Late failure'))
   await vi.advanceTimersByTimeAsync(0)
   expect(tabs.query).not.toHaveBeenCalled()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test('bounds startup verification and ignores late success until a fresh check', async () => {
@@ -2558,11 +2594,11 @@ test('bounds startup verification and ignores late success until a fresh check',
   expect(await pending).toMatchObject({ ok: true })
   delayed.resolve(new URL(url).hash)
   await vi.advanceTimersByTimeAsync(0)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await recoverCircleRuns()).toMatchObject([tab])
   tabs.sendMessage.mockImplementation(async (_, message) => message.marker)
   await createCircleManager()(request, sender)
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   expect(await recoverCircleRuns()).toEqual([])
 })
 
@@ -2583,7 +2619,7 @@ test('keeps an unreachable avatar tab until the browser confirms its removal', a
   await createCircleManager()(request, sender)
   expect(await recoverCircleRuns()).toEqual([])
   expect(tabs.sendMessage).not.toHaveBeenCalled()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test('continues other avatar lookups while a renamed participant has a pending tab', async () => {
@@ -2637,7 +2673,7 @@ test('continues other avatar lookups while a renamed participant has a pending t
   }
 
   expect((await readCircle(query)).ranking[0]?.profile?.handle).toBe('newpeer')
-  expect(tabs.remove).not.toHaveBeenCalledWith(pending.tabId)
+  expect(releaseDocument).not.toHaveBeenCalledWith(pending.tabId)
   const paths = tabs.create.mock.calls
     .filter(([options]) => options.url.includes('#xtk-circle-profile/'))
     .map(([options]) => new URL(options.url).pathname)
@@ -2669,7 +2705,7 @@ test('skips a pending participant across scans and visits the next five missing 
     active: false,
     url: live.get(id),
   }))
-  tabs.remove.mockImplementation(async id => {
+  releaseDocument.mockImplementation(async id => {
     live.delete(id)
   })
   tabs.sendMessage.mockImplementation(async (id, { marker, verify }) => {
@@ -2726,7 +2762,7 @@ test('skips a pending participant across scans and visits the next five missing 
   expect(visits).not.toContain('/peer8')
 })
 
-test.each(['receiver unavailable', 'removal failed'])(
+test.each(['receiver unavailable', 'release failed'])(
   'retries avatar cleanup after restart when %s',
   async failure => {
     url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
@@ -2739,20 +2775,20 @@ test.each(['receiver unavailable', 'removal failed'])(
     if (failure === 'receiver unavailable') {
       tabs.sendMessage.mockRejectedValueOnce(new Error('Receiver not ready'))
     } else {
-      tabs.remove.mockRejectedValueOnce(new Error('Temporary failure'))
+      releaseDocument.mockRejectedValueOnce(new Error('Temporary failure'))
     }
 
     await createCircleManager()(request, sender)
-    expect(tabs.remove).toHaveBeenCalledTimes(
+    expect(releaseDocument).toHaveBeenCalledTimes(
       failure === 'receiver unavailable' ? 0 : 1,
     )
     expect(await recoverCircleRuns()).toMatchObject([tab])
     await createCircleManager()(request, sender)
     expect(tabs.sendMessage).toHaveBeenCalledTimes(2)
-    expect(tabs.remove).toHaveBeenCalledTimes(
+    expect(releaseDocument).toHaveBeenCalledTimes(
       failure === 'receiver unavailable' ? 1 : 2,
     )
-    expect(tabs.remove).toHaveBeenLastCalledWith(5)
+    expect(releaseDocument).toHaveBeenLastCalledWith(5)
     expect(await recoverCircleRuns()).toEqual([])
   },
 )
@@ -2841,6 +2877,7 @@ function mountHiddenCirclePage(address: string, claimed = true) {
         marker: new URL(address).hash,
         ownerId: '1',
         claim: true,
+        workerId: circleWorkerId,
         documentId,
       },
       { id: 'xtk' },
@@ -2855,6 +2892,68 @@ function mountHiddenCirclePage(address: string, claimed = true) {
 
   return doc
 }
+
+test.each(['before delivery', 'after delivery', 'untouched'])(
+  'keeps the tab open when activation races the final release (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    const listeners = trackActivations()
+    const doc = mountHiddenCirclePage(url)
+    const close = vi.fn()
+    const gate = Promise.withResolvers<void>()
+
+    Object.assign(window, { close })
+    releaseDocument.mockReturnValueOnce(gate.promise)
+    const handle = createCircleManager()
+    const startup = handle({ type: 'circle-progress', ownerId: '1' }, sender)
+
+    await advanceUntil(() => releaseDocument.mock.calls.length === 1, 0)
+    const [id, message, frame] = releaseMessage.mock.calls[0]!
+
+    expect(id).toBe(5)
+    expect(frame).toEqual({ frameId: 0 })
+    expect(message).toMatchObject({
+      type: 'circle-release',
+      workerId: circleWorkerId,
+      documentId: expect.any(String),
+      marker: new URL(url).hash,
+      url,
+    })
+
+    function activate() {
+      doc.hidden = false
+      doc.dispatchEvent(new Event('visibilitychange'))
+
+      for (const notify of listeners) {
+        notify({ tabId: id })
+      }
+    }
+
+    if (phase === 'before delivery') {
+      activate()
+    }
+
+    const reply = await tabs.sendMessage(id, message, frame)
+
+    expect(reply).toEqual(
+      phase === 'before delivery'
+        ? { marker: message.marker, error: 'detached' }
+        : true,
+    )
+
+    if (phase === 'after delivery') {
+      activate()
+    }
+
+    gate.resolve()
+    await startup
+    await clearAndWaitForCleanup(handle)
+    expect(close).not.toHaveBeenCalled()
+    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
+    expect(await recoverCircleRuns()).toEqual([])
+  },
+)
 
 test('rechecks document activation when storage finishes after ownership verification', async () => {
   url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
@@ -2878,7 +2977,7 @@ test('rechecks document activation when storage finishes after ownership verific
   doc.dispatchEvent(new Event('visibilitychange'))
   await vi.advanceTimersByTimeAsync(500)
   await ready
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
 })
 
@@ -2888,7 +2987,7 @@ test('keeps a tab activated while the final navigation lookup is stalled', async
   tabs.get
     .mockResolvedValueOnce({ url, active: false })
     .mockReturnValueOnce(new Promise(() => {}))
-  const closing = manager.closeCircleTab(5, url)
+  const closing = releaseCircleTab(5, url)
 
   await advanceUntil(() => tabs.get.mock.calls.length === 2, 0)
   const activate = tabs.onActivated.addListener.mock.calls[0]![0]
@@ -2896,11 +2995,11 @@ test('keeps a tab activated while the final navigation lookup is stalled', async
   activate({ tabId: 5 })
   expect(await closing).toBe(true)
   expect(tabs.onActivated.removeListener).toHaveBeenCalledWith(activate)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test.each(['reject', 'stall'])(
-  'defers removal when session backup reads %s despite a successful local read',
+  'defers release when session backup reads %s despite a successful local read',
   async phase => {
     url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
     await saveAvatarTab('1', { tabId: 5, url })
@@ -2913,9 +3012,9 @@ test.each(['reject', 'stall'])(
     }
 
     await restartCircleManager()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     await restartCircleManager()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   },
 )
 
@@ -3101,7 +3200,7 @@ test.each(['avatar', 'timeline'])(
       { ...query, type: 'circle-query' },
       sender,
     )
-    expect(tabs.remove).not.toHaveBeenCalledWith(5)
+    expect(releaseDocument).not.toHaveBeenCalledWith(5)
   },
 )
 
@@ -3125,7 +3224,7 @@ test('uses only the surviving session backup after a cold restart and prunes unr
   tabs.get.mockResolvedValue({ active: false, url })
   mountHiddenCirclePage(url)
   await fresh.createCircleManager()({ ...query, type: 'circle-query' }, sender)
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect((await session.get(orphan))[orphan]).toBeUndefined()
   expect((await session.get(key))[key]).toBeUndefined()
   expect((await session.get('unrelated')).unrelated).toBe(true)
@@ -3181,7 +3280,7 @@ test.each(['timeline', 'avatar'])(
     activateAndReload(listeners, doc)
     await startup
     expect(tabs.get).not.toHaveBeenCalledWith(5)
-    expect(tabs.remove).not.toHaveBeenCalledWith(5)
+    expect(releaseDocument).not.toHaveBeenCalledWith(5)
     expect(await repository.readPendingCircleTabs('1')).not.toContainEqual({
       tabId: 5,
       url,
@@ -3222,7 +3321,7 @@ test('remembers activation between failed verification and the delayed account c
   activateAndReload(listeners, doc)
   await advanceUntil(() => done, 25)
   expect(await result).toEqual({ ok: true })
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(tabs.sendMessage).toHaveBeenCalledOnce()
   expect(listeners.size).toBe(0)
 })
@@ -3326,7 +3425,7 @@ test.each([
   }
 
   await restartCircleManager()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
   expect((await session.get(key))[key]).toBeUndefined()
 })
@@ -3399,7 +3498,7 @@ test.each(['local unavailable', 'no receiver', 'session alone', 'all fail'])(
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
     await session.remove(key)
     await cold()
-    expect(tabs.remove).not.toHaveBeenCalledWith(5)
+    expect(releaseDocument).not.toHaveBeenCalledWith(5)
   },
 )
 
@@ -3483,7 +3582,7 @@ test('a scan authorizes its first document only and stops when a hidden replacem
   await runScan()
   expect(send).toHaveBeenCalledWith(expect.objectContaining({ claim: true }))
   expect(tabs.sendMessage.mock.calls[1]![1]).toMatchObject({ claim: false })
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect((await readCircle(query)).runs[0]?.status).toBe('detached')
 })
 
@@ -3508,13 +3607,13 @@ test.each(['timeline', 'portrait'])(
       })
     await createCircleManager()(progressRequest, sender)
     expect(tabs.get).toHaveBeenCalledTimes(2)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
 
 test.each(['cancel', 'clear', 'cancel loading', 'clear loading'])(
-  'closes the original hidden document on %s before its first poll',
+  'releases the original hidden document on %s before its first poll',
   async action => {
     if (action.endsWith('loading')) {
       tabs.get.mockResolvedValueOnce({
@@ -3555,7 +3654,7 @@ test.each(['cancel', 'clear', 'cancel loading', 'clear loading'])(
     await advanceUntil(() => done, 25)
     expect(await result).toEqual({ ok: true })
     expect(tabs.sendMessage.mock.calls[0]?.[1]).toMatchObject({ verify: true })
-    expect(tabs.remove).toHaveBeenCalledWith(5)
+    expect(releaseDocument).toHaveBeenCalledWith(5)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
@@ -3628,7 +3727,7 @@ test.each(['timeline', 'portrait'])(
     await advanceUntil(() => done, 25)
     expect(await clear).toEqual({ ok: true })
     expect(read).toHaveBeenCalledOnce()
-    expect(tabs.remove).toHaveBeenCalledWith(5)
+    expect(releaseDocument).toHaveBeenCalledWith(5)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
@@ -3666,7 +3765,7 @@ test('commits slow expiry batches across starts without starving an owned tab', 
       return result
     })
   await createCircleManager()(progressRequest, sender)
-  expect(tabs.remove).toHaveBeenCalledWith(5)
+  expect(releaseDocument).toHaveBeenCalledWith(5)
   await advanceUntil(() => deletes.mock.calls.length >= 25, 0)
 
   for (let i = 0; i < 2; i++) {
@@ -3739,7 +3838,7 @@ test.each(['slow', 'fast', 'navigate', 'reload'])(
     expect(tabs.sendMessage.mock.calls[1]![1].documentId).toBe(
       initial.documentId,
     )
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -3786,7 +3885,7 @@ test.each(['get', 'query', 'after reply'])(
     await advanceUntil(() => listeners.size === 0, 0)
     await vi.advanceTimersByTimeAsync(360000)
     expect(await handle(progressRequest, sender)).toEqual({ ok: true })
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -3845,7 +3944,7 @@ test.each(['normal', 'lookup timeout', 'late notification'])(
     expect(await result).toEqual({ ok: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(await handle(request, sender)).toMatchObject({ runs: [] })
-    expect(tabs.remove.mock.calls).toEqual(phase === 'normal' ? [] : [[5]])
+    expect(releaseDocument.mock.calls).toEqual(phase === 'normal' ? [] : [[5]])
     expect(completion).toHaveBeenCalled()
     expect((await readCircle(query)).runs).toEqual([])
   },
@@ -3861,7 +3960,7 @@ test.each(['navigate', 'reload'])(
     mountHiddenCirclePage(url)
     await createCircleManager()(progressRequest, sender)
 
-    expect(tabs.remove.mock.calls).toEqual(kind === 'navigate' ? [[5]] : [])
+    expect(releaseDocument.mock.calls).toEqual(kind === 'navigate' ? [[5]] : [])
   },
 )
 
@@ -3900,7 +3999,7 @@ test.each(['activation', 'release', 'backup'])(
 
     await vi.advanceTimersByTimeAsync(1100)
     expect(await result).toEqual({ ok: true })
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
     expect((await session.get(key))[key]).toBeUndefined()
   },
@@ -3919,7 +4018,7 @@ test('stops waiting for a silent tab lookup without activation and ignores a lat
   late.reject(new Error('late lookup'))
   await vi.advanceTimersByTimeAsync(0)
   expect(tabs.query).not.toHaveBeenCalled()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(650)
   await advanceUntil(
     () =>
@@ -4003,7 +4102,7 @@ test.each(['lost', 'denied', 'stalled'])(
     await stop()
     expect(tabs.document).toHaveBeenCalledOnce()
     expect(tabs.sendMessage).not.toHaveBeenCalled()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -4051,7 +4150,7 @@ test.each(['taken', 'loading', 'never returned', 'second navigation'])(
     mountHiddenCirclePage(url, false)
     late.resolve({ id: 5 })
     await vi.advanceTimersByTimeAsync(3000)
-    expect(tabs.remove.mock.calls).toEqual(phase === 'loading' ? [[5]] : [])
+    expect(releaseDocument.mock.calls).toEqual(phase === 'loading' ? [[5]] : [])
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
     expect(listeners.size).toBe(0)
     expect(tabs.onUpdated.removeListener.mock.calls.length).toBe(
@@ -4085,7 +4184,7 @@ test.each(['loading', 'url'])(
 
     await advanceUntil(() => tabs.create.mock.calls.length > 0, 0)
     await stop()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
@@ -4123,6 +4222,17 @@ test.each(['cancel', 'activate', 'timeout'])(
     }
 
     if (phase === 'activate') {
+      tabs.create.mockImplementationOnce(async options => {
+        url = options.url
+
+        return {
+          id: 6,
+        }
+      })
+      tabs.sendMessage.mockImplementation(async (_, m) =>
+        m.verify ? m.marker : { marker: m.marker, error: 'rateLimit' },
+      )
+
       for (const fn of listeners) {
         fn({ tabId: 5 })
       }
@@ -4148,6 +4258,7 @@ test.each(['cancel', 'activate', 'timeout'])(
             timeout: 'error',
           }[phase],
         },
+        ...(phase === 'activate' ? [{ tabId: 6, status: 'rateLimit' }] : []),
       ],
     })
     expect(snapshot.runs[0]?.earliestMs).toBeUndefined()
@@ -4274,7 +4385,7 @@ test('commits released checkpoints in small batches without starving a live time
     return req
   })
   await createCircleManager()(progressRequest, sender)
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   await advanceUntil(() => deletes === 25, 0)
   const db = await getCircleDatabase()
 
@@ -4286,7 +4397,7 @@ test('commits released checkpoints in small batches without starving a live time
     await createCircleManager()(progressRequest, sender)
   }
 
-  expect(tabs.remove).toHaveBeenCalledOnce()
+  expect(releaseDocument).toHaveBeenCalledOnce()
   expect(deletes).toBe(25)
 })
 
@@ -4328,7 +4439,7 @@ test.each(['timeline', 'portrait', 'missed'])(
     await advanceUntil(() => finished, 25)
     expect(await task).toEqual({ ok: true })
     expect(tabs.get).not.toHaveBeenCalled()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect((await session.get(key))[key]).toBeUndefined()
   },
 )
@@ -4377,7 +4488,7 @@ test.each(['reject', 'stall'])(
 
     await advanceUntil(() => !!notify, 25)
     await vi.advanceTimersByTimeAsync(18000)
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await handle({ ...clearRequest, ownerId: '2' }, sender)).toEqual({
       ok: true,
     })
@@ -4386,7 +4497,7 @@ test.each(['reject', 'stall'])(
     notify!()
     expect(await result).toEqual({ ok: true })
     await vi.advanceTimersByTimeAsync(0)
-    expect(tabs.remove).toHaveBeenCalledOnce()
+    expect(releaseDocument).toHaveBeenCalledOnce()
     expect(await repository.readPendingCircleTabs('1')).toEqual([
       { tabId: 5, url },
     ])
@@ -4449,7 +4560,7 @@ test('permits initial receiver startup without accepting a second navigation', a
 
   await advanceUntil(() => tabs.sendMessage.mock.calls.length === 1, 25)
   await stop()
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
 })
 
 test('restores only the unfinished release batch after abort and keeps the other timeline eligible', async () => {
@@ -4490,7 +4601,7 @@ test('restores only the unfinished release batch after abort and keeps the other
   await savePendingCheckpoint(true)
   mountHiddenCirclePage(url)
   await createCircleManager()(progressRequest, sender)
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   await recoverCircleRuns()
   expect(await db.count('releasedTabs')).toBe(0)
   expect(await db.count('avatarTabs')).toBe(0)
@@ -4504,6 +4615,7 @@ function trackVisitUpdates() {
     url?: string
     status?: string
     pendingUrl?: string
+    pinned?: boolean
   }
   const listeners = new Set<
     (id: number, info: Change, tab?: Snapshot) => void
@@ -4582,7 +4694,7 @@ test.each([
   await vi.advanceTimersByTimeAsync(3000)
   expect(tabs.document).not.toHaveBeenCalled()
   expect(tabs.sendMessage).not.toHaveBeenCalled()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await handle(progressRequest, sender)).toEqual({ ok: true })
 })
 
@@ -4612,13 +4724,13 @@ test.each(['url', 'loading'])(
 
     await advanceUntil(() => tabs.create.mock.calls.length > 0, 0)
     await stop()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
 
 test.each(['late', 'regular'])(
-  'closes a %s visit still loading after the first two checks',
+  'releases a %s visit still loading after the first two checks',
   async phase => {
     const late = Promise.withResolvers<{ id: number }>()
 
@@ -4645,7 +4757,7 @@ test.each(['late', 'regular'])(
     await stop(true)
     late.resolve({ id: 5 })
     await vi.advanceTimersByTimeAsync(5000)
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
     expect(tabs.get.mock.calls.length).toBeGreaterThanOrEqual(4)
   },
@@ -4699,7 +4811,7 @@ test.each(['during response', 'after response'])(
       runs: [{ posts: 0, status: 'detached' }],
     })
     expect(tabs.sendMessage).toHaveBeenCalledOnce()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -4733,7 +4845,7 @@ test('ends polling after same-document routing away and back', async () => {
   )
   await vi.advanceTimersByTimeAsync(1300)
   expect(pulse).toHaveBeenCalledOnce()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await handle(progressRequest, sender)).toEqual({ ok: true })
 })
 
@@ -4750,7 +4862,7 @@ test.each(['remove', 'receiver', 'storage'])(
     )
 
     if (phase === 'remove') {
-      tabs.remove.mockRejectedValueOnce(new Error('busy'))
+      releaseDocument.mockRejectedValueOnce(new Error('busy'))
     }
 
     if (phase === 'receiver') {
@@ -4769,11 +4881,11 @@ test.each(['remove', 'receiver', 'storage'])(
     await advanceUntil(() => done, 25)
     expect(await task).toEqual({ ok: true })
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
-    expect(tabs.remove.mock.calls).toEqual(
+    expect(releaseDocument.mock.calls).toEqual(
       phase === 'remove' ? [[5], [5]] : [[5]],
     )
     await expect(
-      tabs.remove.mock.results.at(-1)!.value,
+      releaseDocument.mock.results.at(-1)!.value,
     ).resolves.toBeUndefined()
   },
 )
@@ -4962,7 +5074,7 @@ test.each(['running', 'released'])(
       await createCircleManager()(progressRequest, sender)
     }
 
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
     const db = await getCircleDatabase()
 
@@ -5031,7 +5143,7 @@ test.each(['cancel', 'timeout'])(
     await advanceUntil(() => listeners.size === 0, 25)
     notify!()
     await vi.advanceTimersByTimeAsync(0)
-    expect(tabs.remove).toHaveBeenCalledTimes(6)
+    expect(releaseDocument).toHaveBeenCalledTimes(6)
     expect(await repository.readAvatarTabs('1')).toEqual([])
     const db = await getCircleDatabase()
 
@@ -5058,7 +5170,7 @@ test('ignores a status-only completion of the initial blank placeholder', async 
 
   await advanceUntil(() => tabs.sendMessage.mock.calls.length === 1, 25)
   await stop()
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
 })
 
 test('aborts an in-flight page transaction on a status-only reload after identification', async () => {
@@ -5088,7 +5200,7 @@ test('aborts an in-flight page transaction on a status-only reload after identif
     participants: 0,
     runs: [{ status: 'detached', posts: 0 }],
   })
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
 })
 
 test('honors takeover between supplemental attempts after an unavailable pre-read', async () => {
@@ -5101,10 +5213,10 @@ test('honors takeover between supplemental attempts after an unavailable pre-rea
   vi.spyOn(repository, 'readPendingCircleTabs').mockRejectedValueOnce(
     new Error('unavailable'),
   )
-  tabs.remove.mockRejectedValueOnce(new Error('busy'))
+  releaseDocument.mockRejectedValueOnce(new Error('busy'))
   const clear = handle(clearRequest, sender)
 
-  await advanceUntil(() => tabs.remove.mock.calls.length === 1, 25)
+  await advanceUntil(() => releaseDocument.mock.calls.length === 1, 25)
 
   for (const fn of listeners) {
     fn({ tabId: 5 })
@@ -5112,7 +5224,7 @@ test('honors takeover between supplemental attempts after an unavailable pre-rea
 
   await vi.advanceTimersByTimeAsync(1000)
   expect(await clear).toEqual({ ok: true })
-  expect(tabs.remove).toHaveBeenCalledOnce()
+  expect(releaseDocument).toHaveBeenCalledOnce()
   expect(listeners.size).toBe(0)
 })
 
@@ -5183,7 +5295,7 @@ test('shares recovery after two failed opens and preserves an earlier activation
 
   expect(results).toEqual([{ ok: true }, { ok: true }])
   expect(recovery).toHaveBeenCalledOnce()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
 })
 
@@ -5245,7 +5357,7 @@ test.each([
       }
     })
   } else if (phase !== 'startup') {
-    tabs.remove.mockRejectedValueOnce(new Error('busy'))
+    releaseDocument.mockRejectedValueOnce(new Error('busy'))
   }
 
   const task =
@@ -5256,7 +5368,7 @@ test.each([
   if (phase === 'startup') {
     navigate()
   } else if (phase !== 'during close') {
-    await advanceUntil(() => tabs.remove.mock.calls.length === 1, 20)
+    await advanceUntil(() => releaseDocument.mock.calls.length === 1, 20)
 
     if (phase === 'snapshot') {
       update({}, { active: true })
@@ -5271,7 +5383,7 @@ test.each([
 
   await vi.advanceTimersByTimeAsync(2000)
   expect(await task).toEqual({ ok: true })
-  expect(tabs.remove).toHaveBeenCalledTimes(
+  expect(releaseDocument).toHaveBeenCalledTimes(
     phase === 'startup' || phase === 'during close' ? 0 : 1,
   )
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
@@ -5321,7 +5433,7 @@ test.each(['url', 'loading', 'blank URL', 'blank status'])(
 
     await advanceUntil(() => tabs.sendMessage.mock.calls.length > 0, 25)
     await stop()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     expect((await readCircle(query)).runs[0]?.status).toBe('cancelled')
   },
 )
@@ -5397,7 +5509,7 @@ test.each([
 
     expect(tabs.document).toHaveBeenCalledTimes(stage === 'create' ? 0 : 2)
     expect(tabs.sendMessage).not.toHaveBeenCalled()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -5414,7 +5526,7 @@ test('revokes the isolated document claim after routing away and back without a 
   }
 
   await restartCircleManager()
-  expect(tabs.remove).not.toHaveBeenCalled()
+  expect(releaseDocument).not.toHaveBeenCalled()
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
 })
 
@@ -5445,7 +5557,7 @@ test.each(['released', 'pending'])(
     expect(
       await handle({ ...query, type: 'circle-query' }, sender),
     ).toMatchObject({ runs: [{ status: 'interrupted' }] })
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -5482,10 +5594,10 @@ test.each(['loading', 'no receiver'])(
       }
     })
     await runScan()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
     await restartCircleManager()
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
-    expect(tabs.remove).toHaveBeenCalledOnce()
+    expect(releaseDocument).toHaveBeenCalledOnce()
   },
 )
 
@@ -5507,7 +5619,7 @@ test.each(['loading', 'remove', 'ready'])(
         }
 
         if (phase === 'remove') {
-          tabs.remove.mockRejectedValueOnce(new Error('busy'))
+          releaseDocument.mockRejectedValueOnce(new Error('busy'))
         }
       }
 
@@ -5546,11 +5658,11 @@ test.each(['loading', 'remove', 'ready'])(
     expect(spy).toHaveBeenCalledOnce()
     await restartCircleManager()
     expect(await repository.readAvatarTabs('1')).toEqual([])
-    expect(tabs.remove.mock.calls.filter(([id]) => id === 25)).toHaveLength(
+    expect(releaseDocument.mock.calls.filter(([id]) => id === 25)).toHaveLength(
       phase === 'remove' ? 2 : 1,
     )
     await expect(
-      tabs.remove.mock.results.at(-1)!.value,
+      releaseDocument.mock.results.at(-1)!.value,
     ).resolves.toBeUndefined()
   },
 )
@@ -5621,7 +5733,7 @@ test.each(['running', 'released'])(
 
     for (let i = 0; i < 3; i++) {
       await createCircleManager()(progressRequest, sender)
-      expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+      expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
       expect(
         (await db.getAll('runs')).filter(run => run.status === 'running')
           .length,
@@ -5652,7 +5764,8 @@ test('retries after stalled migration discovery and discards its late response',
     await handle({ ...query, type: 'circle-query' }, sender),
   ).toMatchObject({ ok: true })
   expect(lookup).toHaveBeenCalledTimes(2)
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(verificationAttempts()).toEqual([5])
+  expect(releaseDocument).not.toHaveBeenCalled()
   const open = vi.spyOn(indexedDB, 'open')
 
   stalled.resolve([{ name: 'x-toolkit-interaction-circle', version: 2 }])
@@ -5679,12 +5792,12 @@ test('cleans a settled timeline while preserving a failed status batch and its r
     return request
   })
   await restartCircleManager()
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   const db = await getCircleDatabase()
 
   expect(await db.get('releasedTabs', ['1', 17, address])).toBe(true)
   await restartCircleManager()
-  expect(tabs.remove).toHaveBeenCalledOnce()
+  expect(releaseDocument).toHaveBeenCalledOnce()
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
 })
 
@@ -5707,7 +5820,7 @@ test.each(['url', 'loading'])(
     await advanceUntil(() => tabs.sendMessage.mock.calls.length === 1, 25)
     update(phase === 'url' ? { url } : { status: 'loading' })
     await advanceUntil(() => listeners.size === 0, 25)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(tabs.sendMessage).toHaveBeenCalledOnce()
     expect((await readCircle(query)).runs[0]?.status).toBe('detached')
   },
@@ -5776,7 +5889,7 @@ test.each(['create', 'lookup', 'about:blank', 'active'])(
 
     gate.resolve()
     await stop()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -5819,7 +5932,7 @@ test.each(['cancel', 'write failure', 'clear'])(
     }
 
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   },
 )
 
@@ -5876,7 +5989,8 @@ test.each(['timeline', 'portrait'])(
     ).toMatchObject({ ok: true })
     stalled.resolve([])
     await vi.advanceTimersByTimeAsync(2000)
-    expect(tabs.remove).toHaveBeenCalledWith(5)
+    expect(verificationAttempts()).toContain(5)
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -5921,7 +6035,7 @@ test.each(['first load', 'no event'])(
     }
 
     for (let i = 0; i < 4; i++) {
-      tabs.remove.mockRejectedValueOnce(new Error('busy'))
+      releaseDocument.mockRejectedValueOnce(new Error('busy'))
     }
 
     let done = false
@@ -5932,7 +6046,7 @@ test.each(['first load', 'no event'])(
     await advanceUntil(() => done, 25)
     expect(await task).toEqual({ ok: true })
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
-    expect(tabs.remove).toHaveBeenCalledTimes(5)
+    expect(releaseDocument).toHaveBeenCalledTimes(5)
   },
 )
 
@@ -6097,7 +6211,7 @@ test.each(['timeline', 'portrait', 'route', 'visible'])(
     }
 
     await task
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     tabs.get.mockImplementation(async id => ({
       url,
       active: id !== 5,
@@ -6107,7 +6221,7 @@ test.each(['timeline', 'portrait', 'route', 'visible'])(
 
     await advanceUntil(() => done, 25)
     await clear
-    expect(tabs.remove).not.toHaveBeenCalledWith(5)
+    expect(releaseDocument).not.toHaveBeenCalledWith(5)
   },
 )
 
@@ -6216,7 +6330,7 @@ test.each([
     const handle = restart()
 
     await handle(progressRequest, sender)
-    expect(tabs.remove).toHaveBeenCalledTimes(
+    expect(verificationAttempts()).toHaveLength(
       phase === 'control' || phase === 'abort' || dualFailure ? 1 : 0,
     )
 
@@ -6259,10 +6373,11 @@ test.each([
     }
 
     await clearCircleAccount('2')
-    expect([value?.status, tabs.remove.mock.calls]).toEqual([
+    expect([value?.status, verificationAttempts()]).toEqual([
       'interrupted',
-      [[8]],
+      [8],
     ])
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -6324,7 +6439,7 @@ test.each(['complete snapshot', 'status event'])(
     mountHiddenCirclePage(url, false)
     gate.resolve()
     await stop()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -6363,7 +6478,7 @@ test.each(['snapshot', 'gap', 'prior', 'clear', 'control', 'visible'])(
     }
 
     if (kind === 'clear') {
-      tabs.remove.mockRejectedValueOnce(new Error('busy'))
+      releaseDocument.mockRejectedValueOnce(new Error('busy'))
     }
 
     const handle = createCircleManager()
@@ -6388,7 +6503,7 @@ test.each(['snapshot', 'gap', 'prior', 'clear', 'control', 'visible'])(
     let observedClear = false
 
     if (kind === 'clear') {
-      tabs.remove.mockClear()
+      releaseDocument.mockClear()
       vi.spyOn(repository, 'readPendingCircleTabs').mockImplementationOnce(
         async () => {
           observedClear = listeners.size > 0
@@ -6408,7 +6523,7 @@ test.each(['snapshot', 'gap', 'prior', 'clear', 'control', 'visible'])(
 
     expect(observedClear).toBe(kind === 'clear')
     await clearAndWaitForCleanup(handle)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(listeners.size).toBe(0)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
@@ -6421,7 +6536,7 @@ test.each([
   'blank control',
   'no placeholder event',
 ])(
-  'closes the original document after initial placeholder updates (%s)',
+  'releases the original document after initial placeholder updates (%s)',
   async phase => {
     const update = trackVisitUpdates()
     const fire = (
@@ -6472,7 +6587,7 @@ test.each([
     fire({ status: 'complete' }, url)
     await advanceUntil(() => tabs.sendMessage.mock.calls.length > 0, 25)
     await stop()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   },
 )
 
@@ -6545,7 +6660,7 @@ test.each([
   }
 
   await handle(progressRequest, sender)
-  expect(tabs.remove).toHaveBeenCalledTimes(phase === 'regular' ? 1 : 0)
+  expect(releaseDocument).toHaveBeenCalledTimes(phase === 'regular' ? 1 : 0)
   expect(await repository.readPendingCircleTabs('1')).toEqual([])
 })
 
@@ -6587,13 +6702,13 @@ test.each([
     })
 
     if (phase !== 'startup abort') {
-      tabs.remove.mockRejectedValueOnce(new Error('busy'))
+      releaseDocument.mockRejectedValueOnce(new Error('busy'))
     }
 
     const handle = createCircleManager()
 
     await handle(progressRequest, sender)
-    tabs.remove.mockClear()
+    releaseDocument.mockClear()
 
     if (phase !== 'startup abort') {
       abortRead = phase !== 'activation only'
@@ -6634,7 +6749,7 @@ test.each([
     expect(observed > 0).toBe(phase !== 'activation only')
 
     await clearAndWaitForCleanup(handle)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(listeners.size).toBe(0)
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
@@ -6672,7 +6787,7 @@ test.each([
         .mockRejectedValueOnce(new Error('a'))
         .mockRejectedValueOnce(new Error('b'))
     } else if (phase === 'clear restart') {
-      tabs.remove.mockRejectedValueOnce(new Error('busy'))
+      releaseDocument.mockRejectedValueOnce(new Error('busy'))
     } else if (phase !== 'no fault') {
       vi.spyOn(repository, 'recoverCircleRuns').mockRejectedValueOnce(
         new Error('snapshot'),
@@ -6703,7 +6818,7 @@ test.each([
     let deletionError: unknown
 
     if (phase === 'clear restart') {
-      tabs.remove.mockClear()
+      releaseDocument.mockClear()
       vi.spyOn(repository, 'readPendingCircleTabs').mockImplementationOnce(
         async () => {
           activate()
@@ -6732,7 +6847,7 @@ test.each([
       await clearAndWaitForCleanup(handle)
     }
 
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
@@ -6887,7 +7002,7 @@ test.each([
     mountHiddenCirclePage(url, false)
     update({ status: 'complete' }, { active: false, url })
     await stop()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -6944,7 +7059,7 @@ test.each([
     mountHiddenCirclePage(url, false)
     update({ status: 'complete' }, { active: false, url })
     await stop()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   },
 )
 
@@ -7034,7 +7149,9 @@ test.each([
     task.finally(() => (done = true))
     await advanceUntil(() => done, 25)
     expect(await task).toEqual({ ok: true })
-    expect(tabs.remove).toHaveBeenCalledTimes(phase.endsWith('regular') ? 1 : 0)
+    expect(releaseDocument).toHaveBeenCalledTimes(
+      phase.endsWith('regular') ? 1 : 0,
+    )
   },
 )
 
@@ -7090,7 +7207,7 @@ for (const timeline of [true, false]) {
         if (phase === 'idle busy') {
           tabs.sendMessage.mockResolvedValueOnce(undefined)
         } else {
-          tabs.remove.mockRejectedValueOnce(new Error('busy'))
+          releaseDocument.mockRejectedValueOnce(new Error('busy'))
         }
       }
 
@@ -7109,7 +7226,7 @@ for (const timeline of [true, false]) {
       expect(pending?.length).toBe(phase.startsWith('idle') ? 1 : undefined)
 
       if (phase.startsWith('idle')) {
-        tabs.remove.mockClear()
+        releaseDocument.mockClear()
 
         if (phase !== 'idle control') {
           activate()
@@ -7131,7 +7248,7 @@ for (const timeline of [true, false]) {
         await fresh.createCircleManager()(progressRequest, sender)
       }
 
-      expect(tabs.remove).toHaveBeenCalledTimes(
+      expect(releaseDocument).toHaveBeenCalledTimes(
         phase === 'idle control' ? 1 : 0,
       )
       expect(await repository.readPendingCircleTabs('1')).toEqual([])
@@ -7285,7 +7402,11 @@ test.each([
       await fresh.createCircleManager()(progressRequest, sender)
     }
 
-    expect(tabs.remove).toHaveBeenCalledTimes(phase === 'same' ? 1 : 0)
+    expect(releaseDocument).not.toHaveBeenCalled()
+
+    expect(verificationAttempts()).toEqual(
+      phase.includes('same worker') ? [] : [5],
+    )
   },
 )
 test.each(['late blank', 'blank', 'late foreign', 'late original'])(
@@ -7317,7 +7438,9 @@ test.each(['late blank', 'blank', 'late foreign', 'late original'])(
 
     task.finally(() => (done = true))
     await advanceUntil(() => done, 25)
-    expect(tabs.remove).toHaveBeenCalledTimes(phase === 'late original' ? 1 : 0)
+    expect(releaseDocument).toHaveBeenCalledTimes(
+      phase === 'late original' ? 1 : 0,
+    )
   },
 )
 test.each(['loading first', 'url first', 'together', 'snapshot url'])(
@@ -7361,7 +7484,7 @@ test.each(['loading first', 'url first', 'together', 'snapshot url'])(
     mountHiddenCirclePage(url, false)
     update({ status: 'complete' }, { active: false, url })
     await stop()
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   },
 )
 
@@ -7415,7 +7538,7 @@ test.each(['active', 'foreign', 'repeat', 'no address', 'pending'])(
     mountHiddenCirclePage(url, false)
     update({ status: 'complete' }, { active: false, status: 'complete' })
     await stop()
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -7495,7 +7618,7 @@ test.each([
     const fresh = await import('~/entrypoints/background/interactionCircle')
 
     await fresh.createCircleManager()(progressRequest, sender)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
     expect(await repository.readPendingCircleTabs('1')).toEqual([])
   },
 )
@@ -7521,12 +7644,12 @@ for (const timeline of [true, false]) {
       await savePendingCheckpoint(timeline)
       const doc = mountHiddenCirclePage(url)
 
-      tabs.remove.mockRejectedValueOnce(new Error('busy'))
+      releaseDocument.mockRejectedValueOnce(new Error('busy'))
       const handle = createCircleManager()
 
       await handle(progressRequest, sender)
       expect(await repository.readPendingCircleTabs('1')).toHaveLength(1)
-      tabs.remove.mockClear()
+      releaseDocument.mockClear()
 
       if (phase === 'session' || phase.startsWith('both')) {
         session.set.mockRejectedValue(new Error('session'))
@@ -7570,8 +7693,10 @@ for (const timeline of [true, false]) {
         await fresh.createCircleManager()(progressRequest, sender)
       }
 
-      expect(tabs.remove).toHaveBeenCalledTimes(
-        phase === 'both no takeover' ? 1 : 0,
+      expect(releaseDocument).not.toHaveBeenCalled()
+
+      expect(verificationAttempts()).toEqual(
+        phase === 'both no takeover' ? [5, 5] : [5],
       )
     },
   )
@@ -7678,11 +7803,11 @@ test.each([
     mountHiddenCirclePage(url)
     const gate = Promise.withResolvers<void>()
 
-    tabs.remove.mockReturnValueOnce(gate.promise)
+    releaseDocument.mockReturnValueOnce(gate.promise)
     const handle = createCircleManager()
     const startup = handle(progressRequest, sender)
 
-    await advanceUntil(() => tabs.remove.mock.calls.length === 1, 0)
+    await advanceUntil(() => releaseDocument.mock.calls.length === 1, 0)
 
     if (phase.startsWith('before')) {
       handle.releaseTab(5)
@@ -7817,7 +7942,8 @@ test.each([
     }
 
     expect(states.at(-1)).toBe('interrupted')
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(88)
+    expect(verificationAttempts()).toEqual([88])
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -7926,7 +8052,7 @@ test.each([
     }
 
     await stop()
-    expect(tabs.remove).toHaveBeenCalledTimes(
+    expect(releaseDocument).toHaveBeenCalledTimes(
       ['activation', 'reload', 'foreign', 'double loading'].some(kind =>
         phase.endsWith(kind),
       )
@@ -8060,7 +8186,7 @@ test.each(['quiet', 'command burst', 'takeover', 'removed'])(
     }
 
     expect((await db.getAll('runs'))[0]?.status).toBe('interrupted')
-    expect(tabs.remove).toHaveBeenCalledTimes(
+    expect(releaseDocument).toHaveBeenCalledTimes(
       ['removed', 'takeover'].includes(phase) ? 0 : 1,
     )
     expect(listeners.size).toBe(0)
@@ -8256,8 +8382,10 @@ for (const timeline of [true, false]) {
         await fresh.createCircleManager()(progressRequest, sender)
       }
 
-      expect(tabs.remove).toHaveBeenCalledTimes(
-        phase === 'normal' || phase === 'active reused id' ? 1 : 0,
+      expect(releaseDocument).not.toHaveBeenCalled()
+
+      expect(verificationAttempts()).toEqual(
+        phase === 'normal' || phase === 'active reused id' ? [5] : [],
       )
     },
   )
@@ -8310,7 +8438,7 @@ test.each([
     }
 
     expect(reads).toBe(0)
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
   },
 )
 
@@ -8383,7 +8511,7 @@ test.each([
     expect([
       listeners.size,
       pending.length,
-      tabs.remove.mock.calls.length,
+      releaseDocument.mock.calls.length,
     ]).toEqual([0, 0, phase === 'no removal' ? 1 : 0])
   },
 )
@@ -8428,7 +8556,7 @@ test.each(['snapshot', 'open', 'snapshot command', 'open command', 'normal'])(
 
     expect([
       listeners.size,
-      tabs.remove.mock.calls.length,
+      releaseDocument.mock.calls.length,
       session.set.mock.calls.length - writes,
     ]).toEqual([0, 1, 0])
   },
@@ -8544,7 +8672,7 @@ test.each(['status', 'tabs', 'both'])(
     expect(states).toEqual(['interrupted', 'interrupted'])
     expect(pending).toEqual([])
     expect(tabs.get).toHaveBeenCalledTimes(4)
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
   },
 )
 
@@ -8572,7 +8700,7 @@ test('shares an idle retry after consecutive open and snapshot failures with a c
   expect(listeners.size).toBe(0)
   await vi.advanceTimersByTimeAsync(120000)
   expect(recover).toHaveBeenCalledTimes(2)
-  expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(5)
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
 })
 test.each([
   'fast',
@@ -8647,7 +8775,7 @@ test.each([
       return ret
     })
 
-    for (let i = 0; i < 5 && !tabs.remove.mock.calls.length; i++) {
+    for (let i = 0; i < 5 && !releaseDocument.mock.calls.length; i++) {
       if (!phase.endsWith('warm')) {
         vi.resetModules()
       }
@@ -8662,7 +8790,7 @@ test.each([
       await ready
     }
 
-    expect(tabs.remove).toHaveBeenCalledExactlyOnceWith(10)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
   },
 )
 
@@ -8720,7 +8848,7 @@ for (const timeline of [true, false]) {
       expect([
         listeners.size,
         pending.length,
-        tabs.remove.mock.calls.length,
+        releaseDocument.mock.calls.length,
       ]).toEqual([remain, remain, 0])
     },
   )
@@ -8891,7 +9019,7 @@ for (const timeline of [true, false]) {
       const fresh = await import('~/entrypoints/background/interactionCircle')
 
       await fresh.createCircleManager()(progressRequest, sender)
-      expect(tabs.remove).not.toHaveBeenCalled()
+      expect(releaseDocument).not.toHaveBeenCalled()
     },
   )
 }
@@ -8988,7 +9116,9 @@ test.each(['idle', 'clear', 'new marker', 'delayed storage'])(
     const fresh = await import('~/entrypoints/background/interactionCircle')
 
     await fresh.createCircleManager()(progressRequest, sender)
-    expect(tabs.remove).toHaveBeenCalledTimes(phase === 'new marker' ? 1 : 0)
+    expect(releaseDocument).not.toHaveBeenCalled()
+
+    expect(verificationAttempts()).toEqual(phase === 'new marker' ? [5] : [])
   },
 )
 
@@ -9054,6 +9184,2356 @@ test.each(['unreadable', 'timeout', 'reset'])(
       expect((await area.get(storageKey))[storageKey].key).toBe(previous)
     }
 
-    expect(tabs.remove).not.toHaveBeenCalled()
+    expect(releaseDocument).not.toHaveBeenCalled()
+  },
+)
+
+for (const timeline of [false, true]) {
+  test.each([
+    'active',
+    'foreign',
+    'pending',
+    'fallback',
+    'active unavailable',
+    'inactive',
+    'active immediate',
+    'preclear',
+    'missing',
+  ])(
+    `checks late ownership evidence before closing a cleared ${timeline ? 'timeline' : 'portrait'} (%s)`,
+    async phase => {
+      const handle = createCircleManager()
+
+      await handle(progressRequest, sender)
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+
+      if (phase !== 'preclear') {
+        vi.spyOn(repository, 'readPendingCircleTabs').mockRejectedValueOnce(
+          new Error('busy'),
+        )
+      }
+
+      const late = Promise.withResolvers<unknown>()
+
+      if (['fallback', 'missing'].includes(phase)) {
+        tabs.get.mockRejectedValueOnce(new Error('busy'))
+        tabs.query.mockReturnValueOnce(late.promise)
+      } else {
+        tabs.get.mockReturnValueOnce(late.promise)
+      }
+
+      if (phase.endsWith('unavailable')) {
+        session.set.mockRejectedValue(new Error('busy'))
+        local.set.mockRejectedValue(new Error('busy'))
+      }
+
+      const entered = Promise.withResolvers<void>()
+      const gate = Promise.withResolvers<void>()
+      const getDocument = tabs.document.getMockImplementation()!
+
+      tabs.document.mockImplementationOnce(async (...args) => {
+        const reply = await getDocument(...args)
+
+        entered.resolve()
+        await gate.promise
+
+        return reply
+      })
+      let done = false
+      const clearing = handle(clearRequest, sender).finally(() => (done = true))
+
+      await advanceUntil(() => tabs.document.mock.calls.length > 0, 25)
+      await entered.promise
+      const tab = {
+        id: 5,
+        url: phase === 'foreign' ? 'https://x.com/home' : url,
+        active:
+          phase.startsWith('active')
+          || phase === 'fallback'
+          || phase === 'preclear',
+        pendingUrl: phase === 'pending' ? 'https://x.com/home' : undefined,
+      }
+
+      late.resolve(
+        phase === 'fallback' ? [tab] : phase === 'missing' ? [] : tab,
+      )
+
+      if (!phase.endsWith('immediate')) {
+        await vi.advanceTimersByTimeAsync(0)
+        await (await getCircleDatabase()).getAll('releasedTabs')
+        await vi.advanceTimersByTimeAsync(0)
+      }
+
+      gate.resolve()
+      await advanceUntil(() => done, 25)
+      expect(await clearing).toMatchObject({ ok: true })
+      expect(releaseDocument.mock.calls).toEqual(
+        phase === 'inactive' ? [[5]] : [],
+      )
+    },
+  )
+}
+
+test.each([
+  'slow old reset',
+  'slow old key',
+  'slow newer key',
+  'slow healthy local',
+  'fast old reset',
+  'fast old key',
+  'slow recovered',
+  'slow warm',
+  'slow no copy',
+  'frozen replicas',
+])(
+  'reaches a healthy tab despite stale cleanup positions and stalled lookups (%s)',
+  async phase => {
+    const db = await getCircleDatabase()
+    const key = 'circleCleanupNextTab'
+    const keys = new Map<number, string>()
+
+    for (let id = 10; id <= 16; id++) {
+      const url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+
+      await saveAvatarTab('1', { tabId: id, url })
+      keys.set(
+        id,
+        `${id}:${hash('sha256', JSON.stringify(['avatarTabs', '1', id, url]))}`,
+      )
+    }
+
+    await db.put('maintenance', { key: keys.get(10)!, revision: 100 }, key)
+
+    if (!phase.endsWith('no copy')) {
+      await session.set({
+        [key]: {
+          key: phase.endsWith('reset') ? null : keys.get(16),
+          revision: phase.includes('newer') ? 150 : 50,
+        },
+      })
+    }
+
+    session.set.mockRejectedValue(new Error('quota'))
+
+    if (!phase.endsWith('local')) {
+      local.set.mockRejectedValue(new Error('quota'))
+    }
+
+    const native = IDBObjectStore.prototype.get
+    let attempt = 0
+
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      if (phase === 'frozen replicas' && this.name === 'maintenance') {
+        throw new Error('unavailable')
+      }
+
+      const req = native.apply(this, args)
+
+      if (
+        this.name === 'maintenance'
+        && this.transaction.mode === 'readonly'
+        && args[0] === key
+      ) {
+        vi.advanceTimersByTime(
+          phase.startsWith('fast')
+            || (phase.endsWith('recovered') && attempt >= 2)
+            ? 1200
+            : 2100,
+        )
+      }
+
+      if (this.name === 'avatarTabs' && this.transaction.mode === 'readwrite') {
+        this.transaction.abort()
+      }
+
+      return req
+    })
+    tabs.get.mockImplementation(async id =>
+      id === 10 ? { active: false } : new Promise(() => {}),
+    )
+    tabs.sendMessage.mockImplementation(async (_, m) => m.marker)
+    vi.spyOn(Math, 'random').mockReturnValue(0.91)
+
+    for (; attempt < 5 && !releaseDocument.mock.calls.length; attempt++) {
+      if (!attempt || !phase.endsWith('warm')) {
+        vi.resetModules()
+      }
+
+      const fresh = await import('~/entrypoints/background/interactionCircle')
+      let finished = false
+      const ready = fresh
+        .createCircleManager()(progressRequest, sender)
+        .finally(() => (finished = true))
+
+      await advanceUntil(() => finished, 25)
+      await ready
+      await db.getAll('maintenance')
+    }
+
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
+  },
+)
+
+test.each([
+  'healthy',
+  'one abort',
+  'persistent',
+  'persistent other owner',
+  'persistent separated',
+  'rebatched',
+  'rebatched recovery',
+  'persistent local',
+  'persistent retry',
+  'recovery',
+  'recovery local',
+])(
+  'persists independent tab releases through transaction failures and worker restart (%s)',
+  async phase => {
+    const listeners = trackActivations()
+
+    await savePendingCheckpoint(false)
+    const peer = `https://x.com/second#xtk-circle-profile/${crypto.randomUUID()}`
+    const otherOwner = phase.includes('other') ? '2' : '1'
+
+    await saveAvatarTab(otherOwner, { tabId: 6, url: peer })
+    mountHiddenCirclePage(url)
+    tabs.get.mockRejectedValue(new Error('busy'))
+    tabs.query.mockRejectedValue(new Error('busy'))
+    const handle = createCircleManager()
+
+    await handle(progressRequest, sender)
+    const put = IDBObjectStore.prototype.put
+    let failed = 0
+    let allow = phase === 'healthy'
+    let transient = phase.startsWith('rebatched')
+    const storage = local.set.getMockImplementation()!
+
+    session.set.mockRejectedValue(new Error('session'))
+
+    if (phase !== 'persistent local') {
+      local.set.mockRejectedValue(new Error('local'))
+    }
+
+    const spy = vi
+      .spyOn(IDBObjectStore.prototype, 'put')
+      .mockImplementation(function (this: IDBObjectStore, ...args) {
+        const req = put.apply(this, args)
+
+        if (
+          this.name === 'releasedTabs'
+          && Array.isArray(args[1])
+          && ((args[1][1] === 6 && !allow) || (args[1][1] === 5 && transient))
+        ) {
+          failed++
+
+          if (phase === 'one abort') {
+            allow = true
+          }
+
+          this.transaction.abort()
+        }
+
+        return req
+      })
+    const db = await getCircleDatabase()
+
+    async function flush() {
+      for (let i = 0; i < 20; i++) {
+        await new Promise<void>(resolve => setImmediate(resolve))
+      }
+
+      await db.getAll('releasedTabs')
+    }
+
+    for (const fn of listeners) {
+      fn({ tabId: 5 })
+    }
+
+    if (phase.endsWith('separated') || transient) {
+      await flush()
+    }
+
+    transient = false
+
+    for (const fn of listeners) {
+      fn({ tabId: 6 })
+    }
+
+    await flush()
+
+    for (const delay of [5000, 10000, 20000, 40000, 60000]) {
+      if (delay >= 20000 && phase.endsWith('recovery')) {
+        allow = true
+      }
+
+      if (delay >= 20000 && phase === 'recovery local') {
+        local.set.mockImplementation(storage)
+      }
+
+      await vi.advanceTimersByTimeAsync(delay)
+      await flush()
+
+      if (phase === 'persistent retry') {
+        await handle(progressRequest, sender)
+      }
+    }
+
+    expect(await db.get('releasedTabs', ['1', 5, url])).toBe(true)
+    expect(await db.get('releasedTabs', [otherOwner, 6, peer])).toBe(
+      allow ? true : undefined,
+    )
+    spy.mockRestore()
+    tabs.get.mockImplementation(async id => ({
+      id,
+      active: id === 6,
+      url: id === 5 ? url : peer,
+    }))
+    vi.resetModules()
+    const fresh = await import('~/entrypoints/background/interactionCircle')
+
+    await fresh.createCircleManager()(progressRequest, sender)
+    await clearCircleAccount('2')
+    expect(failed > 0).toBe(phase !== 'healthy')
+    expect(releaseDocument).not.toHaveBeenCalled()
+  },
+)
+
+for (const timeline of [true, false]) {
+  test.each([
+    'hidden',
+    'get fails',
+    'disclosed',
+    'session',
+    'normal db',
+    'idle',
+    'command',
+    'delayed session',
+    'delayed removed',
+    'removed address',
+    'removed after',
+  ])(
+    `preserves a ${timeline ? 'timeline' : 'portrait'} takeover only for the active tab lifetime after snapshot failure (%s)`,
+    async phase => {
+      const listeners = trackActivations()
+      const update = trackVisitUpdates()
+
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+      vi.spyOn(repository, 'recoverCircleRuns').mockRejectedValueOnce(
+        new Error('transient'),
+      )
+      const handle = createCircleManager()
+
+      await handle(progressRequest, sender)
+      const save = session.set.getMockImplementation()!
+      const gate = Promise.withResolvers<void>()
+
+      if (phase.startsWith('delayed')) {
+        session.set.mockImplementationOnce(async data => {
+          await gate.promise
+
+          return save(data)
+        })
+      } else if (!phase.startsWith('removed') && phase !== 'session') {
+        session.set.mockRejectedValueOnce(new Error('busy'))
+      }
+
+      if (
+        ![
+          'normal db',
+          'session',
+          'removed address',
+          'removed after',
+          'delayed removed',
+        ].includes(phase)
+      ) {
+        vi.spyOn(database, 'getCircleDatabase').mockRejectedValueOnce(
+          new Error('offline'),
+        )
+
+        if (phase === 'get fails') {
+          tabs.get.mockRejectedValueOnce(new Error('unavailable'))
+        } else if (phase !== 'disclosed') {
+          tabs.get.mockResolvedValueOnce({ id: 5, active: true })
+        }
+      }
+
+      if (phase === 'removed address') {
+        session.get.mockImplementationOnce(async () => {
+          await gate.promise
+
+          return {}
+        })
+        update({ title: 'changed' }, { id: 5, url, active: false })
+        handle.releaseTab(5)
+        gate.resolve()
+      } else {
+        for (const fn of listeners) {
+          fn({ tabId: 5 })
+        }
+      }
+
+      if (phase === 'delayed removed') {
+        handle.releaseTab(5)
+      }
+
+      await vi.advanceTimersByTimeAsync(150)
+
+      if (phase === 'removed after') {
+        handle.releaseTab(5)
+      }
+
+      gate.resolve()
+      await vi.advanceTimersByTimeAsync(0)
+      tabs.get.mockResolvedValue({ id: 5, active: false, url })
+      const db = await getCircleDatabase()
+
+      await db.getAll('releasedTabs')
+
+      for (const delay of [5000, 10000, 10000]) {
+        await vi.advanceTimersByTimeAsync(delay)
+        await db.getAll('releasedTabs')
+      }
+
+      if (phase.includes('removed')) {
+        await expectNoSessionGuards(5)
+
+        return
+      }
+
+      if (phase === 'command') {
+        await handle(progressRequest, sender)
+      }
+
+      if (phase === 'idle') {
+        await vi.advanceTimersByTimeAsync(35000)
+        await advanceUntil(() => listeners.size === 0, 0)
+      }
+
+      vi.resetModules()
+      const fresh = await import('~/entrypoints/background/interactionCircle')
+
+      await fresh.createCircleManager()(progressRequest, sender)
+      expect(releaseDocument.mock.calls).toEqual([])
+    },
+  )
+}
+
+test.each([
+  'fresh old',
+  'fresh reset',
+  'fresh recovered',
+  'fresh fast',
+  'fresh local',
+  'fresh frozen',
+  'fresh thaw',
+  'warm old',
+])(
+  'recovers another owner despite a stale status offset and slow transactions (%s)',
+  async phase => {
+    const db = await getCircleDatabase()
+    const stalled = 6
+    const owner = String(stalled + 1)
+    const destination = `https://x.com/owner/with_replies#xtk-circle-replies/${crypto.randomUUID()}`
+
+    mountHiddenCirclePage(destination)
+    tabs.get.mockResolvedValue({ active: false, url: destination })
+
+    for (let i = 1; i <= stalled + 1; i++) {
+      await repository.saveCircle({
+        ...query,
+        ownerId: String(i),
+        ownerHandle: 'owner',
+        runId: crypto.randomUUID(),
+        source: 'replies',
+        status: 'running',
+        updatedAtMs: Date.now(),
+        pages: 0,
+        posts: 0,
+        excluded: 0,
+        ...(String(i) === owner
+          ? { url: destination, tabId: 88, cleanupPending: true }
+          : { url: 'https://x.com/' }),
+      })
+    }
+
+    const readable = phase === 'fresh frozen' || phase === 'fresh thaw'
+
+    await db.put(
+      'maintenance',
+      { key: readable ? '0' : '6', revision: 100 },
+      'circleStatusOffset',
+    )
+    await session.set({
+      circleStatusOffset: {
+        key: phase.endsWith('reset') ? null : '0',
+        revision: 10,
+      },
+    })
+    session.set.mockRejectedValue(new Error('session'))
+
+    if (!phase.endsWith('local')) {
+      local.set.mockRejectedValue(new Error('local'))
+    }
+
+    let attempt = 0
+
+    if (readable) {
+      vi.spyOn(Math, 'random').mockImplementation(() =>
+        attempt < 2 ? 0 : 0.99,
+      )
+      const put = IDBObjectStore.prototype.put
+
+      vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+        this: IDBObjectStore,
+        ...args
+      ) {
+        if (
+          this.name === 'maintenance'
+          && (phase === 'fresh frozen' || attempt < 2)
+        ) {
+          throw new Error('quota')
+        }
+
+        return put.apply(this, args)
+      })
+    }
+
+    const native = IDBObjectStore.prototype.get
+
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      const ret = native.apply(this, args)
+
+      if (
+        !readable
+        && this.name === 'maintenance'
+        && this.transaction.mode === 'readonly'
+      ) {
+        vi.advanceTimersByTime(
+          phase.includes('fast')
+            || (phase.includes('recovered') && attempt >= 2)
+            ? 1200
+            : 2100,
+        )
+      }
+
+      if (
+        this.name === 'runs'
+        && this.transaction.mode === 'readwrite'
+        && Array.isArray(args[0])
+        && Number(args[0][0]) <= stalled
+      ) {
+        vi.advanceTimersByTime(args[0][0] === '1' ? 5010 : 210)
+      }
+
+      return ret
+    })
+    const states = []
+    let handle
+
+    for (; attempt < (readable ? 12 : 5); attempt++) {
+      if (!handle || phase.startsWith('fresh')) {
+        vi.resetModules()
+        const fresh = await import('~/entrypoints/background/interactionCircle')
+
+        handle = fresh.createCircleManager()
+      }
+
+      await handle(progressRequest, sender)
+      states.push(
+        (await db.getAll('runs')).find(x => x.ownerId === owner)?.status,
+      )
+      await vi.advanceTimersByTimeAsync(10000)
+    }
+
+    for (let i = 1; i <= stalled + 1; i++) {
+      await clearCircleAccount(String(i))
+    }
+
+    expect(states.at(-1)).toBe('interrupted')
+    expect(verificationAttempts()).toEqual([88])
+    expect(releaseDocument).not.toHaveBeenCalled()
+  },
+)
+
+test.each(['takeover', 'address', 'removal'])(
+  'keeps the new session guard when a previous %s finishes after tab ID reuse',
+  async phase => {
+    const { saveCircleTakeover } =
+      await import('~/features/interaction-circle/utils/tabRelease')
+    const gate = Promise.withResolvers<void>()
+    const save = session.set.getMockImplementation()!
+    const remove = session.remove.getMockImplementation()!
+    const next = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+    const entered = Promise.withResolvers<void>()
+
+    if (phase === 'removal') {
+      session.remove.mockImplementationOnce(async key => {
+        entered.resolve()
+        await gate.promise
+
+        return remove(key)
+      })
+    } else {
+      session.set.mockImplementationOnce(async patch => {
+        entered.resolve()
+        await gate.promise
+
+        return save(patch)
+      })
+    }
+
+    const previous = saveCircleTakeover(
+      5,
+      phase === 'removal' ? false : phase === 'address' ? `${next}old` : null,
+    )
+
+    await entered.promise
+    await vi.advanceTimersByTimeAsync(150)
+
+    if (phase !== 'removal') {
+      await saveCircleTakeover(5, false)
+    }
+
+    await saveCircleTakeover(5, phase === 'removal' ? null : next)
+    gate.resolve()
+    await previous
+    await vi.advanceTimersByTimeAsync(0)
+    const values = await session.get(null)
+
+    expect(values['circleTakeover:5']).toBe(
+      phase === 'removal' ? true : undefined,
+    )
+    expect(values['circleObserved:5']).toBe(
+      phase === 'removal'
+        ? undefined
+        : `circleReleased:${hash('sha256', JSON.stringify([5, next]))}`,
+    )
+  },
+)
+
+async function expectNoSessionGuards(tabId: number) {
+  const values = await session.get(null)
+
+  expect(values[`circleObserved:${tabId}`]).toBeUndefined()
+  expect(values[`circleTakeover:${tabId}`]).toBeUndefined()
+}
+
+async function restartCircleWorker() {
+  vi.clearAllTimers()
+  vi.resetModules()
+  const fresh = await import('~/entrypoints/background/interactionCircle')
+  let done = false
+  const ready = fresh
+    .createCircleManager()(progressRequest, sender)
+    .finally(() => (done = true))
+
+  await advanceUntil(() => done, 25)
+  await ready
+  await (await getCircleDatabase()).getAll('maintenance')
+}
+
+for (const timeline of [true, false]) {
+  test.each([
+    'delayed removal',
+    'repair fails',
+    'no delay',
+    'repair and snapshot fail',
+  ])(
+    `preserves a ${timeline ? 'timeline' : 'portrait'} takeover after ID reuse (%s)`,
+    async phase => {
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+      const { saveCircleTakeover } =
+        await import('~/features/interaction-circle/utils/tabRelease')
+      const gate = Promise.withResolvers<void>()
+      const remove = session.remove.getMockImplementation()!
+
+      if (phase !== 'no delay') {
+        session.remove.mockImplementationOnce(async k => {
+          await gate.promise
+
+          return remove(k)
+        })
+      }
+
+      const old = saveCircleTakeover(5, false)
+
+      await saveCircleTakeover(5, null)
+      expect((await session.get(null))['circleTakeover:5']).toBe(true)
+
+      if (phase.startsWith('repair')) {
+        session.set.mockRejectedValueOnce(new Error('temporary'))
+      }
+
+      let failures = 0
+
+      if (phase === 'repair and snapshot fail') {
+        vi.spyOn(IDBObjectStore.prototype, 'getAllKeys').mockImplementation(
+          () => {
+            failures++
+
+            throw new Error('unavailable')
+          },
+        )
+        local.set.mockRejectedValue(new Error('quota'))
+        tabs.get.mockRejectedValue(new Error('hidden'))
+      }
+
+      gate.resolve()
+      await old
+      expect((await session.get(null))['circleTakeover:5']).toBe(true)
+
+      if (phase === 'repair and snapshot fail') {
+        await advanceUntil(() => failures === 2, 0)
+        vi.restoreAllMocks()
+        tabs.get.mockResolvedValue({ active: false, url })
+      } else {
+        await vi.advanceTimersByTimeAsync(135000)
+      }
+
+      await restartCircleWorker()
+      expect(releaseDocument.mock.calls).toEqual([])
+    },
+  )
+
+  test.each(['activated', 'foreign', 'healthy'])(
+    `rechecks a ${timeline ? 'timeline' : 'portrait'} before clearing after a snapshot failure (%s)`,
+    async phase => {
+      const handle = createCircleManager()
+
+      await handle(progressRequest, sender)
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+      vi.spyOn(repository, 'readPendingCircleTabs').mockRejectedValueOnce(
+        new Error('busy'),
+      )
+      const late = Promise.withResolvers<unknown>()
+
+      tabs.get.mockReturnValueOnce(late.promise)
+
+      for (const area of [session, local]) {
+        area.set.mockRejectedValue(new Error('quota'))
+      }
+
+      const reply = tabs.document.getMockImplementation()!
+
+      tabs.document.mockImplementationOnce(async (...args) => {
+        const value = await reply(...args)
+
+        late.resolve({
+          id: 5,
+          url: phase === 'foreign' ? 'https://x.com/home' : url,
+          active: phase === 'activated',
+        })
+
+        return value
+      })
+      let done = false
+      const clearing = handle(clearRequest, sender).finally(() => (done = true))
+
+      await advanceUntil(() => done, 25)
+      expect(await clearing).toMatchObject({ ok: true })
+      expect(tabs.document).toHaveBeenCalled()
+      expect(releaseDocument.mock.calls).toEqual(
+        phase === 'healthy' ? [[5]] : [],
+      )
+    },
+  )
+}
+
+test.each(['frozen', 'empty', 'local recovers', 'full recovery', 'healthy'])(
+  'reaches the last portrait across cold starts with a readable cursor (%s)',
+  async phase => {
+    const db = await getCircleDatabase()
+    const key = 'circleCleanupNextTab'
+    const addresses = new Map<number, string>()
+
+    for (let id = 10; id <= 26; id++) {
+      const address = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+
+      addresses.set(id, address)
+      await saveAvatarTab('1', { tabId: id, url: address })
+    }
+
+    if (phase !== 'empty') {
+      await db.put('maintenance', { key: null, revision: 42 }, key)
+    }
+
+    const save = local.set.getMockImplementation()!
+    const saveSession = session.set.getMockImplementation()!
+
+    session.set.mockRejectedValue(new Error('session'))
+    local.set.mockRejectedValue(new Error('local'))
+    const put = IDBObjectStore.prototype.put
+    let frozen = phase !== 'healthy'
+
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      if (
+        this.name === 'avatarTabs'
+        || (this.name === 'maintenance' && frozen)
+      ) {
+        throw new Error('quota')
+      }
+
+      return put.apply(this, args)
+    })
+    tabs.get.mockImplementation(async id =>
+      id === 10
+        ? { id, url: addresses.get(id), active: false }
+        : new Promise(() => {}),
+    )
+    tabs.sendMessage.mockImplementation(async (_, m) => m.marker)
+    const nativeGet = IDBObjectStore.prototype.get
+
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      if (this.name === 'avatarTabs' && this.transaction.mode === 'readwrite') {
+        this.transaction.abort()
+      }
+
+      return nativeGet.apply(this, args)
+    })
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    for (let i = 0; i < 10 && !releaseDocument.mock.calls.length; i++) {
+      if (i === 5) {
+        random.mockReturnValue(0.99)
+      }
+
+      if (i === 3 && phase.includes('recover')) {
+        local.set.mockImplementation(save)
+      }
+
+      if (i === 4 && phase === 'full recovery') {
+        frozen = false
+        session.set.mockImplementation(saveSession)
+      }
+
+      await restartCircleWorker()
+    }
+
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
+    const fallbackCount =
+      phase === 'healthy' ? 0 : phase.includes('recover') ? 3 : 6
+
+    expect(random).toHaveBeenCalledTimes(fallbackCount)
+  },
+)
+
+test.each([1, 2, 5])(
+  'one snapshot failure before restart, batch %i',
+  async size => {
+    const release =
+      await import('~/features/interaction-circle/utils/tabRelease')
+
+    await savePendingCheckpoint(false)
+    mountHiddenCirclePage(url)
+    const urls = [url]
+
+    for (let i = 1; i < size; i++) {
+      const address = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+
+      urls.push(address)
+      await saveAvatarTab('1', { tabId: 5 + i, url: address })
+    }
+
+    for (const area of [local, session]) {
+      area.set.mockRejectedValue(new Error('busy'))
+    }
+
+    const original = IDBObjectStore.prototype.getAllKeys
+    let snapshots = 0
+
+    vi.spyOn(IDBObjectStore.prototype, 'getAllKeys').mockImplementation(
+      function (this: IDBObjectStore, ...args) {
+        if (this.name === 'avatarTabs' && ++snapshots === 1) {
+          const req = original.apply(this, args)
+
+          this.transaction.abort()
+
+          return req
+        }
+
+        return original.apply(this, args)
+      },
+    )
+    urls.forEach((address, index) =>
+      release.releaseCircleVisit(5 + index, address),
+    )
+    await vi.advanceTimersByTimeAsync(1000)
+
+    const db = await getCircleDatabase()
+
+    await advanceUntil(() => snapshots === 2, 0)
+    const saved = await db.getAll('releasedTabs')
+
+    expect(snapshots).toBe(2)
+
+    tabs.get.mockImplementation(async id => ({
+      id,
+      url: urls[id - 5],
+      active: id !== 5,
+    }))
+    await restartCircleWorker()
+    expect(saved).toHaveLength(size)
+    expect(releaseDocument).not.toHaveBeenCalled()
+  },
+)
+
+for (const delayed of [false, true]) {
+  test.each(['session', 'db', 'both', 'sustained then full', 'removed'])(
+    `preserves concurrent takeovers after snapshot failure ${delayed ? 'with' : 'without'} a late removal (%s)`,
+    async phase => {
+      const release =
+        await import('~/features/interaction-circle/utils/tabRelease')
+      const db = await getCircleDatabase()
+
+      await savePendingCheckpoint(false)
+      mountHiddenCirclePage(url)
+      const peer = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+
+      await saveAvatarTab('1', { tabId: 6, url: peer })
+      tabs.get.mockRejectedValue(new Error('hidden'))
+      const save = session.set.getMockImplementation()!
+      const saveLocal = local.set.getMockImplementation()!
+      const gate = Promise.withResolvers<void>()
+      const remove = session.remove.getMockImplementation()!
+      let removal
+
+      if (delayed) {
+        session.remove.mockImplementationOnce(async key => {
+          await gate.promise
+
+          return remove(key)
+        })
+        removal = release.saveCircleTakeover(5, false)
+        await release.saveCircleTakeover(5, null)
+      }
+
+      session.set.mockRejectedValue(new Error('busy'))
+      local.set.mockRejectedValue(new Error('quota'))
+      let online = false
+      const getKeys = IDBObjectStore.prototype.getAllKeys
+      const spy = vi
+        .spyOn(IDBObjectStore.prototype, 'getAllKeys')
+        .mockImplementation(function (this: IDBObjectStore, ...args) {
+          const req = getKeys.apply(this, args)
+
+          if (this.name === 'avatarTabs' && !online) {
+            this.transaction.abort()
+          }
+
+          return req
+        })
+
+      gate.resolve()
+      await Promise.all([
+        removal ?? release.saveCircleTakeover(5, null),
+        release.saveCircleTakeover(6, null),
+      ])
+
+      for (const time of [0, 5000, 10000, 20000, 40000, 60000, 60000]) {
+        if (time === 10000 && phase === 'removed') {
+          await release.saveCircleTakeover(5, false)
+        }
+
+        if (time >= 20000 && phase !== 'sustained then full') {
+          if (phase !== 'session') {
+            online = true
+          }
+
+          if (phase !== 'db') {
+            session.set.mockImplementation(save)
+          }
+        }
+
+        if (time === 60000 && phase === 'sustained then full') {
+          online = true
+          session.set.mockImplementation(save)
+          local.set.mockImplementation(saveLocal)
+        }
+
+        await vi.advanceTimersByTimeAsync(time)
+
+        for (let j = 0; j < 30; j++) {
+          await new Promise<void>(resolve => setImmediate(resolve))
+        }
+
+        await db.getAll('releasedTabs')
+      }
+
+      spy.mockRestore()
+      tabs.get.mockImplementation(async id => ({
+        id,
+        active: false,
+        url: id === 5 ? url : peer,
+      }))
+      tabs.sendMessage.mockImplementation(async (_, m) => m.marker)
+      tabs.document.mockImplementation(replyFromOwnedDocument)
+      await restartCircleWorker()
+      expect(releaseDocument.mock.calls).toEqual(
+        phase === 'removed' ? [[5]] : [],
+      )
+    },
+  )
+}
+
+test.each(['single', 'repeated', 'reused ID'])(
+  'preserves current takeovers after unreadable split snapshots (%s)',
+  async phase => {
+    const release =
+      await import('~/features/interaction-circle/utils/tabRelease')
+
+    await savePendingCheckpoint(false)
+    const peer = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+
+    await saveAvatarTab('1', { tabId: 6, url: peer })
+    session.set.mockRejectedValue(new Error('quota'))
+    tabs.get.mockRejectedValue(new Error('hidden'))
+    let outage = false
+    const put = IDBObjectStore.prototype.put
+    const failedWrite = vi
+      .spyOn(IDBObjectStore.prototype, 'put')
+      .mockImplementation(function (this: IDBObjectStore, ...args) {
+        const req = put.apply(this, args)
+
+        if (this.name === 'releasedTabs') {
+          if (!outage && phase === 'repeated') {
+            release.saveCircleTakeover(5, null)
+          }
+
+          if (!outage && phase === 'reused ID') {
+            release.saveCircleTakeover(5, false)
+            release.saveCircleTakeover(5, url)
+          }
+
+          outage = true
+          this.transaction.abort()
+        }
+
+        return req
+      })
+    const get = IDBObjectStore.prototype.getAllKeys
+    let failedReads = 0
+    const failedSnapshot = vi
+      .spyOn(IDBObjectStore.prototype, 'getAllKeys')
+      .mockImplementation(function (this: IDBObjectStore, ...args) {
+        const req = get.apply(this, args)
+
+        if (outage && this.name === 'avatarTabs') {
+          failedReads++
+          this.transaction.abort()
+        }
+
+        return req
+      })
+
+    await Promise.all([
+      release.saveCircleTakeover(5, null),
+      release.saveCircleTakeover(6, null),
+    ])
+
+    for (const delay of [0, 5000, 10000, 20000]) {
+      const before = failedReads
+
+      await vi.advanceTimersByTimeAsync(delay)
+      await advanceUntil(() => failedReads >= before + (delay ? 2 : 4), 0)
+      expect(
+        (await local.getKeys()).filter((key: string) =>
+          key.startsWith('circleReleased:'),
+        ),
+      ).toHaveLength(phase === 'reused ID' ? 1 : 2)
+    }
+
+    failedSnapshot.mockRestore()
+    expect(release.hasCircleTabRelease(5, url)).toBe(phase !== 'reused ID')
+    expect(release.hasCircleTabRelease(6, peer)).toBe(true)
+
+    if (phase === 'reused ID') {
+      failedWrite.mockRestore()
+
+      return
+    }
+
+    tabs.get.mockImplementation(async id => ({
+      id,
+      url: id === 5 ? url : peer,
+      active: false,
+    }))
+    tabs.sendMessage.mockImplementation(async (_, m) => m.marker)
+    const remove = IDBObjectStore.prototype.delete
+    const failedCleanup = vi
+      .spyOn(IDBObjectStore.prototype, 'delete')
+      .mockImplementation(function (this: IDBObjectStore, ...args) {
+        if (this.name === 'avatarTabs') {
+          throw new Error('busy')
+        }
+
+        return remove.apply(this, args)
+      })
+    const db = await getCircleDatabase()
+
+    for (let restart = 0; restart < 3; restart++) {
+      await restartCircleWorker()
+      expect(await db.getAll('avatarTabs')).toHaveLength(2)
+      expect(releaseDocument).not.toHaveBeenCalled()
+    }
+
+    failedWrite.mockRestore()
+    failedCleanup.mockRestore()
+    await restartCircleWorker()
+    expect(await db.getAll('avatarTabs')).toEqual([])
+    expect(releaseDocument).not.toHaveBeenCalled()
+  },
+)
+
+test.each([
+  'slow',
+  'quota',
+  'database quota',
+  'storage quota',
+  'size quota',
+  'quota recovery',
+])(
+  'reaches the queue tail across restarts despite %s cursor probes',
+  async phase => {
+    const db = await getCircleDatabase()
+    const key = 'circleCleanupNextTab'
+    const addresses = new Map<number, string>()
+
+    for (let id = 10; id <= 20; id++) {
+      const address = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+
+      addresses.set(id, address)
+      await saveAvatarTab('1', { tabId: id, url: address })
+    }
+
+    const reset = { key: null, revision: 42 }
+
+    await db.put('maintenance', reset, key)
+    await local.set({ [key]: reset })
+    const set = local.set.getMockImplementation()!
+    let recovered = false
+
+    function exceedsQuota(value: { key: string | null; revision: number }) {
+      return phase === 'size quota'
+        ? JSON.stringify(value).length > JSON.stringify(reset).length
+        : phase.includes('quota') && !!value.key
+    }
+
+    local.set.mockImplementation(async data => {
+      if (
+        !recovered
+        && data[key]
+        && (phase === 'database quota' || exceedsQuota(data[key]))
+      ) {
+        throw new Error('quota')
+      }
+
+      return set(data)
+    })
+    session.set.mockRejectedValue(new Error('quota'))
+    const get = IDBObjectStore.prototype.get
+    let reads = 0
+
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      const req = get.apply(this, args)
+
+      if (this.name === 'maintenance' && phase === 'slow') {
+        if (this.transaction.mode === 'readonly') {
+          reads = 0
+          this.transaction.abort()
+        } else if (++reads <= 2) {
+          vi.advanceTimersByTime(480)
+        }
+      }
+
+      if (this.name === 'avatarTabs' && this.transaction.mode === 'readwrite') {
+        this.transaction.abort()
+      }
+
+      return req
+    })
+    const put = IDBObjectStore.prototype.put
+
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args
+    ) {
+      if (
+        this.name === 'maintenance'
+        && (phase === 'storage quota' || exceedsQuota(args[0]))
+      ) {
+        throw new Error('quota')
+      }
+
+      return put.apply(this, args)
+    })
+
+    if (phase === 'slow') {
+      const readLocal = local.get.getMockImplementation()!
+
+      local.get.mockImplementation(async k => {
+        if (k === key) {
+          await new Promise(r => setTimeout(r, 70))
+        }
+
+        return readLocal(k)
+      })
+    }
+
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    tabs.get.mockImplementation(async id =>
+      id === 10
+        ? { id, url: addresses.get(id), active: false }
+        : new Promise(() => {}),
+    )
+    tabs.sendMessage.mockImplementation(async (_, m) => m.marker)
+
+    for (let i = 0; i < 6 && !releaseDocument.mock.calls.length; i++) {
+      if (i === 3) {
+        recovered = phase === 'quota recovery'
+        random.mockReturnValue(0.99)
+      }
+
+      await restartCircleWorker()
+    }
+
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(10)
+    expect(random).toHaveBeenCalledTimes(
+      phase === 'slow' ? 0 : recovered ? 3 : 4,
+    )
+  },
+)
+
+test('batches due takeovers through sustained snapshot failures and partial recovery', async () => {
+  vi.resetModules()
+  const { saveCircleTakeover } =
+    await import('~/features/interaction-circle/utils/tabRelease')
+  const save = session.set.getMockImplementation()!
+
+  session.set.mockRejectedValue(new Error('quota'))
+  tabs.get.mockRejectedValue(new Error('hidden'))
+  const get = IDBObjectStore.prototype.getAllKeys
+  let online = false
+  let reads = 0
+
+  vi.spyOn(IDBObjectStore.prototype, 'getAllKeys').mockImplementation(function (
+    this: IDBObjectStore,
+    ...args
+  ) {
+    if (this.name === 'avatarTabs') {
+      reads++
+
+      if (!online) {
+        throw new Error('offline')
+      }
+    }
+
+    return get.apply(this, args)
+  })
+  const ids = Array.from({ length: 20 }, (_, i) => i + 10)
+
+  for (const tabId of ids) {
+    await saveAvatarTab('1', {
+      tabId,
+      url: `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`,
+    })
+  }
+
+  await Promise.all(ids.map(id => saveCircleTakeover(id, null)))
+  const db = await getCircleDatabase()
+
+  for (const delay of [0, 5000, 10000, 20000, 40000, 60000, 60000]) {
+    if (delay === 10000) {
+      session.set.mockImplementation(save)
+    }
+
+    if (delay === 40000) {
+      online = true
+    }
+
+    reads = 0
+    await vi.advanceTimersByTimeAsync(delay)
+
+    for (let i = 0; i < 30; i++) {
+      await new Promise<void>(resolve => setImmediate(resolve))
+    }
+
+    const saved = await db.getAll('releasedTabs')
+
+    expect(reads).toBe(online ? Number(delay === 40000) : 2)
+    expect(saved).toHaveLength(online ? ids.length : 0)
+  }
+
+  await restartCircleWorker()
+  expect(releaseDocument).not.toHaveBeenCalled()
+})
+
+test('merges separate registrations at a shared deadline without delaying a new guard', async () => {
+  vi.resetModules()
+  const { saveCircleTakeover } =
+    await import('~/features/interaction-circle/utils/tabRelease')
+
+  session.set.mockRejectedValue(new Error('quota'))
+  tabs.get.mockRejectedValue(new Error('hidden'))
+  let reads = 0
+
+  vi.spyOn(IDBObjectStore.prototype, 'getAllKeys').mockImplementation(() => {
+    reads++
+
+    throw new Error('busy')
+  })
+
+  async function expectSnapshot(delayMs: number) {
+    const before = reads
+
+    await vi.advanceTimersByTimeAsync(delayMs)
+    await advanceUntil(() => reads >= before + 2, 0)
+    await (await getCircleDatabase()).getAll('releasedTabs')
+    expect(reads).toBe(before + 2)
+  }
+
+  await saveCircleTakeover(5, null)
+  await expectSnapshot(0)
+  await saveCircleTakeover(6, null)
+  await expectSnapshot(0)
+  await expectSnapshot(5000)
+  await saveCircleTakeover(7, null)
+  await expectSnapshot(0)
+  await expectSnapshot(5000)
+  expect(tabs.get.mock.calls.map(([id]) => id)).toEqual([5, 6, 5, 6, 7, 7])
+  await expectSnapshot(5000)
+  expect(tabs.get.mock.calls.slice(-2)).toEqual([[5], [6]])
+})
+
+test('matches the release model across verification races and repeated recovery', async () => {
+  const event = fc.constantFrom(
+    'activate',
+    'reload',
+    'removed',
+    'unreadable',
+    'offline',
+    'replacement',
+    'ready',
+  )
+  const pass = fc.record({ event, duringConfirmation: fc.boolean() })
+  const nonce = '11111111-1111-4111-8111-111111111111'
+  const read = session.get.getMockImplementation()!
+
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(pass, { minLength: 1, maxLength: 8 }),
+      async passes => {
+        await clearCircleAccount('1')
+        url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+        await saveAvatarTab('1', { tabId: 5, url })
+        releaseDocument.mockClear()
+        let pending = true
+        let releases = 0
+
+        for (const { event, duringConfirmation } of [
+          ...passes,
+          { event: 'ready', duringConfirmation: false },
+          { event: 'ready', duringConfirmation: false },
+        ]) {
+          vi.clearAllTimers()
+          vi.resetModules()
+          const { createCircleManager } =
+            await import('~/entrypoints/background/interactionCircle')
+          const listeners = trackActivations()
+          const update = trackVisitUpdates()
+
+          session.get.mockImplementation(read)
+
+          if (event === 'unreadable') {
+            session.get.mockRejectedValue(new Error('busy'))
+          }
+
+          const handle = createCircleManager()
+          const reply = (confirm: boolean) => {
+            if (confirm === duringConfirmation) {
+              switch (event) {
+                case 'activate':
+                  for (const listener of listeners) {
+                    listener({ tabId: 5 })
+                  }
+
+                  break
+                case 'reload':
+                  update({ status: 'loading' })
+                  break
+                case 'removed':
+                  handle.releaseTab(5)
+                  break
+                case 'offline':
+                  return undefined
+                case 'replacement':
+                  return false
+              }
+            }
+
+            return nonce
+          }
+
+          tabs.sendMessage.mockImplementation(async () => reply(false))
+          tabs.document.mockImplementation(async (_, message) => {
+            const documentId = reply(true)
+
+            return documentId && { documentId, workerId: message.workerId }
+          })
+          await handle(progressRequest, sender)
+
+          if (pending && event === 'ready') {
+            releases++
+          }
+
+          pending &&= event === 'unreadable' || event === 'offline'
+          expect(releaseDocument).toHaveBeenCalledTimes(releases)
+          expect(await (await getCircleDatabase()).count('avatarTabs')).toBe(
+            Number(pending),
+          )
+        }
+      },
+    ),
+    { numRuns: 35 },
+  )
+}, 30000)
+
+for (const timeline of [true, false]) {
+  const kind = timeline ? 'timeline' : 'portrait'
+
+  test.each(['activated', 'navigated', 'session unavailable', 'untouched'])(
+    `keeps a ${kind} takeover if the worker stops before the first snapshot (%s)`,
+    async phase => {
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+      const activations = trackActivations()
+      const update = trackVisitUpdates()
+      const snapshot = vi
+        .spyOn(repository, 'recoverCircleRuns')
+        .mockReturnValueOnce(new Promise(() => {}))
+
+      if (phase === 'session unavailable') {
+        session.set.mockRejectedValue(new Error('quota'))
+      }
+
+      createCircleManager()
+      await advanceUntil(() => snapshot.mock.calls.length > 0, 0)
+
+      if (phase === 'navigated') {
+        update({ status: 'loading' })
+      } else if (phase !== 'untouched') {
+        for (const listener of activations) {
+          listener({ tabId: 5 })
+        }
+      }
+
+      await vi.advanceTimersByTimeAsync(150)
+      await (await getCircleDatabase()).getAll('releasedTabs')
+      await restartCircleWorker()
+      expect(releaseDocument).not.toHaveBeenCalled()
+
+      expect(verificationAttempts()).toEqual(
+        phase === 'session unavailable' ? [] : [5],
+      )
+    },
+  )
+
+  test(`retiring a previous visit cannot cancel a reused ${kind} ID's takeover backup`, async () => {
+    await savePendingCheckpoint(timeline)
+    mountHiddenCirclePage(url)
+    const { saveCircleTakeover, retireCircleTabRelease } =
+      await import('~/features/interaction-circle/utils/tabRelease')
+    const old = `https://x.com/older#xtk-circle-profile/${crypto.randomUUID()}`
+
+    await saveCircleTakeover(5, false)
+    const gate = Promise.withResolvers<void>()
+
+    session.set.mockReturnValueOnce(gate.promise)
+    const pending = saveCircleTakeover(5, null)
+
+    retireCircleTabRelease(5, old)
+    gate.reject(new Error('quota'))
+    await pending
+    await vi.advanceTimersByTimeAsync(0)
+    await (await getCircleDatabase()).getAll('releasedTabs')
+    await restartCircleWorker()
+    expect(releaseDocument).not.toHaveBeenCalled()
+  })
+
+  test.each(['verify', 'confirm', 'changed identity'])(
+    `uses a late ${kind} refusal after a timeout and restart (%s)`,
+    async phase => {
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+      const response = Promise.withResolvers<unknown>()
+      const receiver = phase === 'verify' ? tabs.sendMessage : tabs.document
+
+      receiver.mockReturnValueOnce(response.promise)
+      const ready = createCircleManager()(progressRequest, sender)
+
+      await advanceUntil(() => receiver.mock.calls.length > 0, 0)
+      await vi.advanceTimersByTimeAsync(1050)
+      await ready
+      expect(await repository.readPendingCircleTabs('1')).toHaveLength(1)
+      session.set.mockRejectedValue(new Error('quota'))
+      local.set.mockRejectedValue(new Error('quota'))
+      response.resolve(
+        phase === 'changed identity'
+          ? crypto.randomUUID()
+          : { marker: new URL(url).hash, error: 'detached' },
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      await (await getCircleDatabase()).getAll('releasedTabs')
+      await restartCircleWorker()
+      expect(releaseDocument).not.toHaveBeenCalled()
+    },
+  )
+}
+
+test('conflicting simultaneous marked addresses veto both after restart', async () => {
+  await savePendingCheckpoint(false)
+  mountHiddenCirclePage(url)
+  const { saveCircleTakeover } =
+    await import('~/features/interaction-circle/utils/tabRelease')
+  const previous = `https://x.com/older#xtk-circle-profile/${crypto.randomUUID()}`
+
+  await Promise.all([
+    saveCircleTakeover(5, previous),
+    saveCircleTakeover(5, url),
+  ])
+  await restartCircleWorker()
+  expect(releaseDocument).not.toHaveBeenCalled()
+})
+
+test.each(['pagehide', 'pageshow', 'initial show'])(
+  'checks the isolated page lifetime after a manager restart (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    mountHiddenCirclePage(url)
+    const isInitial = phase === 'initial show'
+
+    window.dispatchEvent(
+      Object.assign(new Event(isInitial ? 'pageshow' : phase), {
+        persisted: !isInitial,
+      }),
+    )
+    await restartCircleManager()
+    expect(releaseDocument.mock.calls).toEqual(isInitial ? [[5]] : [])
+  },
+)
+
+test.each(['activated', 'reload', 'session unavailable'])(
+  'protects a live claim if the worker stops before the scan finalizer (%s)',
+  async phase => {
+    const { createCircleTabOwnership } =
+      await import('~/features/interaction-circle/utils/tabOwnership')
+    const { openCircleTab } =
+      await import('~/features/interaction-circle/utils/tabLifecycle')
+    const activations = trackActivations()
+    const update = trackVisitUpdates()
+    const owner = createCircleTabOwnership()
+    const watch = owner.watch()
+
+    await savePendingCheckpoint(false)
+    const signal = new AbortController().signal
+    const visit = await openCircleTab(url, signal, watch.activated, owner)
+
+    mountHiddenCirclePage(url)
+    expect(await visit!.binding(signal)).toEqual(expect.any(String))
+    visit!.binding.claim()
+
+    if (phase === 'session unavailable') {
+      session.set.mockRejectedValue(new Error('quota'))
+      local.set.mockRejectedValue(new Error('quota'))
+    }
+
+    if (phase === 'reload') {
+      update({ status: 'loading' })
+    } else {
+      for (const fn of activations) {
+        fn({ tabId: 5 })
+      }
+    }
+
+    expect(visit!.binding.navigation.aborted).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    await (await getCircleDatabase()).getAll('releasedTabs')
+    await restartCircleWorker()
+    expect(releaseDocument).not.toHaveBeenCalled()
+  },
+)
+
+test.each([
+  'first snapshot',
+  'second snapshot',
+  'hidden URL',
+  'after complete',
+])(
+  'protects a recovered tab while the outgoing document still responds (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    mountHiddenCirclePage(url)
+
+    if (phase === 'second snapshot') {
+      tabs.get.mockResolvedValueOnce({ active: false, url, status: 'complete' })
+    }
+
+    tabs.get.mockResolvedValueOnce({
+      active: false,
+      status: 'loading',
+      url: phase === 'hidden URL' ? undefined : url,
+    })
+    await restartCircleManager()
+    expect(releaseDocument).not.toHaveBeenCalled()
+
+    if (phase === 'after complete' || phase === 'second snapshot') {
+      tabs.get.mockResolvedValue({ active: false, url, status: 'complete' })
+      await restartCircleManager()
+    }
+
+    expect(releaseDocument.mock.calls).toEqual(
+      phase === 'after complete' ? [[5]] : [],
+    )
+  },
+)
+
+test('a late refusal cannot transfer to another visit after a committed clear', async () => {
+  await savePendingCheckpoint(false)
+  mountHiddenCirclePage(url)
+  const previous = url
+  const response = Promise.withResolvers<unknown>()
+
+  tabs.document.mockReturnValueOnce(response.promise)
+  const handle = createCircleManager()
+  const ready = handle(progressRequest, sender)
+
+  await advanceUntil(() => tabs.document.mock.calls.length > 0, 0)
+  await vi.advanceTimersByTimeAsync(1050)
+  await ready
+  tabs.document.mockResolvedValue(undefined)
+  await clearAndWaitForCleanup(handle)
+  await savePendingCheckpoint(false)
+  mountHiddenCirclePage(url)
+  response.resolve({ marker: new URL(previous).hash, error: 'detached' })
+  await vi.advanceTimersByTimeAsync(0)
+  const key = `circleReleased:${hash('sha256', JSON.stringify([5, previous]))}`
+
+  expect((await session.get(key))[key]).toBeUndefined()
+  await restartCircleManager()
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
+})
+
+test.each(['detached', 'same document', 'other document'])(
+  'reconciles a timed-out verification with the next in-flight confirmation (%s)',
+  async phase => {
+    const { createCircleTabOwnership } =
+      await import('~/features/interaction-circle/utils/tabOwnership')
+    const owner = createCircleTabOwnership()
+
+    await savePendingCheckpoint(false)
+    const identity = crypto.randomUUID()
+    const first = Promise.withResolvers<unknown>()
+    const final = Promise.withResolvers<unknown>()
+
+    tabs.sendMessage
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValue(identity)
+    tabs.document.mockReturnValueOnce(final.promise)
+    const check = releaseCircleTab(5, url, undefined, owner)
+
+    await advanceUntil(() => tabs.sendMessage.mock.calls.length === 1, 0)
+    await vi.advanceTimersByTimeAsync(1050)
+    expect(await check).toBe(false)
+    const retry = releaseCircleTab(5, url, undefined, owner)
+
+    await advanceUntil(() => tabs.document.mock.calls.length === 1, 0)
+    first.resolve(
+      phase === 'detached'
+        ? { error: 'detached' }
+        : phase === 'same document'
+          ? identity
+          : crypto.randomUUID(),
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    final.resolve({ documentId: identity, workerId: circleWorkerId })
+    expect(await retry).toBe(true)
+    expect(releaseDocument.mock.calls).toEqual(
+      phase === 'same document' ? [[5]] : [],
+    )
+  },
+)
+
+test('a loading snapshot after a completed live visit revokes its claim without an update event', async () => {
+  const { createCircleTabOwnership } =
+    await import('~/features/interaction-circle/utils/tabOwnership')
+  const { openCircleTab, releaseCreatedTab } =
+    await import('~/features/interaction-circle/utils/tabLifecycle')
+  const owner = createCircleTabOwnership()
+
+  await savePendingCheckpoint(false)
+  const signal = new AbortController().signal
+  const visit = await openCircleTab(url, signal, new Set(), owner)
+
+  mountHiddenCirclePage(url)
+  const binding = visit!.binding
+
+  await binding(signal)
+  binding.claim()
+  binding.observe({ id: 5, active: false, url, status: 'complete' })
+  tabs.get.mockResolvedValue({ active: false, url, status: 'loading' })
+  await releaseCreatedTab(5, url, binding, owner, false)
+  binding.dispose()
+  expect(releaseDocument).not.toHaveBeenCalled()
+})
+
+for (const timeline of [false, true]) {
+  const kind = timeline ? 'timeline' : 'portrait'
+
+  test.each([
+    'activate',
+    'navigate',
+    'remove and reuse',
+    'stalled writes',
+    'idle',
+    'untouched',
+  ])(
+    `never releases a ${kind} from the previous worker when no takeover write survives (%s)`,
+    async phase => {
+      await savePendingCheckpoint(timeline)
+      mountHiddenCirclePage(url)
+      const listeners = trackActivations()
+      const update = trackVisitUpdates()
+      const snapshot = vi.spyOn(repository, 'recoverCircleRuns')
+
+      if (phase === 'idle') {
+        releaseDocument.mockRejectedValueOnce(new Error('busy'))
+      } else {
+        snapshot.mockReturnValueOnce(new Promise(() => {}))
+      }
+
+      const handle = createCircleManager()
+
+      await advanceUntil(() => snapshot.mock.calls.length === 1, 0)
+
+      if (phase === 'idle') {
+        await handle(progressRequest, sender)
+      }
+
+      expect(releaseDocument.mock.calls).toEqual(phase === 'idle' ? [[5]] : [])
+      releaseDocument.mockClear()
+
+      const db = await getCircleDatabase()
+      const fail = vi
+        .spyOn(database, 'getCircleDatabase')
+        .mockRejectedValue(new Error('offline'))
+      const restore = [local, session].map(area => {
+        const set = area.set.getMockImplementation()!
+
+        return () => area.set.mockImplementation(set)
+      })
+
+      for (const area of [local, session]) {
+        if (phase === 'stalled writes') {
+          area.set.mockReturnValue(new Promise(() => {}))
+        } else {
+          area.set.mockRejectedValue(new Error('quota'))
+        }
+      }
+
+      if (phase === 'navigate') {
+        update({ status: 'loading' })
+      } else if (phase !== 'untouched') {
+        if (phase === 'remove and reuse') {
+          handle.releaseTab(5)
+        }
+
+        for (const fn of listeners) {
+          fn({ tabId: 5 })
+        }
+      }
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(await db.count('releasedTabs')).toBe(0)
+      expect(await session.get(null)).toEqual({})
+      expect(await local.get(null)).toEqual({})
+      fail.mockRestore()
+
+      for (const reset of restore) {
+        reset()
+      }
+
+      await restartCircleWorker()
+      expect(releaseDocument).not.toHaveBeenCalled()
+      expect(await repository.readPendingCircleTabs('1')).toEqual([])
+      await restartCircleWorker()
+      expect(releaseDocument).not.toHaveBeenCalled()
+    },
+  )
+}
+
+test.each(['legacy', 'missing', 'foreign', 'current'])(
+  'requires the claiming worker in the final document response (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    const documentId = crypto.randomUUID()
+    const workerId = phase === 'current' ? circleWorkerId : crypto.randomUUID()
+
+    tabs.sendMessage.mockResolvedValue(documentId)
+    tabs.document.mockResolvedValue(
+      phase === 'legacy'
+        ? documentId
+        : phase === 'missing'
+          ? { documentId }
+          : { documentId, workerId },
+    )
+    await restartCircleManager()
+    expect(tabs.document).toHaveBeenCalledOnce()
+    expect(releaseDocument.mock.calls).toEqual(phase === 'current' ? [[5]] : [])
+  },
+)
+
+test.each([
+  'active',
+  'navigated',
+  'loading',
+  'pending',
+  'pinned',
+  'highlighted',
+  'accessed',
+  'moved',
+  'hidden address',
+  'other id',
+  'unavailable',
+  'replaced',
+  'removed',
+  'reused',
+  'unchanged',
+])(
+  'checks the browser again after the isolated document confirms (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    mountHiddenCirclePage(url)
+    const original = {
+      id: 5,
+      active: false,
+      url,
+      status: 'complete',
+      windowId: 1,
+      lastAccessed: 100,
+    }
+
+    tabs.get.mockResolvedValue(original)
+    const confirm = tabs.document.getMockImplementation()!
+
+    tabs.document.mockImplementationOnce(async (...args) => {
+      const result = await confirm(...args)
+      const changes: Record<string, unknown> = {
+        active: { active: true },
+        navigated: { url: 'https://x.com/home' },
+        loading: { status: 'loading' },
+        pending: { pendingUrl: url },
+        pinned: { pinned: true },
+        highlighted: { highlighted: true },
+        accessed: { lastAccessed: 101 },
+        moved: { windowId: 2 },
+        'hidden address': { url: undefined },
+        'other id': { id: 6 },
+      }
+
+      tabs.get.mockResolvedValue({ ...original, ...(changes[phase] ?? {}) })
+
+      if (phase === 'unavailable') {
+        tabs.get.mockRejectedValue(new Error('closed'))
+      }
+
+      if (phase === 'replaced') {
+        tabs.onReplaced.addListener.mock.calls.at(-1)?.[0](7, 5)
+      }
+
+      if (phase === 'removed') {
+        tabs.onRemoved.addListener.mock.calls.at(-1)?.[0](5)
+      }
+
+      if (phase === 'reused') {
+        tabs.onCreated.addListener.mock.calls.at(-1)?.[0]({ id: 5 })
+      }
+
+      return result
+    })
+    await releaseCircleTab(5, url)
+    expect(tabs.document).toHaveBeenCalledOnce()
+    expect(releaseDocument.mock.calls).toEqual(
+      phase === 'unchanged' ? [[5]] : [],
+    )
+  },
+)
+
+test.each([
+  'activate',
+  'navigate',
+  'pending',
+  'highlight',
+  'detach',
+  'replace',
+  'reuse',
+  'remove',
+  'timeout',
+  'deadline',
+  'cancel',
+  'unrelated',
+])(
+  'rejects stale results while the last tab read is pending (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    mountHiddenCirclePage(url)
+    const activations = trackActivations()
+    const update = trackVisitUpdates()
+    const controller = new AbortController()
+    const stale = Promise.withResolvers<unknown>()
+    const snapshot = { id: 5, active: false, url, status: 'complete' }
+
+    tabs.get
+      .mockResolvedValueOnce(snapshot)
+      .mockResolvedValueOnce(snapshot)
+      .mockReturnValueOnce(stale.promise)
+    const task = releaseCircleTab(5, url, controller.signal)
+
+    await advanceUntil(() => tabs.get.mock.calls.length === 3, 0)
+    expect(tabs.document).toHaveBeenCalledOnce()
+
+    if (phase === 'timeout') {
+      await vi.advanceTimersByTimeAsync(1050)
+    }
+
+    if (phase === 'deadline') {
+      vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1050)
+    }
+
+    stale.resolve(snapshot)
+
+    switch (phase) {
+      case 'activate':
+        for (const fn of activations) {
+          fn({ tabId: 5 })
+        }
+
+        break
+      case 'navigate':
+        update({ status: 'loading' })
+        break
+      case 'pending':
+        update({ title: 'changed' }, { ...snapshot, pendingUrl: url })
+        break
+      case 'highlight':
+        tabs.onHighlighted.addListener.mock.calls[0]![0]({ tabIds: [5, 8] })
+        break
+      case 'detach':
+        tabs.onDetached.addListener.mock.calls[0]![0](5)
+        break
+      case 'replace':
+        tabs.onReplaced.addListener.mock.calls[0]![0](5, 8)
+        break
+      case 'reuse':
+        tabs.onCreated.addListener.mock.calls[0]![0]({ id: 5 })
+        break
+      case 'remove':
+        tabs.onRemoved.addListener.mock.calls[0]![0](5)
+        break
+      case 'cancel':
+        controller.abort()
+        break
+      case 'unrelated':
+        tabs.onReplaced.addListener.mock.calls[0]![0](8, 9)
+        break
+    }
+
+    await task
+    expect(releaseDocument.mock.calls).toEqual(
+      phase === 'unrelated' ? [[5]] : [],
+    )
+
+    for (const event of [
+      tabs.onRemoved,
+      tabs.onCreated,
+      tabs.onReplaced,
+      tabs.onHighlighted,
+      tabs.onDetached,
+    ]) {
+      expect(event.removeListener.mock.calls).toEqual(
+        event.addListener.mock.calls,
+      )
+    }
+  },
+)
+
+test.each([
+  'detach during release',
+  'removed during release',
+  'reuse between attempts',
+  'replace between attempts',
+  'highlight between attempts',
+  'pin between attempts',
+  'access between attempts',
+  'late failure',
+  'late success',
+  'transient failure',
+])(
+  'preserves ownership evidence after dispatching a release (%s)',
+  async phase => {
+    await savePendingCheckpoint(false)
+    mountHiddenCirclePage(url)
+    const update = trackVisitUpdates()
+    const gate = Promise.withResolvers<void>()
+    const snapshot = { id: 5, active: false, url, lastAccessed: 10 }
+
+    tabs.get.mockResolvedValue(snapshot)
+    releaseDocument.mockReturnValueOnce(gate.promise)
+    const handle = createCircleManager()
+    const startup = handle(progressRequest, sender)
+
+    await advanceUntil(() => releaseDocument.mock.calls.length === 1, 0)
+
+    function emit(event: typeof tabs.onDetached, ...args: unknown[]) {
+      for (const [listener] of event.addListener.mock.calls) {
+        if (!event.removeListener.mock.calls.some(([fn]) => fn === listener)) {
+          listener(...args)
+        }
+      }
+    }
+
+    if (phase === 'detach during release') {
+      emit(tabs.onDetached, 5)
+    } else if (phase === 'removed during release') {
+      emit(tabs.onRemoved, 5)
+    }
+
+    if (phase.startsWith('late')) {
+      await vi.advanceTimersByTimeAsync(1100)
+      await startup
+    }
+
+    if (phase === 'late success') {
+      gate.resolve()
+    } else {
+      gate.reject(new Error('busy'))
+    }
+
+    await startup
+
+    expect((await recoverCircleRuns()).length).toBe(
+      phase.startsWith('late') || phase.endsWith('during release') ? 0 : 1,
+    )
+
+    switch (phase) {
+      case 'reuse between attempts':
+        emit(tabs.onCreated, snapshot)
+        break
+      case 'replace between attempts':
+        emit(tabs.onReplaced, 9, 5)
+        break
+      case 'highlight between attempts':
+        emit(tabs.onHighlighted, { tabIds: [5, 8] })
+        break
+      case 'pin between attempts':
+        update({ title: 'changed' }, { ...snapshot, pinned: true })
+        break
+      case 'access between attempts':
+        tabs.get.mockResolvedValue({ ...snapshot, lastAccessed: 20 })
+        break
+    }
+
+    await clearAndWaitForCleanup(handle)
+    expect(releaseDocument).toHaveBeenCalledTimes(
+      phase === 'transient failure' ? 2 : 1,
+    )
+  },
+)
+
+test.each(['success', 'failure'])(
+  'keeps idle recovery off a reused ID until the old release settles with %s',
+  async outcome => {
+    const tabId = outcome === 'success' ? 51234 : 51235
+    const saveVisit = async () => {
+      url = `https://x.com/peer#xtk-circle-profile/${crypto.randomUUID()}`
+      await saveAvatarTab('1', { tabId, url })
+    }
+
+    await saveRunningTimeline(7)
+    await saveVisit()
+    const gate = Promise.withResolvers<void>()
+    const recover = repository.recoverCircleRuns
+    const recovery = vi
+      .spyOn(repository, 'recoverCircleRuns')
+      .mockImplementationOnce(async (signal, maintenance) => {
+        const runs = await recover(signal, maintenance)
+
+        maintenance!.deferred = new Set(runs.filter(run => 'source' in run))
+
+        return runs
+      })
+
+    tabs.sendMessage.mockImplementation(async (_, message) => message.marker)
+    releaseDocument.mockReturnValueOnce(gate.promise)
+    const handle = createCircleManager()
+    const startup = handle(progressRequest, sender)
+
+    await advanceUntil(() => releaseDocument.mock.calls.length === 1, 0)
+    await vi.advanceTimersByTimeAsync(1100)
+    await startup
+    const previous = url
+
+    await saveVisit()
+    const db = await getCircleDatabase()
+
+    expect((await db.getAll('avatarTabs')).map(tab => tab.url)).toEqual([url])
+    await vi.advanceTimersByTimeAsync(60000)
+    await advanceUntil(() => recovery.mock.calls.length === 2, 0)
+    await handle(progressRequest, sender)
+    expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(tabId)
+
+    if (outcome === 'success') {
+      gate.resolve()
+    } else {
+      gate.reject(new Error('busy'))
+    }
+
+    await vi.advanceTimersByTimeAsync(0)
+    const pending = await recoverCircleRuns()
+
+    expect(pending.map(run => run.url)).not.toContain(previous)
+    expect(pending.map(run => run.url)).toContain(url)
+    await clearAndWaitForCleanup(handle)
+    expect(releaseDocument.mock.calls).toEqual([[tabId], [tabId]])
+  },
+)
+
+test.each(['hidden URLs', 'visible URLs', 'activation', 'reload', 'refusal'])(
+  'reuses one verified scan tab across sources and portraits with %s',
+  async phase => {
+    const update = trackVisitUpdates()
+    const navigations: number[] = []
+    const visits: string[] = []
+    let id = 4
+    const hidden = phase === 'hidden URLs'
+
+    tabs.create.mockImplementation(async options => {
+      url = options.url
+
+      return {
+        id: ++id,
+        active: false,
+      }
+    })
+    tabs.get.mockImplementation(async tabId => {
+      if (releaseDocument.mock.calls.length === 1 && id === 5) {
+        if (phase === 'activation') {
+          tabs.onActivated.addListener.mock.calls[0]![0]({ tabId })
+        } else if (phase === 'reload') {
+          update({ status: 'loading' })
+        }
+      }
+
+      return {
+        id: tabId,
+        active: false,
+        status: 'complete',
+        url: hidden ? undefined : url,
+      }
+    })
+    releaseDocument.mockResolvedValue(true)
+    tabs.sendMessage.mockImplementation(async (tabId, message) => {
+      const { marker, verify, nextUrl } = message
+
+      if (verify) {
+        return marker
+      }
+
+      if (message.type === 'circle-navigate') {
+        navigations.push(tabId)
+
+        if (phase === 'refusal' && tabId === 5) {
+          return false
+        }
+
+        url = nextUrl
+
+        if (tabId === 5) {
+          update({ status: 'loading', url: hidden ? undefined : url })
+          update({ status: 'complete' })
+        }
+
+        return true
+      }
+
+      visits.push(new URL(url).pathname)
+
+      if (marker.includes('profile/')) {
+        return {
+          marker,
+          error: 'invalid',
+        }
+      }
+
+      const batch = page('11')
+
+      batch.terminal = true
+      batch.events = []
+
+      if (marker.includes('replies/')) {
+        for (let index = 0; index < 5; index++) {
+          const peerId = String(index + 2)
+
+          batch.events.push({ ...page('11').events[0]!, peerId })
+          batch.profiles.push({ userId: peerId, handle: `peer${index}` })
+        }
+      }
+
+      return {
+        marker,
+        viewer,
+        page: batch,
+      }
+    })
+    await runScan()
+    expect(visits).toEqual([
+      '/owner/with_replies',
+      '/notifications/mentions',
+      '/owner',
+      '/owner/reposts',
+      '/notifications',
+      '/peer0',
+      '/peer1',
+      '/peer2',
+      '/peer3',
+      '/peer4',
+    ])
+    const replaced = !phase.endsWith('URLs')
+
+    expect(tabs.create).toHaveBeenCalledTimes(replaced ? 2 : 1)
+    expect(navigations).toEqual([
+      ...(phase === 'refusal' ? [5] : []),
+      ...Array.from({ length: replaced ? 8 : 9 }, () => (replaced ? 6 : 5)),
+    ])
+    expect(await recoverCircleRuns()).toEqual([])
+  },
+)
+
+test('keeps the initial hidden Chrome load through repeated status reports before the receiver is ready', async () => {
+  const update = trackVisitUpdates()
+  const loading = { active: false, status: 'loading' }
+
+  tabs.create.mockImplementation(async opts => {
+    url = opts.url
+
+    return {
+      id: 5,
+      ...loading,
+    }
+  })
+  tabs.document.mockImplementationOnce(async () => {
+    update({ status: 'loading' }, loading)
+    update({}, loading)
+    update({ status: 'loading' }, loading)
+    update({ status: 'complete' }, { active: false, status: 'complete' })
+
+    throw new Error('Receiving end does not exist')
+  })
+  tabs.get.mockResolvedValue({ id: 5, active: false, status: 'complete' })
+  tabs.sendMessage.mockImplementation(async (_, m) =>
+    m.verify ? m.marker : { marker: m.marker, error: 'rateLimit' },
+  )
+  await runScan()
+  expect((await readCircle(query)).runs).toMatchObject([
+    { status: 'rateLimit' },
+  ])
+  expect(releaseDocument).toHaveBeenCalledExactlyOnceWith(5)
+})
+
+test.each(['completion event', 'complete snapshot', 'activation', 'reload'])(
+  'defers identification across repeated hidden loading updates (%s)',
+  async phase => {
+    const update = trackVisitUpdates()
+    const loading = { id: 5, active: false, status: 'loading' }
+    const complete = { ...loading, status: 'complete' }
+    let ready = false
+
+    tabs.create.mockImplementation(async opts => {
+      url = opts.url
+      update({ status: 'loading' }, loading)
+      setTimeout(() => {
+        update({}, loading)
+        update(
+          { status: 'loading' },
+          { ...loading, active: phase === 'activation' },
+        )
+        ready = true
+
+        if (phase !== 'complete snapshot') {
+          update({ status: 'complete' }, complete)
+        }
+      }, 900)
+
+      return loading
+    })
+    tabs.get.mockImplementation(async () => (ready ? complete : loading))
+    const probes: boolean[] = []
+    let sentPage = false
+
+    tabs.document.mockImplementation((id, m) => {
+      probes.push(ready)
+
+      return replyFromOwnedDocument(id, m)
+    })
+    tabs.sendMessage.mockImplementation(async (_, m) => {
+      if (m.verify) {
+        return m.marker
+      }
+
+      if (phase === 'reload') {
+        update({ status: 'loading' }, loading)
+      }
+
+      if (!sentPage) {
+        sentPage = true
+
+        return {
+          marker: m.marker,
+          viewer,
+          page: page('11'),
+        }
+      }
+
+      return {
+        marker: m.marker,
+        error: 'rateLimit',
+      }
+    })
+    await runScan()
+    const detached = phase === 'activation' || phase === 'reload'
+
+    expect((await readCircle(query)).runs).toMatchObject([
+      { status: detached ? 'detached' : 'rateLimit', posts: detached ? 0 : 1 },
+    ])
+    expect(probes).not.toContain(false)
+    expect(releaseDocument).toHaveBeenCalledTimes(detached ? 0 : 1)
   },
 )

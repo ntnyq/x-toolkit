@@ -175,3 +175,59 @@ test('binds profile lookups to the top-level X account and public avatar host', 
     parseCircleProfile({ data: { user: { result: user } } }),
   ).toBeUndefined()
 })
+
+test('ends a mentions continuation containing only a non-advancing cursor', () => {
+  const cursors = new Set<string>()
+  const cursor = (cursorType: string, value: string) => ({
+    content: {
+      __typename: 'TimelineTimelineCursor',
+      cursor_type: cursorType,
+      value,
+    },
+  })
+  const read = (entries: unknown[], extra: unknown[] = []) => {
+    const instructions = [
+      { __typename: 'TimelineAddEntries', entries },
+      { __typename: 'TimelineClearEntriesUnreadState' },
+      { __typename: 'TimelineMarkEntriesUnreadGreaterThanSortIndex' },
+      ...extra,
+    ]
+    const result = { notification_timeline: { timeline: { instructions } } }
+
+    return parseCirclePage(
+      { data: { viewer_v2: { user_results: { result } } } },
+      '1',
+      'mentions',
+      cursors,
+    )
+  }
+  const top = cursor('Top', 'head')
+  const bottom = cursor('Bottom', 'tail')
+
+  expect(read([top])?.terminal).toBe(false)
+  expect(read([top, tweet('21', '2'), bottom])).toMatchObject({
+    advanced: true,
+    terminal: false,
+    posts: [{ id: '21' }],
+  })
+  expect(read([top])).toMatchObject({
+    advanced: false,
+    terminal: true,
+    posts: [],
+  })
+  expect(read([bottom])?.terminal).toBe(true)
+  expect(read([])?.terminal).toBe(false)
+  expect(read([cursor('Gap', 'gap')])?.terminal).toBe(false)
+  expect(read([cursor('Bottom', '')])?.terminal).toBe(false)
+  expect(read([top, { notification_icon: 'like' }])?.terminal).toBe(false)
+  expect(
+    read(
+      [top],
+      [{ __typename: 'TimelineAddEntries', entries: [tweet('22', '2')] }],
+    )?.terminal,
+  ).toBe(false)
+  expect(read([cursor('Bottom', 'next')])).toMatchObject({
+    advanced: true,
+    terminal: false,
+  })
+})

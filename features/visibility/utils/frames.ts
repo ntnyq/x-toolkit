@@ -1,6 +1,6 @@
 /**
  * Keep virtual lists and menus responsive while Chrome suspends animation frames
- * in the temporary hidden document. Restore native scheduling on activation.
+ * in the hidden document. Restore native scheduling on activation or scan release.
  * @param marker - Allow background pulses only on the marked temporary document.
  */
 export function enableBackgroundFrames(marker?: string) {
@@ -32,9 +32,12 @@ export function enableBackgroundFrames(marker?: string) {
       && location.hash === marker
       && event.source === window
       && event.origin === location.origin
-      && event.data?.circlePulse === marker
     ) {
-      flush()
+      if (event.data?.circleRelease === marker) {
+        restore()
+      } else if (event.data?.circlePulse === marker) {
+        flush()
+      }
     }
   }
 
@@ -62,17 +65,18 @@ export function enableBackgroundFrames(marker?: string) {
     pending.delete(id)
     cancel.call(window, id)
   }
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (marker) {
-        window.removeEventListener('message', pulse)
-      }
 
-      window.requestAnimationFrame = request
-      window.cancelAnimationFrame = cancel
-      window.clearTimeout(timer)
-    },
-    { once: true },
-  )
+  function restore() {
+    document.removeEventListener('visibilitychange', restore)
+
+    if (marker) {
+      window.removeEventListener('message', pulse)
+    }
+
+    window.requestAnimationFrame = request
+    window.cancelAnimationFrame = cancel
+    window.clearTimeout(timer)
+  }
+
+  document.addEventListener('visibilitychange', restore)
 }

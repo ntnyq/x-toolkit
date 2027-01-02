@@ -105,7 +105,7 @@ async function createBackground(
     | ((details: InstalledDetails) => Promise<void>)
     | undefined
   const changedListeners = new Set<(delta: DownloadDelta) => void>()
-  let removedListener: ((tabId: number) => void) | undefined
+  const removedListeners = new Set<(tabId: number) => void>()
   let nextId = 42
   const items = new Map<
     number,
@@ -176,7 +176,10 @@ async function createBackground(
     tabs: {
       onRemoved: {
         addListener(callback: (tabId: number) => void) {
-          removedListener = callback
+          removedListeners.add(callback)
+        },
+        removeListener(callback: (tabId: number) => void) {
+          removedListeners.delete(callback)
         },
       },
       async query() {
@@ -407,7 +410,7 @@ async function createBackground(
         listener({ id, state })
       }
     },
-    removed: (id: number) => removedListener?.(id),
+    removed: (id: number) => removedListeners.forEach(listener => listener(id)),
     erased: (id: number) => erasedListeners.forEach(listener => listener(id)),
   }
 }
@@ -1763,6 +1766,7 @@ test('leaves content messages, notifications and unknown prefixed requests uncla
 
   for (const type of [
     'circle-poll',
+    'circle-release',
     'circle-unknown',
     'visits-viewer',
     'visits-changed',

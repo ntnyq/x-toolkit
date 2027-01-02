@@ -34,6 +34,14 @@ export const CIRCLE_MESSAGES = {
    * Drain the next page and advance the hidden list.
    */
   poll: 'circle-poll',
+  /**
+   * Stop collection in the original document without closing the browser tab.
+   */
+  release: 'circle-release',
+  /**
+   * Replace a released, still hidden document once within the same scan.
+   */
+  navigate: 'circle-navigate',
 } as const
 
 /**

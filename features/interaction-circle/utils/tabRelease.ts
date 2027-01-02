@@ -1,21 +1,21 @@
-import { sha256 } from '@noble/hashes/sha2.js'
-import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js'
-import { createDeferred } from '@ntnyq/utils'
 import { browser } from '#imports'
 import { logger } from '~/utils/logger'
-import { getCircleDatabase } from './database'
 import { findCircleSource } from './route'
-import { runCircleTransaction, withCircleDeadline } from './transactions'
+import {
+  getReleaseKey,
+  persistCircleReleases,
+  pruneReleaseBackups,
+  readCircleTabRelease,
+  RELEASE_AREAS,
+  RELEASE_TRANSACTION_TIMEOUT_MS,
+  removeBackup,
+  saveReleaseBackup,
+  TAKEOVER_PREFIX,
+  writeSessionGuard,
+} from './tabPersistence'
+import { scheduleReleaseRetry } from './tabRetry'
+import { withCircleDeadline } from './transactions'
 
-/**
- * Session storage survives worker restarts even when local storage is full.
- */
-const RELEASE_AREAS = ['local', 'session'] as const
-
-/**
- * Namespace for document fingerprints in extension storage.
- */
-const RELEASE_PREFIX = 'circleReleased:'
 /**
  * Protect the document synchronously and distinguish outstanding backup writes.
  */
@@ -45,20 +45,14 @@ interface CircleRelease {
 const committedReleases = new Set<string>()
 
 /**
- * Browser tab IDs are unique only within a session. Use this guard when
- * a failed snapshot prevents matching an observed takeover to its document.
- */
-const TAKEOVER_PREFIX = 'circleTakeover:'
-
-/**
  * Simultaneous lookups share a lifetime only for the same original visit.
  */
-const lookups = new Map<string, { readers: number }>()
+const lookups = new Map<string, { readers: number; address?: string | null }>()
 
 /**
  * @param tabId - Original browser tab.
  * @param url - Original marked route, omitted when a missing snapshot hides it.
- * @returns A check invalidated by a committed clear, and a matching cleanup.
+ * @returns A generation scoped to a marked visit or to the current tab lifetime.
  */
 export function beginCircleTabLookup(tabId: number, url?: string) {
   const key =
@@ -71,6 +65,17 @@ export function beginCircleTabLookup(tabId: number, url?: string) {
 
   return {
     isCurrent,
+    // Parallel session reads can both see an empty key. Merge the observations
+    // synchronously within this tab lifetime before either write can win.
+    observe(address: string | null) {
+      if (visit.address === undefined) {
+        visit.address = address
+      } else if (visit.address !== address) {
+        visit.address = null
+      }
+
+      return visit.address
+    },
     finish() {
       visit.readers--
 
@@ -82,85 +87,36 @@ export function beginCircleTabLookup(tabId: number, url?: string) {
 }
 
 /**
- * Independent keys prevent a delayed address observation from undoing a refusal.
- */
-const OBSERVED_PREFIX = 'circleObserved:'
-
-/**
  * Coalesce simultaneous storage failures into one recovery index scan.
  */
-const unresolved = new Map<number, string | null>()
+const unresolved = new Map<number, CircleObservation>()
+
+/**
+ * Identity ties a pending observation to one browser tab lifetime.
+ */
+interface CircleObservation {
+  /**
+   * Shared by repeated notifications until removal invalidates the tab ID.
+   */
+  lifetime: symbol
+  /**
+   * A different address revokes the visit. Null revokes every address.
+   */
+  address: string | null
+  /**
+   * A restored session replica needs no further writes during a database outage.
+   */
+  saved: boolean
+}
+
+/**
+ * Keep failed observations until a complete snapshot or tab removal.
+ */
+const observations = new Map<number, CircleObservation>()
 /**
  * Late browser replies revoke only the original visit, even after tab reuse.
  */
 const refusedVisits = new Map<string, CircleRelease>()
-/**
- * Retry failed guards while the worker is alive, including periods without commands.
- * Each attempt has a shorter transaction deadline than the retry interval.
- */
-const RELEASE_RETRY_MS = 5000
-/**
- * Limit repeated writes during persistent failures to once per minute.
- */
-const MAX_RELEASE_RETRY_MS = 60_000
-/**
- * Reset the delay after the last pending release is persisted or cleared.
- */
-let retryDelayMs = RELEASE_RETRY_MS
-/**
- * Bound a stalled release index scan or transaction.
- */
-const RELEASE_TRANSACTION_TIMEOUT_MS = 3000
-/**
- * A single wakeup batches all visits whose release has not committed.
- */
-let retryTimer: ReturnType<typeof setTimeout> | undefined
-
-/**
- * Recheck the original token on every attempt. Committed or cleared visits
- * leave the queue even if an earlier storage write is still outstanding.
- */
-function scheduleReleaseRetry() {
-  if (!releases.size) {
-    retryDelayMs = RELEASE_RETRY_MS
-    clearTimeout(retryTimer)
-    retryTimer = undefined
-
-    return
-  }
-
-  if (retryTimer !== undefined) {
-    return
-  }
-
-  retryTimer = setTimeout(() => {
-    retryTimer = undefined
-    retryDelayMs = Math.min(MAX_RELEASE_RETRY_MS, retryDelayMs * 2)
-    retryCircleReleases()
-  }, retryDelayMs)
-}
-
-/**
- * Retry all pending guards together without starting a new tab verification.
- */
-function retryCircleReleases() {
-  for (const [key, release] of releases) {
-    for (const area of RELEASE_AREAS) {
-      if (!release.saved.has(area)) {
-        saveReleaseBackup(area, key, release)
-      }
-    }
-
-    queueVisit(key, release)
-  }
-
-  scheduleReleaseRetry()
-}
-
-/**
- * Milliseconds before a silent session write needs an independent backup.
- */
-const TAKEOVER_WRITE_TIMEOUT_MS = 100
 
 /**
  * Match observations to existing checkpoints without trusting the current tab URL.
@@ -171,13 +127,30 @@ async function recordUnresolvedVisits() {
   // evidence received by the next one while this transaction is pending.
   const batch = new Map(unresolved)
   const pending = new Map(refusedVisits)
-  const ids = new Set(Array.from(pending.values(), visit => visit.tabId))
 
   unresolved.clear()
   refusedVisits.clear()
+  await persistVisits(batch, pending)
+}
+
+/**
+ * @param batch - Session observations awaiting an exact checkpoint match.
+ * @param pending - Revoked documents still awaiting a durable commit.
+ */
+async function persistVisits(
+  batch: Map<number, CircleObservation>,
+  pending: Map<string, CircleRelease>,
+) {
+  const ids = new Set(Array.from(pending.values(), visit => visit.tabId))
 
   function isRefused(id: number, url: string) {
-    if (batch.has(id) && batch.get(id) !== url) {
+    const observation = batch.get(id)
+
+    if (
+      observation
+      && observations.get(id)?.lifetime === observation.lifetime
+      && observation.address !== url
+    ) {
       return true
     }
 
@@ -192,51 +165,21 @@ async function recordUnresolvedVisits() {
 
   const matched: [string, number, string][] = []
 
-  async function persist(signal: AbortSignal) {
-    const db = await getCircleDatabase()
-
-    signal.throwIfAborted()
-    const tx = db.transaction(
-      ['runs', 'avatarTabs', 'releasedTabs'],
-      'readwrite',
-    )
-
-    return runCircleTransaction(
-      tx,
-      async () => {
-        const [runs, portraits] = await Promise.all([
-          tx.objectStore('runs').index('recovery').getAll(),
-          tx.objectStore('avatarTabs').getAllKeys(),
-        ])
-
-        for (const { ownerId, tabId, url } of runs) {
-          if (tabId !== undefined && isRefused(tabId, url)) {
-            matched.push([ownerId, tabId, url])
-          }
-        }
-
-        for (const key of portraits) {
-          const [, id, url] = key
-
-          if (isRefused(id, url)) {
-            matched.push(key)
-          }
-        }
-
-        const store = tx.objectStore('releasedTabs')
-
-        await Promise.all(matched.map(key => store.put(true, key)))
-      },
-      signal,
-    )
-  }
+  const persist = (signal: AbortSignal) =>
+    persistCircleReleases(signal, isRefused, matched)
 
   try {
     await withCircleDeadline(RELEASE_TRANSACTION_TIMEOUT_MS, async signal => {
       try {
         await persist(signal)
       } catch (error) {
-        if (!pending.size || signal.aborted) {
+        // Before a snapshot yields matches there is no failing record to
+        // isolate. Retry the entire read once within the original deadline.
+        if (
+          signal.aborted
+          || (matched.length
+            && (!pending.size || pending.size + batch.size > 1))
+        ) {
           throw error
         }
 
@@ -244,6 +187,12 @@ async function recordUnresolvedVisits() {
         await persist(signal)
       }
     })
+
+    for (const [id, observation] of batch) {
+      if (observations.get(id) === observation) {
+        observations.delete(id)
+      }
+    }
 
     const recorded = new Set(
       matched.map(([, id, url]) => getReleaseKey(id, url)),
@@ -267,20 +216,76 @@ async function recordUnresolvedVisits() {
         removeBackup(area, key)
       }
     }
-
-    scheduleReleaseRetry()
   } catch {
-    // If only the write failed, back up the original visit even when the
-    // browser conceals tab URLs. Never save bare tab IDs to local storage.
+    // Preserve exact matches before a split can lose access to the snapshot.
+    // Transfer each observation to document-specific retries only once.
+    const resolved = new Set<number>()
+
     for (const [, id, url] of matched) {
-      if (!pending.has(getReleaseKey(id, url))) {
-        protectCircleTabRelease(id, url)
+      const observation = batch.get(id)
+
+      if (
+        observation
+        && observations.get(id)?.lifetime === observation.lifetime
+        && observation.address !== url
+      ) {
+        resolved.add(id)
+        const key = getReleaseKey(id, url)
+
+        if (!hasCircleTabRelease(id, url)) {
+          protectCircleTabRelease(id, url)
+        }
+
+        const release = releases.get(key)
+
+        if (release) {
+          pending.set(key, release)
+        }
+      }
+    }
+
+    for (const id of resolved) {
+      // A newer observation may also revoke a previously allowed address.
+      if (observations.get(id) === batch.get(id)) {
+        observations.delete(id)
       }
 
       batch.delete(id)
     }
 
-    for (const [id, address] of batch) {
+    // Split aborted writes so a single failing checkpoint cannot roll back
+    // healthy visits on every retry. A failed snapshot needs only one retry.
+    if (matched.length && pending.size + batch.size > 1) {
+      const middle = Math.ceil((batch.size + pending.size) / 2)
+      const split = Math.max(0, middle - batch.size)
+      const guards = [...batch]
+      const visits = [...pending]
+
+      await Promise.all([
+        persistVisits(
+          new Map(guards.slice(0, middle)),
+          new Map(visits.slice(0, split)),
+        ),
+        persistVisits(
+          new Map(guards.slice(middle)),
+          new Map(visits.slice(split)),
+        ),
+      ])
+
+      return
+    }
+
+    if (resolved.size) {
+      for (const [key, release] of pending) {
+        queueVisit(key, release)
+      }
+    }
+
+    for (const [id, observation] of batch) {
+      if (observations.get(id) !== observation) {
+        continue
+      }
+
       const lookup = beginCircleTabLookup(id)
 
       browser.tabs
@@ -288,9 +293,11 @@ async function recordUnresolvedVisits() {
         .then(({ url }) => {
           if (
             lookup.isCurrent()
-            && url !== address
+            && observations.get(id) === observation
+            && url !== observation.address
             && url?.startsWith('https://x.com/')
             && findCircleSource(url.slice(url.indexOf('#')))
+            && !hasCircleTabRelease(id, url)
           ) {
             protectCircleTabRelease(id, url)
           }
@@ -302,54 +309,58 @@ async function recordUnresolvedVisits() {
 }
 
 /**
+ * @param tabId - Current owner of the overlapping session writes.
+ * @param address - Latest guard to restore in session storage and IndexedDB.
+ */
+async function repairSessionGuard(tabId: number, address: string | null) {
+  const observation = queueCircleTakeover(tabId, address)
+
+  await saveCircleTakeover(tabId, observation.address, observation)
+}
+
+/**
  * @param tabId - Tab observed before its checkpoint could be read.
  * @param address - Observed marked address, null for a refusal or false on removal.
+ * @param retry - Existing observation already queued for database recovery.
  */
 export async function saveCircleTakeover(
   tabId: number,
   address: string | null | false,
+  retry?: CircleObservation,
 ) {
   const key = TAKEOVER_PREFIX + tabId
-  const observed = OBSERVED_PREFIX + tabId
-  const session = browser.storage.session
 
   if (address === false) {
     lookups.delete(key)
     unresolved.delete(tabId)
-    await Promise.all([
-      removeBackup('session', key),
-      removeBackup('session', observed),
-    ])
+    observations.delete(tabId)
+    await writeSessionGuard(tabId, false, () => true, repairSessionGuard)
 
     return
   }
 
+  const lookup = beginCircleTabLookup(tabId)
+  const observed = lookup.observe(address)
+  let saved = false
+
   try {
-    if (session) {
-      await withCircleDeadline(TAKEOVER_WRITE_TIMEOUT_MS, async signal => {
-        if (address === null) {
-          await session.set({ [key]: true })
-        } else {
-          const fingerprint = getReleaseKey(tabId, address)
-          const previous = (await session.get(observed))[observed]
-
-          signal.throwIfAborted()
-
-          if (previous !== undefined && previous !== fingerprint) {
-            await session.set({ [key]: true })
-          } else {
-            await session.set({ [observed]: fingerprint })
-          }
-        }
-      })
-
-      return
-    }
+    saved = await writeSessionGuard(
+      tabId,
+      observed,
+      lookup.isCurrent,
+      repairSessionGuard,
+    )
   } catch {
     logger.warn('Circle session takeover could not be updated')
-  }
+  } finally {
+    if (retry && saved && lookup.isCurrent()) {
+      retry.saved = true
+    } else if (!retry && lookup.isCurrent() && !saved) {
+      queueCircleTakeover(tabId, observed)
+    }
 
-  queueCircleTakeover(tabId, address)
+    lookup.finish()
+  }
 }
 
 /**
@@ -357,14 +368,36 @@ export async function saveCircleTakeover(
  * storage. Overlapping observations share one transaction and a refusal wins.
  * @param tabId - Browser tab with pending visits.
  * @param address - Only this marked address may still match, or null after takeover.
+ * @returns The token shared by session retries and the next checkpoint snapshot.
  */
 function queueCircleTakeover(tabId: number, address: string | null) {
   scheduleTakeoverWrite()
 
-  unresolved.set(
-    tabId,
-    unresolved.has(tabId) && unresolved.get(tabId) !== address ? null : address,
-  )
+  const previous = observations.get(tabId)
+  const observation = {
+    lifetime: previous?.lifetime ?? Symbol('circle tab lifetime'),
+    saved: false,
+    address: previous && previous.address !== address ? null : address,
+  }
+
+  observations.set(tabId, observation)
+  unresolved.set(tabId, observation)
+  scheduleReleaseRetry(() => {
+    if (observations.get(tabId) !== observation) {
+      return false
+    }
+
+    scheduleTakeoverWrite()
+    unresolved.set(tabId, observation)
+
+    if (!observation.saved) {
+      saveCircleTakeover(tabId, observation.address, observation)
+    }
+
+    return true
+  })
+
+  return observation
 }
 
 /**
@@ -419,59 +452,6 @@ export function hasCircleTabRelease(tabId: number, url: string) {
 }
 
 /**
- * @param tabId - Browser tab whose ownership ended.
- * @param url - Original route including the unique scan marker.
- * @returns A document-specific storage key without account or profile details.
- */
-function getReleaseKey(tabId: number, url: string) {
-  return (
-    RELEASE_PREFIX
-    + bytesToHex(sha256(utf8ToBytes(JSON.stringify([tabId, url]))))
-  )
-}
-
-/**
- * @param area - Independent storage replica.
- * @param key - Backup whose checkpoint has been retired.
- */
-async function removeBackup(area: (typeof RELEASE_AREAS)[number], key: string) {
-  try {
-    await browser.storage[area]?.remove(key)
-  } catch {
-    logger.warn('Circle tab release backup could not be removed')
-  }
-}
-
-/**
- * @param area - Independent storage replica.
- * @param key - Document fingerprint to persist across worker restarts.
- * @param release - Only this generation receives credit for a successful write.
- */
-async function saveReleaseBackup(
-  area: (typeof RELEASE_AREAS)[number],
-  key: string,
-  release: CircleRelease,
-) {
-  try {
-    const store = browser.storage[area]
-
-    if (!store) {
-      return
-    }
-
-    await store.set({ [key]: true })
-    release.saved.add(area)
-
-    // A clear or commit may have completed before this replica accepted the write.
-    if (!releases.has(key)) {
-      await removeBackup(area, key)
-    }
-  } catch {
-    logger.warn('Circle tab release backup could not be saved')
-  }
-}
-
-/**
  * @param tabId - Tab whose checkpoint was deleted or durably released.
  * @param url - Original marked route.
  */
@@ -480,9 +460,9 @@ export function retireCircleTabRelease(tabId: number, url: string) {
 
   releases.delete(key)
   committedReleases.delete(key)
+  // Retire only the exact visit. An old checkpoint may commit after the
+  // same ID has started saving a different visit's session guard.
   lookups.delete(key)
-  lookups.delete(TAKEOVER_PREFIX + tabId)
-  scheduleReleaseRetry()
 
   for (const area of RELEASE_AREAS) {
     removeBackup(area, key)
@@ -491,7 +471,7 @@ export function retireCircleTabRelease(tabId: number, url: string) {
 
 /**
  * Start both independent writes before waiting for any IndexedDB transaction.
- * @param tabId - Tab that must no longer be closed automatically.
+ * @param tabId - Tab whose original visit must no longer be polled.
  * @param url - Original document URL, including the scan marker.
  * @returns A callback to retire the backup only after IndexedDB commits.
  */
@@ -502,10 +482,24 @@ export function protectCircleTabRelease(tabId: number, url: string) {
   committedReleases.delete(key)
 
   releases.set(key, token)
-  scheduleReleaseRetry()
+  scheduleReleaseRetry(() => {
+    if (releases.get(key) !== token) {
+      return false
+    }
+
+    for (const area of RELEASE_AREAS) {
+      if (!token.saved.has(area)) {
+        saveReleaseBackup(area, key, token, key => releases.has(key))
+      }
+    }
+
+    queueVisit(key, token)
+
+    return true
+  })
 
   for (const area of RELEASE_AREAS) {
-    saveReleaseBackup(area, key, token)
+    saveReleaseBackup(area, key, token, key => releases.has(key))
   }
 
   return () => {
@@ -535,43 +529,13 @@ export function pruneCircleTabReleases(
         }
       }
     }
-
-    scheduleReleaseRetry()
   }
 
-  for (const area of RELEASE_AREAS) {
-    const store = browser.storage[area]
+  pruneReleaseBackups(key => {
+    live ??= new Set(pending.map(run => getReleaseKey(run.tabId, run.url)))
 
-    if (!store) {
-      continue
-    }
-
-    // Older engines expose keys only through a snapshot. Never copy unrelated
-    // values into the cleanup queue or log them.
-    const snapshot = store.getKeys
-      ? store.getKeys()
-      : store.get(null).then(Object.keys)
-
-    snapshot
-      .then(keys => {
-        for (const key of keys) {
-          if (!key.startsWith(RELEASE_PREFIX) || releases.has(key)) {
-            continue
-          }
-
-          live ??= new Set(
-            pending.map(run => getReleaseKey(run.tabId, run.url)),
-          )
-
-          if (!live.has(key)) {
-            removeBackup(area, key)
-          }
-        }
-      })
-      .catch(() =>
-        logger.warn('Circle tab release backups could not be listed'),
-      )
-  }
+    return !releases.has(key) && !live.has(key)
+  })
 }
 
 /**
@@ -586,67 +550,10 @@ export async function isCircleTabReleased(
   url: string,
   recovered = true,
 ) {
-  const key = getReleaseKey(tabId, url)
-
-  if (releases.has(key) || committedReleases.has(key)) {
-    return true
-  }
-
-  const found = createDeferred<true>()
-
-  async function read(
-    area: (typeof RELEASE_AREAS)[number],
-    storageKey: string,
-  ) {
-    try {
-      const store = browser.storage[area]
-
-      if (!store && area === 'session') {
-        return false
-      }
-
-      const values = await store.get(storageKey)
-
-      const value = values[storageKey]
-
-      if (
-        (value !== undefined
-          && (!storageKey.startsWith(OBSERVED_PREFIX) || value !== key))
-        || releases.has(key)
-        || committedReleases.has(key)
-      ) {
-        found.resolve(true)
-
-        return true
-      }
-
-      return false
-    } catch {
-      return undefined
-    }
-  }
-
-  const reads = RELEASE_AREAS.map(area => read(area, key))
-
-  if (recovered) {
-    reads.push(
-      read('session', TAKEOVER_PREFIX + tabId),
-      read('session', OBSERVED_PREFIX + tabId),
-    )
-  }
-
-  return Promise.race([
-    found.promise,
-    Promise.all(reads).then(results => {
-      if (
-        releases.has(key)
-        || committedReleases.has(key)
-        || results.includes(true)
-      ) {
-        return true
-      }
-
-      return results.includes(undefined) ? undefined : false
-    }),
-  ])
+  return readCircleTabRelease(
+    key => releases.has(key) || committedReleases.has(key),
+    tabId,
+    url,
+    recovered,
+  )
 }

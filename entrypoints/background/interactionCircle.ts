@@ -2,19 +2,21 @@ import { raceWithSignal } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { getCircleDatabaseRevision } from '~/features/interaction-circle/utils/database'
-import {
-  collectCircle,
-  createCircleTabOwnership,
-  retryCircleTabCleanup,
-  retryCircleTabClose,
-  withCircleActivations,
-} from '~/features/interaction-circle/utils/manager'
+import { collectCircle } from '~/features/interaction-circle/utils/manager'
 import { createCircleQueryScheduler } from '~/features/interaction-circle/utils/queryScheduler'
 import {
   clearCircleAccount,
   isCircleAccountEmpty,
   readCircleAccounts,
 } from '~/features/interaction-circle/utils/repository'
+import {
+  retryCircleTabCleanup,
+  retryCircleTabRelease,
+} from '~/features/interaction-circle/utils/tabLifecycle'
+import {
+  createCircleTabOwnership,
+  withCircleActivations,
+} from '~/features/interaction-circle/utils/tabOwnership'
 import {
   protectCircleTabRelease,
   retireCircleTabRelease,
@@ -23,7 +25,7 @@ import { withCircleDeadline } from '~/features/interaction-circle/utils/transact
 import { CircleCommandSchema } from '~/schemas/interaction-circle/messages'
 import { CIRCLE_MESSAGES } from '~/schemas/interaction-circle/messageTypes'
 import { logger } from '~/utils/logger'
-import { recoverCircleTabs } from './circleRecovery'
+import { createCircleRecovery } from './circleRecovery'
 import { readTabs } from './historyTabs'
 import type { CircleSourceRun } from '~/features/interaction-circle/utils/repository'
 import type { Sender } from './historyTabs'
@@ -40,16 +42,6 @@ const CIRCLE_COMMIT_GRACE_MS = 2000
  * Last wait for the original transaction after releasing the command lock.
  */
 const CIRCLE_LATE_COMMIT_MS = 10000
-
-/**
- * Let commands proceed between bounded retries of interrupted status writes.
- */
-const CIRCLE_RECOVERY_RETRY_MS = 5000
-/**
- * Avoid repeatedly opening transactions when a long-lived background has
- * no incoming commands. Suspended workers resume from the stored cursor.
- */
-const CIRCLE_IDLE_RETRY_MS = 60_000
 
 /**
  * One validated page request, from admission through ranking delivery.
@@ -94,55 +86,10 @@ export function createCircleManager() {
   // Keep a single recovery barrier. A failed connection must not allow
   // an unrelated query to reopen the database without restoring checkpoints.
   const ownership = createCircleTabOwnership()
-  let startup: ReturnType<typeof ownership.watch> | undefined
-  let ready: Promise<boolean> | undefined
-  let retryAt = Infinity
-  let idleRetry: ReturnType<typeof setTimeout> | undefined
-
-  function resumeWhenIdle() {
-    if (active || isClearing) {
-      idleRetry = setTimeout(resumeWhenIdle, CIRCLE_IDLE_RETRY_MS)
-
-      return
-    }
-
-    ready = connect()
-  }
-
-  async function connect() {
-    if (typeof indexedDB === 'undefined') {
-      return true
-    }
-
-    clearTimeout(idleRetry)
-    idleRetry = undefined
-    retryAt = Infinity
-    // A failed snapshot keeps its original listener until a complete read.
-    startup ??= ownership.watch()
-    const result = await recoverCircleTabs(ownership)
-
-    if (result === 'ready' || result === 'deferred') {
-      startup.stop()
-      startup = undefined
-
-      if (result === 'deferred') {
-        retryAt = performance.now() + CIRCLE_RECOVERY_RETRY_MS
-      }
-    } else {
-      // A validated command may retry a missing snapshot immediately.
-      ready = undefined
-    }
-
-    // First failures and subsequent retries share one bounded idle timer.
-    // connect() cancels it when an incoming command starts recovery first.
-    if (result !== 'ready') {
-      idleRetry = setTimeout(resumeWhenIdle, CIRCLE_IDLE_RETRY_MS)
-    }
-
-    return result !== 'failed'
-  }
-
-  ready = connect()
+  const waitForRecovery = createCircleRecovery(
+    ownership,
+    () => !!active || isClearing,
+  )
 
   // Include queries queued before scheduler registration. Only the exact
   // request can cancel a subscriber unless its browser tab was removed.
@@ -196,7 +143,7 @@ export function createCircleManager() {
 
           // A failed transaction may still leave the checkpoint recoverable.
           if (
-            (await retryCircleTabClose(tabId, url, ownership))
+            (await retryCircleTabRelease(tabId, url, ownership))
             && !confirmedCommit
           ) {
             protectCircleTabRelease(tabId, url)
@@ -351,11 +298,7 @@ export function createCircleManager() {
     const signal = query?.controller.signal
 
     if (!active && !isClearing) {
-      if (performance.now() >= retryAt) {
-        resumeWhenIdle()
-      }
-
-      const barrier = (ready ??= connect())
+      const barrier = waitForRecovery()
       const connected = signal
         ? await raceWithSignal(barrier, signal).catch(() => false)
         : await barrier
