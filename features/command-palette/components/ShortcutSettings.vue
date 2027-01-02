@@ -10,6 +10,7 @@ import {
   X,
 } from '@lucide/vue'
 import { i18n } from '#i18n'
+import EmptyState from '~/components/shared/EmptyState.vue'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Input } from '~/components/ui/input'
@@ -42,6 +43,7 @@ import {
 import { getCommandKey, getPartner, getToggleTitle } from '../utils/toggles'
 import CommandBackup from './CommandBackup.vue'
 import CommandUsage from './CommandUsage.vue'
+import ShortcutInput from './ShortcutInput.vue'
 
 /**
  * Live binding shared with content scripts.
@@ -210,6 +212,17 @@ const commands = computed(() => {
 })
 
 /**
+ * Offer a path back to all commands only when the hidden list itself is empty.
+ */
+const isHiddenListEmpty = computed(
+  () =>
+    view.value === 'hidden'
+    && !hiddenIds.value.length
+    && !filter.value
+    && !category.value,
+)
+
+/**
  * Distinguish empty pin and hidden lists from an unsuccessful search.
  */
 const emptyMessage = computed(() => {
@@ -217,7 +230,7 @@ const emptyMessage = computed(() => {
     return i18n.t('commandPalette.noPins')
   }
 
-  return view.value === 'hidden' && !filter.value && !category.value
+  return isHiddenListEmpty.value
     ? i18n.t('commandPalette.noHidden')
     : i18n.t('commandPalette.empty')
 })
@@ -348,23 +361,13 @@ async function locateOwner() {
           :model-value="isEnabled"
           :disabled="!isReady"
       /></Label>
-      <Label for="command-shortcut">{{
-        i18n.t('commandPalette.record')
-      }}</Label>
-      <div class="flex gap-2">
-        <Input
-          @keydown="handleRecord($event)"
-          :model-value="shortcut"
-          :disabled="!isReady || !isEnabled"
-          id="command-shortcut"
-          readonly
-        /><Button
-          @click="assign(DEFAULT_SHORTCUT)"
-          :disabled="!isReady"
-          variant="outline"
-          >{{ i18n.t('commandPalette.reset') }}</Button
-        >
-      </div>
+      <ShortcutInput
+        @record="handleRecord"
+        @reset="assign(DEFAULT_SHORTCUT)"
+        :shortcut="shortcut ?? ''"
+        :is-ready
+        :is-enabled="!!isEnabled"
+      />
       <p class="text-sm text-muted-foreground">
         {{ i18n.t('commandPalette.hint') }}
       </p>
@@ -474,8 +477,19 @@ async function locateOwner() {
       <div
         class="max-h-75 divide-y overflow-y-auto overscroll-contain rounded-lg border"
       >
+        <EmptyState
+          v-if="isHiddenListEmpty"
+          :title="emptyMessage"
+          :description="i18n.t('commandPalette.restoreHint')"
+          icon="keyboard"
+          ><Button
+            @click="selectView('all')"
+            variant="outline"
+            >{{ i18n.t('commandPalette.viewAll') }}</Button
+          ></EmptyState
+        >
         <p
-          v-if="!commands.length"
+          v-else-if="!commands.length"
           class="p-4 text-center text-sm text-muted-foreground"
         >
           {{ emptyMessage }}

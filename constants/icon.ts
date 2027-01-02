@@ -27,6 +27,7 @@ import {
   PauseIcon,
   PlayIcon,
   RefreshCwIcon,
+  RotateCcwIcon,
   SearchIcon,
   Settings2Icon,
   Trash2Icon,
@@ -81,6 +82,10 @@ export const ICONS = {
    */
   postBar: PanelBottomIcon,
   refresh: RefreshCwIcon,
+  /**
+   * Restore a preference to its default value.
+   */
+  reset: RotateCcwIcon,
   search: SearchIcon,
   settings: Settings2Icon,
   trash: Trash2Icon,

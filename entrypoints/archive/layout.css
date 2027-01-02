@@ -683,7 +683,15 @@ code {
   margin-top: 24px;
   border-bottom: 1px solid var(--line);
 }
+.setup > .hint:not(.warn, .success) {
+  color: var(--soft);
+  background: transparent;
+  border: 0;
+  padding-inline: 0;
+}
 .prefs {
+  border-block: 1px solid var(--line);
+  padding-block: 24px;
   display: grid;
   grid-template-columns: 1.08fr 1fr;
   margin: 34px 0;

@@ -156,8 +156,10 @@ function confirmChange() {
 </script>
 
 <template>
-  <Card class="grid min-w-0 gap-4 px-5 text-sm">
-    <h3 class="font-semibold">{{ i18n.t('keywords.rules') }}</h3>
+  <Card class="grid min-w-0 gap-4 px-5 text-sm bg-muted/50 shadow-none">
+    <h3 class="font-semibold text-base text-highlight-foreground">
+      {{ i18n.t('keywords.rules') }}
+    </h3>
     <div class="grid gap-3 sm:grid-cols-2">
       <Label
         v-for="flag in FLAGS"

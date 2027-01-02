@@ -22,6 +22,7 @@ import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { LINK_FORMATS } from '~/schemas/preference/postBar'
 import { useDownloadPreferences } from '../composables/useDownloadPreferences'
 import { usePostBarPreferences } from '../composables/usePostBarPreferences'
+import PostBarPreview from './PostBarPreview.vue'
 import type { PostBarPreferences } from '../types'
 
 defineProps<{
@@ -320,6 +321,12 @@ function handleDisplay(value: unknown) {
       </RadioGroup>
       <AppearanceSwitches v-if="standalone" />
     </component>
+    <PostBarPreview
+      v-if="standalone && isReady && downloadsReady"
+      :preferences="postBar"
+      :actions="orderedActions"
+      :get-label
+    />
     <component
       :is="standalone ? Card : 'div'"
       :class="

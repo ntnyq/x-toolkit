@@ -28,7 +28,8 @@ vi.mock('../../composables/useOverlayTarget', () => ({
 vi.mock('../../components/ui/button', () => ({
   Button: {},
 }))
-vi.mock('../../features/preferences', () => ({
+vi.mock('../../features/preferences', async () => ({
+  ...(await import('../../features/preferences/utils/postBarLayout')),
   PostBarSettings: {},
   useDownloadPreferences() {
     return {

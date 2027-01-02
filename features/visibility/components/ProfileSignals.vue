@@ -274,7 +274,9 @@ onMounted(() => {
           class="size-5 shrink-0"
           aria-hidden="true"
         />
-        <span>{{ i18n.t('visibility.profile') }}</span>
+        <span>{{
+          i18n.t(snapshot ? 'visibility.profile' : 'visibility.openProfile')
+        }}</span>
         <span
           v-if="snapshot"
           class="text-base font-medium text-muted-foreground"
@@ -347,6 +349,14 @@ onMounted(() => {
     >
       {{ i18n.t('visibility.empty') }}
     </p>
+    <Button
+      v-if="!snapshot"
+      as="a"
+      href="https://x.com"
+      target="_blank"
+      rel="noreferrer"
+      >{{ i18n.t('common.openX') }}</Button
+    >
   </section>
   <VisibilityChecks
     @save="saveRecovery"

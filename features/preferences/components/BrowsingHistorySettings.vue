@@ -5,6 +5,7 @@ import * as v from 'valibot'
 import { i18n } from '#i18n'
 import DateRangePicker from '~/components/shared/DateRangePicker.vue'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
+import IconButton from '~/components/shared/IconButton.vue'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import {
@@ -402,12 +403,11 @@ watch(
         rel="noreferrer"
         size="sm"
         >{{ t('common.openX') }}</Button
-      ><Button
+      ><IconButton
         @click="refresh"
-        variant="outline"
-        size="sm"
-        >{{ t('common.retry') }}</Button
-      >
+        :label="t('browsingHistory.detectAccount')"
+        icon="refresh"
+      />
     </div>
     <template v-if="account && preferences">
       <Field orientation="horizontal"

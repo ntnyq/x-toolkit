@@ -62,18 +62,31 @@ const SHORTCUTS = [
       {{ i18n.t(isReady ? 'settings.saveFailed' : 'player.readFailed') }}
     </p>
     <Card class="gap-0 divide-y px-4 py-0 shadow-none">
-      <Label
+      <template
         v-for="key in SWITCHES"
         :key
-        class="flex items-center justify-between gap-3 py-3.5 text-sm font-medium"
+        ><Label
+          :class="
+            key === 'enabled'
+              ? '-mx-4 rounded-t-xl bg-highlight px-4 text-highlight-foreground'
+              : 'has-disabled:text-muted-foreground'
+          "
+          class="flex items-center justify-between gap-3 py-3.5 text-sm font-medium"
+        >
+          <span>{{ i18n.t(`player.${key}`) }}</span>
+          <Switch
+            @update:model-value="save(key, $event)"
+            :model-value="preferences[key]"
+            :disabled="!isReady || (key !== 'enabled' && !preferences.enabled)"
+          />
+        </Label>
+        <p
+          v-if="key === 'enabled' && isReady && !preferences.enabled"
+          class="py-3 text-sm text-muted-foreground"
+        >
+          {{ i18n.t('player.enableHint') }}
+        </p></template
       >
-        <span>{{ i18n.t(`player.${key}`) }}</span>
-        <Switch
-          @update:model-value="save(key, $event)"
-          :model-value="preferences[key]"
-          :disabled="!isReady || (key !== 'enabled' && !preferences.enabled)"
-        />
-      </Label>
       <div class="grid gap-3 py-4 text-sm">
         <span>{{ i18n.t('player.defaultRate') }}</span>
         <ToggleGroup

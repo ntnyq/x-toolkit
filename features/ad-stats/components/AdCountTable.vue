@@ -217,7 +217,7 @@ watch([page, query], () => {
         <TableRow v-if="!matches.length">
           <TableCell
             colspan="3"
-            class="whitespace-normal py-5 text-center text-muted-foreground"
+            class="whitespace-normal py-8 text-center text-muted-foreground"
           >
             {{ !query && emptyLabel ? emptyLabel : i18n.t('archive.empty') }}
           </TableCell>

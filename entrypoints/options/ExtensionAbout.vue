@@ -74,7 +74,6 @@ const version = browser.runtime.getManifest().version
       }}</strong>
       <span class="mt-1 text-muted-foreground">v{{ version }}</span>
     </div>
-    <ProjectSupport />
     <div
       v-for="group in groups"
       :key="group.title"
@@ -129,5 +128,6 @@ const version = browser.runtime.getManifest().version
         </template>
       </Card>
     </div>
+    <ProjectSupport />
   </section>
 </template>

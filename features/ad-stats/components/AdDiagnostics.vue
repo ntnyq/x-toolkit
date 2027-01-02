@@ -246,7 +246,7 @@ function metricLabel(metric: (typeof DIAGNOSTIC_METRICS)[number]) {
         v-for="tab in TABS"
         :key="tab"
         :value="tab"
-        class="rounded-md border-0 px-1 py-1.5 whitespace-normal wrap-anywhere data-[state=active]:bg-background data-[state=active]:shadow-sm"
+        class="rounded-md border-0 px-1 py-1.5 whitespace-normal wrap-anywhere data-[state=active]:bg-highlight data-[state=active]:text-highlight-foreground data-[state=active]:shadow-sm"
         >{{ i18n.t(`adStats.${tab}`) }}</TabsTrigger
       >
     </TabsList>

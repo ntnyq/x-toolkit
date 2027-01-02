@@ -2,12 +2,11 @@
 import * as v from 'valibot'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
-import JsonFilePicker from '~/components/shared/JsonFilePicker.vue'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { saveExport } from '~/utils/download/saveBlob'
 import { SYNC_PROVIDERS } from '../constants'
 import {
@@ -34,6 +33,8 @@ import {
 } from '../utils/connection'
 import { createRecoveryKey } from '../utils/encryption'
 import { commitReview, inspectRemote, readLocal } from '../utils/sync'
+import LocalBackup from './LocalBackup.vue'
+import RemoteSync from './RemoteSync.vue'
 import type { AutomationPlan } from '../utils/automation'
 import type { Connection } from '../utils/connection'
 import type { Review } from '../utils/sync'
@@ -267,24 +268,6 @@ const lists = computed(() =>
   }),
 )
 
-/**
- * Group portable keys by their existing settings sections.
- */
-const GROUPS = [
-  {
-    label: 'settings.downloads',
-    keys: PREFERENCE_KEYS.filter(
-      key =>
-        !key.startsWith('player.') && key !== 'theme' && key !== 'language',
-    ),
-  },
-  {
-    label: 'player.title',
-    keys: PREFERENCE_KEYS.filter(key => key.startsWith('player.')),
-  },
-  { label: 'theme.title', keys: ['theme'] },
-  { label: 'settings.language', keys: ['language'] },
-] as const
 /**
  * Each trigger may be enabled independently.
  */
@@ -611,7 +594,12 @@ onUnmounted(() => {
 <template>
   <section class="grid min-w-0 gap-4 text-sm">
     <h2 class="text-xl font-semibold sm:text-2xl">{{ t('backup.title') }}</h2>
-    <p class="text-muted-foreground">{{ t('backup.scope') }}</p>
+    <Alert
+      role="note"
+      class="border-amber-500/25 bg-amber-500/10 text-[light-dark(#78350f,#fde68a)]"
+      ><UiIcon name="alert" />
+      <p class="leading-relaxed">{{ t('backup.scope') }}</p></Alert
+    >
     <Card
       v-if="activePlan"
       class="gap-2 p-4 shadow-none"
@@ -639,58 +627,16 @@ onUnmounted(() => {
         >{{ t('backup.disable') }}</Button
       >
     </Card>
-    <Card class="gap-4 p-4 shadow-none">
-      <div class="grid gap-3 sm:grid-cols-2">
-        <label
-          v-for="group in GROUPS"
-          :key="group.label"
-          class="flex items-center gap-2"
-          ><Checkbox
-            @update:model-value="toggle(group.keys)"
-            :disabled="isBusy"
-            :model-value="selection.includes(group.keys[0]!)"
-          />{{ t(group.label) }}</label
-        >
-      </div>
-      <div
-        v-if="viewers.length"
-        class="grid gap-3 border-t pt-3"
-      >
-        <h3 class="font-medium">{{ t('relationships.allowed') }} · X ID</h3>
-        <label
-          v-for="id in viewers"
-          :key="id"
-          class="flex flex-wrap items-center gap-2"
-          ><Checkbox
-            @update:model-value="toggle([id])"
-            :disabled="isBusy"
-            :model-value="selection.includes(id)"
-          />{{ id }}
-          <span class="text-muted-foreground"
-            >{{ t('backup.local') }} {{ local.accounts[id]?.length ?? '—' }}
-            <template v-if="review">
-              · {{ t('backup.incoming') }}
-              {{ review.incoming.accounts[id]?.length ?? '—' }}</template
-            ></span
-          ></label
-        >
-      </div>
-      <div
-        v-if="!review"
-        class="flex flex-wrap gap-2"
-      >
-        <Button
-          @click="exportFile"
-          :disabled="isBusy || !selection.length"
-          >{{ t('backup.export') }}</Button
-        >
-        <JsonFilePicker
-          @select="inspectFile"
-          :disabled="isBusy"
-          :label="t('backup.import')"
-        />
-      </div>
-    </Card>
+    <LocalBackup
+      @toggle="toggle"
+      @export-file="exportFile"
+      @inspect-file="inspectFile"
+      :is-busy
+      :selection
+      :viewers
+      :accounts="local.accounts"
+      :incoming="review?.incoming.accounts"
+    />
     <Card
       v-if="review"
       class="gap-3 p-4 shadow-none"
@@ -805,80 +751,18 @@ onUnmounted(() => {
       v-else
       class="gap-3 p-4 shadow-none"
     >
-      <Tabs
-        @update:model-value="changeDestination"
-        :model-value="destination"
-        activation-mode="manual"
-      >
-        <TabsList class="w-full">
-          <TabsTrigger
-            :value="SYNC_PROVIDERS.github"
-            :disabled="isBusy"
-            >GitHub</TabsTrigger
-          >
-          <TabsTrigger
-            :value="SYNC_PROVIDERS.webdav"
-            :disabled="isBusy"
-            >WebDAV</TabsTrigger
-          >
-        </TabsList>
-        <TabsContent
-          :value="SYNC_PROVIDERS.github"
-          class="grid gap-3"
-        >
-          <h3 class="font-semibold">{{ t('backup.github') }}</h3>
-          <p class="text-muted-foreground">{{ t('backup.help') }}</p>
-          <label class="grid gap-1"
-            >{{ t('backup.repo')
-            }}<Input
-              @input="isApproved = false"
-              v-model="repository"
-              :disabled="isBusy"
-              placeholder="owner/x-toolkit-sync"
-              autocomplete="off"
-          /></label>
-          <label class="grid gap-1"
-            >{{ t('backup.token')
-            }}<Input
-              v-model="token"
-              :disabled="isBusy"
-              type="password"
-              autocomplete="off"
-          /></label>
-        </TabsContent>
-        <TabsContent
-          :value="SYNC_PROVIDERS.webdav"
-          class="grid gap-3"
-        >
-          <p class="text-muted-foreground">{{ t('backup.webdavHelp') }}</p>
-          <label class="grid gap-1"
-            >{{ t('backup.address')
-            }}<Input
-              @input="resetPassword"
-              v-model="address"
-              :disabled="isBusy"
-              type="url"
-              placeholder="https://dav.example.com/x-toolkit/"
-              autocomplete="off"
-          /></label>
-          <label class="grid gap-1"
-            >{{ t('backup.username')
-            }}<Input
-              @input="resetPassword"
-              v-model="username"
-              :disabled="isBusy"
-              autocomplete="off"
-          /></label>
-          <label class="grid gap-1"
-            >{{ t('backup.password')
-            }}<Input
-              v-model="password"
-              :disabled="isBusy"
-              type="password"
-              autocomplete="off"
-          /></label>
-        </TabsContent>
-      </Tabs>
+      <RemoteSync
+        @change-destination="changeDestination"
+        @reset-password="resetPassword"
+        @revoke-approval="isApproved = false"
+        v-model:repository="repository"
+        v-model:token="token"
+        v-model:address="address"
+        v-model:username="username"
+        v-model:password="password"
+        :destination
+        :is-busy
+      />
       <div class="flex flex-wrap items-end gap-2">
         <label class="grid min-w-0 flex-auto gap-1"
           >{{ t('backup.key')

@@ -1,6 +1,7 @@
 export { buildFilename } from './utils/filename'
 export { moveSection } from './utils/sectionOrder'
 export { QUALITY_OPTIONS } from './constants/download'
+export { resolvePostBarLayout } from './utils/postBarLayout'
 export { useSectionOrder } from './composables/useSectionOrder'
 export { readDownloadPreferences } from './utils/downloadPreferences'
 export { default as ThemeSettings } from './components/ThemeSettings.vue'
@@ -22,7 +23,6 @@ export type {
   DownloadPreferences,
   GifDownloadFormat,
   MixedMediaPriority,
-  PostBarPreferences,
   PreferenceDestination,
   ReadingPreferences,
   Section,

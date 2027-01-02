@@ -21,7 +21,7 @@ adStats:
   domHits: DOM detections
   eligibilityOff: Eligibility disabled
   eligibilityOn: Eligibility requested
-  empty: No ads counted yet.
+  empty: No records yet. Counts appear when enabled rules hide ads on X.
   emptyEntries: Empty entry lists
   explanation: The overview counts only ads that were hidden. Signals may overlap. Unmatched includes preloaded ads. Review pauses counting.
   fieldPaths: Field paths
@@ -283,6 +283,7 @@ archive:
   cancelled: Cancelled
   check: Verify files
   choose: Use your X ZIP or extracted folder. Only account details, posts and linked media are read. Keep this tab open until saved.
+  chooseSource: Choose an archive source
   clear: Clear filters
   close: Close
   closed: 'Open the matching X profile, wait for posts to load, then reopen the archive from there.'
@@ -472,11 +473,13 @@ backup:
   invalid: 'Check the JSON format, version and size (512 KiB max).'
   key: Recovery key
   local: Local
+  localBackup: Local backup
   merge: 'Lists merge by account ID. Review additions (+) and removals (−) on this device. Unmatched IDs are kept until the next scan.'
   password: Password or app password
   periodic: Check for remote updates every 15 minutes
   preview: Connect and preview
   protect: Keep protected
+  remoteSync: Remote sync
   remove: Remove protection
   replace: Only one automatic destination is active. Confirming automatic sync here replaces the existing plan. Manual sync keeps the current plan, which may upload imported changes.
   repo: Repository
@@ -596,6 +599,7 @@ browsingHistory:
   days: $1 days
   detail: Post
   details: Download details
+  detectAccount: Check for X accounts again
   disable: Turn off only
   disableClear: Turn off and clear
   disconnected: Account disconnected
@@ -1151,7 +1155,9 @@ commandPalette:
   replyAssistant: Open AI reply assistant
   reserved: $1 is reserved by the browser.
   reset: Reset
+  resetShortcut: Reset shortcut
   resetUsage: Reset counts
+  restoreHint: Restore hidden commands here.
   restoreReading: Restore read post display rules
   resumeCleanup: Resume interface cleanup
   resumeHistory: Resume browsing history recording
@@ -1185,6 +1191,7 @@ commandPalette:
   unsupported: Unsupported combination. Use one of the formats above.
   updateFailed: Could not save the change. Check the current state and try again.
   usageTotal: $1 executions
+  viewAll: View all commands
   vx: Copy VXTwitter link
 common:
   bearerToken: X API Bearer Token
@@ -1418,7 +1425,7 @@ gif:
   permissionHelp: Allow access to video.twimg.com to start converting. The GIF is created on your device.
   saveFailed: Could not save the GIF. Try again.
   saving: Saving GIF…
-  sourceUnavailable: This conversion task is unavailable. Start the download again from X.
+  sourceUnavailable: This task is unavailable. Open a post with a GIF on X and select GIF in the download menu.
   start: Start conversion
   title: Convert to GIF
   waiting: Waiting for the converter…
@@ -1456,6 +1463,7 @@ history:
   searchPlaceholder: Search downloads…
   tab: Downloads
   video: Videos
+  viewMedia: View page media
 hybrid:
   apiSearch: X API · Recent posts
   busy: Checking…
@@ -1485,18 +1493,19 @@ hybrid:
 image:
   download: Download original
   failed: Could not load the image. Refresh the post and try again.
+  fallback: If the original is unavailable, the largest available size is saved.
   fetching: Getting image…
   number: Image $1
   original: Original
   permissionDenied: Allow access to pbs.twimg.com to save images.
-  permissionHelp: Allow access to pbs.twimg.com to download images. If the original is unavailable, the largest available size is saved.
+  permissionHelp: Image downloads require access to
   poster: Download cover
   posterNumber: Cover $1
   saveFailed: Could not save the image. Try again.
   saving: Saving image…
   source: Original post
   sourceUnavailable: This task is unavailable. Start the download again from X.
-  start: Start download
+  start: Allow access and download
   title: Download images
   unavailable: Unavailable
   waiting: Waiting to download…
@@ -1564,7 +1573,8 @@ page:
   empty: No media yet
   emptyReady: Wait for media to load, then scan again. Reload X after installing or updating.
   emptyReload: Reload X and wait for the media to load.
-  openPostFirst: Open an X post containing media first.
+  openMedia: Open an X post to view media
+  openPostFirst: Photos, videos and GIFs appear here once loaded.
   readFailed: Could not read the current tab. Open the extension again.
   reloadTab: Reload page
   reloadTabHint: Reload the current X tab to detect media again.
@@ -1586,6 +1596,7 @@ player:
   defaultRate: Default speed for new videos
   download: Download current video
   downloadHint: Download the current video (D).
+  enableHint: Turn on player enhancements to change the options below.
   enabled: Enable player enhancements
   exitPip: Exit picture in picture
   focus: Click the video or focus it with Tab to use shortcuts.
@@ -1633,6 +1644,7 @@ postBar:
   more: More actions
   order: Order
   photos: Download photos
+  preview: Post action preview
   readFailed: Could not load post action bar settings.
   readStatus: Read / unread
   separator: Show divider
@@ -1811,6 +1823,7 @@ relationships:
   accountActions: Account actions
   actions: Actions
   activity: Activity
+  activityHint: Sign in to X and sync your following list to see changes here.
   add: Add to allowlist
   added: Started following
   all: All
@@ -1872,6 +1885,7 @@ replay:
   assembling: Packaging MP4…
   bitrate: $1 kbps
   cancelled: Download canceled.
+  checkAgain: Check for replay again
   complete: Video saved as MP4.
   download: Download replay
   failed: Could not process the video. Try again.
@@ -1880,6 +1894,7 @@ replay:
   instructions: Choose a quality and allow access to $1 if prompted. Keep this tab open until the MP4 is saved.
   limit: The playlist or a segment exceeds the processing limit.
   permissionDenied: Allow access to the media server to download this video.
+  playFirst: Play the replay on X, then return here and check again.
   preferResolution: Prefer $1
   quality: Quality
   renditionsFailed: All available qualities failed. Could not process segment $1 at the last quality.
@@ -1938,6 +1953,7 @@ settings:
   saveFailed: Settings could not be saved. Try again.
   saveLocationHelp: 'Off by default. Saves directly to your browser’s download folder, which you can change in browser settings. When on, asks for each file, including batch downloads.'
   saved: Download preferences saved.
+  savedShort: Saved
 sharing:
   clean: Clean link
   manual: Copy failed. Select and copy the text below.
@@ -2142,6 +2158,7 @@ visibility:
   hasWarning: Warning present
   history: Saved reports
   impersonation: Possible impersonation.
+  importReport: Import a monthly report
   invalid: Choose a valid Under the Hood monthly JSON file up to 2 MiB.
   legal: Legal or copyright restriction. Check the region in X’s description.
   link: Potentially harmful link. Recommendations may be limited.
@@ -2150,6 +2167,7 @@ visibility:
   noWarning: No warning
   notPassed: Not granted
   note: 'Up to 100 posts, excluding reposts. Missing fields are unknown. Graduated access is inferred from has_graduated_access. These signals alone do not establish a reach restriction.'
+  openProfile: Open the X profile you want to check
   other: See X’s description for this label.
   passed: Granted
   postSensitive: Sensitive content

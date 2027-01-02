@@ -189,7 +189,9 @@ onMounted(() => {
 <template>
   <section class="rounded-xl border border-border p-5 space-y-4">
     <header class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold">{{ i18n.t('visibility.report') }}</h2>
+      <h2 class="text-lg font-semibold">
+        {{ i18n.t('visibility.importReport') }}
+      </h2>
       <Button
         as="a"
         href="https://x.com/i/jf/under_the_hood"
@@ -201,7 +203,9 @@ onMounted(() => {
         >{{ i18n.t('visibility.downloadReport') }} <UiIcon name="external"
       /></Button>
     </header>
-    <p class="text-muted-foreground">{{ i18n.t('visibility.guide') }}</p>
+    <p class="rounded-lg bg-primary/5 px-4 py-3 leading-relaxed">
+      {{ i18n.t('visibility.guide') }}
+    </p>
     <JsonFilePicker
       @select="handleFile"
       :disabled="isPending"

@@ -39,6 +39,11 @@ const emit = defineEmits<{
 }>()
 
 /**
+ * First editable field once the asynchronous note lookup completes.
+ */
+const identityRef = useTemplateRef('identityRef')
+
+/**
  * Short description of the account or its owner.
  */
 const identity = shallowRef('')
@@ -133,6 +138,11 @@ async function load() {
     noteError.value = 'notes.readError'
   } finally {
     isLoading.value = false
+
+    if (!original.value && !noteError.value) {
+      await nextTick()
+      identityRef.value?.inputElement?.focus()
+    }
   }
 }
 
@@ -179,7 +189,7 @@ onMounted(() => {
   >
     <DialogContent
       @interact-outside.prevent
-      class="max-h-[90dvh] overflow-y-auto text-sm p-5"
+      class="max-h-[90dvh] overflow-y-auto text-sm p-5 sm:p-7"
     >
       <div class="grid gap-1.5 min-w-0 pr-6">
         <DialogTitle class="wrap-anywhere leading-snug">{{
@@ -206,6 +216,7 @@ onMounted(() => {
             class="grid gap-1.5"
             ><Input
               v-model="identity"
+              ref="identityRef"
               :maxlength="NOTE_LIMITS.identity"
               :placeholder="i18n.t('notes.identityHint')"
               :id
@@ -224,7 +235,7 @@ onMounted(() => {
                 :maxlength="NOTE_LIMITS.reason"
                 :placeholder="i18n.t('notes.reasonHint')"
                 :id
-                rows="4"
+                rows="6"
                 class="resize-y"
               /> </template
           ></LabeledField>

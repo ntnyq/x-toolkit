@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { resolvePostBarLayout } from '../../entrypoints/content/postBarLayout'
+import { resolvePostBarLayout } from '../../features/preferences/utils/postBarLayout'
 
 const download = { icons: 72, labels: 143 }
 const reader = { icons: 36, labels: 107 }

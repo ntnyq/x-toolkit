@@ -4,6 +4,8 @@
 
 The X Toolkit icon marks the start of the bar below X’s own actions. Open **⋯** or **Settings → Post action bar** to show, hide or reorder downloads, [Reader mode](./reading.md) and [Share card](./reading.md#post-card). If all actions are hidden, restore them in settings.
 
+The preview in Settings updates as you change the order, labels, button size or divider. It illustrates a sample post with all optional tools available.
+
 If X’s native action row is missing, the bar switches to a single toolbox icon, preferably to the left of the post’s **⋯**. If Grok appears next to **⋯**, the toolbox sits to the left of Grok. The bar returns when the row reappears. Turn on **Toolbox icon only** to always use this menu. Click the icon to access available actions in your saved order and customize the bar. The toolbox button in the post header stays at 32 × 32 px regardless of the compact button setting.
 
 Use the up and down arrows to reorder actions and the icons to set their visibility. Choose **Post bar**, **More menu only** or **Hidden** for each action. Menu-only actions stay in **⋯** in your chosen order even when there is space.
@@ -51,6 +53,8 @@ While a panel is open, progress is polled once per second. When the total size i
 ## History and duplicates
 
 **Downloads** is available from the popup on any tab. Filter by video (MP4 and HLS), image (including covers), or GIF, then narrow the results by author or search text. GIF conversion and HLS processing each use a task tab. Keep those tabs open until saving finishes.
+
+When the download history is empty, choose **View page media** to return to the media tab.
 
 Search by filename, post ID or author. The extension asks before downloading a completed video again.
 

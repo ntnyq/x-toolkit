@@ -251,7 +251,7 @@ watch(draft, () => {
                   type="button"
                   size="sm"
                   variant="outline"
-                  class="h-7 border-0 bg-secondary px-2 text-xs shadow-none"
+                  class="h-9 md:h-7 border-0 bg-secondary px-2 text-xs shadow-none"
                 >
                   {{ i18n.t(`filename.${token}`) }}
                   <code class="sr-only">{{ formatToken(token) }}</code>
@@ -271,7 +271,7 @@ watch(draft, () => {
       <div
         v-if="!validationError"
         aria-live="polite"
-        class="flex items-start gap-2 rounded-lg bg-secondary p-3 text-xs text-muted-foreground"
+        class="flex items-start gap-2 rounded-lg bg-highlight p-3 text-[13px] leading-relaxed text-highlight-foreground"
       >
         <UiIcon
           name="file"

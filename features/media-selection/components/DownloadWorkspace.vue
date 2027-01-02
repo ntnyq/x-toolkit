@@ -44,6 +44,10 @@ interface Props {
    * @default false
    */
   canReloadTab?: boolean
+  /**
+   * Show first-use instructions when the popup is opened outside X.
+   */
+  isOutsideX?: boolean
 }
 
 /**
@@ -158,7 +162,15 @@ defineExpose({
         ><DownloadHistory
           :key="historyAuthor"
           :initial-author="historyAuthor"
-      /></ScrollArea>
+          ><template
+            v-if="slots.actions"
+            #empty
+            ><Button @click="view = MEDIA_VIEWS.videos">{{
+              i18n.t('history.viewMedia')
+            }}</Button></template
+          ></DownloadHistory
+        ></ScrollArea
+      >
     </TabsContent>
     <TabsContent
       :hidden="view !== MEDIA_VIEWS.videos"
@@ -182,7 +194,9 @@ defineExpose({
       </div>
       <EmptyState
         v-else-if="requestError"
-        :title="i18n.t('page.connectionUnavailable')"
+        :title="
+          i18n.t(isOutsideX ? 'page.openMedia' : 'page.connectionUnavailable')
+        "
         :description="requestError"
       >
         <HintTooltip

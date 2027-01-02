@@ -51,6 +51,9 @@ async function authorize(event: MouseEvent) {
   <TaskCard :title="i18n.t('image.title')">
     <p class="text-sm text-muted-foreground">
       {{ i18n.t('image.permissionHelp') }}
+      <strong class="text-foreground">pbs.twimg.com</strong><br />{{
+        i18n.t('image.fallback')
+      }}
     </p>
     <p
       v-if="requestError"

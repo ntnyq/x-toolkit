@@ -19,10 +19,10 @@ import { useQuickDownload } from '~/features/media-selection'
 import { QUICK_DOWNLOAD_MODES } from '~/features/media-selection/constants'
 import {
   PostBarSettings,
+  resolvePostBarLayout,
   useDownloadPreferences,
   usePostBarPreferences,
 } from '~/features/preferences'
-import { resolvePostBarLayout } from './postBarLayout'
 import { usePageTheme } from './usePageTheme'
 import type { ReadingMode } from '~/features/ai/constants/modes'
 import type { ShareLinks } from '~/features/sharing'

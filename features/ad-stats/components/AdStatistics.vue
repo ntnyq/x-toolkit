@@ -259,7 +259,7 @@ async function update(action: 'clear' | 'review' | 'observe') {
         ></DialogTrigger>
         <DialogContent
           :aria-describedby="undefined"
-          class="flex max-h-[80dvh] flex-col gap-3 overflow-y-auto p-3 sm:max-w-xl sm:p-5"
+          class="flex max-h-[80dvh] flex-col gap-3 overflow-y-auto p-3 sm:max-w-2xl sm:p-6"
         >
           <DialogTitle class="pe-7">{{ i18n.t('adStats.review') }}</DialogTitle>
           <AdDiagnostics

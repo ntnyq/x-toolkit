@@ -29,6 +29,7 @@ import { useDownloadQueue } from '../composables/useDownloadQueue'
 import { HISTORY_MEDIA_TYPES, HISTORY_TYPES } from '../constants'
 import { filterDownloadHistory, isTerminalDownload } from '../utils/history'
 import DownloadProgress from './DownloadProgress.vue'
+import type { VNode } from 'vue'
 import type { DownloadAction, HistoryType } from '../types'
 
 /**
@@ -39,6 +40,16 @@ const props = defineProps<{
    * Exact handle without @, independent of the free-text query.
    */
   initialAuthor?: string
+}>()
+
+/**
+ * The popup can offer navigation without changing the timeline panel.
+ */
+const slots = defineSlots<{
+  /**
+   * Action shown before any downloads have been recorded.
+   */
+  empty?: () => VNode[]
 }>()
 
 /**
@@ -330,6 +341,10 @@ watch(isClearDialogOpen, value => {
       :description="downloads.length ? undefined : i18n.t('history.emptyHelp')"
       :title="i18n.t(downloads.length ? 'history.noMatches' : 'history.empty')"
       icon="history"
-    />
+      ><template
+        v-if="!downloads.length && slots.empty"
+        #default
+        ><slot name="empty" /></template
+    ></EmptyState>
   </section>
 </template>

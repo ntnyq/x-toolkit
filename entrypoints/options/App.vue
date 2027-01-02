@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ChevronRight, Heart, PanelLeft } from '@lucide/vue'
+import { Heart, PanelLeft } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { i18n } from '#i18n'
 import ExtensionHelp from '~/components/shared/ExtensionHelp.vue'
@@ -155,6 +155,7 @@ watchPostEffect(() => {
 <template>
   <main
     :style="themeStyle"
+    :class="{ 'custom-accent': themeStyle['--xtk-theme-accent'] }"
     class="flex h-dvh bg-background text-foreground font-sans"
   >
     <SectionNav
@@ -163,7 +164,7 @@ watchPostEffect(() => {
     />
     <div class="flex min-w-0 flex-1 flex-col">
       <header
-        class="flex h-16 shrink-0 items-center gap-3 border-b px-4 text-sm sm:pr-7"
+        class="flex h-14 shrink-0 items-center gap-2 border-b px-3 text-sm sm:pr-7"
       >
         <div class="hidden min-w-0 items-center gap-3 md:flex">
           <HintTooltip
@@ -187,11 +188,6 @@ watchPostEffect(() => {
           <span class="border-l pl-4 text-muted-foreground">{{
             t('common.settings')
           }}</span>
-          <ChevronRight
-            aria-hidden="true"
-            class="size-3.5 text-muted-foreground"
-          />
-          <span class="truncate font-medium">{{ t(section.label) }}</span>
         </div>
         <AppIcon class="size-7 shrink-0 md:hidden" />
         <Select
@@ -214,6 +210,11 @@ watchPostEffect(() => {
             </SelectItem>
           </SelectContent>
         </Select>
+        <div
+          v-show="section.id === 'downloads'"
+          id="download-status"
+          class="md:hidden"
+        />
         <HintTooltip
           v-if="showSponsorLinks && section.id !== 'about'"
           :text="t('sponsor.title')"
@@ -232,13 +233,13 @@ watchPostEffect(() => {
       </header>
       <div
         ref="contentRef"
-        class="min-h-0 flex-1 overflow-auto p-4 sm:px-7 sm:py-8 lg:px-10 lg:py-11"
+        class="min-h-0 flex-1 overflow-auto p-4 sm:p-7 lg:px-10"
       >
         <div
           :class="{
             'max-md:[&_h2.text-xl]:sr-only': section.id !== 'interface-cleanup',
           }"
-          class="mx-auto max-w-200 md:[&_h2.text-xl]:text-3xl md:[&_h2.text-xl]:tracking-tight md:[&_h2.text-xl]:mb-3"
+          class="mx-auto max-w-200 md:[&_h2.text-xl]:text-[26px] md:[&_h2.text-xl]:tracking-tight md:[&_h2.text-xl]:mb-3"
         >
           <section
             v-if="section.id === 'post-bar'"
@@ -275,3 +276,21 @@ watchPostEffect(() => {
     <div ref="overlayRef" />
   </main>
 </template>
+
+<style scoped>
+/* Keep labels legible with light custom accents on both system color schemes. */
+.custom-accent :deep(.bg-highlight) {
+  background-color: color-mix(
+    in srgb,
+    var(--xtk-theme-accent) 13%,
+    var(--xtk-default-background)
+  );
+}
+.custom-accent :deep(.text-highlight-foreground) {
+  color: color-mix(
+    in srgb,
+    var(--xtk-theme-accent) 32%,
+    var(--xtk-default-ink)
+  );
+}
+</style>

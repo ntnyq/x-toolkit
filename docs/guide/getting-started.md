@@ -125,9 +125,9 @@ If Settings stops loading, select **Reload page** to reopen the current section.
 
 ## Support the project {#support}
 
-Choose Support the project in the toolbar popup or open Settings → About. Support is optional. All local features remain free. Support links are on by default. Turn off “Show support links elsewhere in the extension” at the bottom of the support card in Settings → About to keep only the card.
+Select the heart icon in the toolbar popup or open Settings → About. Support is optional. All local features remain free. Support links are on by default. Turn off “Show support links elsewhere in the extension” at the bottom of the support card in Settings → About to keep only the card.
 
-The settings header and current release notes also link to About. In the command palette, search for “Patreon”. If the popup is too narrow for “Sponsor”, use Settings → About.
+The settings header and current release notes also link to About. In the command palette, search for “Patreon”.
 
 ![Support the project](/support/en.png)
 

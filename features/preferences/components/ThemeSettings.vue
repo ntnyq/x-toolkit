@@ -1,20 +1,19 @@
 <script lang="ts" setup>
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
-import HintTooltip from '~/components/shared/HintTooltip.vue'
+import IconButton from '~/components/shared/IconButton.vue'
 import { Button } from '~/components/ui/button'
 import { Card } from '~/components/ui/card'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
-import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import { Separator } from '~/components/ui/separator'
 import { Switch } from '~/components/ui/switch'
 import { useTheme } from '~/composables/useTheme'
-import { THEME_PRESETS } from '~/constants/theme'
 import { getThemeForeground, parseThemeColor } from '~/utils/ui/theme'
 import { useSectionOrder } from '../composables/useSectionOrder'
 import LanguageSettings from './LanguageSettings.vue'
+import ThemePicker from './ThemePicker.vue'
 
 /**
  * Reset affects only the saved settings navigation.
@@ -75,54 +74,22 @@ watch(
           {{ i18n.t('theme.orderHint') }}
         </p>
       </div>
-      <Button
+      <IconButton
         @click="saveSectionOrder()"
         :disabled="isDefaultOrder || isBusy"
-        variant="outline"
-      >
-        {{ i18n.t('theme.resetOrder') }}
-      </Button>
+        :label="i18n.t('theme.resetOrder')"
+        icon="reset"
+      />
     </div>
     <Separator />
     <p class="text-sm text-muted-foreground">
       {{ i18n.t('theme.description') }}
     </p>
-    <div>
-      <h3 class="mb-3 font-semibold">{{ i18n.t('theme.presets') }}</h3>
-      <RadioGroup
-        @update:model-value="applyTheme"
-        :model-value="theme"
-        :disabled="isDisabled"
-        :aria-label="i18n.t('theme.presets')"
-        class="grid grid-cols-2 gap-2 sm:grid-cols-4"
-      >
-        <HintTooltip
-          v-for="preset in THEME_PRESETS"
-          :key="preset.id"
-          :text="i18n.t(preset.label)"
-          ><RadioGroupItem
-            v-slot="{ checked }"
-            :value="preset.id"
-            :aria-label="i18n.t(preset.label)"
-            class="flex aspect-auto h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-foreground border-border bg-background hover:bg-secondary data-[state=checked]:border-foreground data-[state=checked]:bg-control"
-          >
-            <span
-              :style="{
-                backgroundColor: preset.color,
-                color: getThemeForeground(preset.color),
-              }"
-              class="size-5 shrink-0 flex items-center justify-center border border-black/10 rounded-full"
-            >
-              <UiIcon
-                v-if="checked"
-                name="check"
-              />
-            </span>
-            {{ i18n.t(preset.label) }}
-          </RadioGroupItem></HintTooltip
-        >
-      </RadioGroup>
-    </div>
+    <ThemePicker
+      @select="applyTheme"
+      :theme
+      :disabled="isDisabled"
+    />
     <form
       @submit.prevent="parsedColor && applyTheme(parsedColor)"
       class="space-y-2"

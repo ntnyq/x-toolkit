@@ -67,13 +67,14 @@ const READING_FEATURES = [
       <Label
         v-for="[key, title, hint] in READING_FEATURES"
         :key
-        class="flex items-center justify-between gap-4 py-3"
+        class="flex items-center justify-between gap-4 py-3.5"
       >
         <span class="grid gap-1"
           ><span class="font-medium">{{ i18n.t(title) }}</span
-          ><span class="text-[13px] text-muted-foreground">{{
-            i18n.t(hint)
-          }}</span></span
+          ><span
+            class="max-w-160 text-[13px] leading-relaxed text-muted-foreground"
+            >{{ i18n.t(hint) }}</span
+          ></span
         >
         <Switch
           @update:model-value="save(key, $event)"

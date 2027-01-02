@@ -207,7 +207,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
       </div>
     </div>
     <p
-      class="text-sm text-muted-foreground"
+      class="rounded-lg bg-highlight px-4 py-3 text-sm/relaxed text-highlight-foreground"
       aria-live="polite"
     >
       {{ i18n.t(hint) }}
@@ -279,7 +279,7 @@ function changeRules(keys: readonly CleanupRule[], hidden: boolean) {
           :key="item.id"
           :id="`cleanup-${item.id}`"
           variant="ghost"
-          class="h-auto w-full min-[940px]:last:odd:col-span-2 bg-card justify-start gap-3 rounded-none px-4 py-3 text-left whitespace-normal focus-visible:ring-inset"
+          class="h-auto min-h-12 w-full min-[940px]:last:odd:col-span-2 bg-card justify-start gap-3 rounded-none px-4 py-3 text-left whitespace-normal focus-visible:ring-inset"
         >
           <component
             :is="item.icon"

@@ -1,5 +1,5 @@
 import { POST_BAR_DISPLAYS } from '~/constants/display'
-import type { PostBarPreferences } from '~/features/preferences'
+import type { PostBarPreferences } from '../types'
 
 /**
  * Measured widths in CSS pixels for one indivisible action and its optional arrow.

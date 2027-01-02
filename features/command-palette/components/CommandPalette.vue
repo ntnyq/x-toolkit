@@ -13,21 +13,16 @@ import {
 import { Kbd } from '~/components/ui/kbd'
 import { Spinner } from '~/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
-import { SURFACE_MODE_IDS } from '~/constants/theme'
-import { ASSISTANT_MODES } from '~/features/ai/constants/modes'
 import { DuplicateDownloadNotice } from '~/features/downloads'
 import { PREFERENCE_SUBPATHS } from '~/features/preferences/constants/sections'
 import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { usePaletteDownloads } from '../composables/usePaletteDownloads'
+import { usePaletteExecution } from '../composables/usePaletteExecution'
 import { usePaletteKeyboard } from '../composables/usePaletteKeyboard'
 import { usePaletteSearch } from '../composables/usePaletteSearch'
 import { openPage } from '../utils/actions'
-import {
-  canKeepOpen,
-  findBoundCommand,
-  getCommandAuthor,
-} from '../utils/commands'
-import { getCommandScope } from '../utils/frequency'
+import { canKeepOpen } from '../utils/commands'
+import { findVisibleCommand } from '../utils/selection'
 import { getCommandTitle } from '../utils/title'
 import { getBindingKey, getCommandKey } from '../utils/toggles'
 import CommandActions from './CommandActions.vue'
@@ -71,21 +66,6 @@ const emit = defineEmits<{
   feedback: [message: string]
 }>()
 
-/**
- * Keep download state alive while the user confirms duplicate files.
- */
-const {
-  downloadMessage,
-  initialUrl,
-  context,
-  withDownload,
-  refreshContext,
-  duplicateRequests,
-  confirmDuplicates,
-  dismissDuplicates,
-  requestError,
-} = usePaletteDownloads(props.getContext)
-
 const {
   editingId,
   isRunning,
@@ -98,30 +78,34 @@ const {
   openActions,
   editShortcut,
   pinRow,
-  execute,
+  execute: executeShortcut,
 })
 
 /**
+ * Keep download state alive while the user confirms duplicate files.
+ */
+const downloads = usePaletteDownloads(props.getContext)
+/**
  * Keep manual search and execution-time checks on the same preference snapshot.
  */
-const {
-  query,
-  isBrowsing,
-  palette,
-  resolvePalette,
-  unavailableGroups,
-  record,
-  isReady,
-  hasFailed,
-  pinnedIds,
-  hiddenIds,
-  aliases,
-  saveAliases,
-  isSaving,
-  hasPinError,
-  togglePin,
-  toggleHidden,
-} = usePaletteSearch(() => withDownload(context.value))
+const search = usePaletteSearch(() =>
+  downloads.withDownload(downloads.context.value),
+)
+/**
+ * Track command feedback across retries and duplicate download confirmations.
+ */
+const { execute, repeatDownload, retry, completed, failure, runningLabel } =
+  usePaletteExecution({
+    props,
+    downloads,
+    search,
+    isRunning,
+    onClose: () => emit('close'),
+    onAttention: () => emit('attention'),
+    onFeedback: message => emit('feedback', message),
+    onManageHidden: manageHidden,
+    focusSearch,
+  })
 
 /**
  * Connect the filter to its results without sharing IDs with other overlays.
@@ -152,83 +136,53 @@ const announcement = shallowRef('')
  */
 const actionTitle = shallowRef('')
 /**
- * Announce an in-place action without closing the active search.
- */
-const completed = shallowRef('')
-/**
- * Preserve the user's execution mode when retrying an in-place action.
- */
-const shouldRetryInPlace = shallowRef(false)
-
-/**
  * The footer describes the action for the currently highlighted option.
  */
 const highlightedId = shallowRef('')
 
 /**
- * Retain the query for retries after a failed action.
- */
-const failure = shallowRef<{ id: string; message: string }>()
-/**
- * Identify the pending action even if a reactive group changes during execution.
- */
-const runningLabel = shallowRef('')
-
-/**
  * Avoid rendering a dialog while the direct shortcut runner is idle.
  */
 const isDialogReady = computed(
-  () => props.open && (isReady.value || hasFailed.value),
+  () => props.open && (search.isReady.value || search.hasFailed.value),
 )
 
 /**
- * Announce successful actions that do not open a view or provide their own status.
- * @param id - Command that finished on the current page.
- * @param label - Localized action name for preference changes.
+ * Refresh page media and handle pending download confirmations.
  */
-function reportSuccess(id: string, label = '') {
-  if (initialUrl !== location.href) {
-    return
-  }
+const { refreshContext, duplicateRequests, dismissDuplicates } = downloads
 
-  if (id === 'download' && downloadMessage.value) {
-    emit('feedback', downloadMessage.value)
-  } else if (
-    [
-      'clean',
-      'markdown',
-      'fx',
-      'vx',
-      'postId',
-      'text',
-      'authorHandle',
-      'authorProfile',
-    ].includes(id)
-  ) {
-    emit('feedback', i18n.t('commandPalette.copied'))
-  } else if (id === 'read') {
-    emit('feedback', i18n.t('commandPalette.markedRead'))
-  } else if (id === 'unread') {
-    emit('feedback', i18n.t('commandPalette.markedUnread'))
-  } else if (id === 'markAll') {
-    emit('feedback', i18n.t('commandPalette.markedAll'))
-  } else if (
-    [
-      ...SURFACE_MODE_IDS,
-      'pauseHistory',
-      'resumeHistory',
-      'pauseCleanup',
-      'resumeCleanup',
-      'showAds',
-      'hideAds',
-      'showReplies',
-      'hideReplies',
-      'revealReading',
-      'restoreReading',
-    ].includes(id)
-  ) {
-    emit('feedback', i18n.t('commandPalette.completed', [label]))
-  }
+/**
+ * Bind search results and command preferences to the open palette.
+ */
+const {
+  query,
+  isBrowsing,
+  palette,
+  unavailableGroups,
+  pinnedIds,
+  hiddenIds,
+  aliases,
+  saveAliases,
+  isSaving,
+  hasPinError,
+  togglePin,
+  toggleHidden,
+} = search
+
+/**
+ * Restore keyboard focus after an in-place command.
+ */
+function focusSearch() {
+  searchRef.value?.querySelector('input')?.focus()
+}
+
+/**
+ * Forward trusted keyboard activations after the search and execution handlers are bound.
+ * @param args - Command ID, original event and optional retry and focus behavior.
+ */
+function executeShortcut(...args: Parameters<typeof execute>) {
+  return execute(...args)
 }
 
 /**
@@ -236,9 +190,7 @@ function reportSuccess(id: string, label = '') {
  * @param id - Live command selected by pointer or keyboard.
  */
 function openActions(id: string) {
-  const item = palette.value.groups
-    .flatMap(group => group.items)
-    .find(item => item.id === id)
+  const item = findVisibleCommand(palette.value, id)
 
   if (item && !isRunning.value && !duplicateRequests.value.length) {
     commandRef.value?.highlightItem(id)
@@ -338,9 +290,7 @@ async function finishEdit() {
   await nextTick()
   searchRef.value?.querySelector('input')?.focus()
 
-  if (
-    palette.value.groups.some(group => group.items.some(item => item.id === id))
-  ) {
+  if (findVisibleCommand(palette.value, id)) {
     commandRef.value?.highlightItem(id)
   } else {
     commandRef.value?.highlightFirstItem()
@@ -386,245 +336,6 @@ async function manageHidden() {
     }
   } finally {
     isRunning.value = false
-  }
-}
-
-/**
- * Use translated reasons instead of raw browser errors or clipboard contents.
- * @param id - Direction that was actually attempted.
- */
-function reportFailure(id: string) {
-  let message = i18n.t('errors.actionFailed')
-
-  if (id === 'download') {
-    message = requestError.value || i18n.t('errors.downloadFailed')
-  } else if (
-    [
-      'postId',
-      'clean',
-      'markdown',
-      'fx',
-      'vx',
-      'authorProfile',
-      'authorHandle',
-      'text',
-    ].includes(id)
-  ) {
-    message = i18n.t('commandPalette.copyFailed')
-  } else if (
-    id.startsWith('settings')
-    || [
-      'shortcuts',
-      'changelog',
-      'help',
-      'history',
-      'bookmarks',
-      'archive',
-      'visibility',
-      'note',
-    ].includes(id)
-  ) {
-    message = i18n.t('commandPalette.openFailed')
-  } else if (
-    [
-      'pauseHistory',
-      'pauseCleanup',
-      'read',
-      'markAll',
-      'showAds',
-      ...SURFACE_MODE_IDS,
-    ].includes(getCommandKey(id))
-  ) {
-    message = i18n.t('commandPalette.updateFailed')
-  }
-
-  failure.value = { id, message }
-}
-
-/**
- * Ignore a stale selection after a route or viewer change.
- * @param id - Stable command ID supplied by the selected row.
- * @param event - Original keyboard or pointer activation.
- * @param retrying - Revalidate a failed shortcut even outside the default list.
- * @param keepOpen - Preserve the active query for eligible in-place commands.
- */
-async function execute(
-  id: string,
-  event: Event,
-  retrying = false,
-  keepOpen = false,
-) {
-  if (!event.isTrusted || duplicateRequests.value.length) {
-    return
-  }
-
-  if (initialUrl !== location.href) {
-    emit('close')
-
-    return
-  }
-
-  if (isRunning.value) {
-    return
-  }
-
-  const direct = !props.open
-  const fresh = props.getContext()
-
-  if (direct) {
-    refreshContext()
-  }
-
-  if (
-    !direct
-    && (context.value.historyViewer !== fresh.historyViewer
-      || (context.value.post?.focused
-        && context.value.post.links.clean !== fresh.post?.links.clean)
-      || ((id.startsWith('author') || id === 'openAuthor')
-        && (getCommandAuthor(context.value) !== getCommandAuthor(fresh)
-          || context.value.bookmarkViewer !== fresh.bookmarkViewer)))
-  ) {
-    emit('close')
-
-    return
-  }
-
-  const action =
-    direct || retrying
-      ? findBoundCommand(withDownload(fresh), id, props.bindings)
-      : resolvePalette(withDownload(fresh))
-          .groups.flatMap(group => group.items)
-          .find(item => item.id === id)
-
-  if (!action || (retrying && action.id !== id)) {
-    if (!direct) {
-      failure.value = { id: '', message: i18n.t('commandPalette.stale') }
-    }
-
-    return
-  }
-
-  // The action can navigate or change the active player before it resolves.
-  const scope = getCommandScope(fresh)
-
-  if (direct) {
-    event.preventDefault()
-    event.stopImmediatePropagation()
-  }
-
-  isRunning.value = true
-  completed.value = ''
-  shouldRetryInPlace.value = keepOpen
-  runningLabel.value = action.label
-  failure.value = undefined
-
-  try {
-    if (
-      [
-        'reader',
-        'card',
-        ASSISTANT_MODES.translate,
-        ASSISTANT_MODES.summary,
-        'reply',
-      ].includes(id)
-    ) {
-      fresh.releaseFocus?.()
-    }
-
-    const result = await action.run(event)
-
-    if (id === 'download' && !result) {
-      if (!duplicateRequests.value.length) {
-        reportFailure(action.id)
-      }
-
-      return
-    }
-
-    record(getCommandKey(action.id), scope)
-
-    if (
-      keepOpen
-      && !direct
-      && canKeepOpen(action.id)
-      && initialUrl === location.href
-    ) {
-      completed.value = action.label
-      refreshContext()
-      await nextTick()
-      searchRef.value?.querySelector('input')?.focus()
-    } else {
-      reportSuccess(action.id, action.label)
-      emit('close')
-    }
-  } catch {
-    reportFailure(action.id)
-  } finally {
-    isRunning.value = false
-
-    if (
-      direct
-      && (failure.value || duplicateRequests.value.length)
-      && initialUrl === location.href
-    ) {
-      emit('attention')
-    }
-  }
-}
-
-/**
- * Count duplicate downloads only after explicit confirmation succeeds.
- * @param event - User click on the repeat-download button.
- */
-async function repeatDownload(event: MouseEvent) {
-  if (
-    !event.isTrusted
-    || isRunning.value
-    || initialUrl !== location.href
-    || !props.getContext().post?.media
-  ) {
-    return
-  }
-
-  // The action can navigate or change the active player before it resolves.
-  const { scope } = palette.value
-
-  isRunning.value = true
-  runningLabel.value = i18n.t('commandPalette.download')
-  failure.value = undefined
-
-  try {
-    if (await confirmDuplicates()) {
-      reportSuccess('download')
-      record('download', scope)
-      emit('close')
-    } else {
-      reportFailure('download')
-    }
-  } catch {
-    reportFailure('download')
-  } finally {
-    isRunning.value = false
-  }
-}
-
-/**
- * Re-resolve the original direction and its live target on a trusted retry.
- * @param event - User activation of the retry button.
- */
-function retry(event: MouseEvent) {
-  const id = failure.value?.id
-
-  if (!event.isTrusted || !id) {
-    return
-  }
-
-  if (id === 'manageHidden') {
-    manageHidden()
-  } else if (duplicateRequests.value.length) {
-    repeatDownload(event)
-  } else {
-    execute(id, event, true, shouldRetryInPlace.value)
   }
 }
 

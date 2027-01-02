@@ -68,6 +68,7 @@ test('the popup keeps usable posts and disconnects only when the snapshot itself
 
   await state.refresh()
   expect(state.isDisconnected.value).toBe(true)
+  expect(state.isOutsideX.value).toBe(false)
   expect(state.snapshot.value.posts).toHaveLength(0)
 })
 
@@ -110,6 +111,7 @@ test.each([
   try {
     await mount()
     expect(state.profile.value).toBe(profile)
+    expect(state.isOutsideX.value).toBe(url.startsWith('https://example.org/'))
   } finally {
     scope.stop()
   }

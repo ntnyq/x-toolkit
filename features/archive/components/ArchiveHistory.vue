@@ -95,12 +95,11 @@ watch(accounts, values => {
       <img
         :src="logo"
         alt=""
-      />X Toolkit
+      />{{ i18n.t('extension.name') }}
     </div>
     <Button
       @click="emit('choose', '')"
       class="new"
-      variant="outline"
       ><Plus />{{ i18n.t('archive.newTask') }}</Button
     >
     <div class="historyLabel">

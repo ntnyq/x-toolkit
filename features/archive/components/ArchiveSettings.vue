@@ -372,7 +372,7 @@ watch([source, () => props.profile?.userId], () => {
     class="setup"
   >
     <div class="heading">
-      <h1>{{ i18n.t('archive.newTask') }}</h1>
+      <h1>{{ i18n.t('archive.chooseSource') }}</h1>
       <span
         v-if="profile"
         class="account"
@@ -394,13 +394,13 @@ watch([source, () => props.profile?.userId], () => {
         <component :is="choice.icon" />{{ choice.label }}
       </RadioGroupItem>
     </RadioGroup>
-    <slot />
     <Alert
       v-if="source !== 'local' && !profile"
       class="flex hint warn"
     >
       <Info /><span>{{ i18n.t('archive.closed') }}</span>
     </Alert>
+    <slot />
     <div class="prefs">
       <div class="fields">
         <h2><ListFilter />{{ i18n.t('archive.range') }}</h2>

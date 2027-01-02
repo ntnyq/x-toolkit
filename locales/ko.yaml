@@ -21,7 +21,7 @@ adStats:
   domHits: DOM 감지
   eligibilityOff: 홍보 자격 정보 비활성화
   eligibilityOn: 홍보 자격 정보 요청
-  empty: 아직 숨긴 광고가 없습니다.
+  empty: 아직 기록이 없습니다. X에서 활성화한 규칙으로 광고를 숨기면 통계가 표시됩니다.
   emptyEntries: 빈 항목 목록
   explanation: 통계 카드에는 실제로 숨긴 횟수가 표시됩니다. 두 방식으로 동시에 감지될 수 있습니다. 미일치 항목에는 미리 로드한 광고도 포함됩니다. 임시 표시 중에는 집계를 중지합니다.
   fieldPaths: 필드 경로
@@ -283,6 +283,7 @@ archive:
   cancelled: 취소됨
   check: 파일 확인
   choose: X ZIP 파일이나 압축을 푼 폴더에서 계정 정보, 게시물과 관련 미디어만 읽습니다. 저장이 끝날 때까지 탭을 열어 두세요.
+  chooseSource: 보관할 출처 선택
   clear: 필터 지우기
   close: 닫기
   closed: 해당 X 프로필에서 게시물을 불러온 뒤 보관함을 다시 여세요.
@@ -472,11 +473,13 @@ backup:
   invalid: 'JSON 형식, 버전 및 크기(최대 512 KiB)를 확인하세요.'
   key: 복구 키
   local: 로컬
+  localBackup: 로컬 백업
   merge: '계정 ID별로 병합합니다. 이 기기에 추가(+) 및 제거(−)되는 ID를 확인하세요. 일치하지 않는 ID는 다음 스캔을 위해 보관됩니다.'
   password: 비밀번호 또는 앱 비밀번호
   periodic: 15분마다 원격 업데이트 확인
   preview: 연결 및 미리 보기
   protect: 보호 유지
+  remoteSync: 원격 동기화
   remove: 보호 해제
   replace: 기기당 자동 동기화 대상은 하나입니다. 새 자동 동기화를 확인하면 기존 설정을 대체합니다. 수동 동기화 시 기존 설정이 유지되어 가져온 변경 사항이 원래 대상에 업로드될 수 있습니다.
   repo: 저장소
@@ -596,6 +599,7 @@ browsingHistory:
   days: $1일
   detail: 게시물 상세
   details: 다운로드 상세
+  detectAccount: 계정 다시 확인
   disable: 끄기만 하기
   disableClear: 끄고 지우기
   disconnected: 계정 연결 안 됨
@@ -1151,7 +1155,9 @@ commandPalette:
   replyAssistant: AI 답글 도우미 열기
   reserved: $1 키는 브라우저에서 예약되어 있습니다.
   reset: 초기화
+  resetShortcut: 단축키 초기화
   resetUsage: 통계 초기화
+  restoreHint: 숨긴 명령을 여기에서 복원할 수 있습니다.
   restoreReading: 읽은 게시물 표시 설정 복원
   resumeCleanup: 화면 정리 재개
   resumeHistory: 방문 기록 저장 재개
@@ -1185,6 +1191,7 @@ commandPalette:
   unsupported: 지원하지 않는 조합입니다. 위 설명에 따라 입력하세요.
   updateFailed: 변경 사항이 저장되지 않았습니다. 상태를 확인하고 다시 시도하세요.
   usageTotal: 총 $1회 실행
+  viewAll: 모든 명령 보기
   vx: VXTwitter 링크 복사
 common:
   bearerToken: X API Bearer 토큰
@@ -1418,7 +1425,7 @@ gif:
   permissionHelp: 변환을 시작하려면 video.twimg.com에 대한 액세스를 허용하세요. GIF는 기기에서 생성됩니다.
   saveFailed: GIF를 저장할 수 없습니다. 다시 시도하세요.
   saving: GIF 저장 중…
-  sourceUnavailable: 이 변환 작업을 사용할 수 없습니다. X에서 다시 다운로드하세요.
+  sourceUnavailable: 변환 작업을 사용할 수 없습니다. X에서 GIF가 포함된 게시물을 열고 다운로드 메뉴에서 GIF를 선택하세요.
   start: 변환 시작
   title: GIF로 변환
   waiting: 변환 대기 중…
@@ -1456,6 +1463,7 @@ history:
   searchPlaceholder: 다운로드 검색…
   tab: 다운로드 기록
   video: 동영상
+  viewMedia: 페이지 미디어 보기
 hybrid:
   apiSearch: X API · 최근 게시물
   busy: 검사 중…
@@ -1485,18 +1493,19 @@ hybrid:
 image:
   download: 원본 이미지 저장
   failed: 이미지를 불러올 수 없습니다. 게시물을 새로고침한 후 다시 시도하세요.
+  fallback: 원본이 없으면 사용 가능한 가장 큰 크기로 저장합니다.
   fetching: 이미지를 가져오는 중…
   number: 이미지 $1
   original: 원본
   permissionDenied: 이미지를 저장하려면 pbs.twimg.com 접근을 허용하세요.
-  permissionHelp: pbs.twimg.com 접근을 허용하세요. 원본이 없으면 사용 가능한 가장 큰 크기로 저장합니다.
+  permissionHelp: 이미지 다운로드에 필요한 접근 대상
   poster: 커버 저장
   posterNumber: 커버 $1
   saveFailed: 이미지를 저장하지 못했습니다. 다시 시도하세요.
   saving: 이미지를 저장하는 중…
   source: 원본 게시물
   sourceUnavailable: 작업을 사용할 수 없습니다. X에서 다운로드를 다시 시작하세요.
-  start: 다운로드 시작
+  start: 허용하고 이미지 다운로드
   title: 이미지 다운로드
   unavailable: 사용할 수 없음
   waiting: 다운로드 대기 중…
@@ -1564,7 +1573,8 @@ page:
   empty: 아직 미디어가 없습니다
   emptyReady: 미디어가 로드되면 다시 검색하세요. 설치 또는 업데이트 후에는 X를 새로고침하세요.
   emptyReload: X 페이지를 새로고침하고 미디어가 로드될 때까지 기다리세요.
-  openPostFirst: 먼저 미디어이 있는 X 게시물을 여세요.
+  openMedia: X 게시물을 열어 미디어 확인
+  openPostFirst: 이미지, 동영상, GIF가 로드되면 여기에 표시됩니다.
   readFailed: 현재 탭을 읽을 수 없습니다. 확장 프로그램을 다시 여세요.
   reloadTab: 새로고침
   reloadTabHint: 현재 X 페이지를 새로고침하고 미디어를 다시 찾습니다.
@@ -1586,6 +1596,7 @@ player:
   defaultRate: 새 동영상 기본 속도
   download: 현재 동영상 다운로드
   downloadHint: 현재 재생 중인 동영상을 다운로드합니다 (D).
+  enableHint: 플레이어 개선 기능을 켜면 아래 옵션을 변경할 수 있습니다.
   enabled: 플레이어 기능 확장 사용
   exitPip: 화면 속 화면 종료
   focus: 동영상을 클릭하거나 Tab으로 포커스를 이동하면 단축키를 사용할 수 있습니다.
@@ -1633,6 +1644,7 @@ postBar:
   more: 추가 작업
   order: 순서
   photos: 이미지 다운로드
+  preview: 작업 표시줄 미리보기
   readFailed: 게시물 작업 표시줄 설정을 불러올 수 없습니다.
   readStatus: 읽음 / 안 읽음
   separator: 구분선 표시
@@ -1811,6 +1823,7 @@ relationships:
   accountActions: 계정 작업
   actions: 작업
   activity: 활동 기록
+  activityHint: X에 로그인하고 팔로잉 목록을 동기화하면 여기에서 변경 내역을 볼 수 있습니다.
   add: 허용 목록에 추가
   added: 새로 팔로우함
   all: 전체
@@ -1872,6 +1885,7 @@ replay:
   assembling: MP4로 패키징하는 중…
   bitrate: $1 kbps
   cancelled: 다운로드를 취소했습니다.
+  checkAgain: 다시보기 재확인
   complete: 동영상을 MP4로 저장했습니다.
   download: 다시보기 다운로드
   failed: 동영상을 처리할 수 없습니다. 다시 시도하세요.
@@ -1880,6 +1894,7 @@ replay:
   instructions: 화질을 선택하고 브라우저가 요청하면 $1 접속을 허용하세요. MP4 저장이 끝날 때까지 이 탭을 열어 두세요.
   limit: 재생 목록 또는 세그먼트가 처리 한도를 초과합니다.
   permissionDenied: 동영상을 다운로드하려면 미디어 서버 접근을 허용하세요.
+  playFirst: X에서 다시보기를 재생한 후 이 페이지로 돌아와 다시 확인하세요.
   preferResolution: $1 우선
   quality: 화질
   renditionsFailed: 사용 가능한 모든 화질에서 실패했습니다. 마지막 화질의 세그먼트 $1을 처리할 수 없습니다.
@@ -1938,6 +1953,7 @@ settings:
   saveFailed: 설정을 저장하지 못했습니다. 다시 시도하세요.
   saveLocationHelp: 기본적으로 꺼져 있으며 브라우저의 다운로드 폴더에 바로 저장합니다. 폴더는 브라우저 설정에서 변경할 수 있습니다. 켜면 일괄 다운로드를 포함해 파일마다 저장 위치를 묻습니다.
   saved: 다운로드 설정을 저장했습니다.
+  savedShort: 저장됨
 sharing:
   clean: 기본 링크
   manual: 복사하지 못했습니다. 아래 텍스트를 직접 복사하세요.
@@ -2142,6 +2158,7 @@ visibility:
   hasWarning: 경고 있음
   history: 저장한 보고서
   impersonation: 사칭이 의심됩니다.
+  importReport: 월간 보고서 가져오기
   invalid: 올바른 Under the Hood 월간 JSON 파일을 선택하세요(최대 2 MiB).
   legal: 법률 또는 저작권 제한입니다. 해당 지역은 X 원문을 확인하세요.
   link: 유해 링크 의심으로 추천이 제한될 수 있습니다.
@@ -2150,6 +2167,7 @@ visibility:
   noWarning: 경고 없음
   notPassed: 허용되지 않음
   note: 재게시를 제외하고 최대 100개를 집계합니다. 누락된 값은 알 수 없음으로 표시합니다. 단계적 접근은 has_graduated_access에서 추정하며 이 정보만으로 노출 제한을 판단할 수 없습니다.
+  openProfile: 확인할 X 프로필 열기
   other: 이 라벨은 X 원문을 확인하세요.
   passed: 허용됨
   postSensitive: 민감한 콘텐츠

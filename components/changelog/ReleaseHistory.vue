@@ -40,22 +40,16 @@ const currentVersion = browser.runtime.getManifest().version
 </script>
 
 <template>
-  <div class="mx-auto max-w-170 px-5 py-8 sm:py-10">
+  <div class="mx-auto max-w-200 px-5 py-8 sm:py-10">
     <h2 class="text-2xl font-semibold">{{ i18n.t('changelog.title') }}</h2>
-    <p class="mt-3 text-sm/relaxed text-muted-foreground">
-      {{ i18n.t('changelog.description') }}
-    </p>
-    <p class="mt-3 text-xs text-muted-foreground">
-      {{ i18n.t('changelog.installedVersion', [currentVersion]) }}
-    </p>
-    <div class="mt-8 space-y-6">
+    <div class="mt-6">
       <template
         v-for="entry in entries"
         :key="entry.version"
       >
         <section
           :aria-labelledby="`release-${entry.version}`"
-          class="rounded-xl border border-border p-5 sm:p-6"
+          class="border-t border-border py-6"
         >
           <div class="flex flex-wrap items-center gap-3">
             <h3
@@ -71,7 +65,7 @@ const currentVersion = browser.runtime.getManifest().version
             >
             <time
               :datetime="entry.date"
-              class="text-xs text-muted-foreground"
+              class="ml-auto text-xs text-muted-foreground"
               >{{ entry.formattedDate }}</time
             >
           </div>
@@ -92,7 +86,7 @@ const currentVersion = browser.runtime.getManifest().version
         </section>
         <p
           v-if="showSponsorLinks && entry.version === currentVersion"
-          class="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground wrap-anywhere"
+          class="mb-5 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground wrap-anywhere"
         >
           {{ i18n.t('sponsor.updates') }}
           <a

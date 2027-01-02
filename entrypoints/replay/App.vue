@@ -170,7 +170,7 @@ async function loadSource() {
 
     if (!source.value) {
       sourceError.value = i18n.t(
-        isVideo.value ? 'video.sourceUnavailable' : 'replay.sourceUnavailable',
+        isVideo.value ? 'video.sourceUnavailable' : 'replay.playFirst',
       )
     }
   }
@@ -252,8 +252,9 @@ onMounted(() => {
     </template>
     <p
       v-if="sourceError || errorMessage || preferenceError"
+      :class="sourceError ? 'text-muted-foreground' : 'text-destructive'"
       role="alert"
-      class="text-sm text-destructive"
+      class="text-sm/relaxed"
     >
       {{ sourceError || errorMessage || preferenceError }}
     </p>
@@ -291,9 +292,8 @@ onMounted(() => {
       <Button
         @click="loadSource"
         v-if="!isLoading && !source"
-        variant="outline"
       >
-        {{ i18n.t('common.refresh') }}
+        {{ i18n.t(isVideo ? 'common.refresh' : 'replay.checkAgain') }}
       </Button>
     </template>
   </TaskCard>

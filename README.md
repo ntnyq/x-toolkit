@@ -99,7 +99,7 @@ Choose one of five interface languages in Appearance or follow your browser lang
 
 ## Support the project
 
-Choose Support the project in the toolbar popup or open Settings → About. Support is optional. All local features remain free. Support links are on by default. Turn off “Show support links elsewhere in the extension” at the bottom of the support card in Settings → About to keep only the card. [How can I support X Toolkit?](./docs/guide/getting-started.md#support)
+Select the heart icon in the toolbar popup or open Settings → About. Support is optional. All local features remain free. Support links are on by default. Turn off “Show support links elsewhere in the extension” at the bottom of the support card in Settings → About to keep only the card. [How can I support X Toolkit?](./docs/guide/getting-started.md#support)
 
 ## 📄 License
 

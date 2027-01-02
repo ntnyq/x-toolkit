@@ -21,7 +21,7 @@ adStats:
   domHits: DOM で検出
   eligibilityOff: 利用資格の情報を無効化
   eligibilityOn: 利用資格の情報を要求
-  empty: まだ広告を非表示にしていません。
+  empty: 記録はまだありません。X で有効なルールが広告を非表示にすると、件数が表示されます。
   emptyEntries: 空の項目リスト
   explanation: 集計カードには実際に非表示にした件数が表示されます。両方で検出される場合があります。未一致には先読みした広告も含まれます。一時表示中は集計を停止します。
   fieldPaths: フィールドパス
@@ -283,6 +283,7 @@ archive:
   cancelled: キャンセル済み
   check: ファイルを確認
   choose: X の ZIP または展開先から、アカウント情報、投稿、関連メディアのみを読み込みます。保存完了までタブを閉じないでください。
+  chooseSource: アーカイブ元を選択
   clear: 絞り込みを解除
   close: 閉じる
   closed: 対象の X プロフィールで投稿の読み込みを待ち、再度保存画面を開いてください。
@@ -472,11 +473,13 @@ backup:
   invalid: JSON 形式、バージョン、サイズ（最大 512 KiB）を確認してください。
   key: 復旧キー
   local: この端末
+  localBackup: ローカルバックアップ
   merge: 'アカウント ID ごとに統合します。この端末の追加（+）と削除（−）を確認してください。未照合の ID は次回のスキャンに備えて保持します。'
   password: パスワードまたはアプリパスワード
   periodic: 15 分ごとに同期先の更新を確認
   preview: 接続して確認
   protect: 保護を維持
+  remoteSync: リモート同期
   remove: 保護を解除
   replace: 自動同期先は 1 つです。ここで自動同期を確定すると以前の設定を置き換えます。手動同期では元の設定が残り、取り込んだ変更も元の同期先に送られる場合があります。
   repo: リポジトリ
@@ -596,6 +599,7 @@ browsingHistory:
   days: $1 日間
   detail: ポスト詳細
   details: ダウンロード詳細
+  detectAccount: アカウントを再検出
   disable: オフにする
   disableClear: オフにして消去
   disconnected: アカウント未接続
@@ -1151,7 +1155,9 @@ commandPalette:
   replyAssistant: AI 返信アシスタントを開く
   reserved: $1 はブラウザーで予約されています。
   reset: リセット
+  resetShortcut: ショートカットをリセット
   resetUsage: 回数をリセット
+  restoreHint: 非表示のコマンドはここで再表示できます。
   restoreReading: 既読ポストの表示設定に戻す
   resumeCleanup: 画面の整理を再開
   resumeHistory: 閲覧履歴の記録を再開
@@ -1185,6 +1191,7 @@ commandPalette:
   unsupported: 未対応の組み合わせです。上の説明に従って入力してください。
   updateFailed: 変更を保存できません。状態を確認して再試行してください。
   usageTotal: 合計 $1 回
+  viewAll: すべてのコマンドを表示
   vx: VXTwitter リンクをコピー
 common:
   bearerToken: X API ベアラートークン
@@ -1418,7 +1425,7 @@ gif:
   permissionHelp: 変換を始めるには video.twimg.com へのアクセスを許可してください。GIF は端末上で作成されます。
   saveFailed: GIF を保存できませんでした。再試行してください。
   saving: GIF を保存中…
-  sourceUnavailable: この変換タスクは利用できません。X からもう一度ダウンロードしてください。
+  sourceUnavailable: 変換できません。X で GIF 付きのポストを開き、ダウンロードメニューで GIF を選んでください。
   start: 変換を開始
   title: GIF に変換
   waiting: 変換を待機中…
@@ -1456,6 +1463,7 @@ history:
   searchPlaceholder: 履歴を検索…
   tab: 履歴
   video: 動画
+  viewMedia: ページのメディアを表示
 hybrid:
   apiSearch: X API · 最近の投稿
   busy: 確認中…
@@ -1485,18 +1493,19 @@ hybrid:
 image:
   download: 原寸画像を保存
   failed: 画像を取得できません。ポストを再読み込みして再試行してください。
+  fallback: 原寸画像がない場合は、取得可能な最大サイズで保存します。
   fetching: 画像を取得中…
   number: 画像 $1
   original: 原寸
   permissionDenied: 画像を保存するには pbs.twimg.com へのアクセスを許可してください。
-  permissionHelp: pbs.twimg.com へのアクセスを許可してください。原寸画像がない場合は取得可能な最大サイズで保存します。
+  permissionHelp: 画像のダウンロードに必要なアクセス先
   poster: カバーを保存
   posterNumber: カバー $1
   saveFailed: 画像を保存できません。再試行してください。
   saving: 画像を保存中…
   source: 元のポスト
   sourceUnavailable: このタスクは利用できません。X から再度ダウンロードしてください。
-  start: ダウンロード開始
+  start: 許可して画像をダウンロード
   title: 画像のダウンロード
   unavailable: 利用不可
   waiting: ダウンロード待機中…
@@ -1564,7 +1573,8 @@ page:
   empty: メディアが見つかりません
   emptyReady: メディアが読み込まれたら再検出してください。インストールや更新後は X を再読み込みしてください。
   emptyReload: X を再読み込みし、メディアの読み込みを待ってください。
-  openPostFirst: まずメディアを含む X のポストを開いてください。
+  openMedia: X のポストを開いてメディアを表示
+  openPostFirst: 画像、動画、GIF の読み込みが完了するとここに表示されます。
   readFailed: 現在のタブを読み取れません。拡張機能を開き直してください。
   reloadTab: 再読み込み
   reloadTabHint: 現在の X ページを再読み込みしてメディアを再検出します。
@@ -1586,6 +1596,7 @@ player:
   defaultRate: 新しい動画の既定速度
   download: 現在の動画をダウンロード
   downloadHint: 現在再生中の動画をダウンロードします（D）。
+  enableHint: プレーヤー拡張を有効にすると、以下の設定を変更できます。
   enabled: プレーヤーの拡張機能を有効にする
   exitPip: ピクチャーインピクチャーを終了
   focus: 動画をクリックするか Tab でフォーカスすると使用できます。
@@ -1633,6 +1644,7 @@ postBar:
   more: その他の操作
   order: 順序
   photos: 画像をダウンロード
+  preview: 操作バーのプレビュー
   readFailed: ポストの操作バーの設定を読み込めませんでした。
   readStatus: 既読 / 未読
   separator: 区切り線を表示
@@ -1811,6 +1823,7 @@ relationships:
   accountActions: アカウント操作
   actions: 操作
   activity: 履歴
+  activityHint: X にログインしてフォロー一覧を同期すると、ここで変更を確認できます。
   add: 許可リストに追加
   added: フォロー開始
   all: すべて
@@ -1872,6 +1885,7 @@ replay:
   assembling: MP4 に変換中…
   bitrate: $1 kbps
   cancelled: ダウンロードをキャンセルしました。
+  checkAgain: リプレイを再検出
   complete: 動画を MP4 として保存しました。
   download: アーカイブをダウンロード
   failed: 動画を処理できませんでした。もう一度お試しください。
@@ -1880,6 +1894,7 @@ replay:
   instructions: 画質を選び、求められた場合は $1 へのアクセスを許可してください。MP4 の保存が終わるまでこのタブを開いたままにしてください。
   limit: プレイリストまたはセグメントが処理上限を超えています。
   permissionDenied: 動画をダウンロードするには、メディアサーバーへのアクセスを許可してください。
+  playFirst: X でリプレイを再生してから、このページに戻って再検出してください。
   preferResolution: $1 を優先
   quality: 画質
   renditionsFailed: 利用できるすべての画質で失敗しました。最後の画質ではセグメント $1 を処理できませんでした。
@@ -1938,6 +1953,7 @@ settings:
   saveFailed: 設定を保存できませんでした。再試行してください。
   saveLocationHelp: 初期設定はオフです。ブラウザーのダウンロードフォルダーに直接保存します。フォルダーはブラウザーの設定で変更できます。オンにすると、一括ダウンロードでもファイルごとに保存先を確認します。
   saved: ダウンロード設定を保存しました。
+  savedShort: 保存済み
 sharing:
   clean: クリーンリンク
   manual: コピーできませんでした。下のテキストを手動でコピーしてください。
@@ -2142,6 +2158,7 @@ visibility:
   hasWarning: 警告あり
   history: 保存したレポート
   impersonation: なりすましの疑いがあります。
+  importReport: 月次レポートを読み込む
   invalid: 有効な Under the Hood 月次 JSON（最大 2 MiB）を選択してください。
   legal: 法令または著作権による制限です。対象地域は X の原文をご覧ください。
   link: 有害なリンクの疑いでおすすめが制限される場合があります。
@@ -2150,6 +2167,7 @@ visibility:
   noWarning: 警告なし
   notPassed: 未許可
   note: リポストを除く最大 100 件を集計します。欠落は不明と表示します。段階的アクセスは has_graduated_access からの推定で、これらの情報だけでは表示制限を判定できません。
+  openProfile: 確認する X プロフィールを開く
   other: このラベルは X の説明をご覧ください。
   passed: 許可
   postSensitive: センシティブな内容

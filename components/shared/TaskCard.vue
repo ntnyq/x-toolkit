@@ -43,9 +43,9 @@ provideOverlayTarget(overlayRef)
 <template>
   <main
     :style="themeStyle"
-    class="min-h-screen bg-background px-4 py-8 text-foreground font-sans sm:py-14"
+    class="min-h-screen bg-muted/50 px-4 py-8 text-foreground font-sans sm:pt-[clamp(3rem,15vh,9rem)]"
   >
-    <Card class="mx-auto max-w-lg gap-5 py-5 sm:py-7">
+    <Card class="mx-auto max-w-115 gap-4 py-5 shadow-sm sm:py-7">
       <CardHeader class="gap-2 px-5 sm:px-7">
         <CardTitle
           as="h1"

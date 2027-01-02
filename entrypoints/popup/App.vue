@@ -30,6 +30,7 @@ const {
   snapshot,
   isLoading,
   requestError,
+  isOutsideX,
   isDisconnected,
   refresh,
   reloadTab,
@@ -69,7 +70,19 @@ provideOverlayTarget(overlayRef)
     :style="themeStyle"
     class="max-h-150 w-full max-w-[100vw] flex flex-col overflow-hidden bg-background text-foreground font-sans"
   >
-    <SurfaceHeader :title="i18n.t('extension.name')">
+    <SurfaceHeader
+      :title="i18n.t('extension.name')"
+      class="gap-1 px-2 [&_h1]:truncate [&>div]:gap-0.5"
+    >
+      <IconButton
+        @click="
+          browser.tabs.create({
+            url: browser.runtime.getURL('/interaction-circle.html'),
+          })
+        "
+        :label="i18n.t('circle.title')"
+        icon="users"
+      />
       <NoteButton
         v-if="profile"
         :profile
@@ -123,18 +136,10 @@ provideOverlayTarget(overlayRef)
       :snapshot
       :is-loading
       :request-error
+      :is-outside-x
       :can-reload-tab="isDisconnected"
     >
       <template #actions>
-        <IconButton
-          @click="
-            browser.tabs.create({
-              url: browser.runtime.getURL('/interaction-circle.html'),
-            })
-          "
-          :label="i18n.t('circle.title')"
-          icon="users"
-        />
         <SupportLink v-if="showSponsorLinks" />
       </template>
     </DownloadWorkspace>

@@ -51,11 +51,20 @@ const {
     </p>
     <p
       v-if="pageError"
+      :class="items.length ? 'text-destructive' : 'text-muted-foreground'"
       role="alert"
-      class="text-sm text-destructive"
+      class="text-sm/relaxed"
     >
       {{ pageError }}
     </p>
+    <Button
+      v-if="pageError && !items.length"
+      as="a"
+      href="https://x.com"
+      target="_blank"
+      rel="noreferrer"
+      >{{ i18n.t('common.openX') }}</Button
+    >
     <ul
       v-if="items.length"
       class="divide-y divide-border rounded-lg border border-border"

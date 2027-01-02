@@ -56,8 +56,8 @@ async function createLauncher(
   const { useFloatingLauncher } =
     await import('../../entrypoints/content/useFloatingLauncher')
   let getRect = () => ({
-    left: 936,
-    top: 660,
+    left: 925,
+    top: 661,
   })
   // Only pointer capture and geometry are needed from the button in this harness.
   const button: Pick<
@@ -119,10 +119,10 @@ function pointer(x: number, y: number): PointerEvent {
 
 test('dragged placements survive remounts on all four edges', async () => {
   for (const [x, y, edge] of [
-    [8, 300, 'left'],
-    [936, 300, 'right'],
-    [400, 8, 'top'],
-    [400, 736, 'bottom'],
+    [20, 300, 'left'],
+    [925, 300, 'right'],
+    [400, 12, 'top'],
+    [400, 733, 'bottom'],
   ] as const) {
     let saved: FloatingPlacement | null = null
     const launcher = await createLauncher(
@@ -133,7 +133,7 @@ test('dragged placements survive remounts on all four edges', async () => {
     )
 
     await vi.advanceTimersByTimeAsync(0)
-    launcher.state.onPointerDown(pointer(936, 660))
+    launcher.state.onPointerDown(pointer(925, 661))
     launcher.state.onPointerMove(pointer(x, y))
     expect(launcher.writes.length).toBe(0)
     launcher.state.onPointerUp(pointer(x, y))
@@ -157,7 +157,7 @@ test('restoration uses the current viewport and preserves the saved edge after r
   const launcher = await createLauncher(async () => ({
     edge: 'bottom',
     x: 900,
-    y: 736,
+    y: 733,
   }))
 
   onTestFinished(() => launcher.scope.stop())
@@ -166,8 +166,8 @@ test('restoration uses the current viewport and preserves the saved edge after r
   await vue.nextTick()
   launcher.window.dispatchEvent(new Event('resize'))
   await vi.advanceTimersByTimeAsync(0)
-  expect(launcher.state.buttonStyle.value.left).toBe('256px')
-  expect(launcher.state.buttonStyle.value.top).toBe('176px')
+  expect(launcher.state.buttonStyle.value.left).toBe('245px')
+  expect(launcher.state.buttonStyle.value.top).toBe('173px')
   expect(launcher.writes.length).toBe(0)
 })
 
@@ -184,10 +184,10 @@ test('missing or malformed stored placements keep the default and clicks do not 
     const launcher = await createLauncher(async () => saved)
 
     await vi.advanceTimersByTimeAsync(0)
-    expect(launcher.state.buttonStyle.value.left).toBe('936px')
-    expect(launcher.state.buttonStyle.value.top).toBe('660px')
-    launcher.state.onPointerDown(pointer(936, 660))
-    launcher.state.onPointerUp(pointer(936, 660))
+    expect(launcher.state.buttonStyle.value.left).toBe('925px')
+    expect(launcher.state.buttonStyle.value.top).toBe('661px')
+    launcher.state.onPointerDown(pointer(925, 661))
+    launcher.state.onPointerUp(pointer(925, 661))
     await vi.advanceTimersByTimeAsync(0)
     expect(launcher.writes.length).toBe(0)
     launcher.scope.stop()
@@ -207,17 +207,17 @@ test('a late storage read cannot overwrite a new drag or a disposed launcher', a
     if (dispose) {
       launcher.scope.stop()
     } else {
-      launcher.state.onPointerDown(pointer(936, 660))
-      launcher.state.onPointerUp(pointer(8, 300))
+      launcher.state.onPointerDown(pointer(925, 661))
+      launcher.state.onPointerUp(pointer(20, 300))
     }
 
-    resolveRead({ edge: 'top', x: 400, y: 8 })
+    resolveRead({ edge: 'top', x: 400, y: 12 })
     await vi.advanceTimersByTimeAsync(0)
     expect(launcher.state.buttonStyle.value.left).toBe(
-      dispose ? '936px' : '8px',
+      dispose ? '925px' : '20px',
     )
     expect(launcher.state.buttonStyle.value.top).toBe(
-      dispose ? '660px' : '300px',
+      dispose ? '661px' : '300px',
     )
     launcher.scope.stop()
   }
@@ -240,14 +240,14 @@ test('failed storage reads and writes leave dragging usable and later writes can
 
   onTestFinished(() => launcher.scope.stop())
   await vi.advanceTimersByTimeAsync(0)
-  launcher.state.onPointerDown(pointer(936, 660))
-  launcher.state.onPointerUp(pointer(8, 300))
+  launcher.state.onPointerDown(pointer(925, 661))
+  launcher.state.onPointerUp(pointer(20, 300))
   await vi.advanceTimersByTimeAsync(0)
   expect(launcher.warnings.length).toBe(2)
   shouldFail = false
-  launcher.state.onPointerDown(pointer(8, 300))
-  launcher.state.onPointerUp(pointer(400, 8))
+  launcher.state.onPointerDown(pointer(20, 300))
+  launcher.state.onPointerUp(pointer(400, 12))
   await vi.advanceTimersByTimeAsync(0)
-  expect(launcher.writes.at(-1)).toStrictEqual({ edge: 'top', x: 400, y: 8 })
+  expect(launcher.writes.at(-1)).toStrictEqual({ edge: 'top', x: 400, y: 12 })
   expect(launcher.warnings.length).toBe(2)
 })

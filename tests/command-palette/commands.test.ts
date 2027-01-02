@@ -38,6 +38,7 @@ import {
   findMatch,
   normalizeQuery,
 } from '~/features/command-palette/utils/search'
+import { hasCommandTargetChanged } from '~/features/command-palette/utils/selection'
 import {
   getShortcutError,
   guardComposition,
@@ -1457,4 +1458,20 @@ test('matches aliases in current categories and unavailable results while honori
     getCommandPalette(paused, '切换精简', {}, [], [], [], false, aliases)
       .groups[0]?.items[0]?.id,
   ).toBe('resumeCleanup')
+})
+
+test('rejects stale viewer and author actions without invalidating unrelated commands', () => {
+  const previous = { ...profile, bookmarkViewer: '1' }
+  const current = { ...profile, bookmarkViewer: '2' }
+
+  expect(hasCommandTargetChanged('authorBookmarks', previous, current)).toBe(
+    true,
+  )
+  expect(hasCommandTargetChanged('settings', previous, current)).toBe(false)
+  expect(
+    hasCommandTargetChanged('history', previous, {
+      ...current,
+      historyViewer: '2',
+    }),
+  ).toBe(true)
 })

@@ -20,7 +20,7 @@ const { t } = i18n
       <div class="pb-5">
         <strong>{{ t('guide.steps') }}</strong>
         <ol
-          class="mt-2 list-decimal space-y-1.5 pl-5 text-[13px] text-muted-foreground"
+          class="mt-3 list-inside list-decimal space-y-2 leading-relaxed marker:font-semibold marker:text-highlight-foreground [&>li]:rounded-lg [&>li]:bg-muted/60 [&>li]:px-4 [&>li]:py-2.5"
         >
           <li>{{ t('guide.stepOne') }}</li>
           <li>{{ t('guide.stepTwo') }}</li>

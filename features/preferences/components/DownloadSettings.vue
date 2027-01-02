@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useMediaQuery } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import HelpDisclosure from '~/components/shared/HelpDisclosure.vue'
@@ -36,6 +37,11 @@ import {
   normalizeQuality,
 } from '../utils/preferences'
 import FilenameSettings from './FilenameSettings.vue'
+
+/**
+ * Keep the save indicator in the narrow header alongside the section picker.
+ */
+const isNarrow = useMediaQuery('(width < 48rem)')
 
 /**
  * Shared settings and initial read status for the entire form.
@@ -154,15 +160,28 @@ function updateConcurrency(value: number) {
 
 <template>
   <section>
-    <div class="mb-3 flex items-center justify-between gap-3">
+    <div class="md:mb-3 md:flex md:items-center md:justify-between md:gap-3">
       <h2 class="text-xl font-semibold">{{ i18n.t('settings.downloads') }}</h2>
-      <span
-        v-if="isReady && !preferenceError && !requestError"
-        class="flex items-center gap-1 text-xs text-muted-foreground"
-        ><UiIcon
-          name="check"
-          class="size-3"
-        />{{ i18n.t(isSaving ? 'common.saving' : 'settings.saved') }}</span
+      <Teleport
+        :disabled="!isNarrow"
+        to="#download-status"
+        defer
+        ><span
+          v-if="isReady && !preferenceError && !requestError"
+          :class="
+            isSaving
+              ? 'text-muted-foreground'
+              : 'text-[light-dark(#047857,#34d399)]'
+          "
+          role="status"
+          class="flex items-center gap-1 text-xs"
+          ><UiIcon
+            name="check"
+            class="size-3"
+          />{{
+            i18n.t(isSaving ? 'common.saving' : 'settings.savedShort')
+          }}</span
+        ></Teleport
       >
     </div>
     <Field
@@ -204,7 +223,7 @@ function updateConcurrency(value: number) {
     <Field
       v-if="preferences.useNewUi"
       orientation="horizontal"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-2.5 md:py-3"
     >
       <Label
         for="download-button-position"
@@ -237,7 +256,7 @@ function updateConcurrency(value: number) {
     <Field
       v-if="preferences.useNewUi"
       orientation="horizontal"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-2.5 md:py-3"
     >
       <Label
         for="mixed-media-priority"
@@ -269,7 +288,7 @@ function updateConcurrency(value: number) {
     </Field>
     <Field
       orientation="horizontal"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-2.5 md:py-3"
     >
       <Label
         for="default-quality"
@@ -299,7 +318,7 @@ function updateConcurrency(value: number) {
     </Field>
     <Field
       orientation="horizontal"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-2.5 md:py-3"
     >
       <Label
         for="gif-download-format"
@@ -327,7 +346,7 @@ function updateConcurrency(value: number) {
     </Field>
     <Field
       orientation="horizontal"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-2.5 md:py-3"
     >
       <Label
         for="download-concurrency"
@@ -357,7 +376,7 @@ function updateConcurrency(value: number) {
     </Field>
     <Field
       orientation="horizontal"
-      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-3"
+      class="grid grid-cols-[minmax(0,1fr)_minmax(8rem,min(46%,11rem))] items-center gap-4 border-b py-2.5 md:py-3"
     >
       <Label
         for="save-location"

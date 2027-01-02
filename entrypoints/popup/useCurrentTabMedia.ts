@@ -34,6 +34,12 @@ export function useCurrentTabMedia() {
   const requestError = computed(() =>
     requestErrorKey.value ? i18n.t(requestErrorKey.value) : '',
   )
+  /**
+   * The current tab needs an X post rather than a connection retry.
+   */
+  const isOutsideX = computed(
+    () => requestErrorKey.value === 'page.openPostFirst',
+  )
   const isDisconnected = shallowRef(false)
 
   const profile = shallowRef<string>()
@@ -152,6 +158,7 @@ export function useCurrentTabMedia() {
     profile,
     isLoading,
     requestError,
+    isOutsideX,
     isDisconnected,
 
     refresh,

@@ -376,14 +376,14 @@ onMounted(() => {
     </template>
     <div
       v-else
-      class="rounded-xl border p-4 sm:px-7.5 sm:py-7"
+      class="rounded-xl bg-muted/50 p-4 sm:px-7.5 sm:py-7"
     >
-      <h3 class="text-lg/6.5 font-semibold">
+      <h3 class="text-xl font-semibold">
         {{ i18n.t('notes.empty') }}
       </h3>
       <p class="mt-2.5 text-muted-foreground">{{ i18n.t('notes.start') }}</p>
       <div
-        class="mt-5.5 flex flex-wrap items-center gap-3 rounded-xl bg-[light-dark(#f5f8fa,#16181c)] p-4 sm:px-6 sm:py-6.25"
+        class="mt-5.5 flex flex-wrap items-center gap-3 rounded-xl bg-background p-4 sm:px-6 sm:py-6.25"
       >
         <span
           aria-hidden="true"

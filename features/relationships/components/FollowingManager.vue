@@ -620,7 +620,13 @@ if (!isPrivate) {
           v-else
           class="font-semibold"
         >
-          {{ i18n.t('relationships.manage') }}
+          {{
+            i18n.t(
+              tab === 'activity'
+                ? 'relationships.activity'
+                : 'relationships.manage',
+            )
+          }}
         </h3>
         <div class="flex items-center gap-2">
           <HintTooltip
@@ -659,12 +665,29 @@ if (!isPrivate) {
         v-if="run"
         :job="run"
       />
-      <p
+      <div
         v-if="!account && !run"
-        class="text-muted-foreground"
+        class="space-y-3"
       >
-        {{ i18n.t('relationships.syncHint') }}
-      </p>
+        <p
+          class="rounded-lg bg-highlight px-4 py-3 leading-relaxed text-highlight-foreground"
+        >
+          {{
+            i18n.t(
+              tab === 'activity'
+                ? 'relationships.activityHint'
+                : 'relationships.syncHint',
+            )
+          }}
+        </p>
+        <Button
+          as="a"
+          href="https://x.com/home"
+          target="_blank"
+          rel="noreferrer"
+          >{{ i18n.t('common.openX') }}</Button
+        >
+      </div>
       <template v-if="account">
         <AlertDialog
           @update:open="!$event && !batch && (selection = [])"

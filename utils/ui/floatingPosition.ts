@@ -2,7 +2,9 @@ import { clamp } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { FloatingPositionSchema } from '~/schemas/preference/floatingPosition'
 import {
+  FLOATING_BUTTON_SIDE_GAP_PX,
   FLOATING_BUTTON_SIZE_PX,
+  FLOATING_BUTTON_VERTICAL_GAP_PX,
   FLOATING_EDGE_GAP_PX,
   FLOATING_PANEL_GAP_PX,
   FLOATING_PANEL_MAX_HEIGHT_PX,
@@ -65,16 +67,16 @@ export function clampFloatingPosition(
 ): FloatingPosition {
   const maxX = Math.max(
     0,
-    viewport.width - FLOATING_BUTTON_SIZE_PX - FLOATING_EDGE_GAP_PX,
+    viewport.width - FLOATING_BUTTON_SIZE_PX - FLOATING_BUTTON_SIDE_GAP_PX,
   )
   const maxY = Math.max(
     0,
-    viewport.height - FLOATING_BUTTON_SIZE_PX - FLOATING_EDGE_GAP_PX,
+    viewport.height - FLOATING_BUTTON_SIZE_PX - FLOATING_BUTTON_VERTICAL_GAP_PX,
   )
 
   return {
-    x: clamp(position.x, Math.min(FLOATING_EDGE_GAP_PX, maxX), maxX),
-    y: clamp(position.y, Math.min(FLOATING_EDGE_GAP_PX, maxY), maxY),
+    x: clamp(position.x, Math.min(FLOATING_BUTTON_SIDE_GAP_PX, maxX), maxX),
+    y: clamp(position.y, Math.min(FLOATING_BUTTON_VERTICAL_GAP_PX, maxY), maxY),
   }
 }
 
@@ -101,7 +103,7 @@ export function dockFloatingPosition(
 }
 
 /**
- * Finds the nearest of the four viewport edges, preferring a side on ties.
+ * Finds the nearest docking position, preferring a side on ties.
  *
  * @param position - Released button coordinates.
  * @param viewport - Current viewport dimensions.
@@ -112,11 +114,16 @@ export function getNearestFloatingEdge(
   viewport: FloatingViewport,
 ): FloatingEdge {
   const { x, y } = clampFloatingPosition(position, viewport)
+  const min = clampFloatingPosition({ x: 0, y: 0 }, viewport)
+  const max = clampFloatingPosition(
+    { x: viewport.width, y: viewport.height },
+    viewport,
+  )
   const distances: [FloatingEdge, number][] = [
-    ['left', x],
-    ['right', viewport.width - x - FLOATING_BUTTON_SIZE_PX],
-    ['top', y],
-    ['bottom', viewport.height - y - FLOATING_BUTTON_SIZE_PX],
+    ['left', x - min.x],
+    ['right', max.x - x],
+    ['top', y - min.y],
+    ['bottom', max.y - y],
   ]
 
   return distances.reduce((nearest, candidate) =>

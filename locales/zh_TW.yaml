@@ -21,7 +21,7 @@ adStats:
   domHits: 頁面標記命中
   eligibilityOff: 關閉推廣資格資訊
   eligibilityOn: 要求推廣資格資訊
-  empty: 尚無隱藏紀錄。
+  empty: 尚無隱藏紀錄。在 X 上套用已啟用的規則隱藏廣告後，這裡會顯示統計。
   emptyEntries: 空白項目清單
   explanation: 概覽只統計實際隱藏次數。兩種識別方式可能同時命中。尚未比對的廣告包含預先載入的內容。暫時顯示期間暫停計數。
   fieldPaths: 欄位路徑
@@ -283,6 +283,7 @@ archive:
   cancelled: 已取消
   check: 核對檔案
   choose: 選擇 X 的 ZIP 檔或解壓縮資料夾。僅讀取帳號、貼文與相關媒體。儲存完成前請勿關閉本頁。
+  chooseSource: 選擇封存來源
   clear: 清除篩選
   close: 關閉
   closed: 請開啟對應的 X 個人頁面，待貼文載入後從該頁重新進入封存。
@@ -472,11 +473,13 @@ backup:
   invalid: 請檢查 JSON 格式、版本及大小（上限 512 KiB）。
   key: 復原金鑰
   local: 本機
+  localBackup: 本機備份
   merge: '白名單按帳號 ID 合併。請檢查本機新增（+）及移除（−）的 ID。未符合的 ID 會保留至後續掃描。'
   password: 密碼或應用程式專用密碼
   periodic: 每 15 分鐘檢查遠端更新
   preview: 連線並預覽
   protect: 保留保護
+  remoteSync: 遠端同步
   remove: 移出白名單
   replace: 每台裝置只啟用一個自動同步目標。確認啟用新目標會取代原計畫。手動同步會保留原計畫，匯入的變更可能上傳到原目標。
   repo: 儲存庫
@@ -596,6 +599,7 @@ browsingHistory:
   days: $1 天
   detail: 貼文詳情
   details: 下載詳情
+  detectAccount: 重新偵測帳號
   disable: 僅關閉
   disableClear: 關閉並清空
   disconnected: 帳號未連線
@@ -1151,7 +1155,9 @@ commandPalette:
   replyAssistant: 開啟 AI 回覆助手
   reserved: $1 是瀏覽器保留的快速鍵。
   reset: 重設
+  resetShortcut: 重設快速鍵
   resetUsage: 重設統計
+  restoreHint: 可在這裡還原隱藏的命令。
   restoreReading: 恢復已讀貼文顯示規則
   resumeCleanup: 恢復介面精簡
   resumeHistory: 恢復記錄瀏覽紀錄
@@ -1185,6 +1191,7 @@ commandPalette:
   unsupported: 不支援此組合鍵，請依上方說明輸入。
   updateFailed: 變更未儲存，請檢查目前狀態後重試。
   usageTotal: 共執行 $1 次
+  viewAll: 查看所有命令
   vx: 複製 VXTwitter 連結
 common:
   bearerToken: X API Bearer 權杖
@@ -1418,7 +1425,7 @@ gif:
   permissionHelp: 點選開始轉換後，請允許存取 video.twimg.com。GIF 會在你的裝置上產生。
   saveFailed: 無法儲存 GIF，請重試。
   saving: 正在儲存 GIF…
-  sourceUnavailable: 轉換工作無法使用，請從 X 重新開始下載。
+  sourceUnavailable: 轉換工作無法使用。請開啟含動圖的 X 貼文，在下載選單中選擇 GIF。
   start: 開始轉換
   title: 轉換為 GIF
   waiting: 正在等待轉換…
@@ -1456,6 +1463,7 @@ history:
   searchPlaceholder: 搜尋下載記錄…
   tab: 下載記錄
   video: 影片
+  viewMedia: 查看頁面媒體
 hybrid:
   apiSearch: X API · 近期貼文
   busy: 正在檢查…
@@ -1485,18 +1493,19 @@ hybrid:
 image:
   download: 下載原圖
   failed: 無法取得圖片，請重新整理貼文後再試。
+  fallback: 原圖無法取得時，會儲存可用的最大尺寸。
   fetching: 正在取得圖片…
   number: 圖片 $1
   original: 原圖
   permissionDenied: 請允許存取 pbs.twimg.com 以儲存圖片。
-  permissionHelp: 請允許存取 pbs.twimg.com 以下載圖片。原圖無法取得時會儲存可用的最大尺寸。
+  permissionHelp: 下載圖片需要存取
   poster: 下載封面
   posterNumber: 封面 $1
   saveFailed: 圖片儲存失敗，請再試一次。
   saving: 正在儲存圖片…
   source: 原貼文
   sourceUnavailable: 圖片工作無法使用，請從 X 重新下載。
-  start: 開始下載
+  start: 授權並下載圖片
   title: 下載圖片
   unavailable: 媒體無法使用
   waiting: 等待下載…
@@ -1564,7 +1573,8 @@ page:
   empty: 還沒有偵測到媒體
   emptyReady: "等待圖片或影片載入後重新偵測。\n安裝或更新後請重新整理 X。"
   emptyReload: 請重新整理 X 頁面並等待媒體載入。
-  openPostFirst: 請先開啟包含媒體的 X 貼文。
+  openMedia: 開啟 X 貼文即可查看媒體
+  openPostFirst: 圖片、影片和動圖載入後會顯示在這裡。
   readFailed: 無法讀取目前分頁，請重新開啟擴充功能。
   reloadTab: 重新整理
   reloadTabHint: 重新整理目前的 X 頁面並重新偵測媒體。
@@ -1586,6 +1596,7 @@ player:
   defaultRate: 新影片預設速度
   download: 下載目前影片
   downloadHint: 下載目前播放的影片（D）。
+  enableHint: 開啟播放器增強後，即可調整下方播放選項。
   enabled: 啟用播放器增強功能
   exitPip: 退出子母畫面
   focus: 點選影片或按 Tab 聚焦影片後使用快速鍵。
@@ -1633,6 +1644,7 @@ postBar:
   more: 更多操作
   order: 排序
   photos: 下載圖片
+  preview: 操作列預覽
   readFailed: 無法讀取貼文操作列設定。
   readStatus: 已讀 / 未讀
   separator: 顯示分隔線
@@ -1811,6 +1823,7 @@ relationships:
   accountActions: 帳號操作
   actions: 操作
   activity: 活動紀錄
+  activityHint: 登入 X 並同步跟隨名單後，可在這裡查看變化。
   add: 加入白名單
   added: 新增追蹤
   all: 全部
@@ -1872,6 +1885,7 @@ replay:
   assembling: 正在封裝 MP4…
   bitrate: $1 kbps
   cancelled: 已取消下載。
+  checkAgain: 重新偵測重播
   complete: 影片已儲存為 MP4。
   download: 下載回放
   failed: 無法處理影片，請再試一次。
@@ -1880,6 +1894,7 @@ replay:
   instructions: 選擇畫質，並在瀏覽器提示時允許存取 $1。請保持此分頁開啟，直到 MP4 儲存完成。
   limit: 播放清單或分段超過處理上限。
   permissionDenied: 請允許存取媒體伺服器以下載影片。
+  playFirst: 請先在 X 播放直播重播，再回到此頁重新偵測。
   preferResolution: 優先 $1
   quality: 畫質
   renditionsFailed: 所有可用畫質均處理失敗，最後一檔在第 $1 個分段失敗。
@@ -1938,6 +1953,7 @@ settings:
   saveFailed: 設定未儲存，請重試。
   saveLocationHelp: 預設關閉，直接儲存到瀏覽器的下載資料夾，可在瀏覽器設定中變更資料夾。開啟後每個檔案都會詢問儲存位置，包括批次下載。
   saved: 下載偏好已儲存。
+  savedShort: 已儲存
 sharing:
   clean: 純淨連結
   manual: 複製失敗，請手動複製下方文字。
@@ -2142,6 +2158,7 @@ visibility:
   hasWarning: 有警告
   history: 已儲存的報告
   impersonation: 疑似冒充他人。
+  importReport: 匯入月度報告
   invalid: 請選擇有效的 Under the Hood 月報 JSON 檔案，最大 2 MiB。
   legal: 法律或著作權限制，適用地區見 X 原文。
   link: 疑似惡意連結，可能限制推薦。
@@ -2150,6 +2167,7 @@ visibility:
   noWarning: 無警告
   notPassed: 未通過
   note: 最多統計 100 則，排除轉發。缺少欄位時顯示未知。分階段存取依 has_graduated_access 推測，僅憑頁面標記無法判定限流。
+  openProfile: 先開啟要檢測的 X 個人檔案
   other: 此標籤的具體含義見 X 原文。
   passed: 已通過
   postSensitive: 敏感內容

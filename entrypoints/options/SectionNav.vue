@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
   <aside
     ref="sidebarRef"
     :class="[
-      collapsed ? 'w-16' : 'w-64',
+      collapsed ? 'w-16' : 'w-55.5',
       { 'cursor-grabbing select-none': moving },
     ]"
     id="settings-sidebar"
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
   >
     <h1
       :class="collapsed ? 'justify-center' : 'px-5.5'"
-      class="flex h-16 shrink-0 items-center gap-3 border-b text-[17px] font-semibold tracking-tight"
+      class="flex h-14 shrink-0 items-center gap-3 border-b text-[17px] font-semibold tracking-tight"
     >
       <AppIcon class="size-7.5" />
       <span :class="{ 'sr-only': collapsed }">{{
@@ -333,7 +333,8 @@ onBeforeUnmount(() => {
           v-for="(item, position) in group"
           :key="item.id"
           :class="{
-            'bg-control font-semibold': active.id === item.id,
+            'bg-highlight text-highlight-foreground font-semibold':
+              active.id === item.id,
             'placeholder-row': moving === item,
           }"
           class="flex h-9.75 shrink-0 items-center rounded-lg hover:bg-secondary"
