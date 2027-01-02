@@ -11,7 +11,7 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/inter": "^6.0.3",
     "@lucide/vue": "^1.98.0",
     "@nuxtjs/i18n": "^10.8.0",
     "@vueuse/core": "^15.1.0",

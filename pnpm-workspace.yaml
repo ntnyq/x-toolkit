@@ -4,12 +4,12 @@ packages:
 
 overrides:
   esbuild: ^0.28.2
-  giget@1>tar: ^8.2.4
-  katex@<0.18.2: ^0.19.6
+  giget@1>tar: ^8.2.5
+  katex@<0.18.2: ^0.19.8
   minimatch@<11.0.1: ^11.0.33
 
 patchedDependencies:
-  '@zip.js/zip.js@2.33.0': patches/@zip.js__zip.js@2.33.0.patch
+  '@zip.js/zip.js@2.39.0': patches/@zip.js__zip.js@2.39.0.patch
 allowBuilds:
   core-js: false
   esbuild: true
