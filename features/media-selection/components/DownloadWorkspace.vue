@@ -207,7 +207,7 @@ defineExpose({
           </Button></HintTooltip
         >
         <Button
-          v-else
+          v-else-if="isOutsideX"
           as="a"
           href="https://x.com"
           target="_blank"
@@ -215,6 +215,11 @@ defineExpose({
         >
           {{ i18n.t('common.openX') }}
         </Button>
+        <Button
+          @click="emit('refresh')"
+          v-else
+          >{{ i18n.t('common.retry') }}</Button
+        >
       </EmptyState>
       <DownloadPanel
         @refresh="emit('refresh')"

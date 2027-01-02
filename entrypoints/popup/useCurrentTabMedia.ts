@@ -40,32 +40,69 @@ export function useCurrentTabMedia() {
   const isOutsideX = computed(
     () => requestErrorKey.value === 'page.openPostFirst',
   )
-  const isDisconnected = shallowRef(false)
+  /**
+   * Only a failed message to an identified X tab supports reloading.
+   */
+  const isDisconnected = computed(
+    () => requestErrorKey.value === 'page.disconnected',
+  )
 
   const profile = shallowRef<string>()
   let tabId: number | undefined
-  let isRefreshing = false
+  // A reload supersedes any pending reply from the outgoing document.
+  let activeRequest: symbol | undefined
   let disposed = false
 
+  // Poll only a connected tab. The initial read and manual retries always scan.
+  const { resume, pause } = useIntervalFn(
+    () => readMedia(true),
+    PAGE_MEDIA_REFRESH_INTERVAL_MS,
+    { immediate: false },
+  )
+
   /**
-   * Refreshes the active X tab's captured media while avoiding overlapping requests.
-   * Failures update the localized request error and always release the loading state.
-   *
-   * @returns A promise that settles after the refresh, or immediately when unavailable or busy.
+   * Resolve the active tab again after a failed query, then validate its media.
+   * @param poll - Allow the content script to reuse its observed snapshot.
    */
-  async function refresh() {
-    if (disposed || isUndefined(tabId) || isRefreshing) {
+  async function readMedia(poll = false) {
+    if (disposed || activeRequest) {
       return
     }
 
-    isRefreshing = true
+    const request = Symbol('media request')
+
+    activeRequest = request
 
     try {
+      if (isUndefined(tabId)) {
+        isLoading.value = true
+        const [tab] = await browser.tabs.query({
+          active: true,
+          currentWindow: true,
+        })
+
+        if (disposed) {
+          return
+        }
+
+        if (!isXUrl(tab?.url) || isUndefined(tab?.id)) {
+          requestErrorKey.value = 'page.openPostFirst'
+
+          return
+        }
+
+        profile.value = extractProfileHandleFromUrl(tab.url)
+        tabId = tab.id
+
+        resume()
+      }
+
       const result: unknown = await browser.tabs.sendMessage(tabId, {
         type: CAPTURE_MESSAGES.getPageVideos,
+        ...(poll && !isDisconnected.value ? { poll: true } : {}),
       })
 
-      if (disposed) {
+      if (disposed || activeRequest !== request) {
         return
       }
 
@@ -77,77 +114,60 @@ export function useCurrentTabMedia() {
 
       snapshot.value = parsed.output
       requestErrorKey.value = undefined
-      isDisconnected.value = false
     } catch {
-      if (disposed) {
-        return
+      if (!disposed && activeRequest === request) {
+        snapshot.value = { posts: [], captureReady: false }
+        requestErrorKey.value = isUndefined(tabId)
+          ? 'page.readFailed'
+          : 'page.disconnected'
       }
-
-      snapshot.value = { posts: [], captureReady: false }
-      requestErrorKey.value = 'page.disconnected'
-      isDisconnected.value = true
     } finally {
-      if (!disposed) {
+      if (!disposed && activeRequest === request) {
+        activeRequest = undefined
         isLoading.value = false
       }
-
-      isRefreshing = false
     }
   }
 
   /**
-   * Reloads the selected X tab so Chrome can inject the current content scripts.
+   * Request a fresh scan even when invoked by a button carrying a click event.
+   */
+  function refresh() {
+    return readMedia()
+  }
+
+  /**
+   * Suspend polling during reload so the outgoing document cannot answer a new request.
    */
   async function reloadTab() {
-    if (disposed || isUndefined(tabId) || !isDisconnected.value) {
+    if (
+      disposed
+      || isUndefined(tabId)
+      || !isDisconnected.value
+      || isLoading.value
+    ) {
       return
     }
 
+    pause()
+    activeRequest = undefined
     isLoading.value = true
 
     try {
       await browser.tabs.reload(tabId)
       await refresh()
     } catch {
+      // Keep the disconnected state and allow a retry if the browser rejects reload.
+    } finally {
       if (!disposed) {
         isLoading.value = false
+        resume()
       }
     }
   }
 
-  useIntervalFn(() => {
-    refresh()
-  }, PAGE_MEDIA_REFRESH_INTERVAL_MS)
-
-  onMounted(async () => {
-    try {
-      const [tab] = await browser.tabs.query({
-        active: true,
-        currentWindow: true,
-      })
-
-      if (disposed) {
-        return
-      }
-
-      if (!isXUrl(tab?.url) || isUndefined(tab?.id)) {
-        requestErrorKey.value = 'page.openPostFirst'
-
-        return
-      }
-
-      profile.value = extractProfileHandleFromUrl(tab.url)
-      tabId = tab.id
-      await refresh()
-    } catch {
-      if (!disposed) {
-        requestErrorKey.value = 'page.readFailed'
-      }
-    } finally {
-      if (!disposed) {
-        isLoading.value = false
-      }
-    }
+  onMounted(() => {
+    return refresh()
   })
   onScopeDispose(() => {
     disposed = true

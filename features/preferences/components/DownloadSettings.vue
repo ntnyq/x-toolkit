@@ -21,21 +21,7 @@ import {
   MIXED_MEDIA_PRIORITY_OPTIONS,
   QUALITY_OPTIONS,
 } from '../constants/download'
-import {
-  concurrencySetting,
-  downloadButtonPositionSetting,
-  gifDownloadFormatSetting,
-  mixedMediaPrioritySetting,
-  qualitySetting,
-  saveAsSetting,
-  toolbarButtonSetting,
-} from '../utils/downloadPreferences'
-import {
-  normalizeDownloadButtonPosition,
-  normalizeGifDownloadFormat,
-  normalizeMixedMediaPriority,
-  normalizeQuality,
-} from '../utils/preferences'
+import { saveDownloadPreference } from '../utils/downloadPreferences'
 import FilenameSettings from './FilenameSettings.vue'
 
 /**
@@ -65,9 +51,13 @@ const log = logger.withTag('settings')
 /**
  * Runs one storage write once the initial settings have loaded.
  *
- * @param save - Deferred write for the control that changed.
+ * @param key - Preference controlled by the changed field.
+ * @param value - Value submitted for validation.
  */
-async function savePreference(save: () => Promise<void>) {
+async function savePreference(
+  key: Parameters<typeof saveDownloadPreference>[0],
+  value: unknown,
+) {
   if (!isReady.value || isSaving.value) {
     return
   }
@@ -76,7 +66,7 @@ async function savePreference(save: () => Promise<void>) {
   requestError.value = ''
 
   try {
-    await save()
+    await saveDownloadPreference(key, value)
     toast.success(i18n.t('settings.saved'))
   } catch (error) {
     log.warn('Could not save download preferences', error)
@@ -84,77 +74,6 @@ async function savePreference(save: () => Promise<void>) {
   } finally {
     isSaving.value = false
   }
-}
-
-/**
- * Stores whether each download should prompt for a destination.
- *
- * @param value - Whether to prompt for a save location.
- */
-function updateSaveAs(value: boolean) {
-  return savePreference(() => saveAsSetting.setValue(value))
-}
-
-/**
- * Stores the user's opt-in to the post download button.
- *
- * @param value - Whether to show the download button on posts.
- */
-function updateToolbarButton(value: boolean) {
-  return savePreference(() => toolbarButtonSetting.setValue(value))
-}
-
-/**
- * Normalizes the selected post layout position before saving it.
- *
- * @param value - Placement selected in the post button settings.
- */
-function updateDownloadButtonPosition(value: string) {
-  return savePreference(() =>
-    downloadButtonPositionSetting.setValue(
-      normalizeDownloadButtonPosition(value),
-    ),
-  )
-}
-
-/**
- * Saves the preferred rendition for media without a manual selection.
- *
- * @param value - Quality preference selected for automatic downloads.
- */
-function updateQuality(value: string) {
-  return savePreference(() => qualitySetting.setValue(normalizeQuality(value)))
-}
-
-/**
- * Saves the selection rule for double-clicking the post download icon.
- *
- * @param value - Media priority selected in the download settings.
- */
-function updateMixedMediaPriority(value: string) {
-  return savePreference(() =>
-    mixedMediaPrioritySetting.setValue(normalizeMixedMediaPriority(value)),
-  )
-}
-
-/**
- * Stores whether X animations should be converted to GIF.
- *
- * @param value - Output format selected for animated posts.
- */
-function updateGifDownloadFormat(value: string) {
-  return savePreference(() =>
-    gifDownloadFormatSetting.setValue(normalizeGifDownloadFormat(value)),
-  )
-}
-
-/**
- * Saves the maximum number of simultaneous transfers.
- *
- * @param value - Transfer count selected from 1 through MAX_CONCURRENCY.
- */
-function updateConcurrency(value: number) {
-  return savePreference(() => concurrencySetting.setValue(value))
 }
 </script>
 
@@ -210,7 +129,7 @@ function updateConcurrency(value: number) {
         </p>
       </div>
       <Switch
-        @update:model-value="updateToolbarButton"
+        @update:model-value="savePreference('useNewUi', $event)"
         :model-value="preferences.useNewUi"
         :disabled="!isReady || isSaving"
         :aria-describedby="
@@ -232,7 +151,7 @@ function updateConcurrency(value: number) {
         {{ i18n.t('settings.downloadButtonPosition') }}
       </Label>
       <Select
-        @update:model-value="updateDownloadButtonPosition"
+        @update:model-value="savePreference('downloadButtonPosition', $event)"
         :model-value="preferences.downloadButtonPosition"
         :disabled="!isReady || isSaving"
       >
@@ -265,7 +184,7 @@ function updateConcurrency(value: number) {
         {{ i18n.t('settings.mixedMediaPriority') }}
       </Label>
       <Select
-        @update:model-value="updateMixedMediaPriority"
+        @update:model-value="savePreference('mixedMediaPriority', $event)"
         :model-value="preferences.mixedMediaPriority"
         :disabled="!isReady || isSaving"
       >
@@ -296,7 +215,7 @@ function updateConcurrency(value: number) {
         >{{ i18n.t('settings.defaultQuality') }}</Label
       >
       <Select
-        @update:model-value="updateQuality"
+        @update:model-value="savePreference('quality', $event)"
         :model-value="preferences.quality"
         :disabled="!isReady || isSaving"
       >
@@ -327,7 +246,7 @@ function updateConcurrency(value: number) {
         {{ i18n.t('settings.gifDownloadFormat') }}
       </Label>
       <Select
-        @update:model-value="updateGifDownloadFormat"
+        @update:model-value="savePreference('gifDownloadFormat', $event)"
         :model-value="preferences.gifDownloadFormat"
         :disabled="!isReady || isSaving"
       >
@@ -354,7 +273,7 @@ function updateConcurrency(value: number) {
         >{{ i18n.t('settings.concurrentDownloads') }}</Label
       >
       <Select
-        @update:model-value="updateConcurrency"
+        @update:model-value="savePreference('concurrency', $event)"
         :model-value="preferences.concurrency"
         :disabled="!isReady || isSaving"
       >
@@ -384,7 +303,7 @@ function updateConcurrency(value: number) {
         >{{ i18n.t('settings.chooseSaveLocation') }}</Label
       >
       <Switch
-        @update:model-value="updateSaveAs"
+        @update:model-value="savePreference('saveAs', $event)"
         :model-value="preferences.saveAs"
         :disabled="!isReady || isSaving"
         id="save-location"

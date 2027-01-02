@@ -186,3 +186,28 @@ changes:
       - features/interaction-circle/utils/tabNavigation.ts
       - features/interaction-circle/utils/capture.ts
     commits: []
+  - id: popup-tab-retry
+    type: changelog.fix
+    messages:
+      en: If the popup cannot read the current tab, you can retry without reopening it.
+      zh_CN: 弹窗无法读取当前标签页时，可直接点击重试，无需重新打开弹窗。
+      zh_TW: 彈出視窗無法讀取目前分頁時，可直接按一下重試，無需重新開啟視窗。
+      ja: 現在のタブを読み取れない場合、ポップアップを開き直さずに再試行できます。
+      ko: 현재 탭을 읽을 수 없을 때 팝업을 다시 열지 않고 바로 다시 시도할 수 있습니다.
+    paths:
+      - entrypoints/popup/useCurrentTabMedia.ts
+      - features/media-selection/components/DownloadWorkspace.vue
+    commits: []
+  - id: settings-and-media-performance
+    type: changelog.improvement
+    messages:
+      en: Settings uses less memory on startup, and the popup skips repeated scans of unchanged posts.
+      zh_CN: 设置页打开时占用的内存更少，弹窗自动更新时可跳过对未变化帖子的重复扫描。
+      zh_TW: 設定頁面開啟時使用更少記憶體，彈出視窗自動更新時可略過未變更貼文的重複掃描。
+      ja: 設定画面を開くときのメモリ使用量を減らし、ポップアップの自動更新時に変更のないポストを繰り返しスキャンしないようにしました。
+      ko: 설정 화면을 열 때 메모리 사용량을 줄이고 팝업 자동 업데이트 시 변경되지 않은 게시물의 반복 검사를 줄였습니다.
+    paths:
+      - entrypoints/options/App.vue
+      - entrypoints/content/index.ts
+      - locales/index.ts
+    commits: []

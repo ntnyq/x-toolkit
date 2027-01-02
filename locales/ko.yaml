@@ -1575,7 +1575,7 @@ page:
   emptyReload: X 페이지를 새로고침하고 미디어가 로드될 때까지 기다리세요.
   openMedia: X 게시물을 열어 미디어 확인
   openPostFirst: 이미지, 동영상, GIF가 로드되면 여기에 표시됩니다.
-  readFailed: 현재 탭을 읽을 수 없습니다. 확장 프로그램을 다시 여세요.
+  readFailed: 현재 탭을 읽을 수 없습니다.
   reloadTab: 새로고침
   reloadTabHint: 현재 X 페이지를 새로고침하고 미디어를 다시 찾습니다.
   scanning: 현재 페이지 검색 중…

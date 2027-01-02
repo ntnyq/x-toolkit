@@ -435,6 +435,29 @@ test('video source changes share one frame and take priority over a pending scan
   expect(vi.getTimerCount()).toBe(0)
 })
 
+test('polls reuse clean snapshots but flush mutations, navigation and explicit scans', () => {
+  const harness = createPageHarness()
+  const { pageMedia, location } = harness
+  const scan = vi.fn()
+
+  pageMedia.observe(scan)
+  pageMedia.readSnapshot(true)
+  expect(scan).toHaveBeenCalledTimes(2)
+  pageMedia.snapshot.value = { posts: [], captureReady: true }
+  pageMedia.readSnapshot(true)
+  expect(scan).toHaveBeenCalledTimes(2)
+  harness.mutate()
+  pageMedia.readSnapshot(true)
+  expect(scan).toHaveBeenCalledTimes(3)
+  location.href = 'https://x.com/alice/status/5678'
+  expect(pageMedia.readSnapshot(true).currentPostId).toBe('5678')
+  expect(scan).toHaveBeenCalledTimes(4)
+  pageMedia.readSnapshot()
+  expect(scan).toHaveBeenCalledTimes(5)
+  expect(vi.getTimerCount()).toBe(0)
+  harness.invalidate()
+})
+
 test('repeated scans keep cleanup bounded and cancel pending work on invalidation', () => {
   const harness = createPageHarness()
   const { pageMedia } = harness

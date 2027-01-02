@@ -34,6 +34,7 @@ import {
   UsersRound,
   Zap,
 } from '@lucide/vue'
+import { MORE_MENU_ITEMS, NAVIGATION_LINKS } from './cleanupFields'
 import type { LucideIcon } from '@lucide/vue'
 import type { CleanupRule } from '../types'
 
@@ -68,35 +69,6 @@ export const SIDEBAR_MODULES = [
   'suggestions',
   'subscription',
   'footer',
-] as const
-
-/**
- * Keep the preview and editor in the same order. Post and floating Grok
- * are rendered separately from the primary links.
- */
-export const NAVIGATION_LINKS = [
-  'navExplore',
-  'navNotifications',
-  'navFollow',
-  'navChat',
-  'navCalls',
-  'navHistory',
-  'navArticles',
-  'navGrok',
-  'navPremium',
-  'navProfile',
-] as const
-
-/**
- * The More popup ends with a permanent settings link after these optional rows.
- */
-export const MORE_MENU_ITEMS = [
-  'navLists',
-  'navCommunities',
-  'navCreatorStudio',
-  'navBusiness',
-  'navAds',
-  'navSpace',
 ] as const
 
 /**

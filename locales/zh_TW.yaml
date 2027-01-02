@@ -1575,7 +1575,7 @@ page:
   emptyReload: 請重新整理 X 頁面並等待媒體載入。
   openMedia: 開啟 X 貼文即可查看媒體
   openPostFirst: 圖片、影片和動圖載入後會顯示在這裡。
-  readFailed: 無法讀取目前分頁，請重新開啟擴充功能。
+  readFailed: 無法讀取目前分頁。
   reloadTab: 重新整理
   reloadTabHint: 重新整理目前的 X 頁面並重新偵測媒體。
   scanning: 正在偵測目前頁面…

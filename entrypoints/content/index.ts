@@ -693,9 +693,7 @@ export default defineContentScript({
       }
 
       if (request.output.type === CAPTURE_MESSAGES.getPageVideos) {
-        pageMedia.scan()
-        pageMedia.requestCachedMedia()
-        respond(pageMedia.snapshot.value)
+        respond(pageMedia.readSnapshot(request.output.poll))
       } else if (request.output.type === CAPTURE_MESSAGES.getCapturedHlsVideo) {
         if (!sender.tab) {
           respond(pageMedia.findVisibleHlsVideo(request.output) ?? null)

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Heart, PanelLeft } from '@lucide/vue'
-import { useEventListener } from '@vueuse/core'
+import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { i18n } from '#i18n'
 import ExtensionHelp from '~/components/shared/ExtensionHelp.vue'
 import HintTooltip from '~/components/shared/HintTooltip.vue'
@@ -48,6 +48,11 @@ const { showSponsorLinks } = useSponsorLinks()
 const { orderedSections } = useSectionOrder()
 const { themeStyle } = useTheme()
 
+/**
+ * Match Tailwind's md breakpoint so only the visible navigation mounts.
+ */
+const isNarrow = useMediaQuery('(width < 48rem)')
+
 useEventListener(window, 'hashchange', syncSection)
 
 /**
@@ -84,19 +89,11 @@ const sectionHash = computed(() => {
     return '#about'
   }
 
-  if (hash.value === PREFERENCE_HASHES.relationshipActivity) {
-    return '#relationships'
-  }
+  const subpaths: readonly string[] = Object.values(PREFERENCE_HASHES)
 
-  if (hash.value === PREFERENCE_HASHES.hiddenCommands) {
-    return '#shortcuts'
-  }
-
-  if (hash.value === PREFERENCE_HASHES.cleanupStatistics) {
-    return '#interface-cleanup'
-  }
-
-  return hash.value
+  return subpaths.includes(hash.value)
+    ? hash.value.slice(0, hash.value.indexOf('/'))
+    : hash.value
 })
 
 /**
@@ -106,6 +103,13 @@ const section = computed(
   () =>
     PREFERENCE_SECTIONS.find(item => `#${item.id}` === sectionHash.value)
     ?? PREFERENCE_SECTIONS[0],
+)
+
+/**
+ * Mount the editor on first use and retain its draft and unload guard afterwards.
+ */
+const hasOpenedDownloads = computed<boolean>(
+  opened => opened || section.value.id === 'downloads',
 )
 
 provideOverlayTarget(overlayRef)
@@ -159,6 +163,7 @@ watchPostEffect(() => {
     class="flex h-dvh bg-background text-foreground font-sans"
   >
     <SectionNav
+      v-if="!isNarrow"
       :active="section"
       :collapsed="isCollapsed"
     />
@@ -166,7 +171,14 @@ watchPostEffect(() => {
       <header
         class="flex h-14 shrink-0 items-center gap-2 border-b px-3 text-sm sm:pr-7"
       >
-        <div class="hidden min-w-0 items-center gap-3 md:flex">
+        <AppIcon
+          v-if="isNarrow"
+          class="size-7 shrink-0"
+        />
+        <div
+          v-else
+          class="flex min-w-0 items-center gap-3"
+        >
           <HintTooltip
             :text="
               t(isCollapsed ? 'theme.expandSidebar' : 'theme.collapseSidebar')
@@ -189,14 +201,14 @@ watchPostEffect(() => {
             t('common.settings')
           }}</span>
         </div>
-        <AppIcon class="size-7 shrink-0 md:hidden" />
         <Select
           @update:model-value="changeSection"
+          v-if="isNarrow"
           :model-value="section.id"
         >
           <SelectTrigger
             :aria-label="t('common.settings')"
-            class="h-11 min-w-0 flex-1 font-semibold md:hidden"
+            class="h-11 min-w-0 flex-1 font-semibold"
           >
             <SelectValue>{{ t(section.label) }}</SelectValue>
           </SelectTrigger>
@@ -248,8 +260,12 @@ watchPostEffect(() => {
             <h2 class="text-xl font-semibold">{{ t('postBar.title') }}</h2>
             <PostBarSettings standalone />
           </section>
-          <!-- Retain the explicit filename draft and beforeunload guard across hash changes. -->
-          <div v-show="section.id === 'downloads'"><DownloadSettings /></div>
+          <div
+            v-if="hasOpenedDownloads"
+            v-show="section.id === 'downloads'"
+          >
+            <DownloadSettings />
+          </div>
           <AiSettings v-if="section.id === 'ai'" />
           <PlayerSettings v-if="section.id === 'player'" />
           <RelationshipSettings v-if="section.id === 'relationships'" />

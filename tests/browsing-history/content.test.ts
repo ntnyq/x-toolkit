@@ -130,6 +130,7 @@ function createHistoryPage(
     findReaderMedia: () => [],
     findVisibleHlsVideo: vi.fn(),
     requestCachedMedia: vi.fn(),
+    readSnapshot: vi.fn(),
     observeBody: vi.fn(),
     scheduleScan: vi.fn(),
     scan() {

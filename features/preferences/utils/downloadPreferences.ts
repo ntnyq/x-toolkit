@@ -1,6 +1,7 @@
-import { mapAsync } from '@ntnyq/utils'
 import { objectEntries } from '@vueuse/core'
+import * as v from 'valibot'
 import { storage } from '#imports'
+import { PreferenceFields } from '~/schemas/preference/download'
 import {
   DEFAULT_CONCURRENCY,
   DEFAULT_DOWNLOAD_BUTTON_POSITION,
@@ -21,9 +22,10 @@ import type {
  * Preference for prompting the user to choose a location for each download.
  * @default false
  */
-export const saveAsSetting = storage.defineItem<boolean>('local:saveAs', {
+const saveAsSetting = storage.defineItem<boolean>('local:saveAs', {
   fallback: false,
 })
+
 /**
  * Preference for enabling the post download icon with click and double-click actions.
  * @default false
@@ -46,10 +48,11 @@ export const downloadButtonPositionSetting =
  * Selection used when double-clicking the download icon on a mixed post.
  * @default 'video'
  */
-export const mixedMediaPrioritySetting = storage.defineItem<MixedMediaPriority>(
+const mixedMediaPrioritySetting = storage.defineItem<MixedMediaPriority>(
   'local:mixedMediaPriority',
   { fallback: DEFAULT_MIXED_MEDIA_PRIORITY },
 )
+
 /**
  * Maximum number of downloads the queue can start concurrently.
  * @default 3
@@ -64,18 +67,18 @@ export const concurrencySetting = storage.defineItem<number>(
  * Default quality preference used when the user has no explicit rendition selection.
  * @default 'highest'
  */
-export const qualitySetting = storage.defineItem<QualityPreference>(
-  'local:quality',
-  { fallback: DEFAULT_QUALITY },
-)
+const qualitySetting = storage.defineItem<QualityPreference>('local:quality', {
+  fallback: DEFAULT_QUALITY,
+})
 /**
  * Output format used for X animated GIFs.
  * @default 'mp4'
  */
-export const gifDownloadFormatSetting = storage.defineItem<GifDownloadFormat>(
+const gifDownloadFormatSetting = storage.defineItem<GifDownloadFormat>(
   'local:gifDownloadFormat',
   { fallback: 'mp4' },
 )
+
 /**
  * User-defined template for generating media filenames.
  * @default DEFAULT_FILENAME_TEMPLATE
@@ -124,10 +127,27 @@ export function watchDownloadPreferences(
  * @returns Normalized preferences with defaults for missing or invalid fields.
  */
 export async function readDownloadPreferences() {
-  const entries = await mapAsync(
-    preferenceEntries,
-    async ([key, setting]) => [key, await setting.getValue()] as const,
-  )
+  const entries = await storage.getItems(Object.values(settings))
 
-  return normalizePreferences(Object.fromEntries(entries))
+  return normalizePreferences(
+    Object.fromEntries(
+      preferenceEntries.map(([key], index) => [key, entries[index]?.value]),
+    ),
+  )
+}
+
+/**
+ * Validate a single control with the same defaults used during storage reads.
+ * @param key - Automatically saved field, excluding the explicit filename draft.
+ * @param value - Untrusted value emitted by the form control.
+ * @returns Completion of the storage write.
+ */
+export function saveDownloadPreference(
+  key: Exclude<keyof DownloadPreferences, 'filenameTemplate'>,
+  value: unknown,
+) {
+  return storage.setItem(
+    settings[key].key,
+    v.parse(PreferenceFields[key], value),
+  )
 }

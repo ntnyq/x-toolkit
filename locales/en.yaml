@@ -1575,7 +1575,7 @@ page:
   emptyReload: Reload X and wait for the media to load.
   openMedia: Open an X post to view media
   openPostFirst: Photos, videos and GIFs appear here once loaded.
-  readFailed: Could not read the current tab. Open the extension again.
+  readFailed: Could not read the current tab.
   reloadTab: Reload page
   reloadTabHint: Reload the current X tab to detect media again.
   scanning: Scanning the current page…

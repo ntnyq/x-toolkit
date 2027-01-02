@@ -95,6 +95,8 @@ export function createPageMedia(
   let pageReplay: BroadcastReplay | undefined
   let scanTimer: number | undefined
   let scanFrame: number | undefined
+  // Navigation may precede the location-change callback in a single-page app.
+  let scannedUrl: string | undefined
   /**
    * Shares one DOM traversal between inline controls and opted-in history.
    */
@@ -178,6 +180,7 @@ export function createPageMedia(
       return
     }
 
+    scannedUrl = location.href
     visiblePostIds.clear()
     const broadcastId = extractBroadcastIdFromUrl(location.href)
     const currentPostId = broadcastId
@@ -294,6 +297,23 @@ export function createPageMedia(
       location.origin,
     )
     scheduleScan()
+  }
+
+  /**
+   * Flush pending mutations before answering the popup, even in a throttled tab.
+   * @param poll - Reuse a clean snapshot only during automatic refresh.
+   * @returns The current visible media with playlist URLs redacted.
+   */
+  function readSnapshot(poll = false) {
+    if (!poll || !snapshot.value.captureReady || scannedUrl !== location.href) {
+      // The immediate scan cancels the fallback timer. New captures schedule their own scan.
+      requestCachedMedia()
+      scan()
+    } else if (!observer || !isUndefined(scanTimer)) {
+      scan()
+    }
+
+    return snapshot.value
   }
 
   observeEmbeddedPosts({
@@ -514,6 +534,7 @@ export function createPageMedia(
     resolveArticleEntryId,
     findVisibleReplay,
     findVisibleHlsVideo,
+    readSnapshot,
     observe,
     observeBody,
     scheduleScan,

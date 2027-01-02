@@ -47,8 +47,8 @@ import {
 } from '~/features/command-palette/utils/shortcut'
 import { MEDIA_VIEWS } from '~/features/media-selection/constants'
 
-const { activeLocale, sendMessage, local } = vi.hoisted(() => ({
-  activeLocale: { value: 'zh-CN' },
+const { activeLocale, sendMessage, local } = await vi.hoisted(async () => ({
+  activeLocale: (await import('vue')).shallowRef('zh-CN'),
   sendMessage: vi.fn(),
   local: { set: vi.fn(), remove: vi.fn() },
 }))

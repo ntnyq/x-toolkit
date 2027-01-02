@@ -1575,7 +1575,7 @@ page:
   emptyReload: 请刷新 X 页面并等待媒体加载。
   openMedia: 打开 X 帖子即可查看媒体
   openPostFirst: 图片、视频和动图加载后会显示在这里。
-  readFailed: 无法读取当前标签页，请重新打开插件。
+  readFailed: 无法读取当前标签页。
   reloadTab: 刷新页面
   reloadTabHint: 刷新当前 X 页面并重新检测媒体。
   scanning: 正在检测当前页面…

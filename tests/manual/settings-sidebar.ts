@@ -17,7 +17,7 @@ try {
   const page = await context.newPage()
 
   page.on('pageerror', error => console.error(error))
-  await page.goto(new URL('/options.html#downloads', worker.url()).href)
+  await page.goto(new URL('/options.html', worker.url()).href)
   const sidebar = page.locator('aside#settings-sidebar')
   const links = sidebar.locator('nav a')
   const order = () =>
@@ -33,6 +33,17 @@ try {
   const sort = sidebar.locator('button[aria-pressed]')
   const grips = sidebar.locator('nav button')
 
+  await sort.waitFor()
+  const draft = page.locator('#filename-template')
+
+  assert.equal(await draft.count(), 0)
+  await sidebar.locator('a[href="#downloads"]').click()
+  await draft.fill('Draft before navigation')
+  await sidebar.locator('a[href="#player"]').click()
+  await draft.waitFor({ state: 'hidden' })
+  await page.goBack()
+  assert.equal(await draft.inputValue(), 'Draft before navigation')
+  await page.reload()
   await sort.waitFor()
   const initial = await order()
 

@@ -4,13 +4,12 @@ import { computed, shallowRef, watch } from 'vue'
 import { i18n } from '#i18n'
 import mountain from '~/assets/images/mountain.svg'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
+import { CLEANUP_ICONS, RECOMMENDED_RULES } from '../constants/cleanup'
 import {
-  CLEANUP_ICONS,
+  CLEANUP_FIELDS,
   MORE_MENU_ITEMS,
   NAVIGATION_LINKS,
-  RECOMMENDED_RULES,
-} from '../constants/cleanup'
-import { CLEANUP_FIELDS } from '../constants/cleanupFields'
+} from '../constants/cleanupFields'
 import CleanupFeedPreview from './CleanupFeedPreview.vue'
 import CleanupSidebarPreview from './CleanupSidebarPreview.vue'
 import type { CleanupField, CleanupGroup, CleanupRule } from '../types'

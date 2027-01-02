@@ -1575,7 +1575,7 @@ page:
   emptyReload: X を再読み込みし、メディアの読み込みを待ってください。
   openMedia: X のポストを開いてメディアを表示
   openPostFirst: 画像、動画、GIF の読み込みが完了するとここに表示されます。
-  readFailed: 現在のタブを読み取れません。拡張機能を開き直してください。
+  readFailed: 現在のタブを読み取れません。
   reloadTab: 再読み込み
   reloadTabHint: 現在の X ページを再読み込みしてメディアを再検出します。
   scanning: このページを確認中…

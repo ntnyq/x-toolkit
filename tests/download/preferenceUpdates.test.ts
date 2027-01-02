@@ -7,15 +7,23 @@ test('storage changes override an in-flight snapshot with normalized values and 
   const pending = createDeferred<boolean>()
   const watchers = new Map<string, (value: unknown) => void>()
   const storage = {
-    defineItem(key: string) {
-      return {
-        getValue() {
-          return key === 'local:saveAs'
-            ? pending.promise
+    setItem: vi.fn(),
+    getItems: vi.fn(async (items: { key: string }[]) => {
+      const saveAs = await pending.promise
+
+      return items.map(({ key }) => ({
+        key,
+        value:
+          key === 'local:saveAs'
+            ? saveAs
             : key === 'local:quality'
               ? '720p'
-              : undefined
-        },
+              : undefined,
+      }))
+    }),
+    defineItem(key: string) {
+      return {
+        key,
         watch(fn: (value: unknown) => void) {
           watchers.set(key, fn)
 
@@ -36,6 +44,23 @@ test('storage changes override an in-flight snapshot with normalized values and 
   const state = scope.run(() => useDownloadPreferences())
 
   expect.assert(state)
+  const { saveDownloadPreference } =
+    await import('../../features/preferences/utils/downloadPreferences')
+
+  await saveDownloadPreference('useNewUi', true)
+  await saveDownloadPreference('concurrency', -1)
+  await saveDownloadPreference('quality', '720p')
+  await saveDownloadPreference('gifDownloadFormat', 'other')
+  expect(storage.setItem.mock.calls).toEqual([
+    ['local:useNewUi', true],
+    ['local:concurrency', 3],
+    ['local:quality', '720p'],
+    ['local:gifDownloadFormat', 'mp4'],
+  ])
+  expect(storage.getItems).toHaveBeenCalledTimes(1)
+  expect(storage.getItems.mock.calls[0]?.[0].map(item => item.key)).toEqual([
+    ...watchers.keys(),
+  ])
   watchers.get('local:saveAs')?.('false')
   watchers.get('local:concurrency')?.(6)
   watchers.get('local:mixedMediaPriority')?.('photo')

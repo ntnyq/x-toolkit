@@ -1,3 +1,4 @@
+import { computed } from 'vue'
 import { browser } from '#imports'
 import { activeLocale } from '~/utils/language'
 import type { GeneratedI18nStructure } from '~/.wxt/i18n/index'
@@ -8,10 +9,24 @@ export type { GeneratedI18nStructure }
 /**
  * Browser-compatible messages compiled from the same YAML used by WXT.
  */
-const catalogs = import.meta.glob<Record<string, string>>('./*.yaml', {
+const catalogs = import.meta.glob<() => Record<string, string>>('./*.yaml', {
   eager: true,
   import: 'default',
   query: '?locale-catalog',
+})
+
+/**
+ * Construct the English fallback only when a translation needs it.
+ */
+const english = computed(() => catalogs['./en.yaml']?.())
+
+/**
+ * Release the previous dictionary on language changes.
+ */
+const messages = computed(() => {
+  const locale = activeLocale.value.replace('-', '_')
+
+  return locale === 'en' ? english.value : catalogs[`./${locale}.yaml`]?.()
 })
 
 /**
@@ -68,7 +83,6 @@ function translate(
     | undefined
   )[]
 ) {
-  const locale = activeLocale.value.replace('-', '_')
   const messageKey = key.replaceAll('.', '_')
 
   if (isBrowserMessageKey(key)) {
@@ -76,9 +90,13 @@ function translate(
   }
 
   const message =
-    catalogs[`./${locale}.yaml`]?.[messageKey]
-    ?? catalogs['./en.yaml']?.[messageKey]
-    ?? ''
+    messages.value?.[messageKey] ?? english.value?.[messageKey] ?? ''
+
+  // Plain labels need neither substitution arrays nor placeholder parsing.
+  if (!args.length && !message.includes('$') && !message.includes('\\{')) {
+    return message
+  }
+
   const count = args.find(arg => typeof arg === 'number')
   const values = args.find(arg => Array.isArray(arg)) ?? [count]
   const forms = count === undefined ? [message] : message.split(' | ')

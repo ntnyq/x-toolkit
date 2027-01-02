@@ -6,7 +6,23 @@ import { stubGlobals } from '../helpers/globals'
 
 const tabs = vi.hoisted(() => ({
   query: vi.fn(),
+  reload: vi.fn(),
   sendMessage: vi.fn(),
+}))
+
+const timer = vi.hoisted(() => ({
+  pause: vi.fn(),
+  resume: vi.fn(),
+  poll: vi.fn(),
+}))
+
+vi.mock('@vueuse/core', async importOriginal => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
+  useIntervalFn(callback: () => Promise<void>) {
+    timer.poll.mockImplementation(callback)
+
+    return timer
+  },
 }))
 
 vi.mock('#imports', () => ({
@@ -115,4 +131,85 @@ test.each([
   } finally {
     scope.stop()
   }
+})
+
+test('retry queries the tab again after a temporary failure', async ({
+  onTestFinished,
+}) => {
+  tabs.query
+    .mockReset()
+    .mockRejectedValueOnce(new Error('busy'))
+    .mockResolvedValue([{ id: 9, url: 'https://x.com/Alice' }])
+  tabs.sendMessage
+    .mockReset()
+    .mockResolvedValue({ posts: [], captureReady: true })
+  const { scope, mount, state } = createPopup()
+
+  onTestFinished(() => scope.stop())
+  await mount()
+  expect(state.requestError.value).toBe('page.readFailed')
+  expect(state.isOutsideX.value).toBe(false)
+  expect(state.isDisconnected.value).toBe(false)
+  await state.refresh()
+  expect(tabs.query).toHaveBeenCalledTimes(2)
+  expect(tabs.sendMessage).toHaveBeenCalledWith(9, { type: 'get-page-videos' })
+  expect(state.profile.value).toBe('alice')
+  expect(state.requestError.value).toBe('')
+})
+
+test('reload ignores late replies from the old document and recovers after rejection', async ({
+  onTestFinished,
+}) => {
+  const pending = createDeferred<unknown>()
+
+  tabs.query.mockResolvedValue([{ id: 7, url: 'https://x.com/home' }])
+  tabs.sendMessage
+    .mockReset()
+    .mockRejectedValueOnce(new Error('disconnected'))
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ posts: [], captureReady: true })
+  tabs.reload
+    .mockReset()
+    .mockRejectedValueOnce(new Error('busy'))
+    .mockResolvedValue(undefined)
+  const { scope, mount, state } = createPopup()
+
+  onTestFinished(() => scope.stop())
+  await mount()
+  await state.reloadTab()
+  expect(state.isLoading.value).toBe(false)
+  expect(state.isDisconnected.value).toBe(true)
+  const late = state.refresh()
+
+  await Promise.all([state.reloadTab(), state.reloadTab()])
+  expect(tabs.reload).toHaveBeenCalledTimes(2)
+  pending.resolve({ posts: null })
+  await late
+  expect(state.isDisconnected.value).toBe(false)
+  expect(state.snapshot.value.captureReady).toBe(true)
+})
+
+test('only periodic reads request the observed snapshot, and reconnect forces a fresh scan', async ({
+  onTestFinished,
+}) => {
+  tabs.query.mockResolvedValue([{ id: 4, url: 'https://x.com/home' }])
+  tabs.sendMessage
+    .mockReset()
+    .mockResolvedValue({ posts: [], captureReady: true })
+  const { scope, mount, state } = createPopup()
+
+  onTestFinished(() => scope.stop())
+  await mount()
+  tabs.sendMessage.mockRejectedValueOnce(new Error('lost tab'))
+  await timer.poll()
+  await timer.poll()
+  await state.refresh()
+  const scan = { type: 'get-page-videos' }
+
+  expect(tabs.sendMessage.mock.calls).toEqual([
+    [4, scan],
+    [4, { ...scan, poll: true }],
+    [4, scan],
+    [4, scan],
+  ])
 })

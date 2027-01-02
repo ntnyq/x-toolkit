@@ -2,6 +2,8 @@
 
 ## No video detected
 
+If the popup cannot read the current tab, select **Retry**. If the extension is disconnected from X, select **Reload page**.
+
 Play the video and choose **Scan again**. If it still does not appear, reload X. Requests completed before installation cannot be captured.
 
 - A `blob:` URL belongs to the player and is not a complete video download URL. The extension looks for the original MP4 in page responses.

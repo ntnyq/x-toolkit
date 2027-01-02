@@ -84,7 +84,8 @@ export function localeCatalog() {
         ]),
       )
 
-      return `export default ${JSON.stringify(catalog)}`
+      // Let each extension context construct only the catalogs it displays.
+      return `export default () => (${JSON.stringify(catalog)})`
     },
   }
 }

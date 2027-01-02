@@ -43,7 +43,10 @@ export const CaptureMessageSchema = v.pipe(
 export const ContentRequestSchema = v.pipe(
   RecordSchema,
   v.variant('type', [
-    v.object({ type: v.literal(CAPTURE_MESSAGES.getPageVideos) }),
+    v.object({
+      type: v.literal(CAPTURE_MESSAGES.getPageVideos),
+      poll: v.optional(v.boolean()),
+    }),
     v.object({ type: v.literal(CAPTURE_MESSAGES.togglePanel) }),
     v.strictObject({
       type: v.literal(CAPTURE_MESSAGES.getCapturedHlsVideo),
