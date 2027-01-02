@@ -1,6 +1,45 @@
 import { browser } from '#imports'
 import { AI_SETTINGS_LOCK } from '../constants/editor'
-import type { Credentials, Settings } from '../types'
+import { createUsage, resolveSettings } from './model'
+import {
+  getObsoleteSessionKeys,
+  PENDING_SESSION_CLEANUP_KEY,
+  removePendingSessionCredentials,
+} from './sessionCleanup'
+import type { AiUsage, Credentials, Settings } from '../types'
+
+/**
+ * Read a consistent draft and retry interrupted deletions before releasing the lock.
+ * @returns Settings, counters and credentials from the same revision.
+ */
+export function readAiSnapshot() {
+  return navigator.locks.request(AI_SETTINGS_LOCK, async () => {
+    const stored = await browser.storage.local.get([
+      'aiSettings',
+      'aiUsage',
+      'aiRevision',
+      PENDING_SESSION_CLEANUP_KEY,
+    ])
+    const draft = resolveSettings(stored['aiSettings'] as Settings)
+    const hasPendingSessionCleanup =
+      !!stored[PENDING_SESSION_CLEANUP_KEY]
+      && (await removePendingSessionCredentials(
+        getObsoleteSessionKeys(
+          stored[PENDING_SESSION_CLEANUP_KEY],
+          draft.providers,
+        ),
+      ))
+
+    return {
+      draft,
+      credentials: await readProviderCredentials(draft.providers),
+      counters: { ...createUsage(), ...(stored['aiUsage'] as AiUsage) },
+      revision:
+        typeof stored['aiRevision'] === 'string' ? stored['aiRevision'] : '',
+      hasPendingSessionCleanup,
+    }
+  })
+}
 
 /**
  * Batch credential reads by storage area without loading unrelated extension data.
@@ -53,14 +92,26 @@ export function saveAiSettings(
 ) {
   return navigator.locks.request(AI_SETTINGS_LOCK, async () => {
     const { local, session } = browser.storage
-    const current = await local.get('aiRevision')
+    const current = await local.get([
+      'aiRevision',
+      'aiSettings',
+      PENDING_SESSION_CLEANUP_KEY,
+    ])
 
     if ((current['aiRevision'] ?? '') !== revision) {
       return
     }
 
     const next = crypto.randomUUID()
-    const keys = Object.keys(secrets).map(id => `aiSecret:${id}`)
+    // Include persisted connections even when a reloaded editor no longer holds their keys.
+    const previousSettings = current['aiSettings'] as Settings | undefined
+    const previousIds =
+      previousSettings?.providers?.map(provider => provider.id) ?? []
+    const providers = new Map<string, Settings['providers'][number]>(
+      settings.providers.map(provider => [provider.id, provider]),
+    )
+    const ids = new Set([...previousIds, ...Object.keys(secrets)])
+    const keys = Array.from(ids, id => `aiSecret:${id}`)
     const [previousLocal, previousSession] = await Promise.all([
       local.get(keys),
       session.get(keys),
@@ -71,15 +122,25 @@ export function saveAiSettings(
     }
     const sessionChanges: Record<string, Credentials> = {}
     const removeLocal: string[] = []
-    const removeSession: string[] = []
+    const removeSession = new Set(
+      getObsoleteSessionKeys(
+        current[PENDING_SESSION_CLEANUP_KEY],
+        settings.providers,
+      ),
+    )
 
-    for (const [id, secret] of Object.entries(secrets)) {
-      const provider = settings.providers.find(item => item.id === id)
+    for (const id of ids) {
+      const secret = secrets[id]
+      const provider = providers.get(id)
       const key = `aiSecret:${id}`
 
       if (!provider) {
         removeLocal.push(key, `aiConsent:${id}`)
-        removeSession.push(key)
+        removeSession.add(key)
+        continue
+      }
+
+      if (!secret) {
         continue
       }
 
@@ -106,7 +167,7 @@ export function saveAiSettings(
       }
 
       if (isPersistent && key in previousSession) {
-        removeSession.push(key)
+        removeSession.add(key)
       } else if (!isPersistent && key in previousLocal) {
         removeLocal.push(key)
       }
@@ -116,6 +177,13 @@ export function saveAiSettings(
     // closes before cleanup, only null placeholders remain on disk.
     for (const key of removeLocal) {
       localChanges[key] = null
+    }
+
+    if (removeSession.size || current[PENDING_SESSION_CLEANUP_KEY]) {
+      localChanges[PENDING_SESSION_CLEANUP_KEY] = Array.from(
+        removeSession,
+        key => key.slice('aiSecret:'.length),
+      )
     }
 
     const staged = Object.keys(sessionChanges)
@@ -143,15 +211,9 @@ export function saveAiSettings(
     }
 
     // The revision is committed. A later save rechecks the remaining session keys.
-    let hasPendingSessionCleanup = false
-
-    if (removeSession.length) {
-      try {
-        await session.remove(removeSession)
-      } catch {
-        hasPendingSessionCleanup = true
-      }
-    }
+    const hasPendingSessionCleanup =
+      (removeSession.size > 0 || !!current[PENDING_SESSION_CLEANUP_KEY])
+      && (await removePendingSessionCredentials([...removeSession]))
 
     if (removeLocal.length) {
       await local.remove(removeLocal).catch(() => {})

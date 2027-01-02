@@ -1,4 +1,4 @@
-import { onScopeDispose, reactive, shallowRef } from 'vue'
+import { onScopeDispose, reactive, shallowRef, watch } from 'vue'
 import { label, runRequest } from '../client'
 import { AI_ACTIONS } from '../constants/messages'
 import type { Ref } from 'vue'
@@ -8,6 +8,10 @@ import type { Provider } from '../types'
  * Inputs for provider probes, model discovery and sample requests.
  */
 interface UseProviderTestOptions {
+  /**
+   * Whether the draft still contains this provider.
+   */
+  isCurrent?: (provider: Provider) => boolean
   /**
    * Validate and persist the selected connection first.
    */
@@ -34,9 +38,9 @@ interface UseProviderTestOptions {
 export function useProviderTest(options: UseProviderTestOptions) {
   const { save, getPrompt, getCount, status } = options
   /**
-   * Optional generated model choices.
+   * Discovered models keyed by provider ID.
    */
-  const choices = reactive<Record<string, string[]>>({})
+  const modelsByProviderId = reactive<Record<string, string[]>>({})
   /**
    * Pending model probe, aborted on navigation.
    */
@@ -67,9 +71,34 @@ export function useProviderTest(options: UseProviderTestOptions) {
     const controller = new AbortController()
 
     pending.value = controller
+    let isObsolete = false
+    const { id, url, protocol } = provider
+    const isCurrent = () =>
+      !isObsolete
+      && provider.id === id
+      && provider.url === url
+      && provider.protocol === protocol
+      && (options.isCurrent?.(provider) ?? true)
+    // Invalidate even when an edit is immediately undone.
+    const stopWatching = watch(
+      isCurrent,
+      current => {
+        if (!current) {
+          isObsolete = true
+          controller.abort()
+          status.value = ''
+          delete modelsByProviderId[id]
+        }
+      },
+      { flush: 'sync' },
+    )
 
     try {
-      if (!(await save(provider)) || controller.signal.aborted) {
+      if (
+        !(await save(provider))
+        || controller.signal.aborted
+        || !isCurrent()
+      ) {
         return
       }
 
@@ -87,6 +116,11 @@ export function useProviderTest(options: UseProviderTestOptions) {
           { ...request, action: AI_ACTIONS.probe },
           controller.signal,
         )
+
+        if (!isCurrent()) {
+          return
+        }
+
         controller.signal.throwIfAborted()
         status.value = label('connected')
       } else if (model) {
@@ -94,6 +128,10 @@ export function useProviderTest(options: UseProviderTestOptions) {
           { ...request, action: AI_ACTIONS.test },
           controller.signal,
         )
+
+        if (!isCurrent()) {
+          return
+        }
 
         controller.signal.throwIfAborted()
         status.value =
@@ -104,22 +142,27 @@ export function useProviderTest(options: UseProviderTestOptions) {
           controller.signal,
         )
 
+        if (!isCurrent()) {
+          return
+        }
+
         controller.signal.throwIfAborted()
-        choices[provider.id] = result
+        modelsByProviderId[provider.id] = result
         status.value = String(result.length)
       }
     } catch (error) {
-      if (!isDisposed) {
+      if (!isDisposed && isCurrent()) {
         status.value = label(error instanceof Error ? error.message : 'network')
       }
     } finally {
+      stopWatching()
       pending.value = undefined
     }
   }
 
   return {
     pending,
-    choices,
+    modelsByProviderId,
     testProvider,
   }
 }

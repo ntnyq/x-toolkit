@@ -2,8 +2,7 @@ import { useEventListener } from '@vueuse/core'
 import { nextTick } from 'vue'
 import { ASSISTANT_MODES } from '../constants/modes'
 import { findCommand } from '../utils/actions'
-import type { AssistantProps } from '../types'
-import type { useAssistantGeneration } from './useAssistantGeneration'
+import type { AssistantGeneration, AssistantProps } from '../types'
 
 /**
  * Inputs scoped to the mounted assistant panel.
@@ -24,7 +23,7 @@ interface UseAssistantShortcutsOptions {
   /**
    * Generation state for the focused editor.
    */
-  generation: ReturnType<typeof useAssistantGeneration>
+  generation: AssistantGeneration
 }
 /**
  * Route trusted shortcuts on the editor and candidate list.

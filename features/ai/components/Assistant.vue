@@ -2,7 +2,6 @@
 import { SlidersHorizontal, X } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { toRaw } from 'vue'
-import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { Checkbox, CheckboxGroup } from '~/components/ui/checkbox'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
@@ -22,15 +21,12 @@ import {
 } from '../constants/modes'
 import { MAX_PROMPT_SIZE, SYSTEM_PROMPT } from '../constants/prompts'
 import { getShortcut } from '../utils/actions'
-import {
-  buildDraft,
-  findExcerptRange,
-  readDraft,
-  replaceDraft,
-} from '../utils/draft'
+import { persistAssistantDefaults } from '../utils/assistantDefaults'
+import { applyAssistantEdit } from '../utils/assistantEdit'
+import { readDraft } from '../utils/draft'
 import { resolveLanguage } from '../utils/model'
 import WritingFields from './WritingFields.vue'
-import type { AssistantProps, Settings } from '../types'
+import type { AssistantProps } from '../types'
 
 const props = defineProps<AssistantProps>()
 
@@ -69,7 +65,6 @@ const {
   fragment,
   appliedFragment,
   included,
-  getTargetKey,
   capture,
   panelRef,
   isOpen,
@@ -263,25 +258,8 @@ function configure(privacy = false) {
  * Save only preference fields, never the current draft or context.
  */
 async function saveDefaults() {
-  const { aiSettings, aiRevision } = await browser.storage.local.get([
-    'aiSettings',
-    'aiRevision',
-  ])
-  const settings = aiSettings as Settings
-  const account = settings.accounts.find(a => a.account === props.handle)
-
   const next = structuredClone(toRaw(prefs.value))
-
-  if (account) {
-    account.preferences = next
-  } else {
-    settings.defaults = next
-  }
-
-  const saved = await props.persistDefaults(
-    settings,
-    typeof aiRevision === 'string' ? aiRevision : '',
-  )
+  const saved = await persistAssistantDefaults(props, next)
 
   if (saved) {
     defaults.value = next
@@ -291,117 +269,11 @@ async function saveDefaults() {
 }
 
 /**
- * Replace only the target editor, retaining undo text even on failure.
- * @param restore - Restore the initial draft instead of the current result.
+ * Apply the current candidate or restore the original draft.
+ * @param restore - Restore the original text instead of applying a candidate.
  */
 function apply(restore = false) {
-  const value = restore ? original.value : current.value?.text
-
-  if (
-    !value
-    || isComposing.value
-    || pending.value
-    || props.readOnly
-    || mode.value !== ASSISTANT_MODES.rewrite
-    || batch.value?.mode !== ASSISTANT_MODES.rewrite
-  ) {
-    return
-  }
-
-  const before = readDraft(props.editor)
-  const part = restore ? undefined : batch.value?.selection
-
-  if (batch.value.targetId !== getTargetKey(props.readContext())) {
-    status.value = 'changed'
-
-    return
-  }
-
-  // Never turn a stale selection into a whole-post edit.
-  const range = part ? findExcerptRange(props.editor, part) : undefined
-
-  if (part && !range) {
-    status.value = 'changed'
-
-    return
-  }
-
-  if (restore && before !== applied.value) {
-    status.value = 'changed'
-
-    return
-  }
-
-  if (
-    !restore
-    && before !== batch.value.source
-    && before !== applied.value
-    && (replacement.value?.draft !== before
-      || replacement.value.version !== version.value
-      || replacement.value.index !== index.value)
-  ) {
-    replacement.value = {
-      draft: before,
-      version: version.value,
-      index: index.value,
-    }
-    status.value = 'confirmReplace'
-
-    return
-  }
-
-  replacement.value = undefined
-  const expected = buildDraft(value, part)
-
-  if (
-    !replaceDraft(props.editor, value, range)
-    || readDraft(props.editor) !== expected
-  ) {
-    status.value = 'failed'
-
-    return
-  }
-
-  draft.value = expected
-
-  if (restore) {
-    fragment.value = appliedFragment.value
-    appliedFragment.value = undefined
-    original.value = ''
-    applied.value = ''
-  } else {
-    // Keep the first source across repeated refinements of the same selection.
-    if (
-      before !== applied.value
-      || part?.prefix !== appliedFragment.value?.prefix
-      || part?.suffix !== appliedFragment.value?.suffix
-    ) {
-      original.value = before
-      appliedFragment.value = part && {
-        ...part,
-        text: before.slice(
-          part.prefix.length,
-          before.length - part.suffix.length,
-        ),
-      }
-    }
-
-    applied.value = expected
-    fragment.value = undefined
-  }
-
-  status.value = ''
-  // React can roll back a rejected native edit on the following frame.
-  requestAnimationFrame(() => {
-    if (
-      props.editor.isConnected
-      && draft.value === expected
-      && readDraft(props.editor) !== expected
-    ) {
-      draft.value = readDraft(props.editor)
-      status.value = 'failed'
-    }
-  })
+  applyAssistantEdit(props, generation, restore)
 }
 
 /**

@@ -8,6 +8,7 @@ import {
 } from '~/entrypoints/background/preferences'
 import { createProvider, createSettings } from '~/features/ai/utils/model'
 import {
+  readAiSnapshot,
   readProviderCredentials,
   saveAiSettings,
 } from '~/features/ai/utils/storage'
@@ -238,4 +239,61 @@ test('loads credentials once per selected area and ignores stale copies in the o
     temporaryKey,
     `aiSecret:${missing.id}`,
   ])
+})
+
+test('cleans removed providers from both stores even when absent from the reloaded draft', async () => {
+  session.values[key] = secret
+  local.values[`aiConsent:${provider.id}`] = true
+  expect(await saveAiSettings(createSettings(), {}, '')).toBeTruthy()
+  expect(session.values[key]).toBeUndefined()
+  expect(local.values[key]).toBeUndefined()
+  expect(local.values[`aiConsent:${provider.id}`]).toBeUndefined()
+})
+
+test.each(['load', 'save', 'repeated', 'multiple'])(
+  'retries deleted provider cleanup across revisions (%s)',
+  async mode => {
+    const other = createProvider()
+    const ids = mode === 'multiple' ? [provider.id, other.id] : [provider.id]
+
+    local.values['aiSettings'] = {
+      ...settings,
+      providers: mode === 'multiple' ? [provider, other] : [provider],
+    }
+
+    for (const id of ids) {
+      session.values[`aiSecret:${id}`] = secret
+    }
+
+    session.remove.mockRejectedValueOnce(new Error('temporary'))
+    const first = await saveAiSettings(createSettings(), {}, '')
+
+    expect(first?.hasPendingSessionCleanup).toBe(true)
+    expect(local.values['aiPendingSessionCleanup']).toEqual(ids)
+    expect(await saveAiSettings(settings, secrets, '')).toBeUndefined()
+
+    let pending = false
+
+    if (mode === 'repeated') {
+      session.remove.mockRejectedValueOnce(new Error('offline'))
+      pending = (await readAiSnapshot()).hasPendingSessionCleanup
+    }
+
+    expect(pending).toBe(mode === 'repeated')
+    const result =
+      mode === 'save'
+        ? await saveAiSettings(createSettings(), {}, first!.revision)
+        : await readAiSnapshot()
+
+    expect(result?.hasPendingSessionCleanup).toBe(false)
+    expect(session.values).toEqual({})
+    expect(local.values['aiPendingSessionCleanup']).toBeUndefined()
+  },
+)
+test('a pending deletion never removes a restored session provider', async () => {
+  local.values['aiSettings'] = migrated
+  local.values['aiPendingSessionCleanup'] = [provider.id]
+  session.values[key] = secret
+  expect((await readAiSnapshot()).credentials[provider.id]).toEqual(secret)
+  expect(session.values[key]).toEqual(secret)
 })

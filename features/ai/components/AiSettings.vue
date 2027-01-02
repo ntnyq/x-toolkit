@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { i18n } from '#i18n'
 import LabeledField from '~/components/shared/LabeledField.vue'
+import { Alert } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
 import CollapsibleSection from '~/components/ui/collapsible/CollapsibleSection.vue'
@@ -24,6 +25,7 @@ import { DEFAULT_TEMPLATE, SYSTEM_PROMPT } from '../constants/prompts'
 import { getProviderIcons, PROVIDER_ICONS } from '../constants/providerIcons'
 import { REGIONS } from '../constants/regions'
 import { getShortcut } from '../utils/actions'
+import AiPrivacySettings from './AiPrivacySettings.vue'
 import AiSelect from './AiSelect.vue'
 import Personalization from './Personalization.vue'
 import PreferenceGroup from './PreferenceGroup.vue'
@@ -46,11 +48,13 @@ const {
   usage,
   status,
   pending,
-  choices,
+  modelsByProviderId,
   testProvider,
   sample,
   samplePost,
   isReady,
+  isSaving,
+  loadState,
   revealed,
   selectedModel,
   prompt,
@@ -58,6 +62,8 @@ const {
   clearData,
   testTemplate,
   addProvider,
+  removeProvider,
+  hasPendingSessionCleanup,
   resetCredentials,
   save,
   reload,
@@ -115,8 +121,18 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div
+    v-if="loadState === 'error'"
+    role="alert"
+    class="flex items-center gap-2"
+  >
+    {{ i18n.t('errors.actionFailed')
+    }}<Button @click="reload">{{ i18n.t('common.retry') }}</Button>
+  </div>
   <section
-    v-if="isReady"
+    v-else-if="isReady"
+    :inert="isSaving"
+    :aria-busy="isSaving"
     class="ai-options grid grid-cols-1 gap-4.5 wrap-anywhere text-sm"
   >
     <header class="flex items-center justify-between gap-2">
@@ -133,7 +149,12 @@ onMounted(async () => {
         />
       </div>
     </header>
-    <p class="text-muted-foreground">{{ label('disclosure') }}</p>
+    <Alert
+      role="note"
+      class="border-amber-500/25 bg-amber-500/10 text-[light-dark(#78350f,#fde68a)]"
+      ><UiIcon name="alert" />
+      <p class="leading-relaxed">{{ label('disclosure') }}</p></Alert
+    >
     <div
       class="grid min-w-0 grid-cols-1 gap-4 rounded-xl border border-[light-dark(#bdd9ef,#164263)] bg-[light-dark(#f4f9fe,#0b1c2a)] p-4 sm:px-6 sm:py-5.5"
     >
@@ -171,12 +192,16 @@ onMounted(async () => {
               label: name === 'Custom' ? label('custom') : name,
             }))
           "
-          class="flex-1 basis-36"
+          class="min-h-10 flex-1 basis-36"
         />
-        <Button @click="addProvider">{{ label('addProvider') }}</Button>
+        <Button
+          @click="addProvider"
+          class="min-h-10"
+          >{{ label('addProvider') }}</Button
+        >
       </div>
       <ProviderFields
-        @remove="settings.providers.splice(index, 1)"
+        @remove="removeProvider(provider)"
         @reset-credentials="resetCredentials"
         @test="testProvider"
         v-model="settings.providers[index]!"
@@ -186,7 +211,7 @@ onMounted(async () => {
         v-for="(provider, index) in settings.providers"
         :key="provider.id"
         :icon="iconByProviderId.get(provider.id)"
-        :choices="choices[provider.id]"
+        :choices="modelsByProviderId[provider.id]"
         :is-testing="!!pending"
       />
     </div>
@@ -472,53 +497,31 @@ onMounted(async () => {
         >
       </PreferenceGroup>
       <div ref="privacyRef">
-        <PreferenceGroup
-          :title="label('privacyUsage')"
-          :summary="label('privacySummary')"
-          :default-open="isPrivacyRequested"
-        >
-          <p>{{ label('retention') }}</p>
-          <Label
-            ><Checkbox v-model="settings.confirmEach" />
-            {{ label('confirmEach') }}</Label
-          >
-          <Label
-            ><Checkbox v-model="prefs.rememberLanguages" />
-            {{ label('remember') }}</Label
-          >
-          <Label
-            ><Checkbox v-model="settings.trackUsage" />
-            {{ label('track') }}</Label
-          >
-          <Button
-            @click="clearConsent(provider)"
-            v-for="provider in settings.providers"
-            :key="provider.id"
-            variant="outline"
-            >{{ label('forget') }} · {{ provider.name }}</Button
-          >
-          <p>{{ label('usage') }} · {{ usage.calls }} / {{ usage.tokens }}</p>
-          <div
-            v-for="row in usage.models"
-            :key="row.provider + row.model"
-          >
-            {{
-              settings.providers.find(p => p.id === row.provider)?.name || '—'
-            }}
-            / {{ row.model }} · {{ row.calls }} / {{ row.tokens }}
-          </div>
-          <Button
-            @click="clearData"
-            variant="outline"
-            >{{ label('clearData') }}</Button
-          >
-        </PreferenceGroup>
+        <AiPrivacySettings
+          @clear-consent="clearConsent"
+          @clear-data="clearData"
+          v-model:confirm-each="settings.confirmEach"
+          v-model:remember-languages="prefs.rememberLanguages"
+          v-model:track-usage="settings.trackUsage"
+          :providers="settings.providers"
+          :usage
+          :is-privacy-requested
+        />
       </div>
     </div>
     <footer
       class="sticky bottom-0 flex items-center justify-end gap-3 border-t bg-background py-3"
     >
-      <output class="max-h-32 overflow-auto">{{ status }}</output>
+      <p
+        v-if="hasPendingSessionCleanup"
+        role="alert"
+        class="text-sm text-destructive"
+      >
+        {{ label('savedCleanupPending') }}
+      </p>
+      <output class="max-h-32 overflow-auto">{{
+        isSaving ? i18n.t('common.loading') : status
+      }}</output>
       <Button
         @click="reload"
         v-if="!pending"

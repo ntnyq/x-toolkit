@@ -110,3 +110,16 @@ changes:
       - entrypoints/background/downloads/queue.ts
       - tests/download/downloadManager.test.ts
     commits: []
+  - id: ai-settings-recovery
+    type: changelog.fix
+    messages:
+      en: Retry loading AI settings and credentials before saving. Reopening settings also retries cleanup of old session credentials.
+      zh_CN: AI 设置或凭据读取失败后，可重试并在读取成功后保存。重新打开设置时会重试清理旧会话凭据。
+      zh_TW: AI 設定或憑證讀取失敗後，可重試並在讀取成功後儲存。重新開啟設定時會重試清除舊工作階段憑證。
+      ja: AI 設定や認証情報の読み込みに失敗した場合、再試行してから保存できます。設定を開き直すと古いセッション認証情報の削除も再試行します。
+      ko: AI 설정이나 인증 정보를 불러오지 못하면 다시 시도한 뒤 저장할 수 있습니다. 설정을 다시 열면 이전 세션 인증 정보 삭제도 다시 시도합니다.
+    paths:
+      - features/ai/components/AiSettings.vue
+      - features/ai/composables/useAiSettingsPersistence.ts
+      - features/ai/utils/sessionCleanup.ts
+    commits: []

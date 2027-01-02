@@ -1,3 +1,4 @@
+import type { useAssistantGeneration } from './composables/useAssistantGeneration'
 import type { ReadingMode } from './constants/modes'
 import type { readContext as readPostContext } from './utils/editor'
 import type { observeEditors } from './utils/editor'
@@ -116,3 +117,8 @@ export interface AssistantProps {
    */
   onClose?: () => void
 }
+
+/**
+ * Reactive state shared by assistant shortcuts and editor operations.
+ */
+export type AssistantGeneration = ReturnType<typeof useAssistantGeneration>

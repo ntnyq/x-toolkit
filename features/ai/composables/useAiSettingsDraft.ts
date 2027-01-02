@@ -1,4 +1,4 @@
-import { computed, onUnmounted, reactive, ref, toRaw } from 'vue'
+import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { activeLocale } from '~/utils/language'
@@ -8,37 +8,38 @@ import { ASSISTANT_MODES } from '../constants/modes'
 import {
   buildPrompt,
   createProvider,
-  createSettings,
   createUsage,
   detectLanguage,
   getModels,
-  getPermissions,
   resolveLanguage,
-  resolveSettings,
 } from '../utils/model'
-import { readProviderCredentials, saveAiSettings } from '../utils/storage'
+import { useAiSettingsPersistence } from './useAiSettingsPersistence'
 import { useProviderTest } from './useProviderTest'
 import { useWritingAccounts } from './useWritingAccounts'
-import type { AiUsage, Credentials, Provider } from '../types'
+import type { AiUsage, Provider } from '../types'
 
 /**
  * Keep secrets, connection tests and account preferences on the same draft revision.
  * @returns Editable state and explicit load, test and save operations.
  */
 export function useAiSettingsDraft() {
-  /**
-   * Editable options draft, committed explicitly.
-   */
-  const settings = ref(createSettings())
-  /**
-   * Empty for configurations saved before revision tracking.
-   */
-  const revision = ref('')
-  /**
-   * Credentials are never serialized with writing preferences.
-   */
-  const secrets = reactive<Record<string, Credentials>>({})
-
+  const status = ref('')
+  const probeStatus = ref('')
+  const feedback = computed(() => probeStatus.value || status.value)
+  const {
+    settings,
+    secrets,
+    hasPendingSessionCleanup,
+    isReady,
+    isSaving,
+    loadState,
+    save,
+    reload,
+  } = useAiSettingsPersistence({
+    status,
+    getPendingProviderTest,
+    onReload: resetEditor,
+  })
   const { account, handle, prefs, addAccount, removeAccount } =
     useWritingAccounts(settings)
   /**
@@ -49,18 +50,45 @@ export function useAiSettingsDraft() {
    * Local counters contain no text.
    */
   const usage = ref(createUsage())
-  /**
-   * Latest action feedback.
-   */
-  const status = ref('')
 
-  const { pending, choices, testProvider } = useProviderTest({
+  const { pending, modelsByProviderId, testProvider } = useProviderTest({
     save,
-    status,
+    status: probeStatus,
+    isCurrent: provider => settings.value.providers.includes(provider),
     getPrompt,
     getCount,
   })
 
+  // A new save, reload or editor action supersedes the previous test response.
+  watch(
+    [isSaving, loadState, status],
+    () => {
+      probeStatus.value = ''
+    },
+    { flush: 'sync' },
+  )
+
+  // Model discovery belongs to one endpoint and protocol, even after the request settles.
+  watch(
+    () =>
+      settings.value.providers.map(({ id, url, protocol }) => ({
+        id,
+        url,
+        protocol,
+      })),
+    (current, previous) => {
+      const providers = new Map(current.map(item => [item.id, item]))
+
+      for (const old of previous) {
+        const next = providers.get(old.id)
+
+        if (!next || next.url !== old.url || next.protocol !== old.protocol) {
+          delete modelsByProviderId[old.id]
+        }
+      }
+    },
+    { flush: 'sync' },
+  )
   /**
    * Sample for previewing and testing the selected prompt.
    */
@@ -71,13 +99,33 @@ export function useAiSettingsDraft() {
   const samplePost = ref('')
 
   /**
-   * Wait for credentials before allowing changes.
-   */
-  const isReady = ref(false)
-  /**
    * Per-connection reveal state, never persisted.
    */
   const revealed = reactive<Record<string, boolean>>({})
+
+  /**
+   * @returns Active probe at save time.
+   */
+  function getPendingProviderTest() {
+    return pending.value
+  }
+
+  /**
+   * Drop transient UI state only after loading a complete snapshot.
+   * @param counters - Usage recorded for the loaded revision.
+   */
+  function resetEditor(counters: AiUsage) {
+    account.value = ''
+    usage.value = counters
+
+    for (const key of Object.keys(revealed)) {
+      delete revealed[key]
+    }
+
+    for (const key of Object.keys(modelsByProviderId)) {
+      delete modelsByProviderId[key]
+    }
+  }
 
   /**
    * Show the selected model or the first available model for automatic selection.
@@ -129,7 +177,7 @@ export function useAiSettingsDraft() {
   }
 
   /**
-   * Forget credentials, consent and local model history for removed connections.
+   * Remove stored consent for the selected connection.
    * @param provider - Configuration being removed.
    */
   async function clearConsent(provider: Provider) {
@@ -209,7 +257,7 @@ export function useAiSettingsDraft() {
    * @param provider - Connection being edited.
    */
   function resetCredentials(provider: Provider) {
-    delete choices[provider.id]
+    delete modelsByProviderId[provider.id]
     secrets[provider.id] = {
       key: '',
       headers: '',
@@ -219,168 +267,27 @@ export function useAiSettingsDraft() {
   }
 
   /**
-   * Request host access directly from a save gesture, then reconcile both stores.
-   * @param provider - Optional connection to authorize for a test.
+   * Drop transient secrets immediately. The committed settings retain IDs for storage cleanup.
+   * @param provider - Connection removed from this draft.
    */
-  async function save(provider?: Provider) {
-    status.value = ''
-
-    try {
-      const all = [
-        settings.value.defaults,
-        ...settings.value.accounts.map(a => a.preferences),
-      ]
-      const available = getModels(settings.value.providers)
-
-      if (
-        all.some(item =>
-          item.vocabulary.some(
-            row =>
-              !row.term.trim()
-              || (row.rule !== 'preserve' && !row.translation.trim()),
-          ),
-        )
-      ) {
-        status.value = label('incomplete')
-
-        return false
-      }
-
-      if (
-        settings.value.profiles.some(
-          (p, i, profiles) =>
-            !p.name.trim()
-            || profiles.findIndex(other => other.name === p.name) !== i,
-        )
-      ) {
-        status.value = label('profileError')
-
-        return false
-      }
-
-      for (const item of all) {
-        if (item.model && !available.some(m => m.key === item.model)) {
-          item.model = ''
-        }
-
-        if (
-          item.profile
-          && !settings.value.profiles.some(p => p.name === item.profile)
-        ) {
-          item.profile = ''
-        }
-      }
-
-      const active = provider
-        ? [provider]
-        : settings.value.providers.filter(p => p.enabled)
-      const permissions = active.map(getPermissions)
-
-      for (const p of settings.value.providers) {
-        const secret = secrets[p.id]!
-
-        for (const raw of [secret.headers, secret.params]) {
-          if (raw.trim() && !/^\s*\{/.test(raw)) {
-            throw new Error('params')
-          }
-
-          JSON.parse(raw || '{}')
-        }
-
-        if (
-          !Number.isFinite(p.timeout)
-          || p.timeout < 1
-          || (p.temperature !== '' && !Number.isFinite(Number(p.temperature)))
-          || (p.tokens !== ''
-            && (!Number.isInteger(Number(p.tokens)) || Number(p.tokens) < 1))
-          || new Set(p.models.map(m => m.id)).size !== p.models.length
-          || p.timeout > 600
-          || p.models.some(m => !m.id.trim())
-        ) {
-          throw new Error('params')
-        }
-      }
-
-      if (
-        permissions.length
-        && !(await browser.permissions.request({
-          ...permissions[0],
-          origins: [...new Set(permissions.flatMap(p => p.origins))],
-        }))
-      ) {
-        throw new Error('permission')
-      }
-
-      const result = await saveAiSettings(
-        structuredClone(toRaw(settings.value)),
-        structuredClone(toRaw(secrets)),
-        revision.value,
-      )
-
-      if (!result) {
-        status.value = label('settingsChanged')
-
-        return false
-      }
-
-      revision.value = result.revision
-
-      for (const provider of settings.value.providers) {
-        if (provider.storage === 'none') {
-          secrets[provider.id]!.key = ''
-        }
-      }
-
-      status.value = label(
-        result.hasPendingSessionCleanup ? 'savedCleanupPending' : 'saved',
-      )
-
-      return true
-    } catch (error) {
-      status.value =
-        error instanceof SyntaxError
-          ? label('params')
-          : error instanceof Error
-              && ['address', 'permission', 'params'].includes(error.message)
-            ? label(error.message)
-            : i18n.t('settings.saveFailed')
-
-      return false
-    }
-  }
-
-  /**
-   * Reload all fields together so canceled secret edits cannot leak into a later save.
-   */
-  async function reload() {
-    isReady.value = false
-    account.value = ''
-    status.value = ''
-
-    for (const key of Object.keys(secrets)) {
-      delete secrets[key]
-      delete revealed[key]
-      delete choices[key]
-    }
-
-    const { aiSettings, aiUsage, aiRevision } = await browser.storage.local.get(
-      ['aiSettings', 'aiUsage', 'aiRevision'],
+  function removeProvider(provider: Provider) {
+    const index = settings.value.providers.findIndex(
+      item => item.id === provider.id,
     )
 
-    revision.value = typeof aiRevision === 'string' ? aiRevision : ''
-    settings.value = resolveSettings(aiSettings as typeof settings.value)
+    if (index === -1) {
+      return
+    }
 
-    usage.value = { ...createUsage(), ...(aiUsage as typeof usage.value) }
-
-    Object.assign(
-      secrets,
-      await readProviderCredentials(settings.value.providers),
-    )
-    isReady.value = true
+    settings.value.providers.splice(index, 1)
+    delete secrets[provider.id]
+    delete revealed[provider.id]
+    delete modelsByProviderId[provider.id]
+    probeStatus.value = ''
   }
 
   browser.storage.onChanged.addListener(handleUsage)
-  onUnmounted(() => {
+  onScopeDispose(() => {
     return browser.storage.onChanged.removeListener(handleUsage)
   })
 
@@ -394,13 +301,16 @@ export function useAiSettingsDraft() {
     removeAccount,
     preset,
     usage,
-    status,
+    status: feedback,
+    hasPendingSessionCleanup,
     pending,
-    choices,
+    modelsByProviderId,
     testProvider,
     sample,
     samplePost,
     isReady,
+    isSaving,
+    loadState,
     revealed,
     selectedModel,
     prompt,
@@ -408,6 +318,7 @@ export function useAiSettingsDraft() {
     clearData,
     testTemplate,
     addProvider,
+    removeProvider,
     resetCredentials,
     save,
     reload,
