@@ -2,24 +2,18 @@ import { browser } from '#imports'
 import { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
 import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
-import { resolveSavedFileInfo } from '~/utils/download/savedFile'
-import { bindArchiveProfile } from './archiveProfile'
+import { processArchiveMediaByStatus } from './archiveMediaBatches'
+import { bindArchiveProfile, readTabProfile } from './archiveProfile'
 import {
-  commitMediaChanges,
   finishScan,
   listTasks,
-  parseMediaRecord,
   removeTask,
   saveTask,
-  setMediaStatus,
 } from './archiveRepository'
 import { cleanSources, releaseSessionSources } from './session'
+import { extractProfileHandleFromUrl } from './sources/pageCapture'
 import type { ArchiveRequest } from '~/schemas/archive/messages'
-import type {
-  ArchiveMediaRecord,
-  ArchiveSource,
-  ArchiveTask,
-} from '~/schemas/archive/model'
+import type { ArchiveSource, ArchiveTask } from '~/schemas/archive/model'
 import type { ArchiveDatabase } from '../types'
 import type { createArchiveScheduler } from './archiveScheduler'
 
@@ -41,89 +35,10 @@ export const isApiArchive = (task: ArchiveTask) => isOfficialSource(task.source)
  *
  * @param task - Archive task being checked for outstanding work.
  */
-export const isArchiveTaskActive = (task: ArchiveTask) =>
+const isArchiveTaskActive = (task: ArchiveTask) =>
   task.scan === 'scanning'
   || task.download === 'downloading'
   || task.counts.queued > 0
-
-/**
- * Requeues a status group or verifies files against browser download records.
- *
- * @param db - Archive connection for persisting each batch.
- * @param task - Owner of the records and byte totals.
- * @param status - Media state to process.
- * @param mode - Verify existing files or retry failed items. Verification flags missing or unverifiable files for review.
- */
-async function resetItems(
-  db: ArchiveDatabase,
-  task: ArchiveTask,
-  status: ArchiveMediaRecord['status'],
-  mode: 'verify' | 'retry' = 'retry',
-) {
-  const rows = await db.getAllFromIndex('media', 'status', [task.id, status])
-
-  for (let offset = 0; offset < rows.length; offset += 50) {
-    const items = rows.slice(offset, offset + 50).map(parseMediaRecord)
-
-    for (const item of items) {
-      if (mode === 'verify') {
-        const id = item.file?.nativeId
-        const bytes = item.file?.bytes ?? 0
-        const result =
-          id === undefined
-            ? undefined
-            : (await browser.downloads.search({ id }).catch(() => []))[0]
-
-        if (
-          result
-          && result.byExtensionId === browser.runtime.id
-          && result.filename
-          && item.file
-        ) {
-          const { savedPath } = resolveSavedFileInfo(
-            item.file.path,
-            result.filename,
-          )
-
-          if (savedPath === item.file.path) {
-            if (result.exists) {
-              continue
-            }
-
-            item.error = 'missing'
-          } else {
-            item.error = 'unverified'
-          }
-
-          // A later archive may already have replaced this file's receipt.
-          const indexed = await db.get('files', item.key)
-
-          if (
-            indexed
-            && indexed.nativeId === id
-            && indexed.path === item.file.path
-          ) {
-            await db.delete('files', item.key)
-          }
-
-          delete item.file
-        } else {
-          item.error = 'unverified'
-        }
-
-        if (item.status === 'saved') {
-          task.bytes = Math.max(0, task.bytes - bytes)
-        }
-
-        setMediaStatus(task, item, 'review')
-      } else {
-        setMediaStatus(task, item, 'waiting')
-      }
-    }
-
-    await commitMediaChanges(db, task, items)
-  }
-}
 
 /**
  * Dependencies shared by page, local and API archive transitions.
@@ -307,15 +222,7 @@ export function createArchiveLifecycle(options: ArchiveLifecycleOptions) {
       await scheduler.control(db, task, DOWNLOAD_ACTIONS.cancel)
 
       if (task.source === 'local') {
-        for (const raw of await db.getAllFromIndex('media', 'status', [
-          task.id,
-          'queued',
-        ])) {
-          const item = parseMediaRecord(raw)
-
-          setMediaStatus(task, item, 'review')
-          await commitMediaChanges(db, task, [item])
-        }
+        await processArchiveMediaByStatus(db, task, 'queued', 'cancel')
       }
 
       await cleanSources(task.id)
@@ -367,8 +274,8 @@ export function createArchiveLifecycle(options: ArchiveLifecycleOptions) {
 
       if (action === ARCHIVE_TASK_ACTIONS.retry) {
         delete task.retrySort
-        await resetItems(db, task, 'failed')
-        await resetItems(db, task, 'unavailable')
+        await processArchiveMediaByStatus(db, task, 'failed')
+        await processArchiveMediaByStatus(db, task, 'unavailable')
       }
 
       if (task.source === 'local') {
@@ -384,8 +291,8 @@ export function createArchiveLifecycle(options: ArchiveLifecycleOptions) {
       action === ARCHIVE_TASK_ACTIONS.check
       && !isArchiveTaskActive(task)
     ) {
-      await resetItems(db, task, 'saved', 'verify')
-      await resetItems(db, task, 'skipped', 'verify')
+      await processArchiveMediaByStatus(db, task, 'saved', 'verify')
+      await processArchiveMediaByStatus(db, task, 'skipped', 'verify')
     } else {
       throw new Error('invalid')
     }
@@ -394,7 +301,69 @@ export function createArchiveLifecycle(options: ArchiveLifecycleOptions) {
     scheduleArchiveUpdate()
   }
 
+  /**
+   * Pause disconnected sources while preserving already submitted files for verification.
+   * @param db - Connection held by the serialized dispatcher.
+   * @param tabId - Disconnected tab, omitted for startup recovery.
+   * @param route - Updated URL when a tab navigated.
+   */
+  async function pauseSources(
+    db: ArchiveDatabase,
+    tabId?: number,
+    route?: string,
+  ) {
+    for (const task of await listTasks(db)) {
+      if (isApiArchive(task) || (tabId !== undefined && task.tabId !== tabId)) {
+        continue
+      }
+
+      if (task.source === 'page' && task.scan === 'scanning') {
+        if (
+          route
+          && extractProfileHandleFromUrl(route)
+            === task.profile.author.toLowerCase()
+        ) {
+          continue
+        }
+
+        if (
+          tabId === undefined
+          && (await readTabProfile(task.tabId))?.userId === task.profile.userId
+        ) {
+          continue
+        }
+
+        stop(task, 'closed')
+      } else if (task.source === 'local' && isArchiveTaskActive(task)) {
+        if (
+          tabId === undefined
+          && task.tabId !== undefined
+          && (await browser.tabs.get(task.tabId).catch(() => undefined))?.url
+            === browser.runtime.getURL('/archive.html')
+        ) {
+          continue
+        }
+
+        if (task.scan === 'scanning') {
+          stop(task, 'closed')
+        }
+
+        if (task.download === 'downloading') {
+          task.download = 'paused'
+        }
+
+        // A disconnected local tab may have saved the file before reporting the result.
+        await processArchiveMediaByStatus(db, task, 'queued', 'cancel')
+      } else {
+        continue
+      }
+
+      await saveTask(db, task)
+    }
+  }
+
   return {
+    pauseSources,
     stop,
     attachArchiveSource,
     applyTaskAction,

@@ -1814,3 +1814,49 @@ test('history removal by queue ID preserves active and unacknowledged archive re
     removed: [base],
   })
 })
+
+test('a failed HLS launch frees the exclusive slot for the next queued replay', async () => {
+  const { ports, calls } = setup({ concurrency: 3 })
+  const openHls = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('closed'))
+    .mockResolvedValue(42)
+  const manager = createDownloadManager({
+    ...ports,
+    openHls,
+    ownsHlsTab: async () => true,
+  })
+  const batch = Array.from({ length: 20 }, (_, index) => ({
+    type: 'download-hls' as const,
+    postId: String(index + 100),
+    mediaIndex: 1,
+    mediaId: 'auto-1',
+    kind: MEDIA_KINDS.video,
+    quality: 'highest' as const,
+  }))
+
+  await manager.enqueueBatch([...batch, { ...request, postId: '999' }], {
+    sourceTabId: 7,
+  })
+  expect(openHls).toHaveBeenCalledTimes(2)
+  expect(calls).toHaveLength(1)
+})
+
+test('tracks repeated native ID reuse inside one dispatch without losing the original queue handles', async () => {
+  const { ports } = setup({ concurrency: 3 })
+  const manager = createDownloadManager({ ...ports, download: async () => 77 })
+
+  await manager.enqueueBatch(
+    ['101', '102', '103'].map(postId => ({
+      ...request,
+      postId,
+    })),
+  )
+  const records = await ports.readRecords()
+
+  expect(new Set(records.map(record => record.id)).size).toBe(3)
+  expect(records.filter(record => record.id === 77)).toHaveLength(1)
+  expect(
+    records.filter(record => record.state === DOWNLOAD_STATES.missing),
+  ).toHaveLength(2)
+})

@@ -1,4 +1,5 @@
 import type { InferOutput } from 'valibot'
+import type { createDownloadManager } from '~/entrypoints/background/downloadManager'
 import type { ArchiveManifestSchema } from '../utils/archiveExport'
 import type { projectPost } from '../utils/archiveFilter'
 import type { readLocalArchive } from '../utils/sources/localArchive'
@@ -36,3 +37,14 @@ export interface ArchiveExportFailure {
  * Media rows selected from one post before session or database storage.
  */
 export type ArchiveOutputs = Awaited<ReturnType<typeof projectPost>>['outputs']
+
+/**
+ * Download manager operations used to reconcile and control archive submissions.
+ */
+export type ArchiveQueue = Pick<
+  ReturnType<typeof createDownloadManager>,
+  | 'acknowledgeArchiveSubmissions'
+  | 'controlArchive'
+  | 'enqueueArchive'
+  | 'getArchiveSnapshot'
+>

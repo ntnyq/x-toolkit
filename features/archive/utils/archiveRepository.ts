@@ -14,6 +14,7 @@ import {
 import type { ArchiveRequest } from '~/schemas/archive/messages'
 import type { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import type {
+  ArchiveFileRecord,
   ArchiveMediaRecord,
   ArchivePost,
   ArchiveTask,
@@ -153,17 +154,34 @@ export function setMediaStatus(
  * @param db - Open archive database.
  * @param task - Task whose totals must reflect the item changes.
  * @param items - Media records to write in the same transaction.
+ * @param invalidReceipts - Remove only receipts still matching the original observation.
  */
 export async function commitMediaChanges(
   db: ArchiveDatabase,
   task: ArchiveTask,
   items: ArchiveMediaRecord[],
+  invalidReceipts: ArchiveFileRecord[] = [],
 ) {
   const tx = db.transaction(['tasks', 'media', 'files'], 'readwrite')
 
   task.updated = Date.now()
 
   try {
+    const files = tx.objectStore('files')
+
+    for (const receipt of invalidReceipts) {
+      const current = await files.get(receipt.key)
+
+      if (
+        current
+        && current.nativeId === receipt.nativeId
+        && current.path === receipt.path
+        && current.savedAt === receipt.savedAt
+      ) {
+        await files.delete(receipt.key)
+      }
+    }
+
     for (const item of items) {
       if (item.status === 'saved' && item.file) {
         await tx

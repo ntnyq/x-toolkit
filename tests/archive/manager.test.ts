@@ -9,6 +9,8 @@ import {
   createArchiveManager,
   isArchiveCommandAllowed,
 } from '~/features/archive/utils/archiveManager'
+import { processArchiveMediaByStatus } from '~/features/archive/utils/archiveMediaBatches'
+import * as repository from '~/features/archive/utils/archiveRepository'
 import {
   commitMediaChanges,
   finishScan,
@@ -559,6 +561,18 @@ test('checking an archive rejects a same-name file outside the recorded director
   task.bytes = 20
   setMediaStatus(task, item, 'saved')
   await commitMediaChanges(db, task, [item])
+  // Force validation to fail after scheduling the receipt deletion.
+  await expect(
+    commitMediaChanges(
+      db,
+      { ...task, bytes: -1 },
+      [{ ...item, status: 'review', file: undefined }],
+      [item.file],
+    ),
+  ).rejects.toThrow()
+  expect(await db.get('files', item.key)).toEqual(item.file)
+  expect((await db.get('media', [task.id, item.sort]))?.status).toBe('saved')
+  expect((await readTask(db, task.id)).bytes).toBe(20)
   browser.downloads.search.mockResolvedValue([
     {
       byExtensionId: 'test',
@@ -734,4 +748,103 @@ test('unrelated scheduler ticks cannot shorten the API page interval', async () 
     { timeout: 3000 },
   )
   expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(500)
+})
+
+test('retries failed archive opens and reuses the successful connection', async () => {
+  const open = vi
+    .spyOn(repository, 'openArchiveDatabase')
+    .mockRejectedValueOnce(new Error('storage'))
+
+  try {
+    const manager = setupManager()
+    const list = () =>
+      manager.handleArchiveMessage({ type: 'archive-get-tasks' }, owner)
+    const [first, second] = await Promise.all([list(), list()])
+
+    expect(first).toMatchObject({ ok: false, error: 'storage' })
+    expect(second).toMatchObject({ ok: true })
+    await list()
+    expect(open).toHaveBeenCalledTimes(2)
+  } finally {
+    open.mockRestore()
+  }
+})
+test('verifies more than two batches without skipping changed keys or recounting retained files', async () => {
+  const db = await openArchiveDatabase()
+  const task = createTask(request, normalizePreferences({}))
+  const posts = Array.from({ length: 103 }, (_, index) => {
+    const id = String(index + 100)
+
+    return {
+      ...post,
+      id,
+      media: [
+        {
+          id,
+          kind: MEDIA_KINDS.photo,
+          imageUrl: 'https://pbs.twimg.com/media/lake.png',
+          hasHls: false,
+          variants: [],
+        },
+      ],
+    }
+  })
+
+  await ingestArchivePosts(db, task, posts, async () => {})
+  await finishScan(db, task, 'user')
+  const items = await db.getAll('media')
+
+  expect(items).toHaveLength(103)
+
+  for (const [index, item] of items.entries()) {
+    item.file = {
+      schemaVersion: 1,
+      key: item.key,
+      path: 'X-Toolkit/example/lake.png',
+      nativeId: index,
+      bytes: 1,
+      savedAt: 1,
+    }
+    setMediaStatus(task, item, 'saved')
+  }
+
+  task.bytes = items.length
+  await commitMediaChanges(db, task, items)
+  const newer = { ...items[0]!.file!, nativeId: 1000 }
+
+  await db.put('files', newer)
+  let active = 0
+  let peak = 0
+  const checked = new Set<number>()
+
+  browser.downloads.search.mockReset().mockImplementation(async ({ id }) => {
+    checked.add(id)
+    peak = Math.max(peak, ++active)
+    await Promise.resolve()
+    active--
+
+    return [
+      {
+        byExtensionId: 'test',
+        filename: '/tmp/X-Toolkit/example/lake.png',
+        exists: id % 2 === 0,
+      },
+    ]
+  })
+
+  try {
+    await processArchiveMediaByStatus(db, task, 'saved', 'verify')
+    expect(await db.get('files', newer.key)).toEqual(newer)
+    expect(checked.size).toBe(103)
+    expect(browser.downloads.search).toHaveBeenCalledTimes(103)
+    expect(peak).toBeGreaterThan(1)
+    expect(peak).toBeLessThanOrEqual(5)
+    expect(task.bytes).toBe(52)
+    expect(task.counts.review).toBe(51)
+    await processArchiveMediaByStatus(db, task, 'review')
+    expect(task.counts.waiting).toBe(51)
+  } finally {
+    db.close()
+    browser.downloads.search.mockReset()
+  }
 })

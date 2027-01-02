@@ -1,35 +1,30 @@
 import * as v from 'valibot'
 import { browser } from '#imports'
 import { readDownloadPreferences } from '~/features/preferences/utils/downloadPreferences'
-import { ARCHIVE_MEDIA_ACTIONS } from '~/schemas/archive/mediaActions'
 import { ArchiveRequestSchema } from '~/schemas/archive/messages'
 import { ARCHIVE_MESSAGES } from '~/schemas/archive/messageTypes'
 import { ARCHIVE_TASK_ACTIONS } from '~/schemas/archive/taskActions'
 import { isXUrl } from '~/utils/video/identity'
+import { createArchiveExecutor } from './archiveExecutor'
 import {
   createArchiveLifecycle,
   isApiArchive,
-  isArchiveTaskActive,
   isOfficialSource,
 } from './archiveLifecycle'
+import { handleLocalDownload } from './archiveLocalDownloads'
 import { createArchivePagination } from './archivePagination'
 import { readTabProfile } from './archiveProfile'
 import {
-  commitMediaChanges,
-  finishDownloads,
   finishScan,
   ingestArchivePosts,
   listTasks,
-  openArchiveDatabase,
-  parseMediaRecord,
   readArchivePage,
   readTask,
-  readWaitingMedia,
   saveTask,
-  setMediaStatus,
   setPageMediaSelection,
 } from './archiveRepository'
 import { createArchiveScheduler } from './archiveScheduler'
+import { applyMediaSelection } from './archiveSelection'
 import {
   pruneSessionSources,
   readPreviews,
@@ -139,8 +134,7 @@ export function createArchiveManager(
   queue: Parameters<typeof createArchiveScheduler>[0],
   warn: (error: unknown) => void,
 ) {
-  let database: Promise<ArchiveDatabase> | undefined
-  let pending = Promise.resolve()
+  const runExclusiveArchiveOperation = createArchiveExecutor()
   const secrets = new Map<string, string>()
   const fetching = new Map<string, AbortController>()
 
@@ -152,19 +146,18 @@ export function createArchiveManager(
     },
   })
   let isScheduled = false
-  const { stop, attachArchiveSource, applyTaskAction } = createArchiveLifecycle(
-    {
+  const { pauseSources, stop, attachArchiveSource, applyTaskAction } =
+    createArchiveLifecycle({
       secrets,
       fetching,
       scheduler,
       scheduleArchiveUpdate,
       warn,
-    },
-  )
+    })
   const requestPage = createArchivePagination({
     secrets,
     fetching,
-    serial,
+    runExclusiveArchiveOperation,
     stop,
     store,
     scheduleArchiveUpdate,
@@ -173,17 +166,6 @@ export function createArchiveManager(
 
   const url = () => browser.runtime.getURL('/archive.html')
   const popup = () => browser.runtime.getURL('/popup.html')
-
-  function serial<T>(fn: (db: ArchiveDatabase) => Promise<T>) {
-    const result = pending.then(async () =>
-      fn(await (database ??= openArchiveDatabase())),
-    )
-
-    // Keep later operations runnable while returning the original rejection to this caller.
-    pending = result.then(() => undefined).catch(() => undefined)
-
-    return result
-  }
 
   // Coalesce queue updates into one pass after a short delay in milliseconds.
   function scheduleArchiveUpdate(delayMs = 20) {
@@ -194,7 +176,7 @@ export function createArchiveManager(
     isScheduled = true
     setTimeout(() => {
       isScheduled = false
-      serial(async db => {
+      runExclusiveArchiveOperation(async db => {
         await scheduler.tick(db)
 
         for (const task of await listTasks(db)) {
@@ -418,64 +400,7 @@ export function createArchiveManager(
     }
 
     if (request.type === ARCHIVE_MESSAGES.select) {
-      const item = parseMediaRecord(
-        await db.get('media', [task.id, request.sort]),
-      )
-
-      if (
-        task.scan !== 'completed'
-        || task.download === 'downloading'
-        || task.download === 'paused'
-        || task.counts.queued
-      ) {
-        throw new Error('invalid')
-      }
-
-      if (
-        request.action === ARCHIVE_MEDIA_ACTIONS.toggle
-        && (item.status === 'waiting' || item.status === 'excluded')
-      ) {
-        setMediaStatus(
-          task,
-          item,
-          item.status === 'waiting' ? 'excluded' : 'waiting',
-        )
-      } else if (
-        request.action === ARCHIVE_MEDIA_ACTIONS.force
-        && ['duplicate', 'skipped', 'review'].includes(item.status)
-      ) {
-        item.force = true
-        delete item.file
-        setMediaStatus(task, item, 'waiting')
-      } else if (
-        request.action === ARCHIVE_MEDIA_ACTIONS.retry
-        && ['failed', 'unavailable'].includes(item.status)
-      ) {
-        setMediaStatus(task, item, 'waiting')
-      } else {
-        throw new Error('invalid')
-      }
-
-      if (request.action !== ARCHIVE_MEDIA_ACTIONS.toggle) {
-        if (task.source === 'local') {
-          if (
-            !request.fingerprint
-            || request.fingerprint !== task.checkpoint.fingerprint
-          ) {
-            throw new Error('invalid')
-          }
-
-          task.tabId = owner
-        }
-
-        task.retrySort = item.sort
-        task.download = 'downloading'
-        item.attempts = 0
-      } else if (task.download === 'completed') {
-        task.download = 'pending'
-      }
-
-      await commitMediaChanges(db, task, [item])
+      await applyMediaSelection(db, task, request, owner)
       scheduleArchiveUpdate()
 
       return {
@@ -545,90 +470,7 @@ export function createArchiveManager(
       }
     }
 
-    if (request.type === ARCHIVE_MESSAGES.claim) {
-      if (
-        task.download !== 'downloading'
-        || task.checkpoint.fingerprint !== request.fingerprint
-        || task.counts.queued
-      ) {
-        throw new Error('invalid')
-      }
-
-      const [raw] = await readWaitingMedia(db, task, 1)
-
-      if (!raw) {
-        if (task.scan === 'completed') {
-          await finishDownloads(db, task)
-        }
-
-        return {
-          ok: true,
-          items: [],
-        }
-      }
-
-      const item = parseMediaRecord(raw)
-      const saved = await db.get('files', item.key)
-
-      if (saved && task.options.skip && !item.force) {
-        item.file = saved
-        setMediaStatus(task, item, 'skipped')
-        await commitMediaChanges(db, task, [item])
-
-        return {
-          ok: true,
-          items: [item],
-        }
-      }
-
-      setMediaStatus(task, item, 'queued')
-      item.submission = crypto.randomUUID()
-      item.attempts++
-      await commitMediaChanges(db, task, [item])
-
-      return {
-        ok: true,
-        items: [item],
-      }
-    }
-
-    const item = parseMediaRecord(
-      await db.getFromIndex('media', 'submission', request.submission),
-    )
-
-    if (item.taskId !== task.id || item.status !== 'queued') {
-      throw new Error('invalid')
-    }
-
-    const path = request.result?.path
-
-    if (
-      request.result
-      && path
-      && path.slice(0, path.lastIndexOf('/') + 1) === item.directory
-    ) {
-      item.file = {
-        schemaVersion: 1,
-        key: item.key,
-        savedAt: Date.now(),
-        ...request.result,
-        path,
-      }
-      task.bytes += request.result.bytes
-      setMediaStatus(task, item, 'saved')
-    } else {
-      setMediaStatus(
-        task,
-        item,
-        request.result ? 'review' : request.missing ? 'unavailable' : 'failed',
-      )
-    }
-
-    await commitMediaChanges(db, task, [item])
-
-    return {
-      ok: true,
-    }
+    return handleLocalDownload(db, task, request)
   }
 
   function handleArchiveMessage(message: unknown, sender: Sender) {
@@ -649,85 +491,29 @@ export function createArchiveManager(
       return Promise.resolve({ ok: false, error: 'invalid' })
     }
 
-    return serial(db => dispatch(db, parsed.output, sender)).catch(
-      (error: unknown) => ({
-        ok: false,
-        error:
-          error instanceof Error
-          && ['auth', 'closed', 'running', 'invalid'].includes(error.message)
-            ? error.message
-            : 'storage',
-      }),
-    )
+    return runExclusiveArchiveOperation(db =>
+      dispatch(db, parsed.output, sender),
+    ).catch((error: unknown) => ({
+      ok: false,
+      error:
+        error instanceof Error
+        && ['auth', 'closed', 'running', 'invalid'].includes(error.message)
+          ? error.message
+          : 'storage',
+    }))
   }
 
+  /**
+   * Serialize tab disconnections with captured page writes.
+   * @param tabId - Tab that closed or navigated.
+   * @param route - New profile URL, if known.
+   */
   function pauseDisconnectedTasks(tabId?: number, route?: string) {
-    if (typeof indexedDB === 'undefined') {
-      return
+    if (typeof indexedDB !== 'undefined') {
+      runExclusiveArchiveOperation(db => pauseSources(db, tabId, route)).catch(
+        warn,
+      )
     }
-
-    serial(async db => {
-      for (const task of await listTasks(db)) {
-        if (
-          isApiArchive(task)
-          || (tabId !== undefined && task.tabId !== tabId)
-        ) {
-          continue
-        }
-
-        if (task.source === 'page' && task.scan === 'scanning') {
-          if (
-            route
-            && extractProfileHandleFromUrl(route)
-              === task.profile.author.toLowerCase()
-          ) {
-            continue
-          }
-
-          if (
-            tabId === undefined
-            && (await readTabProfile(task.tabId))?.userId
-              === task.profile.userId
-          ) {
-            continue
-          }
-
-          stop(task, 'closed')
-        } else if (task.source === 'local' && isArchiveTaskActive(task)) {
-          if (
-            tabId === undefined
-            && task.tabId !== undefined
-            && (await browser.tabs.get(task.tabId).catch(() => undefined))?.url
-              === url()
-          ) {
-            continue
-          }
-
-          if (task.scan === 'scanning') {
-            stop(task, 'closed')
-          }
-
-          if (task.download === 'downloading') {
-            task.download = 'paused'
-          }
-
-          // A disconnected local tab may have saved the file before reporting the result.
-          for (const raw of await db.getAllFromIndex('media', 'status', [
-            task.id,
-            'queued',
-          ])) {
-            const item = parseMediaRecord(raw)
-
-            setMediaStatus(task, item, 'review')
-            await commitMediaChanges(db, task, [item])
-          }
-        } else {
-          continue
-        }
-
-        await saveTask(db, task)
-      }
-    }).catch(warn)
   }
 
   return {

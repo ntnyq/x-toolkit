@@ -79,9 +79,32 @@ export function createQueueDispatcher(options: QueueOptions) {
       }
     }
 
-    let inProgressCount = downloadRecords.filter(
-      record => record.state === DOWNLOAD_STATES.inProgress,
-    ).length
+    // Exclusive converters occupy one slot regardless of remaining native capacity.
+    let nativeRecords: Map<number, DownloadRecord> | undefined
+    let inProgressCount = 0
+    let hasActiveGif = false
+    let hasActiveHls = false
+
+    function markActive({ request }: DownloadRecord) {
+      inProgressCount++
+
+      if (request.type === DOWNLOAD_MESSAGES.downloadHls) {
+        hasActiveHls = true
+      }
+
+      if (
+        request.type === FILE_JOB_MESSAGES.fileTask
+        && request.kind === MEDIA_KINDS.animatedGif
+      ) {
+        hasActiveGif = true
+      }
+    }
+
+    for (const record of downloadRecords) {
+      if (record.state === DOWNLOAD_STATES.inProgress) {
+        markActive(record)
+      }
+    }
 
     for (const record of queued) {
       if (isUndefined(concurrency) || inProgressCount >= concurrency) {
@@ -90,15 +113,7 @@ export function createQueueDispatcher(options: QueueOptions) {
 
       if (record.request.type === FILE_JOB_MESSAGES.fileTask) {
         if (record.request.kind === MEDIA_KINDS.animatedGif) {
-          if (
-            !record.claimed
-            || downloadRecords.some(
-              item =>
-                item.request.type === FILE_JOB_MESSAGES.fileTask
-                && item.request.kind === MEDIA_KINDS.animatedGif
-                && item.state === DOWNLOAD_STATES.inProgress,
-            )
-          ) {
+          if (!record.claimed || hasActiveGif) {
             continue
           }
         } else if (!isUndefined(record.taskTabId)) {
@@ -108,11 +123,7 @@ export function createQueueDispatcher(options: QueueOptions) {
 
       if (
         record.request.type === DOWNLOAD_MESSAGES.downloadHls
-        && downloadRecords.some(
-          item =>
-            item.request.type === DOWNLOAD_MESSAGES.downloadHls
-            && item.state === DOWNLOAD_STATES.inProgress,
-        )
+        && hasActiveHls
       ) {
         continue
       }
@@ -165,7 +176,14 @@ export function createQueueDispatcher(options: QueueOptions) {
             conflictAction: 'uniquify',
             saveAs: record.saveAs ?? false,
           })
-          const previous = downloadRecords.find(item => item.id === nativeId)
+
+          // Build once on the first native launch, then follow ID reuse within this batch.
+          nativeRecords ??= new Map(
+            downloadRecords
+              .filter(item => item.id >= 0)
+              .map(item => [item.id, item]),
+          )
+          const previous = nativeRecords.get(nativeId)
 
           if (previous) {
             // Firefox can assign a previous session's native ID to a new transfer.
@@ -177,11 +195,12 @@ export function createQueueDispatcher(options: QueueOptions) {
           }
 
           record.id = nativeId
+          nativeRecords.set(nativeId, record)
         }
 
         record.state = DOWNLOAD_STATES.inProgress
         record.error = undefined
-        inProgressCount++
+        markActive(record)
       } catch (error) {
         record.state =
           record.id >= 0

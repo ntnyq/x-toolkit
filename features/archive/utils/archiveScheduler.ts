@@ -1,45 +1,26 @@
 import * as v from 'valibot'
 import { MEDIA_KINDS } from '~/constants/media'
-import {
-  ACTIVE_DOWNLOAD_STATES,
-  DOWNLOAD_STATES,
-  MAX_OUTSTANDING_DOWNLOADS,
-} from '~/features/downloads/constants'
-import {
-  ArchiveFileRecordSchema,
-  RelativePathSchema,
-} from '~/schemas/archive/model'
+import { ArchiveFileRecordSchema } from '~/schemas/archive/model'
 import { DOWNLOAD_MESSAGES } from '~/schemas/download/messageTypes'
 import {
   DownloadRequestSchema,
   DownloadRequestsSchema,
 } from '~/schemas/download/request'
 import { DownloadBatchResultSchema } from '~/schemas/download/response'
-import { FILE_JOB_MESSAGES } from '~/schemas/fileJob/messageTypes'
+import { readQueuedArchiveMedia } from './archiveMediaBatches'
+import { reconcileSubmissions } from './archiveReconciliation'
 import {
   commitMediaChanges,
-  finishDownloads,
-  listTasks,
-  parseMediaRecord,
   readWaitingMedia,
   setMediaStatus,
 } from './archiveRepository'
-import type { createDownloadManager } from '~/entrypoints/background/downloadManager'
-import type { DownloadRecord, DownloadRequest } from '~/features/downloads'
+import type { DownloadRequest } from '~/features/downloads'
 import type { DOWNLOAD_ACTIONS } from '~/features/downloads/constants'
 import type { ArchiveMediaRecord, ArchiveTask } from '~/schemas/archive/model'
-import type { ArchiveDatabase } from '../types'
+import type { ArchiveDatabase, ArchiveQueue } from '../types'
 
-/**
- * Download manager operations used to reconcile and control archive submissions.
- */
-type Queue = Pick<
-  ReturnType<typeof createDownloadManager>,
-  | 'getArchiveSnapshot'
-  | 'acknowledgeArchiveSubmissions'
-  | 'enqueueArchive'
-  | 'controlArchive'
->
+export { getAvailableSubmissionCount } from './archiveReconciliation'
+
 /**
  * Scopes a session source to its task, output identity and post position.
  *
@@ -47,102 +28,6 @@ type Queue = Pick<
  */
 export const getSourceKey = (item: ArchiveMediaRecord) =>
   `archive:${item.taskId}:${item.key}:${item.postId}:${item.index}`
-/**
- * Identifies queue entries that still count against the transfer limit.
- *
- * @param record - Queue entry to check against the transfer limit.
- */
-const isOutstanding = (record: DownloadRecord) =>
-  record.state !== undefined && ACTIVE_DOWNLOAD_STATES.includes(record.state)
-
-/**
- * Computes the number of submissions available in one scheduling pass.
- *
- * @param total - Unfinished downloads across the shared queue.
- * @param active - Outstanding archive submissions across tasks.
- * @returns Up to 50 new entries within both the 100-item archive limit and global cap.
- */
-export function getAvailableSubmissionCount(total: number, active: number) {
-  return Math.max(
-    0,
-    Math.min(50, 100 - active, MAX_OUTSTANDING_DOWNLOADS - total),
-  )
-}
-
-/**
- * Applies a terminal queue result to the item and its task counters.
- *
- * @param task - Owner of the byte and status totals.
- * @param item - Queued media record to save, retry or flag for review.
- * @param record - Matching queue receipt, including the final filename if known.
- */
-function complete(
-  task: ArchiveTask,
-  item: ArchiveMediaRecord,
-  record: DownloadRecord,
-) {
-  const path = record.savedPath
-
-  if (
-    record.state === DOWNLOAD_STATES.complete
-    && record.archiveKey === item.key
-    && record.directory === item.directory
-    && v.is(RelativePathSchema, path)
-    && path === item.directory + record.displayFilename
-  ) {
-    setMediaStatus(task, item, 'saved')
-    const bytes = Math.max(0, record.bytesReceived ?? 0)
-
-    task.bytes += bytes
-    item.file = {
-      schemaVersion: 1,
-      key: item.key,
-      path,
-      bytes,
-      actual: record.imageSize ?? item.actual,
-      savedAt: Date.now(),
-      nativeId: record.id >= 0 ? record.id : record.savedId,
-    }
-
-    return
-  }
-
-  item.error = record.error?.replace(/[^\w-]/g, '').slice(0, 80) || record.state
-
-  // Retry transient failures after 2 and 4 seconds, up to three attempts in total.
-  if (
-    item.attempts < 3
-    && record.state === DOWNLOAD_STATES.interrupted
-    && [
-      'NETWORK_FAILED',
-      'NETWORK_TIMEOUT',
-      'NETWORK_DISCONNECTED',
-      'SERVER_DOWN',
-    ].includes(record.error ?? '')
-  ) {
-    setMediaStatus(task, item, 'waiting')
-    item.retryAt = Date.now() + 1000 * 2 ** item.attempts
-
-    return
-  }
-
-  // A missing receipt or unusable final path can still correspond to a saved file.
-  const uncertain =
-    record.state === DOWNLOAD_STATES.missing
-    || record.state === DOWNLOAD_STATES.complete
-    || record.error === 'START_INTERRUPTED'
-
-  setMediaStatus(
-    task,
-    item,
-    uncertain
-      ? 'review'
-      : record.error === 'sourceUnavailable'
-        ? 'unavailable'
-        : 'failed',
-  )
-}
-
 /**
  * Reconciles queue receipts and rotates new batches among non-local tasks.
  *
@@ -154,7 +39,7 @@ function complete(
  * @returns A scheduling pass and controls scoped to a task's outstanding submissions.
  */
 export function createArchiveScheduler(
-  queue: Queue,
+  queue: ArchiveQueue,
   {
     read,
     scheduleArchiveUpdate,
@@ -177,12 +62,7 @@ export function createArchiveScheduler(
   ) {
     const refs = new Set<string>()
 
-    for (const row of await db.getAllFromIndex('media', 'status', [
-      task.id,
-      'queued',
-    ])) {
-      const { submission } = parseMediaRecord(row)
-
+    for await (const { submission } of readQueuedArchiveMedia(db, task.id)) {
       if (submission) {
         refs.add(submission)
       }
@@ -193,93 +73,13 @@ export function createArchiveScheduler(
     }
   }
 
+  /**
+   * Admit a single compatible batch in round-robin order.
+   * @param db - Archive connection shared with reconciliation.
+   */
   async function tick(db: ArchiveDatabase) {
-    // A progress update changes the task timestamp. Rotate by a stable order to avoid starving older accounts.
-    const tasks = (await listTasks(db)).sort(
-      (a, b) => a.created - b.created || a.id.localeCompare(b.id),
-    )
-    const snapshot = await queue.getArchiveSnapshot()
-    const records = new Map(
-      snapshot.records.flatMap(record =>
-        (record.archiveRefs ?? []).map(id => [id, record] as const),
-      ),
-    )
-    // Remove live submissions from this set before acknowledging reconciled receipts.
-    const ack = new Set(records.keys())
-    const activeKeys = new Set<string>()
-    let active = 0
-    let isGif = false
-
-    for (const task of tasks) {
-      if (task.source === 'local') {
-        continue
-      }
-
-      const changed: ArchiveMediaRecord[] = []
-
-      if (task.counts.queued) {
-        for (const raw of await db.getAllFromIndex('media', 'status', [
-          task.id,
-          'queued',
-        ])) {
-          const item = parseMediaRecord(raw)
-          const record = records.get(item.submission ?? '')
-
-          if (
-            record
-            && isOutstanding(record)
-            && item.submission
-            && task.download !== 'cancelled'
-          ) {
-            ack.delete(item.submission)
-            activeKeys.add(item.key)
-            active++
-
-            if (
-              record.request.kind === MEDIA_KINDS.animatedGif
-              && record.request.type === FILE_JOB_MESSAGES.fileTask
-            ) {
-              isGif = true
-            }
-
-            continue
-          }
-
-          if (record && !isOutstanding(record)) {
-            complete(task, item, record)
-          } else {
-            setMediaStatus(
-              task,
-              item,
-              task.download === 'cancelled' ? 'excluded' : 'review',
-            )
-          }
-
-          changed.push(item)
-        }
-      }
-
-      if (changed.length) {
-        await commitMediaChanges(db, task, changed)
-        await release?.(changed)
-      }
-
-      if (
-        task.download === 'downloading'
-        && task.scan === 'completed'
-        && !task.counts.queued
-        && (!task.counts.waiting
-          || (task.retrySort && !(await readWaitingMedia(db, task, 1)).length))
-      ) {
-        await finishDownloads(db, task)
-      }
-    }
-
-    if (ack.size) {
-      await queue.acknowledgeArchiveSubmissions(ack)
-    }
-
-    const available = getAvailableSubmissionCount(snapshot.outstanding, active)
+    const { tasks, activeKeys, hasActiveGif, available } =
+      await reconcileSubmissions(db, queue, release)
 
     if (!available) {
       return
@@ -353,7 +153,7 @@ export function createArchiveScheduler(
         const position = `${request.postId}/${request.mediaIndex}`
 
         if (
-          (isGif
+          (hasActiveGif
             && request.kind === MEDIA_KINDS.animatedGif
             && task.settings.gifDownloadFormat === 'gif')
           || positions.has(position)

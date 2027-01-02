@@ -21,7 +21,9 @@ interface ArchivePaginationOptions {
   /**
    * Reenter the manager queue before committing any response.
    */
-  serial: (operation: (db: ArchiveDatabase) => Promise<void>) => Promise<void>
+  runExclusiveArchiveOperation: (
+    operation: (db: ArchiveDatabase) => Promise<void>,
+  ) => Promise<void>
   /**
    * Invalidate the current run and release its API access.
    */
@@ -56,7 +58,7 @@ export function createArchivePagination(options: ArchivePaginationOptions) {
   const {
     secrets,
     fetching,
-    serial,
+    runExclusiveArchiveOperation,
     stop,
     store,
     scheduleArchiveUpdate,
@@ -96,7 +98,7 @@ export function createArchivePagination(options: ArchivePaginationOptions) {
 
     fetchApiPage(task, access, controller.signal)
       .then(result =>
-        serial(async current => {
+        runExclusiveArchiveOperation(async current => {
           const live = await readTask(current, id)
 
           // A pause or rebind can invalidate this response while the request is in flight.
@@ -140,7 +142,7 @@ export function createArchivePagination(options: ArchivePaginationOptions) {
         }),
       )
       .catch(() =>
-        serial(async current => {
+        runExclusiveArchiveOperation(async current => {
           const live = await readTask(current, id)
 
           if (live.run === run && live.scan === 'scanning') {

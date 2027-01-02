@@ -98,3 +98,15 @@ changes:
       - features/interaction-circle/composables/useCircleDates.ts
       - entrypoints/interaction-circle/App.vue
     commits: []
+  - id: replay-queue-recovery
+    type: changelog.fix
+    messages:
+      en: Queued replays now continue downloading if an earlier replay fails to start.
+      zh_CN: 修复回放下载启动失败后，后续回放一直排队的问题。
+      zh_TW: 修正回放下載啟動失敗後，後續回放持續排隊的問題。
+      ja: リプレイのダウンロードを開始できないときに、後続のリプレイが待機したままになる問題を修正しました。
+      ko: 다시보기 다운로드가 시작되지 않으면 다음 다운로드도 계속 대기하던 문제를 수정했습니다.
+    paths:
+      - entrypoints/background/downloads/queue.ts
+      - tests/download/downloadManager.test.ts
+    commits: []
