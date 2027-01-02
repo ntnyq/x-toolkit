@@ -25,7 +25,6 @@ import { parseRelationships } from '~/features/relationships/utils/model'
 import { REPLY_SORTS } from '~/features/visibility/constants/automatic'
 import {
   AUTO_FRAGMENT,
-  SPAM_LABEL,
   VISIBILITY_MESSAGES,
 } from '~/features/visibility/constants/checks'
 import { getCheck } from '~/features/visibility/utils/checks'
@@ -35,22 +34,17 @@ import { createPassiveObserver } from '~/features/visibility/utils/passive'
 import { CaptureReadyRequestSchema } from '~/schemas/media/capture'
 import { CAPTURE_MESSAGES } from '~/schemas/media/messageTypes'
 import { createBroadcastCapture } from '~/utils/replay/broadcast'
-import { extractPostIdFromUrl } from '~/utils/video/identity'
 import { mergePost } from '~/utils/video/media'
 import { extractMediaPosts } from '~/utils/video/posts'
 import { createCaptureJobs } from './content/captureJobs'
 import { observeCaptureTransport } from './content/captureTransport'
 import { createCaptureViewer } from './content/captureViewer'
 import { observeEmbeddedPosts } from './content/embeddedPosts'
+import { observeReplyExpansion } from './content/replyExpansion'
 import type { TimelineIdentity } from '~/features/browsing/utils/duplicates'
 import type { PostAuthor } from '~/features/notes/utils/authors'
 import type { ReaderPost } from '~/features/reader/utils/posts'
 import type { MediaPost } from '~/types/video'
-
-/**
- * Expire unmatched reply expansions even when the request failed.
- */
-const REPLY_EXPANSION_TIMEOUT_MS = 30_000
 
 /**
  * Bound diagnostic subscriptions to the current document.
@@ -111,53 +105,10 @@ export default defineContentScript({
 
     // Request sequence breaks ties when multiple viewer requests start in one millisecond.
     let requestSequence = 0
-    // Keep only the thread and request boundary of a manual or automatic expansion.
-    let expansion:
-      | { target: string; sequence: number; time: number }
-      | undefined
-
-    /**
-     * Some X layouts expand on keydown and remove the button before click.
-     * Record only trusted activations. The matching cursor confirms the branch.
-     *
-     * @param event - Pointer click or keyboard activation on the expansion button.
-     */
-    function onReplyExpansion(event: MouseEvent | KeyboardEvent) {
-      if (
-        'key' in event
-        && (event.repeat
-          || event.isComposing
-          || event.altKey
-          || event.ctrlKey
-          || event.metaKey
-          || event.shiftKey
-          || (event.key !== 'Enter' && event.key !== ' '))
-      ) {
-        return
-      }
-
-      if (
-        (!event.isTrusted
-          && (!isAutomatic || !document.hidden || event.type !== 'click'))
-        || !(event.target instanceof Element)
-      ) {
-        return
-      }
-
-      const target = extractPostIdFromUrl(location.href)
-      const button =
-        target && event.target.closest('main button, main [role="button"]')
-      const label =
-        button
-        && (button.getAttribute('aria-label') || button.textContent)?.trim()
-
-      if (target && label && SPAM_LABEL.test(label)) {
-        expansion = { target, sequence: requestSequence, time: Date.now() }
-      }
-    }
-
-    window.addEventListener('click', onReplyExpansion, true)
-    window.addEventListener('keydown', onReplyExpansion, true)
+    const readExpansion = observeReplyExpansion(
+      isAutomatic,
+      () => requestSequence,
+    )
     // Relay streams the first page before fetching cursor pages. Keep the
     // cursor chain in the main world, just like subsequent TweetDetail pages.
     const href = location.href
@@ -247,11 +198,7 @@ export default defineContentScript({
           payload,
           sequence,
           account,
-          expansion
-            && expansion.target === extractPostIdFromUrl(location.href)
-            && Date.now() - expansion.time < REPLY_EXPANSION_TIMEOUT_MS
-            ? expansion.sequence
-            : undefined,
+          readExpansion(),
         )
 
         if (check) {

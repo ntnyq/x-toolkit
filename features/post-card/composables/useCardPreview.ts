@@ -1,5 +1,4 @@
 import { useResizeObserver } from '@vueuse/core'
-import { saveAsAsync } from 'tinysaver'
 import {
   computed,
   nextTick,
@@ -11,8 +10,9 @@ import {
   watch,
 } from 'vue'
 import { i18n } from '#i18n'
-import { buildFilename, createArchive, encodePng } from '../utils/export'
+import { encodePng } from '../utils/export'
 import { createSettings, layoutCards } from '../utils/layout'
+import { writeCardOutput } from '../utils/output'
 import { drawCard, loadImages } from '../utils/render'
 import type { CardSource } from '~/entrypoints/content/postCard'
 import type { CardLayout } from '../types'
@@ -209,22 +209,15 @@ export function useCardPreview(props: UseCardPreviewOptions) {
     message.value = ''
 
     try {
-      if (action === 'copy') {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': png.value }),
-        ])
-      } else if (action === 'save') {
-        await saveAsAsync(png.value, buildFilename(current.value, count.value))
-      } else {
-        const archive = await createArchive(
-          count.value,
-          (target, index) => drawCard(target, plan, index, options, images),
-          signal,
-        )
-
-        signal.throwIfAborted()
-        await saveAsAsync(archive, 'post-cards.zip')
-      }
+      await writeCardOutput(action, {
+        png: png.value,
+        current: current.value,
+        count: count.value,
+        plan,
+        options,
+        images,
+        signal,
+      })
 
       if (!signal.aborted) {
         message.value =
