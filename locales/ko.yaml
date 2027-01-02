@@ -492,6 +492,7 @@ backup:
   webdavHelp: 기존 HTTPS 디렉터리를 입력하세요. 서버에서 Basic 인증, 강한 ETag 및 조건부 쓰기를 지원해야 합니다. 암호화 파일은 x-toolkit.config.json입니다.
 bookmarks:
   accountId: 계정 ID $1
+  accountMissing: 선택한 계정의 로컬 북마크 보관함이 없습니다.
   again: 저장한 항목 다시 다운로드
   all: 전체 북마크
   asc: 오래된 게시물순
@@ -513,6 +514,7 @@ bookmarks:
   filter: 필터
   filtered: 필터 결과
   first: 최근 수집순
+  firstCollection: X에서 첫 북마크 수집
   full: 전체 본문
   gap: 페이지가 끊겼거나 끝을 확인할 수 없습니다
   group: 그룹 이름
@@ -528,6 +530,7 @@ bookmarks:
   leave: 그룹에서 제외
   link: 외부 링크 포함
   login: X 계정을 확인할 수 없습니다. X 홈이 열리는지, 로그인 상태인지 확인한 후 다시 시도하세요.
+  manageHint: 라이브러리에서 북마크를 수집하고 그룹으로 정리하거나 복원하세요.
   matchAll: 선택한 그룹 모두 포함
   media: 미디어 다운로드
   merge: 신규 $1 · 보완 $2 · 중복 $3 · 충돌 $4
@@ -536,6 +539,7 @@ bookmarks:
   noBackup: 전체 백업 없음
   noText: 본문 없음
   none: 본문 미확인
+  openLibrary: 북마크 라이브러리 열기
   overflow: 12개를 초과해 기존 그룹을 유지합니다.
   partial: 일부 저장됨
   plain: 개인 북마크가 평문으로 포함됩니다. 미디어 파일은 따로 복사하세요.

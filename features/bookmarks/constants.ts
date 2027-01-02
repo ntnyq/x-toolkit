@@ -59,3 +59,8 @@ export const BATCH_ACTIONS = ['join', 'leave', 'save'] as const
  * The detail drawer also permits local removal.
  */
 export const DETAIL_ACTIONS = [...BATCH_ACTIONS, 'remove'] as const
+
+/**
+ * Number of bookmark rows displayed and fetched per page.
+ */
+export const BOOKMARK_PAGE_SIZE = 50

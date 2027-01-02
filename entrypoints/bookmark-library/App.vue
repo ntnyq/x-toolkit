@@ -18,11 +18,6 @@ import {
   InputGroupInput,
 } from '~/components/ui/input-group'
 import { Label } from '~/components/ui/label'
-import {
-  Pagination,
-  PaginationNext,
-  PaginationPrevious,
-} from '~/components/ui/pagination'
 import { Sheet, SheetContent } from '~/components/ui/sheet'
 import { Toaster } from '~/components/ui/sonner'
 import { useTheme } from '~/composables/useTheme'
@@ -33,6 +28,8 @@ import {
   BookmarkGroupDialog,
   BookmarkImportDialog,
   BookmarkList,
+  BookmarkPagination,
+  BookmarkToolbar,
   Choice,
   DETAIL_ACTIONS,
   format,
@@ -50,6 +47,7 @@ const { themeStyle } = useTheme()
 
 const {
   accounts,
+  isAccountMissing,
   controls,
   busy,
   trigger,
@@ -143,45 +141,20 @@ const {
       v-else
       class="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:pt-7 sm:pb-10"
     >
-      <div class="mb-3 flex flex-wrap items-center gap-3">
-        <h2 class="text-2xl font-semibold">{{ i18n.t('bookmarks.title') }}</h2>
-        <div
-          v-if="owner && !busy"
-          class="w-47 max-w-full"
-        >
-          <Choice
-            @update:model-value="load"
-            :model-value="owner.viewerId"
-            :options="
-              Object.fromEntries(
-                accounts.map(a => [a.viewerId, `@${a.handle}`]),
-              )
-            "
-            :label="i18n.t('notes.account')"
-          />
-        </div>
-        <div class="flex flex-wrap gap-2 sm:ml-auto">
-          <Button
-            @click="start"
-            :disabled="busy"
-            ><UiIcon name="refresh" />{{
-              busy && !controls
-                ? i18n.t('common.loading')
-                : i18n.t('bookmarks.collect')
-            }}</Button
-          >
-          <Button
-            @click="mode = 'backup'"
-            :disabled="busy"
-            variant="outline"
-            >{{ i18n.t('bookmarks.backup') }}</Button
-          >
-        </div>
-      </div>
+      <BookmarkToolbar
+        @select="load"
+        @collect="start"
+        @backup="mode = 'backup'"
+        :owner
+        :accounts
+        :busy
+        :is-collecting="!!controls"
+      />
       <div
         class="space-y-2 text-xs text-muted-foreground"
         role="status"
       >
+        <p v-if="isAccountMissing">{{ i18n.t('bookmarks.accountMissing') }}</p>
         <p
           v-if="owner"
           class="flex flex-wrap gap-x-6 gap-y-1"
@@ -393,23 +366,10 @@ const {
             :groups="owner.groups"
             :selected
           />
-          <Pagination
-            @update:page="page = $event - 1"
-            v-if="ids.length > 50"
-            :page="page + 1"
-            :items-per-page="50"
+          <BookmarkPagination
+            v-model:page="page"
             :total="ids.length"
-            :aria-label="i18n.t('bookmarks.title')"
-            class="items-center gap-3 py-5"
-          >
-            <PaginationPrevious class="border border-input">{{
-              i18n.t('archive.previous')
-            }}</PaginationPrevious>
-            {{ page + 1 }} / {{ Math.ceil(ids.length / 50) }}
-            <PaginationNext class="border border-input">{{
-              i18n.t('archive.next')
-            }}</PaginationNext>
-          </Pagination>
+          />
           <BookmarkBatchActions
             @clear="clearSelection"
             @action="openAction"
@@ -421,19 +381,27 @@ const {
       </div>
       <div
         v-else
-        class="mx-auto mt-14 max-w-lg flex flex-col items-center gap-4 rounded-2xl border border-dashed p-8 text-center"
+        class="mx-auto mt-14 max-w-xl flex flex-col items-center gap-4 rounded-xl bg-muted/50 px-6 py-12 text-center"
       >
         <Bookmark class="size-9 text-muted-foreground" />
-        <h3 class="text-lg font-semibold">{{ i18n.t('bookmarks.empty') }}</h3>
+        <h3 class="text-lg font-semibold">
+          {{ i18n.t('bookmarks.firstCollection') }}
+        </h3>
         <p class="leading-relaxed text-muted-foreground">
           {{ i18n.t('bookmarks.privacy') }}
         </p>
-        <Button
-          @click="mode = 'backup'"
-          :disabled="busy"
-          variant="outline"
-          >{{ i18n.t('bookmarks.restore') }}</Button
-        >
+        <div class="flex flex-wrap justify-center gap-3">
+          <Button
+            @click="start"
+            :disabled="busy"
+            ><UiIcon name="refresh" />{{ i18n.t('bookmarks.collect') }}</Button
+          ><Button
+            @click="mode = 'backup'"
+            :disabled="busy"
+            variant="outline"
+            >{{ i18n.t('bookmarks.restore') }}</Button
+          >
+        </div>
       </div>
       <Sheet
         @update:open="closeDetail"

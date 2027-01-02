@@ -492,6 +492,7 @@ backup:
   webdavHelp: Enter an existing HTTPS directory with Basic authentication. The server must support strong ETags and conditional writes. The encrypted file is x-toolkit.config.json.
 bookmarks:
   accountId: Account ID $1
+  accountMissing: The selected account has no local bookmark library.
   again: Download saved files again
   all: All bookmarks
   asc: Oldest posts
@@ -513,6 +514,7 @@ bookmarks:
   filter: Filters
   filtered: Filtered results
   first: Recently collected
+  firstCollection: Collect your first bookmarks from X
   full: Full text
   gap: Pagination interrupted or end unconfirmed
   group: Group name
@@ -528,6 +530,7 @@ bookmarks:
   leave: Remove from groups
   link: External links
   login: Could not verify your X account. Check that X loads and you’re signed in, then try again.
+  manageHint: Collect, group and restore bookmarks in the library.
   matchAll: Require all selected groups
   media: Download media
   merge: $1 new · $2 enriched · $3 duplicates · $4 conflicts
@@ -536,6 +539,7 @@ bookmarks:
   noBackup: No full backup yet
   noText: No text
   none: Text unavailable
+  openLibrary: Open bookmark library
   overflow: Over 12 groups. Local groups will be kept.
   partial: Partially saved
   plain: Plain text includes personal bookmarks. Copy downloaded media separately.

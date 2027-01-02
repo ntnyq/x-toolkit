@@ -2,7 +2,8 @@ import { computed, reactive, shallowRef, toRaw, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import { useBookmarkDownloads } from '../composables/useBookmarkDownloads'
-import { KINDS, STATES } from '../constants'
+import { BOOKMARK_PAGE_SIZE, KINDS, STATES } from '../constants'
+import { readLinks } from '../utils/media'
 import { createFilters, toggleValue } from '../utils/query'
 import { queryLibrary, readRows } from '../utils/repository'
 import { useBookmarkSelection } from './useBookmarkSelection'
@@ -77,13 +78,52 @@ export function useBookmarkQuery(options: UseBookmarkQueryOptions) {
   /**
    * Queue state is separate from the portable snapshot.
    */
-  const { links, savedCounts, queryCounts, updateLinks } = useBookmarkDownloads(
-    {
-      getViewerId: getLibraryViewerId,
-      getState: getLibraryFilterState,
-      onError,
-    },
+  const {
+    links: receipts,
+    setSavePreview,
+    savedCounts,
+    queryCounts,
+    updateLinks,
+  } = useBookmarkDownloads({
+    getViewerId: getLibraryViewerId,
+    getState: getLibraryFilterState,
+    onError,
+  })
+
+  // Only the open drawer needs completed filenames outside a save preview.
+  const detailLinks = shallowRef<typeof receipts.value>([])
+
+  const links = computed(() =>
+    detail.value ? detailLinks.value : receipts.value,
   )
+
+  watch([owner, detail, receipts], async ([account, row], _, cleanup) => {
+    let stale = false
+
+    cleanup(() => {
+      stale = true
+    })
+
+    if (!account || !row) {
+      detailLinks.value = []
+
+      return
+    }
+
+    try {
+      const next = await readLinks(account.viewerId, undefined, {
+        postId: row.id,
+      })
+
+      if (!stale) {
+        detailLinks.value = next
+      }
+    } catch (error) {
+      if (!stale) {
+        onError(error)
+      }
+    }
+  })
 
   const { selected, pageChecked, select, selectAll, clearSelection } =
     useBookmarkSelection({ ids, rows })
@@ -220,7 +260,7 @@ export function useBookmarkQuery(options: UseBookmarkQueryOptions) {
 
         page.value = Math.min(
           page.value,
-          Math.max(0, Math.ceil(result.ids.length / 50) - 1),
+          Math.max(0, Math.ceil(result.ids.length / BOOKMARK_PAGE_SIZE) - 1),
         )
       } catch (error_) {
         if (!controller.signal.aborted) {
@@ -247,7 +287,10 @@ export function useBookmarkQuery(options: UseBookmarkQueryOptions) {
     try {
       const current = await readRows(
         account,
-        ids.value.slice(page.value * 50, page.value * 50 + 50),
+        ids.value.slice(
+          page.value * BOOKMARK_PAGE_SIZE,
+          page.value * BOOKMARK_PAGE_SIZE + BOOKMARK_PAGE_SIZE,
+        ),
       )
 
       if (active && owner.value === account) {
@@ -280,6 +323,7 @@ export function useBookmarkQuery(options: UseBookmarkQueryOptions) {
     rows,
     detail,
     links,
+    setSavePreview,
     savedCounts,
     updateLinks,
     activeLabels,

@@ -20,6 +20,7 @@ import {
 import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { exportBackup } from '../utils/export'
 import { planMedia, readSources, submitBatch } from '../utils/media'
+import { countMediaKinds, summarizeSelection } from '../utils/selectionStats'
 import Choice from './Choice.vue'
 import type { Account, StoredBookmark } from '~/schemas/bookmarks/model'
 import type { BookmarkScope } from '~/schemas/bookmarks/scopes'
@@ -110,14 +111,31 @@ const plan = computed(() =>
 )
 
 /**
- * Keep totals and file details consistent with the selected types.
+ * Count summary-only posts independently of media selection.
+ */
+const summaryCount = computed(() =>
+  props.rows.reduce(
+    (count, row) => count + Number(row.completeness === 'summary'),
+    0,
+  ),
+)
+/**
+ * Total attachments per kind before applying user filters.
+ */
+const countsByKind = computed(() => countMediaKinds(plan.value.items))
+/**
+ * Attachments included by the current type filters.
  */
 const selected = computed(() =>
   plan.value.items.filter(item => kinds.value.includes(item.kind)),
 )
 
 /**
- * Restrict submission to unsaved, inactive items unless re-download was requested.
+ * Compute selection counts and permission warnings in one pass.
+ */
+const selectionStats = computed(() => summarizeSelection(selected.value))
+/**
+ * Restrict submission to inactive items eligible for download.
  */
 const available = computed(() =>
   selected.value.filter(
@@ -329,7 +347,7 @@ onMounted(async () => {
           : `${i18n.t(`bookmarks.${scope}`)} · ${rows.length}`
       }}
       · {{ i18n.t('bookmarks.summary') }}
-      {{ rows.filter(row => row.completeness === 'summary').length }}
+      {{ summaryCount }}
     </p>
     <Label class="flex items-center gap-2"
       ><Checkbox
@@ -357,7 +375,7 @@ onMounted(async () => {
             @update:model-value="toggleKind(kind)"
             :model-value="kinds.includes(kind)"
           />{{ i18n.t(`archive.${kind}`) }}
-          {{ plan.items.filter(item => item.kind === kind).length }}</Label
+          {{ countsByKind.get(kind) ?? 0 }}</Label
         >
         <div class="w-full flex flex-wrap items-center gap-2">
           {{ i18n.t('replay.quality')
@@ -387,20 +405,14 @@ onMounted(async () => {
         {{
           i18n.t('bookmarks.plan', [
             available.length,
-            selected.filter(m => m.link?.state === DOWNLOAD_STATES.complete)
-              .length,
-            selected.filter(
-              m =>
-                !m.request
-                && !m.manual
-                && m.link?.state !== DOWNLOAD_STATES.complete,
-            ).length,
-            selected.filter(m => m.manual).length,
+            selectionStats.complete,
+            selectionStats.unavailable,
+            selectionStats.manual,
           ])
         }}
       </p>
       <p
-        v-if="selected.some(item => item.link?.needsImagePermission)"
+        v-if="selectionStats.needsImagePermission"
         role="status"
       >
         {{ i18n.t('image.permissionDenied') }}

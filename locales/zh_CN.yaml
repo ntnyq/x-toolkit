@@ -492,6 +492,7 @@ backup:
   webdavHelp: 请输入已有的 HTTPS 目录地址。服务器需支持 Basic 认证、强 ETag 和条件写入。加密文件名为 x-toolkit.config.json。
 bookmarks:
   accountId: 账号 ID $1
+  accountMissing: 本地没有所选账号的书签库。
   again: 再次下载已保存项
   all: 全部书签
   asc: 发布最早
@@ -513,6 +514,7 @@ bookmarks:
   filter: 筛选
   filtered: 筛选结果
   first: 最近收录
+  firstCollection: 从 X 收集第一批书签
   full: 全文
   gap: 分页中断或未确认到达末尾
   group: 分组名称
@@ -528,6 +530,7 @@ bookmarks:
   leave: 移出分组
   link: 含外链
   login: 无法确认 X 账号。请检查 X 首页能否正常打开，确认已登录后重试。
+  manageHint: 在书签库中收集、分组或恢复书签。
   matchAll: 同时属于所选分组
   media: 下载媒体
   merge: 新增 $1 · 补全 $2 · 重复 $3 · 冲突 $4
@@ -536,6 +539,7 @@ bookmarks:
   noBackup: 尚未备份全库
   noText: 无正文
   none: 未获取正文
+  openLibrary: 打开书签库
   overflow: 超过 12 组，将保留本地分组。
   partial: 媒体部分保存
   plain: 明文备份含个人收藏，请另行复制已下载的媒体文件。

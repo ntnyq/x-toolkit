@@ -492,6 +492,7 @@ backup:
   webdavHelp: 請輸入現有的 HTTPS 目錄網址。伺服器須支援 Basic 驗證、強 ETag 與條件寫入。加密檔名為 x-toolkit.config.json。
 bookmarks:
   accountId: 帳號 ID $1
+  accountMissing: 本機沒有所選帳號的書籤庫。
   again: 重新下載已儲存項目
   all: 所有書籤
   asc: 最早發佈
@@ -513,6 +514,7 @@ bookmarks:
   filter: 篩選
   filtered: 篩選結果
   first: 最近收錄
+  firstCollection: 從 X 收集第一批書籤
   full: 全文
   gap: 分頁中斷或未確認到達末尾
   group: 群組名稱
@@ -528,6 +530,7 @@ bookmarks:
   leave: 移出群組
   link: 含外部連結
   login: 無法確認 X 帳號。請檢查 X 首頁能否正常開啟，確認已登入後再試一次。
+  manageHint: 在書籤庫中收集、分組或還原書籤。
   matchAll: 同時屬於所選分組
   media: 下載媒體
   merge: 新增 $1 · 補全 $2 · 重複 $3 · 衝突 $4
@@ -536,6 +539,7 @@ bookmarks:
   noBackup: 尚未完整備份
   noText: 無內文
   none: 未取得內文
+  openLibrary: 開啟書籤庫
   overflow: 超過 12 組，保留本機群組。
   partial: 媒體部分儲存
   plain: 純文字備份含個人收藏，請另行複製下載的媒體檔案。

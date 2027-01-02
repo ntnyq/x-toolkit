@@ -492,6 +492,7 @@ backup:
   webdavHelp: 既存の HTTPS ディレクトリを指定してください。Basic 認証、強い ETag、条件付き書き込みが必要です。暗号化ファイルは x-toolkit.config.json です。
 bookmarks:
   accountId: アカウント ID $1
+  accountMissing: 選択したアカウントのブックマークライブラリがこの端末にありません。
   again: 保存済みも再ダウンロード
   all: すべてのブックマーク
   asc: 古い投稿順
@@ -513,6 +514,7 @@ bookmarks:
   filter: 絞り込み
   filtered: 絞り込み結果
   first: 収集順
+  firstCollection: X から最初のブックマークを収集
   full: 全文
   gap: ページが不連続か終端を確認できません
   group: グループ名
@@ -528,6 +530,7 @@ bookmarks:
   leave: グループから外す
   link: 外部リンクあり
   login: X のアカウントを確認できません。X のホームが開き、ログインしていることを確認してから再試行してください。
+  manageHint: ライブラリでブックマークを収集、分類、復元できます。
   matchAll: 選択したグループすべてに所属
   media: メディアを保存
   merge: 新規 $1 · 補完 $2 · 重複 $3 · 競合 $4
@@ -536,6 +539,7 @@ bookmarks:
   noBackup: 全件バックアップ未実施
   noText: 本文なし
   none: 本文未取得
+  openLibrary: ブックマークライブラリを開く
   overflow: 12 組を超えるため既存の分類を保持します。
   partial: 一部保存済み
   plain: 個人のブックマークが平文で含まれます。メディアは別にコピーしてください。

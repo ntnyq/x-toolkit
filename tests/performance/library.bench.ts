@@ -1,3 +1,4 @@
+import process from 'node:process'
 import { expect, test } from 'vitest'
 import { createDownloadMatcher } from '~/entrypoints/background/downloads/matching'
 import {
@@ -6,7 +7,15 @@ import {
   createMatcher,
 } from '~/features/bookmarks/utils/query'
 import { createAccount } from '~/features/bookmarks/utils/repository'
-import { aggregateInteractions } from '~/features/interaction-circle/utils/aggregate'
+import {
+  getSavedCounts,
+  markSavedAttachment,
+} from '~/features/bookmarks/utils/selectionStats'
+import {
+  aggregateInteractions,
+  createInteractionAggregation,
+} from '~/features/interaction-circle/utils/aggregate'
+import { createRankingTable } from '~/features/interaction-circle/utils/rankingTable'
 import type { DownloadRecord } from '~/features/downloads/types'
 
 test('match a batch against 10,000 download records', async ({ bench }) => {
@@ -91,3 +100,140 @@ test('rank 10,000 interactions from 500 accounts', async ({ bench }) => {
     aggregateInteractions(events, query)
   }).run()
 })
+
+for (const size of [10000, 50000, 100000]) {
+  test(`stream ${size} interactions from 500 peers`, async ({ bench }) => {
+    const query = {
+      ownerId: '1',
+      range: { startMs: 0, endMs: size },
+      limit: 50 as const,
+    }
+
+    function measure(sampleHeap?: () => void) {
+      const aggregation = createInteractionAggregation(query)
+
+      for (let start = 0; start < size; start += 512) {
+        const page = Array.from(
+          { length: Math.min(512, size - start) },
+          (_, i) => ({
+            ownerId: '1',
+            sources: [],
+            actionPostId: String(start + i),
+            direction: 'incoming' as const,
+            peerId: String(((start + i) % 500) + 2),
+            kind: 'mention' as const,
+            occurredAtMs: start + i,
+          }),
+        )
+
+        aggregation.add(page)
+        sampleHeap?.()
+      }
+
+      return aggregation.finish()
+    }
+
+    const baseline = process.memoryUsage().heapUsed
+    let peak = baseline
+
+    expect(
+      measure(() => {
+        peak = Math.max(peak, process.memoryUsage().heapUsed)
+      }).totals.total,
+    ).toBe(size)
+    process.stdout.write(
+      `Streamed ${size} events, sampled heap increase ${
+        peak - baseline
+      } bytes\n`,
+    )
+    await bench('generate pages and aggregate', () => {
+      measure()
+    }).run()
+  })
+}
+
+test('summarize 50000 download receipts from 10000 bookmarks', async ({
+  bench,
+}) => {
+  const receipts = Array.from({ length: 50000 }, (_, i) => ({
+    postId: String(Math.floor(i / 5)),
+    index: ((i % 5) % 4) + 1,
+  }))
+
+  const mark = markSavedAttachment
+  const count = getSavedCounts
+
+  function summarize() {
+    const masks = new Map<string, number>()
+
+    for (const { postId, index } of receipts) {
+      mark(masks, postId, index)
+    }
+
+    return count(masks)
+  }
+
+  function summarizeSets() {
+    const saved = new Map<string, Set<number>>()
+
+    for (const { postId, index } of receipts) {
+      const indices = saved.get(postId) ?? new Set<number>()
+
+      indices.add(index)
+      saved.set(postId, indices)
+    }
+
+    return new Map(Array.from(saved, ([id, indices]) => [id, indices.size]))
+  }
+
+  expect(summarize()).toEqual(summarizeSets())
+  await bench('sets per post', summarizeSets).run()
+  await bench('attachment bit masks', summarize).run()
+})
+
+for (const cardinality of [500, 10000, 20000, 50000]) {
+  test(`rank 50000 decimal keys with ${cardinality} distinct long IDs`, async ({
+    bench,
+  }) => {
+    const query = {
+      ownerId: '1',
+      range: { startMs: 1, endMs: 50001 },
+      limit: 1000 as const,
+    }
+    const keys = Array.from(
+      { length: 50000 },
+      (_, i) => `12345678901234${((i * 7919) % cardinality) + 2}:${i}`,
+    )
+
+    function aggregateStrings() {
+      const aggregation = createInteractionAggregation(query)
+
+      for (const [i, key_] of keys.entries()) {
+        const key = key_!
+
+        aggregation.addInteraction(
+          key.slice(0, key.indexOf(':')),
+          50000 - i,
+          'incoming',
+          'mention',
+        )
+      }
+
+      return aggregation.finish()
+    }
+
+    function aggregateSlots() {
+      const table = createRankingTable(query.ownerId)
+
+      for (const [i, key] of keys.entries()) {
+        table.update(table.intern(key!, 0), 50000 - i, 'incoming', 'mention', 1)
+      }
+
+      return table.finish(query)
+    }
+
+    expect(aggregateSlots()).toEqual(aggregateStrings())
+    await bench('string map', aggregateStrings).run()
+    await bench('decimal columns', aggregateSlots).run()
+  })
+}

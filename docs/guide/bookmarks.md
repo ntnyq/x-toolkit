@@ -2,6 +2,8 @@
 
 In a regular window, open **Bookmark library** from the popup or floating panel. Select **Collect from X**, check the signed-in account and confirm. Keep the new X tab in front for automatic scrolling.
 
+If a command targets a missing local library, the page keeps that account selected. Choose another account explicitly or restore the requested library.
+
 Switch back to the library to pause or stop. While paused, the extension stops scrolling and holds newly returned pages until you resume. Return to the original X tab to continue. Collection pauses automatically after 60 seconds without new entries. Closing the source tab or navigating away interrupts the scan. Closing the library also stops collection.
 
 Saved pages survive stops and interruptions. Each new scan starts at the top, updates existing snapshots by post ID and keeps their groups. Posts you later remove from X bookmarks stay in the local library.

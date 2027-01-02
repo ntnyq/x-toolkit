@@ -11,7 +11,10 @@ export { default as BookmarkDetail } from './components/BookmarkDetail.vue'
 
 export { default as BookmarkFilters } from './components/BookmarkFilters.vue'
 
+export { default as BookmarkToolbar } from './components/BookmarkToolbar.vue'
 export { default as BookmarkSettings } from './components/BookmarkSettings.vue'
+export { default as BookmarkPagination } from './components/BookmarkPagination.vue'
 export { default as BookmarkGroupDialog } from './components/BookmarkGroupDialog.vue'
+
 export { default as BookmarkBatchActions } from './components/BookmarkBatchActions.vue'
 export { default as BookmarkImportDialog } from './components/BookmarkImportDialog.vue'

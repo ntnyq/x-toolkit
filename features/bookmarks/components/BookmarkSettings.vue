@@ -90,6 +90,12 @@ onUnmounted(() => {
 <template>
   <section class="space-y-4 text-sm">
     <h2 class="text-xl font-semibold">{{ i18n.t('bookmarks.settings') }}</h2>
+    <p
+      v-if="!isPrivate"
+      class="text-base"
+    >
+      {{ i18n.t('bookmarks.manageHint') }}
+    </p>
     <p class="rounded-xl bg-secondary p-4 text-muted-foreground">
       {{ i18n.t(isPrivate ? 'bookmarks.private' : 'bookmarks.privacy') }}
     </p>
@@ -99,8 +105,8 @@ onUnmounted(() => {
       as="a"
       target="_blank"
       rel="noreferrer"
-      >{{ i18n.t('bookmarks.title') }}</Button
-    >
+      >{{ i18n.t('bookmarks.openLibrary') }} <UiIcon name="external"
+    /></Button>
     <p
       v-if="requestError"
       role="alert"

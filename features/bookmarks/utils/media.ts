@@ -33,12 +33,24 @@ import type {
 import type { MediaLink } from '../types'
 
 /**
+ * Bound structured clones and active lookups in a library refresh.
+ */
+const LINK_BATCH_SIZE = 256
+
+/**
  * Link the negative queue ID and native replacement to one stable start time.
  * @param viewer - Account prefix for every receipt.
  * @param current - During polling, refresh only active receipts from this snapshot.
+ * @param options - Restrict detail reads or consume completed receipts without retaining them.
+ * @param options.postId - Load only the requested post for the detail drawer.
+ * @param options.keep - Aggregate a receipt and indicate whether to retain its details.
  * @returns Updated receipts, preserving the snapshot when no display field changed.
  */
-export async function readLinks(viewer: string, current?: MediaLink[]) {
+export async function readLinks(
+  viewer: string,
+  current?: MediaLink[],
+  options?: { postId?: string; keep?: (link: MediaLink) => boolean },
+) {
   const db = await openLibrary()
   const records = await downloadRecords.getValue()
   const recordByTask = new Map<string, (typeof records)[number]>()
@@ -58,37 +70,74 @@ export async function readLinks(viewer: string, current?: MediaLink[]) {
   }
 
   const tx = db.transaction('links', 'readwrite')
-  const links: MediaLink[] = current
-    ? (
-        await Promise.all(
-          current
-            .filter(link => ACTIVE_DOWNLOAD_STATES.includes(link.state))
-            .map(link => tx.store.get([viewer, link.postId, link.key])),
-        )
-      ).filter(link => link !== undefined)
-    : await tx.store.getAll(getRange(viewer))
+  const links: MediaLink[] = []
 
-  for (const link of links) {
-    if (link.state === DOWNLOAD_STATES.complete) {
-      continue
+  async function reconcile(batch: MediaLink[]) {
+    for (const link of batch) {
+      if (link.state === DOWNLOAD_STATES.complete) {
+        continue
+      }
+
+      const record = recordByTask.get(`${link.id}:${link.startedAt}`)
+      const state = record?.state ?? DOWNLOAD_STATES.missing
+
+      if (link.state !== state) {
+        link.state = state
+        link.filename =
+          record?.displayFilename ?? record?.filename ?? link.filename
+        await tx.store.put(link, [viewer, link.postId, link.key])
+      }
+
+      if (
+        record?.progress?.phase === DOWNLOAD_PHASES.permission
+        && record.request.type === FILE_JOB_MESSAGES.fileTask
+        && record.request.kind === MEDIA_KINDS.photo
+      ) {
+        link.needsImagePermission = true
+      }
     }
 
-    const record = recordByTask.get(`${link.id}:${link.startedAt}`)
-    const state = record?.state ?? DOWNLOAD_STATES.missing
-
-    if (link.state !== state) {
-      link.state = state
-      link.filename =
-        record?.displayFilename ?? record?.filename ?? link.filename
-      await tx.store.put(link, [viewer, link.postId, link.key])
+    for (const link of batch) {
+      if (!options?.keep || options.keep(link)) {
+        links.push(link)
+      }
     }
+  }
 
-    if (
-      record?.progress?.phase === DOWNLOAD_PHASES.permission
-      && record.request.type === FILE_JOB_MESSAGES.fileTask
-      && record.request.kind === MEDIA_KINDS.photo
-    ) {
-      link.needsImagePermission = true
+  if (current) {
+    const active = current.filter(link =>
+      ACTIVE_DOWNLOAD_STATES.includes(link.state),
+    )
+
+    for (let start = 0; start < active.length; start += LINK_BATCH_SIZE) {
+      const batch = await Promise.all(
+        active
+          .slice(start, start + LINK_BATCH_SIZE)
+          .map(link => tx.store.get([viewer, link.postId, link.key])),
+      )
+
+      await reconcile(batch.filter(link => link !== undefined))
+    }
+  } else {
+    const prefix = options?.postId ? [viewer, options.postId] : [viewer]
+    let range = getRange(...prefix)
+
+    for (;;) {
+      const batch = await tx.store.getAll(range, LINK_BATCH_SIZE)
+
+      await reconcile(batch)
+
+      if (batch.length < LINK_BATCH_SIZE) {
+        break
+      }
+
+      const last = batch.at(-1)!
+
+      range = IDBKeyRange.bound(
+        [viewer, last.postId, last.key],
+        [...prefix, []],
+        true,
+      )
     }
   }
 

@@ -11,7 +11,12 @@ import {
   commit,
   createAccount,
   describeMedia,
+  openLibrary,
 } from '~/features/bookmarks/utils/repository'
+import {
+  countMediaKinds,
+  summarizeSelection,
+} from '~/features/bookmarks/utils/selectionStats'
 import {
   DOWNLOAD_PHASES,
   DOWNLOAD_STATES,
@@ -348,4 +353,85 @@ test('submission associates reordered replies with original posts and preserves 
   expect(await readLinks(account.viewerId)).toMatchObject([
     { postId: '10', id: -3, startedAt: 22, filename: 'first.mp4' },
   ])
+})
+
+test('summarizes each distinct output once and separates manual and unavailable selections', () => {
+  const row = snapshot(video)
+  const { items } = planMedia([row, row], new Map(), [], settings)
+
+  expect(countMediaKinds(items).get(MEDIA_KINDS.video)).toBe(1)
+  const item = items[0]!
+  const summary = summarizeSelection([
+    item,
+    { ...item, manual: true },
+    {
+      ...item,
+      link: {
+        id: 1,
+        index: 1,
+        postId: row.id,
+        startedAt: 1,
+        filename: 'test.mp4',
+        key: item.key,
+        state: DOWNLOAD_STATES.complete,
+        needsImagePermission: true,
+      },
+    },
+  ])
+
+  expect(summary).toEqual({
+    complete: 1,
+    manual: 1,
+    unavailable: 1,
+    needsImagePermission: true,
+  })
+})
+
+test('pages receipts across a single post and limits detail reads to that post', async () => {
+  const viewer = '332490'
+
+  mock.getValue.mockResolvedValue([])
+  const db = await openLibrary()
+  const tx = db.transaction('links', 'readwrite')
+
+  for (let i = 0; i < 520; i++) {
+    const postId = i < 510 ? '10' : '11'
+    const key = String(i)
+
+    await tx.store.put(
+      {
+        id: i,
+        startedAt: 1,
+        key,
+        index: 1,
+        postId,
+        filename: key,
+        state: DOWNLOAD_STATES.complete,
+      },
+      [viewer, postId, key],
+    )
+  }
+
+  await tx.done
+  const pages = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+
+  try {
+    const keys = new Set<string>()
+    const rows = await readLinks(viewer, undefined, {
+      keep(link) {
+        keys.add(link.key)
+
+        return false
+      },
+    })
+
+    expect(rows).toEqual([])
+    expect(keys.size).toBe(520)
+    expect(pages).toHaveBeenCalledTimes(3)
+    expect(await readLinks(viewer, undefined, { postId: '11' })).toHaveLength(
+      10,
+    )
+  } finally {
+    pages.mockRestore()
+  }
 })

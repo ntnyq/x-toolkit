@@ -1,10 +1,16 @@
-import { computed, onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, onScopeDispose, shallowRef, triggerRef, watch } from 'vue'
 import {
   ACTIVE_DOWNLOAD_STATES,
   DOWNLOAD_STATES,
 } from '~/features/downloads/constants'
 import { readLinks } from '../utils/media'
+import { getSavedCounts, markSavedAttachment } from '../utils/selectionStats'
 import type { MediaLink } from '../types'
+
+/**
+ * Interval for checking active downloads in visible libraries.
+ */
+const BOOKMARK_DOWNLOAD_POLL_INTERVAL_MS = 2000
 
 /**
  * Keep account and filter changes independent from byte progress.
@@ -31,36 +37,16 @@ interface UseBookmarkDownloadsOptions {
  */
 export function useBookmarkDownloads(options: UseBookmarkDownloadsOptions) {
   const links = shallowRef<MediaLink[]>([])
+  // Up to 17 attachments share one integer. Multiple formats set the same bit.
+  const savedMasks = shallowRef(new Map<string, number>())
+  let includeDetails = false
   const isVisible = shallowRef(!document.hidden)
   const hasActiveDownloads = computed(() =>
     links.value.some(link => ACTIVE_DOWNLOAD_STATES.includes(link.state)),
   )
-  const savedCounts = computed<Map<string, number>>(previous => {
-    const saved = new Map<string, Set<number>>()
-
-    for (const link of links.value) {
-      if (link.state !== DOWNLOAD_STATES.complete) {
-        continue
-      }
-
-      const indices = saved.get(link.postId) ?? new Set<number>()
-
-      indices.add(link.index)
-      saved.set(link.postId, indices)
-    }
-
-    // Multiple output formats for one attachment count once.
-    if (
-      previous?.size === saved.size
-      && Array.from(saved).every(
-        ([id, indices]) => previous.get(id) === indices.size,
-      )
-    ) {
-      return previous
-    }
-
-    return new Map(Array.from(saved, ([id, indices]) => [id, indices.size]))
-  })
+  const savedCounts = computed<Map<string, number>>(previous =>
+    getSavedCounts(savedMasks.value, previous),
+  )
   const queryCounts = computed(() =>
     ['saved', 'partial', 'refresh'].includes(options.getState())
       ? savedCounts.value
@@ -69,16 +55,71 @@ export function useBookmarkDownloads(options: UseBookmarkDownloadsOptions) {
   let pending: Promise<void> | undefined
   let isDisposed = false
 
+  // Invalidate reads even when the user switches away and immediately returns.
+  let refreshVersion = 0
+
+  watch(
+    options.getViewerId,
+    () => {
+      refreshVersion++
+      savedMasks.value = new Map()
+      includeDetails = false
+      links.value = []
+    },
+    { flush: 'sync' },
+  )
+
+  /**
+   * @param viewer - Active account, checked again after every asynchronous read.
+   * @param activeOnly - Refresh only transfers retained for polling.
+   * @returns Completion of the serialized refresh.
+   */
   function updateLinks(viewer: string, activeOnly = false) {
+    const requestVersion = ++refreshVersion
+    const isCurrent = () =>
+      !isDisposed
+      && requestVersion === refreshVersion
+      && options.getViewerId() === viewer
     const refresh = async () => {
-      if (isDisposed || options.getViewerId() !== viewer) {
+      if (!isCurrent()) {
         return
       }
 
-      const next = await readLinks(viewer, activeOnly ? links.value : undefined)
+      try {
+        const masks = activeOnly ? savedMasks.value : new Map<string, number>()
+        let changed = false
+        const keep = (link: MediaLink) => {
+          if (
+            link.state === DOWNLOAD_STATES.complete
+            && markSavedAttachment(masks, link.postId, link.index)
+          ) {
+            changed = true
+          }
 
-      if (!isDisposed && options.getViewerId() === viewer) {
-        links.value = next
+          return includeDetails || ACTIVE_DOWNLOAD_STATES.includes(link.state)
+        }
+        const next = await readLinks(
+          viewer,
+          activeOnly ? links.value : undefined,
+          activeOnly ? undefined : { keep },
+        )
+
+        if (isCurrent() && (!activeOnly || next !== links.value)) {
+          if (activeOnly) {
+            links.value = next.filter(keep)
+
+            if (changed) {
+              triggerRef(savedMasks)
+            }
+          } else {
+            savedMasks.value = masks
+            links.value = next
+          }
+        }
+      } catch (error) {
+        if (isCurrent()) {
+          throw error
+        }
       }
     }
     // A manual reload after submission must see the newly inserted receipts.
@@ -116,7 +157,7 @@ export function useBookmarkDownloads(options: UseBookmarkDownloadsOptions) {
       return
     }
 
-    const timer = setInterval(poll, 2000)
+    const timer = setInterval(poll, BOOKMARK_DOWNLOAD_POLL_INTERVAL_MS)
 
     cleanup(() => clearInterval(timer))
   })
@@ -126,7 +167,41 @@ export function useBookmarkDownloads(options: UseBookmarkDownloadsOptions) {
     document.removeEventListener('visibilitychange', onVisibilityChange)
   })
 
+  /**
+   * Keep cross-post duplicates available only during a save preview.
+   * @param viewer - Account to load, omitted when closing the preview.
+   */
+  async function setSavePreview(viewer?: string) {
+    if (viewer && viewer !== options.getViewerId()) {
+      throw new Error('changed')
+    }
+
+    includeDetails = !!viewer
+
+    if (viewer) {
+      await updateLinks(viewer)
+
+      // A cross-page refresh may have superseded the preview read.
+      for (let refresh = pending; refresh; refresh = pending) {
+        if (!includeDetails) {
+          break
+        }
+
+        await refresh
+      }
+
+      if (!includeDetails || viewer !== options.getViewerId()) {
+        throw new Error('changed')
+      }
+    } else {
+      links.value = links.value.filter(link =>
+        ACTIVE_DOWNLOAD_STATES.includes(link.state),
+      )
+    }
+  }
+
   return {
+    setSavePreview,
     links,
     savedCounts,
     queryCounts,

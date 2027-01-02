@@ -1,39 +1,18 @@
-import {
-  computed,
-  onMounted,
-  onScopeDispose,
-  ref,
-  shallowRef,
-  toRaw,
-  watch,
-} from 'vue'
+import { computed, onMounted, shallowRef } from 'vue'
 import { toast } from 'vue-sonner'
 import { i18n } from '#i18n'
 import { browser } from '#imports'
 import { BOOKMARK_SCOPES } from '~/schemas/bookmarks/scopes'
 import { getPostUrl } from '../utils/backup'
-import {
-  collect,
-  createControls,
-  identifyViewer,
-  refreshSources,
-} from '../utils/collect'
+import { refreshSources } from '../utils/collect'
 import { scheduleSourceExpiry } from '../utils/expiry'
-import {
-  commit,
-  onLibraryChange,
-  openLibrary,
-  readFilteredRows,
-  readRows,
-  withAccountLock,
-} from '../utils/repository'
-import { useBookmarkBackup } from './useBookmarkBackup'
-import { useBookmarkGroups } from './useBookmarkGroups'
+import { useBookmarkAccounts } from './useBookmarkAccounts'
+import { useBookmarkBatch } from './useBookmarkBatch'
+import { useBookmarkCollection } from './useBookmarkCollection'
 import { useBookmarkQuery } from './useBookmarkQuery'
 import type { Account, StoredBookmark } from '~/schemas/bookmarks/model'
 import type { BookmarkScope } from '~/schemas/bookmarks/scopes'
 import type { DETAIL_ACTIONS } from '../constants'
-import type { BookmarkDialogMode } from '../types'
 
 /**
  * Coordinate account changes, collection and confirmed library transactions.
@@ -41,63 +20,28 @@ import type { BookmarkDialogMode } from '../types'
  */
 export function useBookmarkLibrary() {
   /**
-   * Local accounts remain available without an active X session.
-   */
-  const accounts = shallowRef<Account[]>([])
-
-  /**
-   * Scan controls live only while the library is open.
-   */
-  const controls = ref<ReturnType<typeof createControls>>()
-
-  /**
    * Avoid repeated launches during the login check.
    */
   const busy = shallowRef(false)
-
-  /**
-   * Consume a validated one-time author filter before any library messages run.
-   */
-  const initialFilter = /^#@(\w{1,30})(?::(\d{1,25}))?$/.exec(location.hash)
-
-  if (initialFilter) {
-    history.replaceState(null, '', location.pathname)
-  }
 
   /**
    * Entry that opened the drawer for keyboard focus restoration.
    */
   const trigger = shallowRef<HTMLElement>()
 
-  /**
-   * Shared action panel mode.
-   */
-  const mode = shallowRef<BookmarkDialogMode>()
-  /**
-   * Snapshot of the rows chosen for a pending operation.
-   */
-  const target = shallowRef<StoredBookmark[]>([])
+  const isPrivate = browser.extension.inIncognitoContext
+  const { accounts, isAccountMissing, selectAccount, load } =
+    useBookmarkAccounts({
+      isPrivate,
+      showError,
+      publish: publishAccount,
+      updateLinks: refreshLinks,
+    })
 
-  /**
-   * The account revision shown in the current dialog.
-   */
-  const preview = shallowRef<Account>()
-
-  /**
-   * Full backups include unused groups.
-   */
-  const scope = shallowRef<BookmarkScope>(BOOKMARK_SCOPES.selected)
-
-  /**
-   * User feedback persists while an action dialog is open.
-   */
-  const requestError = shallowRef('')
-
-  /**
-   * Account awaiting confirmation after the dedicated home page check.
-   */
-  const detected = shallowRef<Awaited<ReturnType<typeof identifyViewer>>>()
-
+  const query = useBookmarkQuery({
+    onError: showError,
+    isCollecting,
+  })
   const {
     owner,
     filters,
@@ -109,7 +53,6 @@ export function useBookmarkLibrary() {
     rows,
     detail,
     links,
-    savedCounts,
     updateLinks,
     activeLabels,
     filterBy,
@@ -122,11 +65,15 @@ export function useBookmarkLibrary() {
     select,
     selectAll,
     clearSelection,
-  } = useBookmarkQuery({
-    onError: showError,
-    isCollecting: () => !!controls.value,
-  })
+  } = query
   const {
+    mode,
+    target,
+    preview,
+    scope,
+    requestError,
+    prepare,
+    applyLibraryChanges,
     groupIds,
     groupName,
     editing,
@@ -135,21 +82,52 @@ export function useBookmarkLibrary() {
     deleteGroup,
     editGroup,
     toggleGroup,
-  } = useBookmarkGroups({
-    owner,
-    filters,
-    mode,
-    target,
-    preview,
-  })
-  const {
     backupFileName,
     backup,
     replace,
     restore,
     inspectBackupFiles,
     toggleReplacement,
-  } = useBookmarkBackup({ preview, target, mode, requestError })
+  } = useBookmarkBatch({ query, load })
+  const { controls, detected, start, confirmScan, togglePause } =
+    useBookmarkCollection({
+      mode,
+      runLibraryAction,
+      select: selectAccount,
+      selectLibraryAccount,
+      load,
+    })
+
+  /**
+   * @returns Whether an active collection owns query error reporting.
+   */
+  function isCollecting(): boolean {
+    return !!controls.value
+  }
+
+  /**
+   * Defer link access until the query composable has initialized.
+   * @param id - Selected library account ID.
+   * @returns Link refresh operation.
+   */
+  function refreshLinks(id: string) {
+    return updateLinks(id)
+  }
+
+  /**
+   * Apply the initial author filter to the selected account.
+   * @param account - Loaded account, if available.
+   * @param author - Author handle supplied by the page link.
+   */
+  function publishAccount(account?: Account, author?: string) {
+    selectLibraryAccount(account)
+
+    if (author && account) {
+      search.value = `@${author}`
+      filters.query = search.value
+    }
+  }
+
   /**
    * Hide the interrupted fallback while a live scan owns the page.
    */
@@ -169,11 +147,6 @@ export function useBookmarkLibrary() {
         ? i18n.t('archive.scanPaused')
         : i18n.t('archive.scanning'),
   )
-
-  /**
-   * Avoid any library access in private browsing.
-   */
-  const isPrivate = browser.extension.inIncognitoContext
 
   /**
    * Present typed failure codes without exposing raw browser or database errors.
@@ -236,7 +209,7 @@ export function useBookmarkLibrary() {
       selected.value = new Set()
       rows.value = []
       ids.value = []
-      links.value = []
+
       counts.value = new Map()
     } else if (account && owner.value?.revision !== account.revision) {
       // A group removed in another tab must not leave an invisible filter behind.
@@ -264,158 +237,6 @@ export function useBookmarkLibrary() {
   }
 
   /**
-   * Load metadata and apply a command filter before the first results query.
-   * @param id - Requested library account.
-   * @param author - Optional author for the initial command handoff.
-   */
-  async function load(id = owner.value?.viewerId, author?: string) {
-    if (isPrivate) {
-      return
-    }
-
-    const db = await openLibrary()
-
-    accounts.value = await db.getAll('accounts')
-    // An author command for a missing account must not reveal another account’s library.
-    const account =
-      accounts.value.find(item => item.viewerId === id)
-      ?? (author && id ? undefined : accounts.value[0])
-
-    selectLibraryAccount(account)
-
-    if (author && account) {
-      search.value = `@${author}`
-      filters.query = search.value
-    }
-
-    if (account) {
-      await updateLinks(account.viewerId)
-    }
-  }
-
-  /**
-   * Foreground scans are driven by the page, never by a background timer.
-   */
-  async function start() {
-    await runLibraryAction(async () => {
-      const viewer = await identifyViewer()
-
-      detected.value = viewer
-      mode.value = 'collect'
-    })
-  }
-
-  /**
-   * Start a fresh source only after confirming the verified numeric owner.
-   */
-  function confirmScan() {
-    const viewer = detected.value
-
-    if (!viewer) {
-      return
-    }
-
-    mode.value = undefined
-
-    return runLibraryAction(async () => {
-      controls.value = createControls()
-
-      try {
-        await collect(viewer, controls.value, selectLibraryAccount)
-      } finally {
-        controls.value = undefined
-        await load(viewer.viewerId)
-      }
-    })
-  }
-
-  /**
-   * Freeze the account and target rows before opening a batch operation.
-   * @param action - Operation requested by the current dialog.
-   * @param range - All rows, the current query, or the explicit selection.
-   * @param single - Single row opened from its detail drawer.
-   */
-  async function prepare(
-    action: 'save' | 'join' | 'leave' | 'remove',
-    range: BookmarkScope = BOOKMARK_SCOPES.selected,
-    single?: StoredBookmark,
-  ) {
-    const account = owner.value
-
-    if (!account) {
-      return
-    }
-
-    const chosen = single
-      ? [single.id]
-      : range === BOOKMARK_SCOPES.selected
-        ? ids.value.filter(id => selected.value.has(id))
-        : undefined
-
-    if (
-      !single
-      && range === BOOKMARK_SCOPES.selected
-      && chosen?.length !== selected.value.size
-    ) {
-      throw new Error('changed')
-    }
-
-    const rows =
-      range === BOOKMARK_SCOPES.filtered
-        ? await readFilteredRows(
-            account,
-            structuredClone(toRaw(filters)),
-            search.value,
-            savedCounts.value,
-          )
-        : await readRows(account, chosen)
-
-    if (
-      owner.value?.viewerId !== account.viewerId
-      || owner.value.revision !== account.revision
-      || (range === BOOKMARK_SCOPES.filtered && !rows.length)
-    ) {
-      throw new Error('changed')
-    }
-
-    target.value = rows
-    preview.value = account
-    scope.value = range
-    groupIds.value = []
-    groupName.value = ''
-    detail.value = undefined
-    mode.value = action
-  }
-
-  /**
-   * Confirm membership, removal or the staged restore as one revision-checked transaction.
-   */
-  async function applyLibraryChanges() {
-    const account = preview.value
-
-    if (!account) {
-      return
-    }
-
-    await withAccountLock(account.viewerId, async () => {
-      if (mode.value === 'restore' && restore.value) {
-        await commit(restore.value.account, restore.value.rows)
-      } else if (mode.value === 'remove') {
-        await commit(
-          account,
-          [],
-          target.value.map(row => row.id),
-        )
-      } else {
-        await commit(account, changes.value.changed)
-      }
-    })
-    selected.value = new Set()
-    mode.value = undefined
-    await load(account.viewerId)
-  }
-
-  /**
    * Copy only the canonical link for the visible snapshot.
    */
   async function copyPost() {
@@ -440,17 +261,18 @@ export function useBookmarkLibrary() {
   }
 
   /**
-   * Resume from the last acknowledged continuation.
+   * Report toolbar failures without blocking a newer account selection.
+   * @param id - Explicit account, or the most recent selection on refresh.
+   * @returns Completion after displaying any current error.
    */
-  function togglePause() {
-    if (controls.value) {
-      controls.value.paused = !controls.value.paused
-      controls.value.idle = false
-    }
+  function loadFromToolbar(id?: string) {
+    requestError.value = ''
+
+    return load(id).catch(showError)
   }
 
   /**
-   * Reload the current account after a stale revision.
+   * @returns Completion of the guarded reload after a stale revision.
    */
   function reload() {
     return runLibraryAction(() => load())
@@ -516,30 +338,6 @@ export function useBookmarkLibrary() {
     return runLibraryAction(() => inspectBackupFiles(files))
   }
 
-  /**
-   * Keep transient dialogs out of later account operations.
-   */
-  watch(mode, value => {
-    requestError.value = ''
-
-    if (!value) {
-      backupFileName.value = ''
-      preview.value = undefined
-      target.value = []
-      backup.value = undefined
-      editing.value = undefined
-      groupName.value = ''
-    }
-  })
-
-  if (!isPrivate) {
-    onScopeDispose(
-      onLibraryChange(() => {
-        load().catch(showError)
-      }),
-    )
-  }
-
   onMounted(() => {
     document.title = `${i18n.t('bookmarks.title')} · ${i18n.t('extension.name')}`
 
@@ -549,7 +347,7 @@ export function useBookmarkLibrary() {
 
     runLibraryAction(async () => {
       await scheduleSourceExpiry()
-      await load(initialFilter?.[2], initialFilter?.[1])
+      await load()
     })
   })
 
@@ -589,6 +387,7 @@ export function useBookmarkLibrary() {
     restore,
     toggleReplacement,
     accounts,
+    isAccountMissing,
     controls,
     busy,
     trigger,
@@ -602,7 +401,7 @@ export function useBookmarkLibrary() {
     scanLabel,
     isPrivate,
     runLibraryAction,
-    load,
+    load: loadFromToolbar,
     start,
     confirmScan,
     applyLibraryChanges,
