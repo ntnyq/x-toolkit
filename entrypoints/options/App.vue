@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+// Load styles with the settings module so the inline startup panel can paint immediately.
+import '~/assets/tailwind.css'
 import { Heart, PanelLeft } from '@lucide/vue'
 import { useEventListener, useMediaQuery } from '@vueuse/core'
 import { i18n } from '#i18n'

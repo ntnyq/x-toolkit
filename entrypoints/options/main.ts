@@ -1,12 +1,16 @@
-import '~/assets/tailwind.css'
 import { initializeLocalizedDocument } from '~/utils/i18n'
-import App from './App.vue'
 
-// Give saved preferences a short head start. The reactive locale still updates
-// when a slow storage read finishes after the browser-language first render.
-await Promise.race([
-  initializeLocalizedDocument(),
-  new Promise<void>(resolve => setTimeout(resolve, 200)),
+/**
+ * Fetch the settings UI while reading the saved language. The startup panel
+ * can paint before the full component tree loads. After 200 ms the reactive
+ * locale can still apply a late storage response without delaying mount.
+ */
+const [{ default: App }] = await Promise.all([
+  import('./App.vue'),
+  Promise.race([
+    initializeLocalizedDocument(),
+    new Promise<void>(resolve => setTimeout(resolve, 200)),
+  ]),
 ])
 
 /**

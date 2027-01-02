@@ -51,6 +51,27 @@ export default defineConfig({
     'config:resolved': function (wxt) {
       wxt.config.alias['#i18n'] = resolveProjectPath('locales/index.ts')
     },
+    'vite:build:extendConfig': function (entrypoints, config) {
+      // Only extension pages support shared ES modules. Keep isolated scripts self-contained.
+      if (!entrypoints.some(entry => entry.inputPath.endsWith('.html'))) {
+        return
+      }
+
+      const output = config.build?.rollupOptions?.output
+
+      if (output && !Array.isArray(output)) {
+        output.codeSplitting = {
+          groups: [
+            // Leave room below 500 kB for uneven catalog sizes when grouping whole modules.
+            {
+              maxSize: 360_000,
+              name: 'messages',
+              test: /\.yaml\?locale-catalog$/,
+            },
+          ],
+        }
+      }
+    },
   },
 
   imports: {

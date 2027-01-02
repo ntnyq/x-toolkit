@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cp, mkdtemp, rm } from 'node:fs/promises'
+import { cp, mkdtemp, readFile, rename, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -28,9 +28,26 @@ try {
   const page = await context.newPage()
   const ready = page.getByPlaceholder('Search commands…')
 
+  const inventory = await readFile('dist/chrome-mv3.files', 'utf8')
+  const app = inventory
+    .split('\n')
+    .find(name => /^chunks\/App-.*\.js$/.test(name))
+
+  assert.ok(app)
+  const modulePath = resolve(dir, app)
+
+  await rename(modulePath, `${modulePath}.disabled`)
   await page.goto(url)
+  const retry = page.locator('#settings-startup button')
+
+  await retry.waitFor({ timeout: 3500 })
+  assert.equal(await page.locator('#app main').count(), 0)
+  await rename(`${modulePath}.disabled`, modulePath)
+  await retry.click()
   await ready.waitFor({ timeout: 3500 })
-  console.log('baseline ready')
+  assert.equal(page.url(), url)
+  console.log('settings module recovery')
+
   const other = await context.newPage()
 
   await page.addInitScript(() => {

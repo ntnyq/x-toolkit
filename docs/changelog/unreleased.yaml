@@ -201,13 +201,15 @@ changes:
   - id: settings-and-media-performance
     type: changelog.improvement
     messages:
-      en: Settings uses less memory on startup, and the popup skips repeated scans of unchanged posts.
-      zh_CN: 设置页打开时占用的内存更少，弹窗自动更新时可跳过对未变化帖子的重复扫描。
-      zh_TW: 設定頁面開啟時使用更少記憶體，彈出視窗自動更新時可略過未變更貼文的重複掃描。
-      ja: 設定画面を開くときのメモリ使用量を減らし、ポップアップの自動更新時に変更のないポストを繰り返しスキャンしないようにしました。
-      ko: 설정 화면을 열 때 메모리 사용량을 줄이고 팝업 자동 업데이트 시 변경되지 않은 게시물의 반복 검사를 줄였습니다.
+      en: Settings opens faster and uses less memory. The popup skips repeated scans of unchanged posts.
+      zh_CN: 设置页打开更快，内存占用更少。弹窗自动更新时可跳过对未变化帖子的重复扫描。
+      zh_TW: 設定頁面開啟更快，記憶體用量更少。彈出視窗自動更新時可略過未變更貼文的重複掃描。
+      ja: 設定画面の表示を速くし、メモリ使用量を減らしました。ポップアップの自動更新時に変更のないポストを繰り返しスキャンしないようにしました。
+      ko: 설정 화면이 더 빨리 열리고 메모리 사용량이 줄었습니다. 팝업 자동 업데이트 시 변경되지 않은 게시물의 반복 검사를 줄였습니다.
     paths:
       - entrypoints/options/App.vue
+      - entrypoints/options/main.ts
+      - entrypoints/options/index.html
       - entrypoints/content/index.ts
       - locales/index.ts
     commits: []
