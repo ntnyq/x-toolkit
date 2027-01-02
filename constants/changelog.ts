@@ -6,6 +6,80 @@ import type { ChangelogEntry } from '../types/changelog'
  */
 export const CHANGELOG_ENTRIES = [
   {
+    date: '2027-01-02',
+    version: '0.0.17',
+    changes: [
+      {
+        key: 'changelog.releases.v0_0_17.shareCardPreviewFlicker',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.firefoxDownloadCancellation',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.interactionCircle',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.settingsAllowlistBackup',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.resumableFollowingSync',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.unfollowBatchControls',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.aiTaskHistory',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.circleProgressRecovery',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.replayQueueRecovery',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.aiSettingsRecovery',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.bookmarkLibraryAccountSelection',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.postBarLivePreview',
+        type: 'changelog.feature',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.popupMediaNavigation',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.circleBackgroundTabReuse',
+        type: 'changelog.improvement',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.circleCollectionReliability',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.popupTabRetry',
+        type: 'changelog.fix',
+      },
+      {
+        key: 'changelog.releases.v0_0_17.settingsAndMediaPerformance',
+        type: 'changelog.improvement',
+      },
+    ],
+  },
+  {
     date: '2026-12-30',
     version: '0.0.16',
     changes: [

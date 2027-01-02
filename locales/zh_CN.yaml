@@ -777,6 +777,24 @@ changelog:
       postDetailNotePosition: 修复帖子详情页的备注按钮错位问题，按钮现在紧邻作者显示名称。
       shareCardAuthorAvatars: 修复分享卡片中原帖和引用帖的作者头像缺失的问题。
       thirdPartyLinkNotice: 调整第三方分享链接的隐私提示排版，方便阅读。
+    v0_0_17:
+      aiSettingsRecovery: AI 设置或凭据读取失败后，可重试并在读取成功后保存。重新打开设置时会重试清理旧会话凭据。
+      aiTaskHistory: 切换 AI 任务时恢复对应任务的最近一组结果，服务商图标方便辨认服务。
+      bookmarkLibraryAccountSelection: 打开书签库时，若指定账号没有本地书签库，页面会保留该账号的选择，方便恢复书签库或切换账号。
+      circleBackgroundTabReuse: 互动圈采集复用一个后台标签页。切换到该页后，扩展会保留该页，仅在有剩余任务时另开标签页继续采集。
+      circleCollectionReliability: 修复互动圈有时无法识别已登录的 X 账号、提前停止读取回复或读完提及后仍等待超时的问题。
+      circleProgressRecovery: 互动圈进度更新中断后，可点击“刷新账号”重新连接。预设日期范围会在本地午夜自动更新。
+      firefoxDownloadCancellation: 修复在 Firefox 中取消下载时可能误报保存失败的问题。
+      interactionCircle: 按日期和类型筛选互动记录，将互动圈导出为 PNG 图片。
+      popupMediaNavigation: 下载记录为空时可直接返回页面媒体。点击弹窗中的心形图标可打开项目赞助页。
+      popupTabRetry: 弹窗无法读取当前标签页时，可直接点击重试，无需重新打开弹窗。
+      postBarLivePreview: 在设置中调整帖子操作栏的按钮顺序、尺寸、显示方式和分隔线时，可实时预览效果。
+      replayQueueRecovery: 修复回放下载启动失败后，后续回放一直排队的问题。
+      resumableFollowingSync: 关注名单可在后台同步，中断后可从弹窗或设置页继续。
+      settingsAllowlistBackup: 可用 JSON 备份和恢复设置与白名单，或通过 GitHub 或 WebDAV 加密同步。
+      settingsAndMediaPerformance: 设置页打开更快，内存占用更少。弹窗自动更新时可跳过对未变化帖子的重复扫描。
+      shareCardPreviewFlicker: 修复调整分享卡片选项时预览闪动的问题。
+      unfollowBatchControls: 批量取关可调整每批人数和间隔，支持中断后继续，也可筛选取关记录并重试所选账号。
     v0_0_2:
       batch: 支持跨帖文选择并批量下载当前页面的视频。
       interface: 使用 shadcn-vue 更新控件和设置界面。

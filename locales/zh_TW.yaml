@@ -777,6 +777,24 @@ changelog:
       postDetailNotePosition: 修正貼文詳細頁面的備註按鈕位置，按鈕現在緊鄰作者顯示名稱。
       shareCardAuthorAvatars: 修正分享卡片中原貼文和引用貼文的作者頭像遺失的問題。
       thirdPartyLinkNotice: 調整第三方分享連結的隱私提示排版，方便閱讀。
+    v0_0_17:
+      aiSettingsRecovery: AI 設定或憑證讀取失敗後，可重試並在讀取成功後儲存。重新開啟設定時會重試清除舊工作階段憑證。
+      aiTaskHistory: 切換 AI 任務時還原該任務最近一組結果，服務商圖示方便辨識服務。
+      bookmarkLibraryAccountSelection: 開啟書籤庫時，若指定帳號沒有本機書籤庫，頁面會保留該帳號的選擇，方便還原書籤庫或切換帳號。
+      circleBackgroundTabReuse: 互動圈擷取時會重複使用同一個背景分頁。切換到該分頁後，擴充功能會保留該頁，僅在有剩餘工作時另開分頁繼續擷取。
+      circleCollectionReliability: 修正互動圈有時無法辨識已登入的 X 帳號、提早停止讀取回覆，或讀完提及後仍等到逾時的問題。
+      circleProgressRecovery: 互動圈進度更新中斷後，可點選「重新整理帳號」重新連線。預設日期範圍會在本地午夜自動更新。
+      firefoxDownloadCancellation: 修正在 Firefox 中取消下載時可能誤報儲存失敗的問題。
+      interactionCircle: 依日期和類型篩選互動紀錄，將互動圈匯出為 PNG 圖片。
+      popupMediaNavigation: 下載記錄為空時可直接返回頁面媒體。點選彈出視窗中的愛心圖示可開啟專案贊助頁。
+      popupTabRetry: 彈出視窗無法讀取目前分頁時，可直接按一下重試，無需重新開啟視窗。
+      postBarLivePreview: 在設定中調整貼文操作列的按鈕順序、大小、顯示方式和分隔線時，可即時預覽效果。
+      replayQueueRecovery: 修正回放下載啟動失敗後，後續回放持續排隊的問題。
+      resumableFollowingSync: 追蹤名單可在背景同步，中斷後可從彈出視窗或設定頁繼續。
+      settingsAllowlistBackup: 可用 JSON 備份和還原設定與白名單，或透過 GitHub 或 WebDAV 加密同步。
+      settingsAndMediaPerformance: 設定頁面開啟更快，記憶體用量更少。彈出視窗自動更新時可略過未變更貼文的重複掃描。
+      shareCardPreviewFlicker: 修正調整分享卡片選項時預覽閃爍的問題。
+      unfollowBatchControls: 批次取消追蹤可調整每批人數和間隔，支援中斷後繼續，也可篩選紀錄並重試所選帳號。
     v0_0_2:
       batch: 支援跨貼文選取並批次下載目前頁面的影片。
       interface: 使用 shadcn-vue 更新控制項與設定介面。

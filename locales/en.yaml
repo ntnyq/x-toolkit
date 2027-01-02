@@ -777,6 +777,24 @@ changelog:
       postDetailNotePosition: The note button now stays beside the author’s display name on post detail pages.
       shareCardAuthorAvatars: Fixed missing author avatars on share cards for posts and quoted posts.
       thirdPartyLinkNotice: Made the privacy notice for third-party sharing links easier to read.
+    v0_0_17:
+      aiSettingsRecovery: Retry loading AI settings and credentials before saving. Reopening settings also retries cleanup of old session credentials.
+      aiTaskHistory: Switching AI tasks restores the latest results for each task. Provider icons help identify services.
+      bookmarkLibraryAccountSelection: Opening bookmarks for an account without a local library keeps that account selected so you can restore its library or switch accounts.
+      circleBackgroundTabReuse: Interaction Circle reuses one background tab. If you switch to it, the extension leaves it open and uses a new tab for any remaining tasks.
+      circleCollectionReliability: Fixed cases where Interaction Circle missed the signed-in X account, stopped reading replies too early or timed out after the last page of mentions.
+      circleProgressRecovery: Reconnect interrupted Interaction Circle progress updates with Refresh accounts. Preset dates now roll over at local midnight.
+      firefoxDownloadCancellation: Fixed an issue where cancelling a download in Firefox could show a save error.
+      interactionCircle: Filter interactions by date and type, then export an interaction circle as a PNG.
+      popupMediaNavigation: Return to page media from an empty download history. The heart icon in the popup opens the project support page.
+      popupTabRetry: If the popup cannot read the current tab, you can retry without reopening it.
+      postBarLivePreview: Preview button order, size, visibility and dividers as you customize the post action bar in Settings.
+      replayQueueRecovery: Queued replays now continue downloading if an earlier replay fails to start.
+      resumableFollowingSync: Sync your following list in the background and resume interrupted syncs from the popup or Settings.
+      settingsAllowlistBackup: Back up settings and allowlists as JSON or sync them with encryption via GitHub or WebDAV.
+      settingsAndMediaPerformance: Settings opens faster and uses less memory. The popup skips repeated scans of unchanged posts.
+      shareCardPreviewFlicker: Fixed flickering in the share card preview when adjusting settings.
+      unfollowBatchControls: Adjust batch size and timing, resume bulk unfollows and retry selected accounts from filtered history.
     v0_0_2:
       batch: Select and download videos across multiple posts on the current page.
       interface: Updated controls and settings built with shadcn-vue.
