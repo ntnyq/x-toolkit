@@ -153,6 +153,7 @@ async function createBackground(
 
         calls.push('open-settings')
       },
+      onConnect: { addListener: vi.fn() },
       onMessage: {
         /**
          * Captures the background message listener for test-driven message delivery.

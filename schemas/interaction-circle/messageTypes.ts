@@ -19,6 +19,10 @@ export const CIRCLE_MESSAGES = {
    */
   query: 'circle-query',
   /**
+   * Release a pending ranking request without stopping collection.
+   */
+  cancelQuery: 'circle-cancel-query',
+  /**
    * Read live counters without loading the ranking.
    */
   progress: 'circle-progress',
@@ -31,3 +35,8 @@ export const CIRCLE_MESSAGES = {
    */
   poll: 'circle-poll',
 } as const
+
+/**
+ * Disconnect releases a specific ranking even when an extension popup has no tab ID.
+ */
+export const CIRCLE_QUERY_PORT_PREFIX = 'circle-query:'

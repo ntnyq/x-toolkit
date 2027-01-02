@@ -10,6 +10,10 @@ import { ArchiveRequestSchema } from '~/schemas/archive/messages'
 import { BOOKMARK_MESSAGES } from '~/schemas/bookmarks/messageTypes'
 import { HistoryRequestSchema } from '~/schemas/browsing-history/messages'
 import { CircleCommandSchema } from '~/schemas/interaction-circle/messages'
+import {
+  CIRCLE_MESSAGES,
+  CIRCLE_QUERY_PORT_PREFIX,
+} from '~/schemas/interaction-circle/messageTypes'
 import { PREFERENCE_MESSAGES } from '~/schemas/preference/messageTypes'
 import { RecordSchema } from '~/schemas/shared/object'
 import { handleAdStats } from './adStats'
@@ -74,6 +78,20 @@ export function registerMessageRouter(
   const handleRelationshipJob = createFollowingManager()
   const handleCircle = createCircleManager()
 
+  // Reuse the validated command handler so a port cannot cancel another tab's reader.
+  browser.runtime.onConnect.addListener(port => {
+    const { sender, name } = port
+
+    if (!sender || !name.startsWith(CIRCLE_QUERY_PORT_PREFIX)) {
+      return
+    }
+
+    const requestId = name.slice(CIRCLE_QUERY_PORT_PREFIX.length)
+
+    port.onDisconnect.addListener(() => {
+      handleCircle({ type: CIRCLE_MESSAGES.cancelQuery, requestId }, sender)
+    })
+  })
   browser.runtime.onMessage.addListener(
     (message: unknown, sender, sendResponse) => {
       if (!v.is(RecordSchema, message)) {
@@ -165,4 +183,6 @@ export function registerMessageRouter(
         : handleTasks(context, manager)
     },
   )
+
+  return handleCircle
 }

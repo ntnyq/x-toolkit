@@ -1,203 +1,72 @@
+import { raceWithSignal } from '@ntnyq/utils'
 import * as v from 'valibot'
 import { browser } from '#imports'
+import { getCircleDatabaseRevision } from '~/features/interaction-circle/utils/database'
 import {
-  closeCircleTab,
   collectCircle,
+  createCircleTabOwnership,
   retryCircleTabCleanup,
+  retryCircleTabClose,
+  withCircleActivations,
 } from '~/features/interaction-circle/utils/manager'
+import { createCircleQueryScheduler } from '~/features/interaction-circle/utils/queryScheduler'
 import {
   clearCircleAccount,
-  deferCircleTabCleanup,
-  readCircle,
+  isCircleAccountEmpty,
   readCircleAccounts,
-  recoverCircleRuns,
-  removeAvatarTab,
-  saveCircle,
 } from '~/features/interaction-circle/utils/repository'
+import {
+  protectCircleTabRelease,
+  retireCircleTabRelease,
+} from '~/features/interaction-circle/utils/tabRelease'
+import { withCircleDeadline } from '~/features/interaction-circle/utils/transactions'
 import { CircleCommandSchema } from '~/schemas/interaction-circle/messages'
 import { CIRCLE_MESSAGES } from '~/schemas/interaction-circle/messageTypes'
 import { logger } from '~/utils/logger'
-import { sha256Hex } from '~/utils/sha256Hex'
+import { recoverCircleTabs } from './circleRecovery'
 import { readTabs } from './historyTabs'
 import type { CircleSourceRun } from '~/features/interaction-circle/utils/repository'
 import type { Sender } from './historyTabs'
 
 /**
- * Total time in milliseconds allowed for tab cleanup before serving commands.
+ * Allow a large account deletion fifteen seconds before releasing the command lock.
  */
-const CIRCLE_STARTUP_CLEANUP_TIMEOUT_MS = 2000
+const CIRCLE_CLEAR_TIMEOUT_MS = 15000
 /**
- * Limit simultaneous tab lookups and ownership checks during startup.
+ * Allow a committed transaction to deliver its completion notification.
  */
-const CIRCLE_STARTUP_CLEANUP_CONCURRENCY = 3
+const CIRCLE_COMMIT_GRACE_MS = 2000
 /**
- * Session storage key for the first skipped checkpoint when retry writes fail.
+ * Last wait for the original transaction after releasing the command lock.
  */
-const CIRCLE_CLEANUP_TAB_KEY = 'circleCleanupNextTab'
-/**
- * Keep a stalled session read from consuming the startup cleanup budget.
- */
-const CIRCLE_SESSION_READ_TIMEOUT_MS = 100
+const CIRCLE_LATE_COMMIT_MS = 10000
 
 /**
- * Pending portrait or timeline checkpoint with an assigned browser tab.
+ * Let commands proceed between bounded retries of interrupted status writes.
  */
-type CleanupTab = Awaited<ReturnType<typeof recoverCircleRuns>>[number] & {
+const CIRCLE_RECOVERY_RETRY_MS = 5000
+/**
+ * Avoid repeatedly opening transactions when a long-lived background has
+ * no incoming commands. Suspended workers resume from the stored cursor.
+ */
+const CIRCLE_IDLE_RETRY_MS = 60_000
+
+/**
+ * One validated page request, from admission through ranking delivery.
+ */
+interface CircleSubscription {
   /**
-   * Browser ID used to narrow the lookup before comparing checkpoint keys.
+   * Browser tab ID, or the request ID for a popup without a tab.
    */
-  tabId: number
-}
-
-/**
- * Mirror the IndexedDB primary keys without persisting account IDs or URLs in session storage.
- * @param run - Checkpoint whose retry count and position may change between starts.
- * @returns A queue position identifier used only for scheduling.
- */
-async function getCleanupTabKey(run: CleanupTab) {
-  const key =
-    'avatarOwnerId' in run
-      ? ['avatarTabs', run.avatarOwnerId, run.tabId, run.url]
-      : ['runs', run.ownerId, run.runId, run.source]
-
-  return `${run.tabId}:${await sha256Hex(JSON.stringify(key))}`
-}
-
-/**
- * @param runs - Current queue after expiry and retry ordering.
- * @param key - First skipped checkpoint from the previous startup.
- * @returns Its current index, or zero when the checkpoint is gone.
- */
-async function findCleanupOffset(runs: CleanupTab[], key: string | undefined) {
-  if (key) {
-    for (const [index, run] of runs.entries()) {
-      if (
-        key.startsWith(`${run.tabId}:`)
-        && (await getCleanupTabKey(run)) === key
-      ) {
-        return index
-      }
-    }
-  }
-
-  return 0
-}
-
-/**
- * @returns The first skipped checkpoint key, or undefined for normal retry ordering.
- */
-async function readNextCleanupTabKey() {
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  try {
-    const values = await Promise.race([
-      browser.storage.session.get(CIRCLE_CLEANUP_TAB_KEY),
-      new Promise<undefined>(resolve => {
-        timer = setTimeout(
-          () => resolve(undefined),
-          CIRCLE_SESSION_READ_TIMEOUT_MS,
-        )
-      }),
-    ])
-    const key = values?.[CIRCLE_CLEANUP_TAB_KEY]
-
-    return typeof key === 'string' ? key : undefined
-  } catch {
-    return undefined
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-/**
- * Preserve unfinished checkpoints for the next startup when tab lookups stall.
- */
-async function recoverCircleTabs() {
-  const runs = (await recoverCircleRuns()).filter(
-    (run): run is CleanupTab => run.tabId !== undefined,
-  )
-  let processed = 0
-  let hasCleanupFailure = false
-  const controller = new AbortController()
-  const { signal } = controller
-  const timer = setTimeout(
-    () => controller.abort(),
-    CIRCLE_STARTUP_CLEANUP_TIMEOUT_MS,
-  )
-  // Completed tabs disappear and successful retry writes can reorder the queue.
-  const nextTabKey =
-    runs.length > CIRCLE_STARTUP_CLEANUP_CONCURRENCY
-      ? await readNextCleanupTabKey()
-      : undefined
-  const offset = await findCleanupOffset(runs, nextTabKey).catch(() => {
-    logger.warn('Circle cleanup position could not be resolved')
-
-    return 0
-  })
-
-  // Each worker takes the next checkpoint only after its previous write finishes.
-  async function cleanPendingTabs() {
-    while (!signal.aborted && processed < runs.length) {
-      const run = runs[(offset + processed) % runs.length]!
-
-      processed++
-
-      try {
-        if (!(await closeCircleTab(run.tabId, run.url, signal))) {
-          await deferCircleTabCleanup(run)
-        } else if ('avatarOwnerId' in run) {
-          await removeAvatarTab(run.avatarOwnerId, run.tabId, run.url)
-        } else {
-          await saveCircle({
-            ...run,
-            cleanupPending: false,
-            cleanupAttempts: undefined,
-          })
-        }
-      } catch {
-        // Leave the checkpoint for the next startup and continue with other tabs.
-        hasCleanupFailure = true
-      }
-    }
-  }
-
-  try {
-    // Wait for all writes even on failure so a later clear cannot be undone.
-    const results = await Promise.allSettled(
-      Array.from(
-        { length: CIRCLE_STARTUP_CLEANUP_CONCURRENCY },
-        cleanPendingTabs,
-      ),
-    )
-
-    if (
-      hasCleanupFailure
-      || results.some(result => result.status === 'rejected')
-    ) {
-      logger.warn('Circle tab cleanup failed')
-    }
-
-    // Only rotate when failed writes left the normal retry ordering incomplete.
-    const next =
-      hasCleanupFailure && processed < runs.length
-        ? runs[(offset + processed) % runs.length]
-        : undefined
-    const key = next && (await getCleanupTabKey(next))
-
-    if (key) {
-      browser.storage.session
-        .set({ [CIRCLE_CLEANUP_TAB_KEY]: key })
-        .catch(() => {
-          logger.warn('Circle cleanup position could not be saved')
-        })
-    } else if (nextTabKey !== undefined) {
-      browser.storage.session.remove(CIRCLE_CLEANUP_TAB_KEY).catch(() => {
-        logger.warn('Circle cleanup position could not be cleared')
-      })
-    }
-  } finally {
-    clearTimeout(timer)
-  }
+  page: string
+  /**
+   * Distinguishes older requests from their replacements on the same page.
+   */
+  requestId?: string
+  /**
+   * Stops waits that precede registration in the ranking scheduler.
+   */
+  controller: AbortController
 }
 
 /**
@@ -214,17 +83,206 @@ export function createCircleManager() {
         done: Promise<void>
       }
     | undefined
-  const failedOwners = new Set<string>()
+  // A delayed clear can retire only the failure it observed for this owner.
+  const failedOwners = new Map<string, string>()
   let generation = 0
+  // Both counters are monotonic. A close invalidates cached windows and
+  // outstanding reads even before the replacement connection is opened.
+  const getGeneration = () => generation + getCircleDatabaseRevision()
+  const rankings = createCircleQueryScheduler(undefined, getGeneration)
   let isClearing = false
-  const ready =
-    typeof indexedDB === 'undefined'
-      ? Promise.resolve()
-      : recoverCircleTabs().catch(() => {
-          logger.warn('Circle recovery failed')
-        })
+  // Keep a single recovery barrier. A failed connection must not allow
+  // an unrelated query to reopen the database without restoring checkpoints.
+  const ownership = createCircleTabOwnership()
+  let startup: ReturnType<typeof ownership.watch> | undefined
+  let ready: Promise<boolean> | undefined
+  let retryAt = Infinity
+  let idleRetry: ReturnType<typeof setTimeout> | undefined
 
-  return async (message: unknown, sender: Sender) => {
+  function resumeWhenIdle() {
+    if (active || isClearing) {
+      idleRetry = setTimeout(resumeWhenIdle, CIRCLE_IDLE_RETRY_MS)
+
+      return
+    }
+
+    ready = connect()
+  }
+
+  async function connect() {
+    if (typeof indexedDB === 'undefined') {
+      return true
+    }
+
+    clearTimeout(idleRetry)
+    idleRetry = undefined
+    retryAt = Infinity
+    // A failed snapshot keeps its original listener until a complete read.
+    startup ??= ownership.watch()
+    const result = await recoverCircleTabs(ownership)
+
+    if (result === 'ready' || result === 'deferred') {
+      startup.stop()
+      startup = undefined
+
+      if (result === 'deferred') {
+        retryAt = performance.now() + CIRCLE_RECOVERY_RETRY_MS
+      }
+    } else {
+      // A validated command may retry a missing snapshot immediately.
+      ready = undefined
+    }
+
+    // First failures and subsequent retries share one bounded idle timer.
+    // connect() cancels it when an incoming command starts recovery first.
+    if (result !== 'ready') {
+      idleRetry = setTimeout(resumeWhenIdle, CIRCLE_IDLE_RETRY_MS)
+    }
+
+    return result !== 'failed'
+  }
+
+  ready = connect()
+
+  // Include queries queued before scheduler registration. Only the exact
+  // request can cancel a subscriber unless its browser tab was removed.
+  const queries = new Set<CircleSubscription>()
+
+  function cancelQueries(page: string, requestId?: string) {
+    for (const query of queries) {
+      if (
+        query.page === page
+        && (requestId === undefined || requestId === query.requestId)
+      ) {
+        query.controller.abort()
+      }
+    }
+
+    rankings.cancel(page, requestId)
+  }
+
+  // Keep commit effects attached to the actual transaction even when the
+  // command times out. Never delete a newer scan's failure indication.
+  async function clearOwner(ownerId: string) {
+    if (active?.ownerId === ownerId) {
+      active.controller.abort()
+      await active.done
+    }
+
+    let missed = false
+
+    await retryCircleTabCleanup(ownerId, ownership).catch(() => {
+      missed = true
+      logger.warn('Circle tab cleanup before clearing failed')
+    })
+    const failedRun = failedOwners.get(ownerId)
+    let pendingCommit:
+      | Awaited<ReturnType<typeof clearCircleAccount>>
+      | undefined
+    let confirmedCommit = false
+    let completion: Promise<void> | undefined
+    let cleanup: Promise<unknown> | undefined
+
+    // Start the missed pre-clear check while activation history is continuous,
+    // even when the irreversible transaction has not delivered its event yet.
+    function verifyTabs(
+      documents: Awaited<ReturnType<typeof clearCircleAccount>>,
+    ) {
+      cleanup ??= Promise.allSettled(
+        documents.map(async ({ tabId, url, released }) => {
+          if (!missed || tabId === undefined || released) {
+            return
+          }
+
+          // A failed transaction may still leave the checkpoint recoverable.
+          if (
+            (await retryCircleTabClose(tabId, url, ownership))
+            && !confirmedCommit
+          ) {
+            protectCircleTabRelease(tabId, url)
+          }
+        }),
+      )
+
+      return cleanup
+    }
+
+    function onCommit(cleared: Awaited<ReturnType<typeof clearCircleAccount>>) {
+      if (confirmedCommit) {
+        return
+      }
+
+      confirmedCommit = true
+
+      if (failedRun === failedOwners.get(ownerId)) {
+        failedOwners.delete(ownerId)
+      }
+
+      generation++
+      rankings.clearSnapshot()
+      cleanup = verifyTabs(cleared).then(() => {
+        for (const { tabId, url } of cleared) {
+          if (tabId !== undefined) {
+            ownership.retire(tabId, url)
+            retireCircleTabRelease(tabId, url)
+          }
+        }
+      })
+    }
+
+    try {
+      await withCircleDeadline(CIRCLE_CLEAR_TIMEOUT_MS, signal => {
+        completion = clearCircleAccount(ownerId, signal, documents => {
+          pendingCommit = documents
+        }).then(onCommit)
+
+        return completion
+      })
+    } catch (error) {
+      if (!pendingCommit || !completion) {
+        ownership.preserve()
+
+        throw error
+      }
+
+      const committed = completion
+      const documents = pendingCommit
+
+      verifyTabs(documents)
+
+      // The notification may be delayed indefinitely. Confirm the deletion
+      // without issuing a second write or invalidating a subsequent scan.
+      const confirmed = await withCircleDeadline(
+        CIRCLE_COMMIT_GRACE_MS,
+        signal =>
+          Promise.race([
+            committed.then(() => true),
+            isCircleAccountEmpty(ownerId, signal)
+              .catch(() => false)
+              .then(empty => empty || committed.then(() => true)),
+          ]),
+      ).catch(() => false)
+
+      if (confirmed) {
+        onCommit(documents)
+      } else {
+        // No more writes can be issued by this transaction. Drop any stale
+        // snapshot before other commands resume, then await only its own event.
+        generation++
+        rankings.clearSnapshot()
+
+        await cleanup
+
+        return {
+          committed,
+        }
+      }
+    }
+
+    await cleanup
+  }
+
+  async function handle(message: unknown, sender: Sender) {
     if (
       sender.id !== browser.runtime.id
       || (sender.frameId !== 0 && (sender.tab || sender.frameId !== undefined))
@@ -251,7 +309,71 @@ export function createCircleManager() {
 
     const command = parsed.output
 
-    await ready
+    const getSubscriber = (id: string) =>
+      sender.tab?.id === undefined ? id : String(sender.tab.id)
+
+    if (command.type === CIRCLE_MESSAGES.cancelQuery) {
+      cancelQueries(getSubscriber(command.requestId), command.requestId)
+
+      return {
+        ok: true,
+      }
+    }
+
+    if (command.type !== CIRCLE_MESSAGES.query) {
+      return execute(command)
+    }
+
+    const query = {
+      page: getSubscriber(command.requestId ?? crypto.randomUUID()),
+      requestId: command.requestId,
+      controller: new AbortController(),
+    }
+
+    queries.add(query)
+
+    try {
+      return await execute(command, query)
+    } finally {
+      queries.delete(query)
+    }
+  }
+
+  async function execute(
+    command: Exclude<
+      v.InferOutput<typeof CircleCommandSchema>,
+      { type: typeof CIRCLE_MESSAGES.cancelQuery }
+    >,
+    query?: CircleSubscription,
+  ) {
+    // Retry deferred status work on the next idle command. Concurrent
+    // callers join the same recovery and no new snapshot may race a writer.
+    const signal = query?.controller.signal
+
+    if (!active && !isClearing) {
+      if (performance.now() >= retryAt) {
+        resumeWhenIdle()
+      }
+
+      const barrier = (ready ??= connect())
+      const connected = signal
+        ? await raceWithSignal(barrier, signal).catch(() => false)
+        : await barrier
+
+      if (signal?.aborted) {
+        return {
+          ok: false,
+          error: 'superseded',
+        }
+      }
+
+      if (!connected) {
+        return {
+          ok: false,
+          error: 'storage',
+        }
+      }
+    }
 
     if (command.type === CIRCLE_MESSAGES.accounts) {
       const [accounts, tabs] = await Promise.all([
@@ -287,19 +409,38 @@ export function createCircleManager() {
           }
         }
 
-        if (command.type === CIRCLE_MESSAGES.progress) {
+        if (command.type === CIRCLE_MESSAGES.progress || !query) {
           return {
             ok: true,
           }
         }
 
-        const version = generation
-        const result = await readCircle(command)
+        const version = getGeneration()
+        const result = await rankings.request(
+          command,
+          query.page,
+          version,
+          command.requestId,
+        )
 
-        if (version === generation) {
+        if (!result || signal?.aborted) {
+          return {
+            ok: false,
+            error: 'superseded',
+          }
+        }
+
+        if (version === getGeneration()) {
           return {
             ok: true,
             ...result,
+            // Active scans return above. An interrupted recovery or failed final
+            // write can leave a running checkpoint in an otherwise idle account.
+            runs: result.runs.map(run =>
+              run.status === 'running'
+                ? { ...run, status: 'interrupted' as const }
+                : run,
+            ),
             hasFailed: failedOwners.has(command.ownerId),
           }
         }
@@ -332,25 +473,25 @@ export function createCircleManager() {
     if (command.type === CIRCLE_MESSAGES.clear) {
       isClearing = true
 
+      let pending
+
       try {
-        if (active?.ownerId === command.ownerId) {
-          active.controller.abort()
-          await active.done
-        }
-
-        // A failed verification must not prevent the requested deletion.
-        await retryCircleTabCleanup(command.ownerId).catch(() => {
-          logger.warn('Circle tab cleanup before clearing failed')
-        })
-        await clearCircleAccount(command.ownerId)
-        failedOwners.delete(command.ownerId)
-        generation++
-
-        return {
-          ok: true,
-        }
+        pending = await withCircleActivations(
+          () => clearOwner(command.ownerId),
+          ownership,
+        )
       } finally {
         isClearing = false
+      }
+
+      if (pending) {
+        const { committed } = pending
+
+        await withCircleDeadline(CIRCLE_LATE_COMMIT_MS, () => committed)
+      }
+
+      return {
+        ok: true,
       }
     }
 
@@ -366,6 +507,7 @@ export function createCircleManager() {
     const progress: CircleSourceRun[] = []
 
     generation++
+    rankings.clearSnapshot()
     failedOwners.delete(command.viewer.viewerId)
     const done = collectCircle(
       runId,
@@ -373,9 +515,11 @@ export function createCircleManager() {
       command.range,
       controller.signal,
       progress,
+      rankings,
+      ownership,
     )
       .catch(() => {
-        failedOwners.add(command.viewer.viewerId)
+        failedOwners.set(command.viewer.viewerId, runId)
         logger.warn('Circle checkpoint or profile collection failed')
       })
       .finally(() => {
@@ -395,4 +539,11 @@ export function createCircleManager() {
       runId,
     }
   }
+
+  return Object.assign(handle, {
+    releaseTab(tabId: number) {
+      ownership.forget(tabId)
+      cancelQueries(String(tabId))
+    },
+  })
 }

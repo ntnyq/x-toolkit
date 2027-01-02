@@ -7,18 +7,16 @@ import {
   watch,
 } from 'vue'
 import { browser } from '#imports'
-import { formatDay } from '~/features/browsing-history/utils/filters'
 import { CIRCLE_MESSAGES } from '~/schemas/interaction-circle/messageTypes'
 import {
   CIRCLE_INTERACTION_KINDS,
-  CIRCLE_RETENTION_DAYS,
   DEFAULT_CIRCLE_PARTICIPANT_LIMIT,
 } from '~/schemas/interaction-circle/model'
-import { getCircleRange } from '../utils/aggregate'
 import { clearAvatars } from '../utils/avatars'
+import { useCircleDates } from './useCircleDates'
+import { useCirclePolling } from './useCirclePolling'
 import type { CircleQuery } from '~/schemas/interaction-circle/messages'
 import type { Viewer } from '~/schemas/shared/viewer'
-import type { CircleResult } from '../types'
 
 /**
  * Read local rankings independently of explicit background collection.
@@ -34,46 +32,51 @@ export function useCircleTask() {
   const account = computed(() =>
     accounts.value.find(item => item.viewerId === viewerId.value),
   )
-  const earliestDay = formatDay(Date.now(), 1 - CIRCLE_RETENTION_DAYS)
+  const { today, earliestDay, start, end, period, range, dates, updateDay } =
+    useCircleDates()
   const limit = shallowRef<NonNullable<CircleQuery['limit']>>(
     DEFAULT_CIRCLE_PARTICIPANT_LIMIT,
   )
   const excluded = ref(new Set<string>())
   const excludedIds = computed(() => Array.from(excluded.value))
-  const period = shallowRef<1 | 7 | 30 | 0>(7)
-  const start = shallowRef(formatDay(Date.now(), -6))
-  const end = shallowRef(formatDay())
   const direction = shallowRef<CircleQuery['direction']>()
   const kinds = shallowRef([...CIRCLE_INTERACTION_KINDS])
-  const result = shallowRef<CircleResult>()
-  const requestError = shallowRef<'circle.busy' | 'errors.actionFailed'>()
-  const isPending = shallowRef(false)
-  const revision = shallowRef(0)
-  const range = computed(() => {
-    try {
-      if (period.value) {
-        return getCircleRange(period.value)
+  const { activeRunId, result, hasQueryError, reconnect } = useCirclePolling({
+    getOwnerId: () => viewerId.value,
+    getQuery() {
+      const ownerId = viewerId.value
+      const interval = range.value
+
+      if (!ownerId || !interval) {
+        return
       }
 
-      if (start.value >= earliestDay && end.value <= formatDay()) {
-        return getCircleRange({ start: start.value, end: end.value })
+      return {
+        ownerId,
+        range: interval,
+        kinds: kinds.value,
+        direction: direction.value,
+        limit: limit.value,
+        excludedIds: excludedIds.value,
       }
-    } catch {
-      // Native date fields can be incomplete during keyboard editing.
-    }
+    },
+    avatars,
   })
-  const dates = computed(() =>
-    range.value
-      ? [formatDay(range.value.startMs), formatDay(range.value.endMs - 1)].join(
-          ' – ',
-        )
-      : '',
+  const actionError = shallowRef<'circle.busy' | 'errors.actionFailed'>()
+
+  // A successful poll clears transport errors independently of command failures.
+  const requestError = computed(
+    () =>
+      actionError.value
+      ?? (hasQueryError.value ? 'errors.actionFailed' : undefined),
   )
+  const isPending = shallowRef(false)
 
   // Refresh the verified tab list without starting any X navigation.
   async function refresh() {
+    updateDay()
     isPending.value = true
-    requestError.value = undefined
+    actionError.value = undefined
 
     try {
       const reply = await browser.runtime.sendMessage({
@@ -97,97 +100,42 @@ export function useCircleTask() {
           )?.viewerId ?? ''
       }
 
-      revision.value++
+      reconnect()
     } catch {
-      requestError.value = 'errors.actionFailed'
+      actionError.value = 'errors.actionFailed'
     } finally {
       isPending.value = false
     }
   }
 
-  watch(viewerId, () => {
-    clearAvatars(avatars)
-    excluded.value.clear()
-  })
   watch(
-    [viewerId, range, direction, kinds, revision, limit, excludedIds],
-    ([ownerId, interval, filter, selected], _, onCleanup) => {
-      let isStale = false
-      let timer: ReturnType<typeof setTimeout>
-
-      onCleanup(() => {
-        isStale = true
-        clearTimeout(timer)
-      })
+    viewerId,
+    () => {
+      activeRunId.value = undefined
       result.value = undefined
-
-      if (!ownerId || !interval) {
-        return
-      }
-
-      const query: CircleQuery = {
-        ownerId,
-        range: interval,
-        kinds: selected,
-        direction: filter,
-        limit: limit.value,
-        excludedIds: excludedIds.value,
-      }
-
-      // Schedule the next poll only after this account's last query settles.
-      async function read(isPolling = false) {
-        try {
-          const reply = await browser.runtime.sendMessage(
-            isPolling
-              ? { type: CIRCLE_MESSAGES.progress, ownerId: query.ownerId }
-              : {
-                  type: CIRCLE_MESSAGES.query,
-                  ...query,
-                },
-          )
-
-          if (isStale) {
-            return
-          }
-
-          if (!reply?.ok) {
-            throw new Error('Query failed')
-          }
-
-          if (isPolling && !reply.activeRunId) {
-            await read()
-
-            return
-          }
-
-          if (reply.hasFailed) {
-            requestError.value = 'errors.actionFailed'
-          }
-
-          if (reply.activeRunId || !reply.ranking?.length) {
-            clearAvatars(avatars)
-          }
-
-          result.value = reply
-
-          if (reply.activeRunId) {
-            timer = setTimeout(() => read(true), 1500)
-          }
-        } catch {
-          if (!isStale) {
-            requestError.value = 'errors.actionFailed'
-          }
-        }
-      }
-
-      read()
+      clearAvatars(avatars)
+      excluded.value.clear()
     },
+    { flush: 'sync' },
   )
 
-  async function run(action: 'start' | 'cancel' | 'clear') {
+  /**
+   * Send the action against the currently verified account and date range.
+   * @param action - Explicit user choice in the task toolbar.
+   */
+  async function executeCircleAction(action: 'start' | 'cancel' | 'clear') {
+    if (action === 'start') {
+      updateDay()
+    }
+
     const viewer = account.value
 
-    if (!viewer || isPending.value) {
+    if (
+      !viewer
+      || isPending.value
+      || (action === 'start' && (!range.value || activeRunId.value))
+      || (action === 'cancel' && !activeRunId.value)
+    ) {
       return
     }
 
@@ -197,27 +145,50 @@ export function useCircleTask() {
       action === 'start'
         ? { type, viewer: { handle, viewerId: ownerId }, range: range.value }
         : action === 'cancel'
-          ? { type, runId: result.value?.activeRunId }
+          ? { type, runId: activeRunId.value }
           : { type, ownerId }
 
     isPending.value = true
-    requestError.value = undefined
+    actionError.value = undefined
 
     try {
       const response = await browser.runtime.sendMessage(command)
 
+      if (viewerId.value !== ownerId) {
+        return
+      }
+
+      // Another page may have stopped this exact run while the command was pending.
+      if (
+        action === 'cancel'
+        && response?.error === 'missing'
+        && 'runId' in command
+        && command.runId === activeRunId.value
+      ) {
+        activeRunId.value = undefined
+        result.value = undefined
+        reconnect()
+
+        return
+      }
+
+      if (response?.ok) {
+        result.value = undefined
+        activeRunId.value = action === 'start' ? response.runId : undefined
+      }
+
       if (!response?.ok) {
-        requestError.value =
+        actionError.value =
           response?.error === 'busy' ? 'circle.busy' : 'errors.actionFailed'
       }
 
       if (response?.ok && action === 'clear') {
         await refresh()
       } else {
-        revision.value++
+        reconnect()
       }
     } catch {
-      requestError.value = 'errors.actionFailed'
+      actionError.value = 'errors.actionFailed'
     } finally {
       isPending.value = false
     }
@@ -237,6 +208,8 @@ export function useCircleTask() {
     limit,
     excluded,
     earliestDay,
+    today,
+    activeRunId,
     start,
     end,
     range,
@@ -246,6 +219,6 @@ export function useCircleTask() {
     result,
     requestError,
     isPending,
-    run,
+    executeCircleAction,
   }
 }

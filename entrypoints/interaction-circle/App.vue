@@ -59,6 +59,8 @@ const {
   limit,
   excluded,
   earliestDay,
+  today,
+  activeRunId,
   start,
   end,
   range,
@@ -68,7 +70,7 @@ const {
   result,
   requestError,
   isPending,
-  run,
+  executeCircleAction,
 } = useCircleTask()
 
 /**
@@ -130,7 +132,7 @@ const picture = computed<CirclePicture>(() => ({
  * Explain whether a query is still running or needs more records.
  */
 const emptyMessage = computed(() => {
-  if (result.value?.activeRunId) {
+  if (activeRunId.value) {
     return i18n.t('circle.running')
   }
 
@@ -175,7 +177,7 @@ const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone
  * Ask before permanently removing the selected account's records.
  */
 async function clearRecords() {
-  await run('clear')
+  await executeCircleAction('clear')
 
   if (!requestError.value) {
     excluded.value.clear()
@@ -231,13 +233,13 @@ watch(viewerId, () => {
             </p>
           </div>
           <Button
-            @click="run('cancel')"
-            v-if="result?.activeRunId"
+            @click="executeCircleAction('cancel')"
+            v-if="activeRunId"
             :disabled="isPending"
             >{{ i18n.t('circle.stop') }}</Button
           >
           <Button
-            @click="run('start')"
+            @click="executeCircleAction('start')"
             v-else
             :disabled="isPending || !account?.connected || !range"
             ><RefreshCw />{{ i18n.t('circle.update') }}</Button
@@ -264,7 +266,7 @@ watch(viewerId, () => {
             class="order-2 min-w-0 space-y-5 rounded-xl border bg-background p-5 md:order-1"
           >
             <fieldset
-              :disabled="!!result?.activeRunId"
+              :disabled="!!activeRunId"
               class="space-y-2"
             >
               <legend class="mb-2 font-medium">
@@ -287,14 +289,14 @@ watch(viewerId, () => {
                   v-model="start"
                   :aria-label="i18n.t('circle.start')"
                   :min="earliestDay"
-                  :max="formatDay()"
+                  :max="today"
                   type="date"
                 />
                 <Input
                   v-model="end"
                   :aria-label="i18n.t('circle.endDate')"
                   :min="start"
-                  :max="formatDay()"
+                  :max="today"
                   type="date"
                 />
               </template>
@@ -396,7 +398,7 @@ watch(viewerId, () => {
             >
             <details
               v-if="result?.runs.length"
-              :open="!!result.activeRunId"
+              :open="!!activeRunId"
               class="rounded-lg bg-muted/60 p-3 text-xs"
             >
               <summary class="cursor-pointer font-medium">
@@ -421,7 +423,7 @@ watch(viewerId, () => {
               <AlertDialog>
                 <AlertDialogTrigger as-child
                   ><Button
-                    :disabled="isPending || !!result.activeRunId"
+                    :disabled="isPending || !!activeRunId"
                     variant="ghost"
                     size="sm"
                     class="mt-3 text-destructive"
@@ -463,7 +465,7 @@ watch(viewerId, () => {
               </div>
               <CirclePreview
                 @select="selectedId = $event"
-                v-if="peers.length && !result?.activeRunId"
+                v-if="peers.length && !activeRunId"
                 :avatars
                 :picture
                 :size

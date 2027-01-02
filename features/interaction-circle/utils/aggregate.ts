@@ -1,9 +1,20 @@
-import { DEFAULT_CIRCLE_PARTICIPANT_LIMIT } from '~/schemas/interaction-circle/model'
+import {
+  CIRCLE_INTERACTION_KINDS,
+  DEFAULT_CIRCLE_PARTICIPANT_LIMIT,
+} from '~/schemas/interaction-circle/model'
+import {
+  createInteractionCounts,
+  createInteractionPeer,
+  encodeSingleInteraction,
+  expandInteraction,
+  selectInteractionRanking,
+} from './ranking'
 import type { CircleQuery } from '~/schemas/interaction-circle/messages'
 import type {
   CircleCapturePage,
   CircleSource,
 } from '~/schemas/interaction-circle/model'
+import type { InteractionPeer } from './ranking'
 
 /**
  * Unique owner/action/peer record with all observed sources.
@@ -11,6 +22,37 @@ import type {
 export type CircleInteraction = CircleCapturePage['events'][number] & {
   ownerId: string
   sources: CircleSource[]
+}
+
+/**
+ * Preserve the first observation at equal priority and union its provenance.
+ * @param old - Previously committed action for the same account and peer.
+ * @param incoming - Newly observed or migrated action.
+ * @returns The original reference when no write is necessary.
+ */
+export function mergeInteraction(
+  old: CircleInteraction | undefined,
+  incoming: CircleInteraction,
+) {
+  if (!old) {
+    return incoming
+  }
+
+  const preferred =
+    CIRCLE_INTERACTION_KINDS.indexOf(incoming.kind)
+    < CIRCLE_INTERACTION_KINDS.indexOf(old.kind)
+      ? incoming
+      : old
+  const extra = incoming.sources.filter(source => !old.sources.includes(source))
+
+  if (preferred === old && !extra.length) {
+    return old
+  }
+
+  return {
+    ...preferred,
+    sources: [...old.sources, ...new Set(extra)],
+  }
 }
 
 /**
@@ -70,64 +112,118 @@ export function aggregateInteractions(
   events: CircleInteraction[],
   query: CircleQuery,
 ) {
-  const counts = () => ({
-    incoming: 0,
-    outgoing: 0,
-    reply: 0,
-    quote: 0,
-    mention: 0,
-    repost: 0,
-    total: 0,
-  })
-  const totals = counts()
-  const peers = new Map<
-    string,
-    ReturnType<typeof counts> & { peerId: string; lastMs: number }
-  >()
+  const aggregation = createInteractionAggregation(query)
 
-  for (const event of events) {
-    const { peerId, occurredAtMs, kind, direction } = event
+  aggregation.add(events)
 
-    if (
-      event.ownerId !== query.ownerId
-      || peerId === query.ownerId
-      || occurredAtMs < query.range.startMs
-      || occurredAtMs >= query.range.endMs
-      || (query.direction && direction !== query.direction)
-      || (query.kinds && !query.kinds.includes(kind))
-    ) {
-      continue
-    }
+  return aggregation.finish()
+}
 
-    const peer = peers.get(peerId) ?? { peerId, lastMs: 0, ...counts() }
+/**
+ * Accumulate bounded database pages without retaining their event objects.
+ * @param query - Immutable owner, calendar window and participant filters.
+ * @returns Page consumer and a single-use finalizer that releases the participant map.
+ */
+export function createInteractionAggregation(query: CircleQuery) {
+  const totals = createInteractionCounts()
+  const peers = new Map<string | number, InteractionPeer | number>()
 
-    peer.lastMs = Math.max(peer.lastMs, occurredAtMs)
-
-    for (const group of [peer, totals]) {
-      group.total++
-      group[direction]++
-      group[kind]++
-    }
-
-    peers.set(peerId, peer)
+  function increment(
+    counts: ReturnType<typeof createInteractionCounts>,
+    direction: CircleInteraction['direction'],
+    kind: CircleInteraction['kind'],
+  ) {
+    counts.total++
+    counts[direction]++
+    counts[kind]++
   }
 
-  const ranking = [...peers.values()].sort(
-    (a, b) =>
-      b.total - a.total
-      || b.lastMs - a.lastMs
-      || (a.peerId < b.peerId ? -1 : 1),
-  )
+  /**
+   * @param events - Next page from the same transaction.
+   */
+  function add(events: CircleInteraction[]) {
+    for (const event of events) {
+      const { peerId, occurredAtMs, kind, direction } = event
 
-  // Exclusions change only the picture, never aggregate counts or mutual totals.
-  const excluded = new Set(query.excludedIds)
+      if (
+        event.ownerId !== query.ownerId
+        || peerId === query.ownerId
+        || occurredAtMs < query.range.startMs
+        || occurredAtMs >= query.range.endMs
+        || (query.direction && direction !== query.direction)
+        || (query.kinds && !query.kinds.includes(kind))
+      ) {
+        continue
+      }
+
+      addInteraction(peerId, occurredAtMs, direction, kind)
+    }
+  }
+
+  /**
+   * Add one already filtered event without materializing its source record.
+   * @param peerId - Participant identifier.
+   * @param occurredAtMs - Interaction time.
+   * @param direction - Selected direction.
+   * @param kind - Selected interaction kind.
+   */
+  function addInteraction(
+    peerId: string | number,
+    occurredAtMs: number,
+    direction: CircleInteraction['direction'],
+    kind: CircleInteraction['kind'],
+  ) {
+    let peer = peers.get(peerId)
+
+    increment(totals, direction, kind)
+
+    if (peer === undefined) {
+      const code = encodeSingleInteraction(occurredAtMs, direction, kind)
+
+      if (code !== undefined) {
+        peers.set(peerId, code)
+
+        return
+      }
+
+      peer = createInteractionPeer(String(peerId), occurredAtMs)
+      peers.set(peerId, peer)
+    } else if (typeof peer === 'number') {
+      peer = expandInteraction(String(peerId), peer)
+      peers.set(peerId, peer)
+    }
+
+    if (occurredAtMs > peer.lastMs) {
+      peer.lastMs = occurredAtMs
+    }
+
+    increment(peer, direction, kind)
+  }
+
+  /**
+   * @param capacity - Unfiltered candidate count for a shared ranking.
+   * @returns Final ranking and untruncated counts after all pages have been read.
+   */
+  function finish(capacity?: number) {
+    const limit = capacity ?? query.limit ?? DEFAULT_CIRCLE_PARTICIPANT_LIMIT
+    const excluded = new Set<string>(capacity ? undefined : query.excludedIds)
+
+    const participants = peers.size
+    const result = selectInteractionRanking(peers, limit, excluded)
+
+    // Discard non-ranked peers before the asynchronous profile reads.
+    peers.clear()
+
+    return {
+      totals,
+      participants,
+      ...result,
+    }
+  }
 
   return {
-    totals,
-    participants: peers.size,
-    mutual: ranking.filter(peer => peer.incoming && peer.outgoing).length,
-    ranking: ranking
-      .filter(peer => !excluded.has(peer.peerId))
-      .slice(0, query.limit ?? DEFAULT_CIRCLE_PARTICIPANT_LIMIT),
+    add,
+    addInteraction,
+    finish,
   }
 }

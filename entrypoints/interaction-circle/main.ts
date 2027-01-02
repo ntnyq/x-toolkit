@@ -13,3 +13,11 @@ await initializeLocalizedDocument(
 const app = createApp(App)
 
 app.mount('#app')
+
+// Closing an extension document does not automatically run Vue scope disposers.
+// Preserve the mounted view when the browser intends to restore the same document.
+window.addEventListener('pagehide', event => {
+  if (!event.persisted) {
+    app.unmount()
+  }
+})

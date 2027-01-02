@@ -54,7 +54,12 @@ export const CircleCommandSchema = v.variant('type', [
     ownerId: UserIdSchema,
   }),
   v.strictObject({
+    type: v.literal(CIRCLE_MESSAGES.cancelQuery),
+    requestId: v.pipe(v.string(), v.uuid()),
+  }),
+  v.strictObject({
     type: v.literal(CIRCLE_MESSAGES.query),
+    requestId: v.optional(v.pipe(v.string(), v.uuid())),
     ownerId: UserIdSchema,
     range: CircleDateRangeSchema,
     direction: v.optional(CircleInteractionSchema.entries.direction),
@@ -78,5 +83,5 @@ export type CircleQuery = Omit<
     v.InferOutput<typeof CircleCommandSchema>,
     { type: typeof CIRCLE_MESSAGES.query }
   >,
-  'type'
+  'type' | 'requestId'
 >

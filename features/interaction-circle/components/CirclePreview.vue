@@ -5,7 +5,7 @@ import { browser } from '#imports'
 import { Button } from '~/components/ui/button'
 import { IMAGE_PERMISSION } from '~/features/file-jobs/constants'
 import { clearAvatars, loadAvatars } from '../utils/avatars'
-import { downloadCircle, drawCircle } from '../utils/render'
+import { downloadCircle, drawCircle, getPreviewSize } from '../utils/render'
 import type { CirclePicture } from '../types'
 
 /**
@@ -38,6 +38,11 @@ const emit = defineEmits<{
 }>()
 
 /**
+ * Give brief tab switches time to reuse the preview.
+ */
+const AVATAR_IDLE_MS = 60000
+
+/**
  * Preview target, independent of export resolution.
  */
 const canvasRef = useTemplateRef('canvasRef')
@@ -64,6 +69,11 @@ const isSaving = shallowRef(false)
 const failure = shallowRef<'errors.actionFailed' | 'circle.exportError'>()
 
 /**
+ * Suspend decoding after a minute in a background tab, then reload on visibility.
+ */
+const suspended = shallowRef(false)
+
+/**
  * Stable account cache shared with subsequent previews.
  */
 const images = props.avatars
@@ -76,9 +86,22 @@ let points: ReturnType<typeof drawCircle> = []
  * Reuse the latest images when only the background or footer changes.
  */
 function paint() {
-  if (canvasRef.value) {
-    points = drawCircle(canvasRef.value, props.picture, images)
+  const canvas = canvasRef.value
+
+  if (!canvas || suspended.value) {
+    return
   }
+
+  const size = getPreviewSize(
+    canvas.getBoundingClientRect().width,
+    window.devicePixelRatio,
+  )
+
+  if (canvas.width !== size) {
+    canvas.width = canvas.height = size
+  }
+
+  points = drawCircle(canvas, props.picture, images)
 }
 
 /**
@@ -132,8 +155,20 @@ async function save() {
 }
 
 watch(
-  [() => props.picture.profiles, hasAccess, canvasRef],
-  async ([profiles, allowed, target], _, onCleanup) => {
+  [() => props.picture.profiles, hasAccess, canvasRef, suspended],
+  async ([profiles, allowed, target, isSuspended], _, onCleanup) => {
+    if (isSuspended) {
+      if (target) {
+        target.width = target.height = 1
+      }
+
+      points = []
+      clearAvatars(images)
+      settledAvatarCount.value = 0
+
+      return
+    }
+
     if (!target || allowed === undefined) {
       return
     }
@@ -181,6 +216,49 @@ watch(
   },
 )
 
+onMounted(() => {
+  const canvas = canvasRef.value!
+  const observer = new ResizeObserver(paint)
+
+  observer.observe(canvas)
+  // Display density can change without resizing the CSS box.
+  let density: MediaQueryList
+
+  function observeDensity() {
+    density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
+    density.addEventListener('change', onDensityChange, { once: true })
+  }
+
+  function onDensityChange() {
+    observeDensity()
+    paint()
+  }
+
+  observeDensity()
+  let timer: ReturnType<typeof setTimeout>
+
+  function onVisibilityChange() {
+    clearTimeout(timer)
+
+    if (document.hidden) {
+      timer = setTimeout(() => {
+        suspended.value = true
+      }, AVATAR_IDLE_MS)
+    } else {
+      suspended.value = false
+    }
+  }
+
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  onVisibilityChange()
+  onScopeDispose(() => {
+    observer.disconnect()
+    density.removeEventListener('change', onDensityChange)
+    canvas.width = canvas.height = 1
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  })
+})
 onMounted(async () => {
   hasAccess.value = await browser.permissions
     .contains(IMAGE_PERMISSION)
@@ -195,10 +273,10 @@ onMounted(async () => {
       ref="canvasRef"
       :aria-label="i18n.t('circle.preview')"
       :class="{ checker: picture.background === 'transparent' }"
-      width="1280"
-      height="1280"
+      width="1"
+      height="1"
       role="img"
-      class="aspect-square w-full max-w-[min(66vh,720px)] cursor-pointer rounded-lg"
+      class="aspect-square h-auto w-full max-w-[min(66vh,720px)] cursor-pointer rounded-lg"
     />
   </div>
   <div class="flex flex-wrap items-center justify-end gap-3 border-t p-4">

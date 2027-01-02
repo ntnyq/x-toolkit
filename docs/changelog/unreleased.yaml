@@ -85,3 +85,16 @@ changes:
       - features/ai/constants/providerIcons.ts
       - tests/ai/panel.test.ts
     commits: []
+  - id: circle-progress-recovery
+    type: changelog.improvement
+    messages:
+      en: Reconnect interrupted Interaction Circle progress updates with Refresh accounts. Preset dates now roll over at local midnight.
+      zh_CN: 互动圈进度更新中断后，可点击“刷新账号”重新连接。预设日期范围会在本地午夜自动更新。
+      zh_TW: 互動圈進度更新中斷後，可點選「重新整理帳號」重新連線。預設日期範圍會在本地午夜自動更新。
+      ja: 交流サークルの進捗更新が途切れたときは、アカウントを更新して再接続できます。既定の期間は現地時間の午前0時に切り替わります。
+      ko: 교류 서클의 진행 상황 업데이트가 끊기면 계정을 새로고침해 다시 연결할 수 있습니다. 기본 날짜 범위는 현지 시간 자정에 갱신됩니다.
+    paths:
+      - features/interaction-circle/composables/useCirclePolling.ts
+      - features/interaction-circle/composables/useCircleDates.ts
+      - entrypoints/interaction-circle/App.vue
+    commits: []

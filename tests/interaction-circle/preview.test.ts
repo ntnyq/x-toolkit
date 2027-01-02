@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { loadAvatars } from '~/features/interaction-circle/utils/avatars'
 import { getCircleLayout } from '~/features/interaction-circle/utils/layout'
-import { drawCircle } from '~/features/interaction-circle/utils/render'
+import {
+  drawCircle,
+  getPreviewSize,
+} from '~/features/interaction-circle/utils/render'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -206,4 +209,11 @@ test('reuses unchanged portraits and releases removed or replaced bitmaps', asyn
   expect(fetch).toHaveBeenCalledTimes(4)
   expect(replaced.close).toHaveBeenCalledOnce()
   expect(owner.close).not.toHaveBeenCalled()
+})
+
+test('sizes preview pixels independently of export resolution', () => {
+  expect(getPreviewSize(320, 1)).toBe(320)
+  expect(getPreviewSize(320.25, 2)).toBe(641)
+  expect(getPreviewSize(720, 3)).toBe(1280)
+  expect(getPreviewSize(0, 1)).toBe(1)
 })

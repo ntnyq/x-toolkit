@@ -3,6 +3,15 @@ import { getCircleLayout } from './layout'
 import type { CirclePicture } from '../types'
 
 /**
+ * @param width - Display width in CSS pixels.
+ * @param density - Physical pixels per CSS pixel.
+ * @returns Preview side in device pixels, capped at the original rendering resolution.
+ */
+export function getPreviewSize(width: number, density: number) {
+  return Math.min(1280, Math.max(1, Math.ceil(width * density)))
+}
+
+/**
  * Paint the same normalized snapshot at preview and export resolutions.
  * @param canvas - Square destination, cleared before each redraw.
  * @param picture - Public identities, background and optional footer.

@@ -17,8 +17,26 @@ export function observeCircle(ctx: ContentScriptContext) {
   const queue: v.InferOutput<typeof CircleCaptureSignalSchema>[] = []
   let ownerId: string | undefined
   let hasChanged = false
+  // Only a live scan can claim this isolated document. A new document at the
+  // same URL starts unclaimed, even if every persistent release write failed.
+  let claimed = false
+  // Keep the nonce in the isolated world. Neither the route nor a page message
+  // can transfer the authorization to a new document.
+  const documentId = crypto.randomUUID()
+  const navigation = performance.getEntriesByType('navigation')[0] as
+    | PerformanceNavigationTiming
+    | undefined
+  const initialUrl = location.href
   // The user may have activated the tab before this script began observing it.
   let detached = !document.hidden
+
+  // History navigation can reuse the isolated world and its document ID.
+  // Revoke the claim even if the original address is restored before polling.
+  ctx.addEventListener(window, 'wxt:locationchange', event => {
+    if (event.newUrl.href !== initialUrl) {
+      detached = true
+    }
+  })
 
   // Never resume automation after the user has taken over this tab.
   ctx.addEventListener(document, 'visibilitychange', () => {
@@ -97,8 +115,37 @@ export function observeCircle(ctx: ContentScriptContext) {
       return
     }
 
+    if (message['identify'] === true) {
+      reply(!navigation || navigation.type === 'navigate' ? documentId : false)
+
+      return
+    }
+
+    if (
+      message['documentId'] !== undefined
+      && message['documentId'] !== documentId
+    ) {
+      reply({ marker, error: 'detached' })
+
+      return
+    }
+
+    if (
+      message['claim'] === true
+      && message['documentId'] === documentId
+      && (!navigation || navigation.type === 'navigate')
+    ) {
+      claimed = true
+    }
+
+    if (!claimed) {
+      reply({ marker, error: 'detached' })
+
+      return
+    }
+
     if (message['verify'] === true) {
-      reply(marker)
+      reply(documentId)
 
       return
     }

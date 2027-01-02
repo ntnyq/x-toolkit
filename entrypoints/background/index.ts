@@ -307,7 +307,10 @@ export default defineBackground(() => {
   concurrencySetting.watch(() => refreshQueue())
   refreshQueue()
 
+  const circle = registerMessageRouter(manager, archive)
+
   browser.tabs.onRemoved.addListener(tabId => {
+    circle.releaseTab(tabId)
     removeRecovery(RECOVERY_PREFIX + tabId).catch(() => undefined)
     archive.pauseDisconnectedTasks(tabId)
     browser.storage.session
@@ -321,7 +324,6 @@ export default defineBackground(() => {
     })
   })
 
-  registerMessageRouter(manager, archive)
   browser.commands.onCommand.addListener(async command => {
     if (command !== 'toggleExtension') {
       return

@@ -71,6 +71,7 @@ test('pulses suspended frames once, retries from above the bottom and stops on a
     scroll: true,
     retry: true,
     ownerId: '1',
+    claim: true,
   }
 
   poll(message, { id: 'foreign' }, reply)
@@ -81,14 +82,20 @@ test('pulses suspended frames once, retries from above the bottom and stops on a
   )
   expect(reply).toHaveBeenLastCalledWith({ marker, error: 'detached' })
   poll({ ...message, verify: true }, { id: 'xtk' }, reply)
-  expect(reply).toHaveBeenLastCalledWith(marker)
+  expect(reply).toHaveBeenLastCalledWith({ marker, error: 'detached' })
   expect(draw).not.toHaveBeenCalled()
+  poll({ ...message, identify: true }, { id: 'xtk' }, reply)
+  const documentId = reply.mock.calls.at(-1)![0]
+
+  Object.assign(message, { documentId })
   window.postMessage({ marker, page: { posts: [] } })
   poll(message, { id: 'xtk' }, reply)
   expect(reply).toHaveBeenCalledWith({ marker, error: 'invalid' })
   expect(window.scrollTo).toHaveBeenCalledWith(0, 1200)
   expect(scroll).toHaveBeenCalledTimes(1)
   expect(draw).toHaveBeenCalledTimes(1)
+  poll({ ...message, verify: true }, { id: 'xtk' }, reply)
+  expect(reply).toHaveBeenLastCalledWith(documentId)
   document.hidden = false
   document.dispatchEvent(new Event('visibilitychange'))
   expect(window.requestAnimationFrame).toBe(native)

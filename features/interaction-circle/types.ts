@@ -1,5 +1,11 @@
 import type { CircleCapturePage } from '~/schemas/interaction-circle/model'
+import type { createCircleTabOwnership } from './utils/manager'
 import type { readCircle } from './utils/repository'
+
+/**
+ * Worker-scoped evidence of activation and navigation across cleanup attempts.
+ */
+export type CircleTabOwnership = ReturnType<typeof createCircleTabOwnership>
 
 /**
  * Local ranking, participant details and source coverage after collection.

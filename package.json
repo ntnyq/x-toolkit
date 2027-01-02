@@ -26,6 +26,7 @@
   },
   "scripts": {
     "bench": "vitest bench --run --reporter=verbose",
+    "bench:browser": "tsx scripts/benchmarkCircle.ts",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
     "check:deps": "depcruise --config .dependency-cruiser.json entrypoints features components composables constants schemas utils",
